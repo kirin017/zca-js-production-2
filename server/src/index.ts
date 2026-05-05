@@ -6,6 +6,33 @@ import proxyRouter, { API_METHODS } from "./routes/proxy.ts";
 import listenRouter from "./routes/listen.ts";
 import proxiesRouter from "./routes/proxies.ts";
 import { UI_HTML } from "./ui.ts";
+import { Zalo } from "../../dist/index.js";
+import { addSession, getStoredLogins, buildZaloOptions } from "./sessions.ts";
+import { restoreProxies } from "./proxies.ts";
+
+async function restoreSessions() {
+    const stored = getStoredLogins();
+    for (const s of stored) {
+        try {
+            const zaloOptions = await buildZaloOptions(s.proxyUrl);
+            const zalo = new Zalo(zaloOptions);
+            const cookie = Array.isArray(s.cookie) || (s.cookie !== null && typeof s.cookie === "object")
+                ? s.cookie
+                : [];
+            const api = await zalo.login({
+                imei: s.imei,
+                userAgent: s.userAgent,
+                cookie,
+                language: s.language,
+            });
+            const ownId = await api.getOwnId();
+            addSession(s.accountId, { api, accountId: s.accountId, ownId: String(ownId), loginAt: new Date(s.loginAt), proxyUrl: s.proxyUrl });
+            console.log(`  Restored session: ${s.accountId} (uid=${ownId})`);
+        } catch (err) {
+            console.warn(`  Failed to restore session "${s.accountId}": ${err instanceof Error ? err.message : String(err)}`);
+        }
+    }
+}
 
 const app = new Hono();
 
@@ -197,10 +224,15 @@ app.get("/", (c) =>
 
 const port = parseInt(process.env.PORT ?? "3000", 10);
 
-serve({ fetch: app.fetch, port }, () => {
+serve({ fetch: app.fetch, port }, async () => {
     console.log(`ZCA-JS server running at http://localhost:${port}`);
     console.log(`  UI:      http://localhost:${port}/ui`);
     console.log(`  Swagger: http://localhost:${port}/docs`);
+
+    restoreProxies();
+    console.log("  Restoring saved sessions...");
+    await restoreSessions();
+    console.log("  Startup complete.");
 });
 
 export { app };

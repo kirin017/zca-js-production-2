@@ -1,4 +1,15 @@
 import type { API } from "../../dist/apis.js";
+import { saveSession as storeSave, removeStoredSession, loadSessions, type StoredSession } from "./store.ts";
+
+export async function buildZaloOptions(proxyUrl?: string) {
+    if (!proxyUrl) return {};
+    const { HttpProxyAgent } = await import("http-proxy-agent");
+    const nodeFetch = await import("node-fetch");
+    return {
+        agent: new HttpProxyAgent(proxyUrl),
+        polyfill: nodeFetch.default as typeof fetch,
+    };
+}
 
 export type SessionEntry = {
     api: API;
@@ -20,7 +31,9 @@ export function addSession(id: string, entry: SessionEntry): void {
 }
 
 export function removeSession(id: string): boolean {
-    return sessions.delete(id);
+    const removed = sessions.delete(id);
+    if (removed) removeStoredSession(id);
+    return removed;
 }
 
 export function listSessions(): { accountId: string; displayName?: string; ownId?: string; loginAt: Date; proxyUrl?: string }[] {
@@ -31,4 +44,32 @@ export function listSessions(): { accountId: string; displayName?: string; ownId
         loginAt,
         proxyUrl,
     }));
+}
+
+export function persistLogin(entry: {
+    accountId: string;
+    imei: string;
+    userAgent: string;
+    cookie: unknown;
+    language?: string;
+    proxyUrl?: string;
+    displayName?: string;
+    ownId?: string;
+    loginAt: Date;
+}): void {
+    storeSave({
+        accountId: entry.accountId,
+        imei: entry.imei,
+        userAgent: entry.userAgent,
+        cookie: entry.cookie,
+        language: entry.language,
+        proxyUrl: entry.proxyUrl,
+        displayName: entry.displayName,
+        ownId: entry.ownId,
+        loginAt: entry.loginAt.toISOString(),
+    });
+}
+
+export function getStoredLogins(): StoredSession[] {
+    return loadSessions();
 }

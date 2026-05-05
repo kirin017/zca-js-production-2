@@ -297,13 +297,30 @@ const PROBEABLE = new Set([
 
 // status: 'unknown' | 'probing' | 'ok' | 'error' | 'args'
 const methodStatus = {};
-ALL_METHODS.forEach(m => { methodStatus[m] = { status: PROBEABLE.has(m) ? 'unknown' : 'args' }; });
+const PROBE_KEY = 'zca_method_status';
+function loadMethodStatus() {
+  try {
+    const saved = localStorage.getItem(PROBE_KEY);
+    if (saved) {
+      const parsed = JSON.parse(saved);
+      for (const [k, v] of Object.entries(parsed)) {
+        if (ALL_METHODS.includes(k)) methodStatus[k] = v;
+      }
+    }
+  } catch {}
+  ALL_METHODS.forEach(m => { if (!methodStatus[m]) methodStatus[m] = { status: PROBEABLE.has(m) ? 'unknown' : 'args' }; });
+}
+function saveMethodStatus() {
+  try { localStorage.setItem(PROBE_KEY, JSON.stringify(methodStatus)); } catch {}
+}
+loadMethodStatus();
 
 let currentMethod = null;
 let statusFilter = 'all';
 let history = [];
 let listenerES = null;
 let listenerConnected = false;
+let qrES = null;
 
 // ── Server status ──────────────────────────────────────────
 async function checkStatus() {
@@ -487,6 +504,7 @@ async function probeAll() {
     renderMethodList();
   }
 
+  saveMethodStatus();
   probing = false;
   btn.disabled = false;
   btn.textContent = '🔍 Probe';
@@ -538,10 +556,13 @@ async function sendRequest() {
     statusEl.textContent = r.status + ' ' + (data.ok ? 'OK' : 'Error');
     statusEl.className = 'text-xs ' + (data.ok ? 'text-green-400' : 'text-red-400');
     timeEl.textContent = ms + 'ms';
-    // Update method status from actual run
-    if (PROBEABLE.has(method)) {
-      methodStatus[method] = data.ok ? { status: 'ok' } : { status: 'error', error: typeof data.error === 'string' ? data.error : '' };
-      renderMethodList();
+    if (PROBEABLE.has(method) || !data.ok) {
+      const newStatus = data.ok ? 'ok' : 'error';
+      if (methodStatus[method]?.status !== newStatus) {
+        methodStatus[method] = data.ok ? { status: 'ok' } : { status: 'error', error: typeof data.error === 'string' ? data.error : '' };
+        saveMethodStatus();
+        renderMethodList();
+      }
     }
     addHistory({ accountId, method, body, response: data, status: r.status, ms });
   } catch(e) {
@@ -563,9 +584,22 @@ function copyResponse() {
 }
 
 // ── History ────────────────────────────────────────────────
+const HISTORY_KEY = 'zca_history';
+function restoreHistory() {
+  try {
+    const saved = localStorage.getItem(HISTORY_KEY);
+    if (saved) history = JSON.parse(saved);
+  } catch {}
+}
+function saveHistory() {
+  try { localStorage.setItem(HISTORY_KEY, JSON.stringify(history)); } catch {}
+}
+restoreHistory();
+
 function addHistory(entry) {
   history.unshift(entry);
   if (history.length > 50) history.pop();
+  saveHistory();
   renderHistory();
 }
 
@@ -777,7 +811,6 @@ async function doLogin() {
 }
 
 // ── QR Login ───────────────────────────────────────────────
-let qrES = null;
 
 async function startQRLogin() {
   const accountId = document.getElementById('li-qr-accountId').value.trim();
@@ -900,6 +933,7 @@ async function deleteProxy(id) {
 
 // ── Init ───────────────────────────────────────────────────
 renderMethodList();
+renderHistory();
 refreshAccounts();
 refreshProxies();
 </script>

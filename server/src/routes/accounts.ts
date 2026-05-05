@@ -3,7 +3,9 @@ import { streamSSE } from "hono/streaming";
 import { z } from "zod";
 import { Zalo, LoginQRCallbackEventType } from "../../../dist/index.js";
 import { ZaloApiError } from "../../../dist/Errors/index.js";
-import { addSession, removeSession, listSessions, getSession } from "../sessions.ts";
+import { addSession, removeSession, listSessions, getSession, persistLogin, buildZaloOptions } from "../sessions.ts";
+
+type QrCredentials = { cookie: unknown; imei: string; userAgent: string };
 
 const app = new Hono();
 
@@ -17,16 +19,6 @@ const LoginSchema = z.object({
 });
 
 type LoginRequest = z.infer<typeof LoginSchema>;
-
-async function buildZaloOptions(proxyUrl?: string) {
-    if (!proxyUrl) return {};
-    const { HttpProxyAgent } = await import("http-proxy-agent");
-    const nodeFetch = await import("node-fetch");
-    return {
-        agent: new HttpProxyAgent(proxyUrl),
-        polyfill: nodeFetch.default as typeof fetch,
-    };
-}
 
 app.get("/", (c) => c.json({ ok: true, data: listSessions() }));
 
@@ -50,6 +42,7 @@ app.post("/login", async (c) => {
         const ownId = await api.getOwnId();
 
         addSession(accountId, { api, accountId, ownId: String(ownId), loginAt: new Date(), proxyUrl });
+        persistLogin({ accountId, imei, userAgent, cookie, language, proxyUrl, ownId: String(ownId), loginAt: new Date() });
         return c.json({ ok: true, data: { accountId, ownId: String(ownId) } });
     } catch (err) {
         const message = err instanceof ZaloApiError ? err.message : String(err);
@@ -66,6 +59,7 @@ app.get("/login/qr", async (c) => {
     if (getSession(accountId)) return c.json({ ok: false, error: `Account "${accountId}" already logged in.` }, 409);
 
     return streamSSE(c, async (stream) => {
+        let qrCredentials: QrCredentials | undefined;
         try {
             const zaloOptions = await buildZaloOptions(proxyUrl);
             const zalo = new Zalo(zaloOptions);
@@ -91,6 +85,7 @@ app.get("/login/qr", async (c) => {
                         await stream.writeSSE({ event: "declined", data: JSON.stringify({ code: event.data.code }) });
                         break;
                     case LoginQRCallbackEventType.GotLoginInfo:
+                        qrCredentials = event.data as QrCredentials;
                         await stream.writeSSE({ event: "login_info", data: JSON.stringify(event.data) });
                         break;
                 }
@@ -98,6 +93,17 @@ app.get("/login/qr", async (c) => {
 
             const ownId = await api.getOwnId();
             addSession(accountId, { api, accountId, ownId: String(ownId), loginAt: new Date(), proxyUrl });
+            if (qrCredentials) {
+                persistLogin({
+                    accountId,
+                    imei: qrCredentials.imei,
+                    userAgent: qrCredentials.userAgent,
+                    cookie: qrCredentials.cookie,
+                    proxyUrl,
+                    ownId: String(ownId),
+                    loginAt: new Date(),
+                });
+            }
             await stream.writeSSE({ event: "done", data: JSON.stringify({ accountId, ownId: String(ownId) }) });
         } catch (err) {
             const message = err instanceof ZaloApiError ? err.message : String(err);

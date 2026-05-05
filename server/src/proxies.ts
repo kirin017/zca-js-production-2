@@ -1,7 +1,9 @@
+import { saveProxy as storeSave, removeStoredProxy, loadProxies } from "./store.ts";
+
 export type ProxyEntry = {
     id: string;
     label: string;
-    url: string; // http(s)://[user:pass@]host:port
+    url: string;
     addedAt: Date;
 };
 
@@ -17,8 +19,27 @@ export function getProxy(id: string): ProxyEntry | undefined {
 
 export function addProxy(entry: ProxyEntry): void {
     proxies.set(entry.id, entry);
+    storeSave({
+        id: entry.id,
+        label: entry.label,
+        url: entry.url,
+        addedAt: entry.addedAt.toISOString(),
+    });
 }
 
 export function removeProxy(id: string): boolean {
-    return proxies.delete(id);
+    const removed = proxies.delete(id);
+    if (removed) removeStoredProxy(id);
+    return removed;
+}
+
+export function restoreProxies(): void {
+    for (const p of loadProxies()) {
+        proxies.set(p.id, {
+            id: p.id,
+            label: p.label,
+            url: p.url,
+            addedAt: new Date(p.addedAt),
+        });
+    }
 }
