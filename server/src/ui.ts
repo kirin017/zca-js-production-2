@@ -1,12 +1,5 @@
 import { API_CATEGORIES } from "./routes/proxy.ts";
 
-const methodOptgroups = API_CATEGORIES.map(
-    (cat) =>
-        `<optgroup label="${cat.label}">\n` +
-        cat.methods.map((m) => `  <option value="${m}">${m}</option>`).join("\n") +
-        `\n</optgroup>`,
-).join("\n");
-
 export const UI_HTML = /* html */ `<!DOCTYPE html>
 <html lang="vi">
 <head>
@@ -19,8 +12,13 @@ export const UI_HTML = /* html */ `<!DOCTYPE html>
   .tab-active { border-bottom: 2px solid #6366f1; color: #6366f1; font-weight: 600; }
   pre { white-space: pre-wrap; word-break: break-all; }
   textarea, select, .mono { font-family: 'Consolas', 'Courier New', monospace; }
-  optgroup { font-weight: 700; color: #a5b4fc; background: #1e1b4b; }
-  option { font-weight: 400; color: #e2e8f0; background: #1e293b; }
+  .sf-btn { padding: 2px 8px; border-radius: 4px; background: #1e293b; color: #94a3b8; cursor: pointer; }
+  .sf-btn:hover { background: #334155; color: #e2e8f0; }
+  .sf-active { background: #3730a3 !important; color: #c7d2fe !important; }
+  .method-row { display: flex; align-items: center; gap: 6px; padding: 3px 8px; cursor: pointer; border-radius: 3px; }
+  .method-row:hover { background: #1e293b; }
+  .method-row.selected { background: #1e1b4b; }
+  .cat-header { padding: 4px 8px 2px; font-size: 11px; color: #64748b; font-weight: 600; background: #0f172a; position: sticky; top: 0; z-index: 1; }
 </style>
 </head>
 <body class="bg-gray-950 text-gray-100 min-h-screen">
@@ -94,44 +92,55 @@ export const UI_HTML = /* html */ `<!DOCTYPE html>
     <!-- ── API TAB ── -->
     <div id="panel-api" class="flex flex-1 overflow-hidden">
 
-      <!-- Request -->
-      <div class="w-[380px] shrink-0 flex flex-col border-r border-gray-800 overflow-hidden">
-        <div class="p-4 space-y-3 overflow-y-auto flex-1">
+      <!-- Left: method picker + args -->
+      <div class="w-[340px] shrink-0 flex flex-col border-r border-gray-800 overflow-hidden">
 
-          <div>
-            <label class="text-xs text-gray-400 block mb-1">Tài khoản</label>
-            <select id="selectedAccount" class="w-full bg-gray-800 border border-gray-700 rounded px-3 py-2 text-sm focus:outline-none focus:border-indigo-500">
-              <option value="">-- Chọn tài khoản --</option>
-            </select>
-          </div>
-
-          <div>
-            <label class="text-xs text-gray-400 block mb-1">Method</label>
+        <!-- Account + Probe bar -->
+        <div class="px-3 pt-3 pb-2 border-b border-gray-800 space-y-2 shrink-0">
+          <select id="selectedAccount" class="w-full bg-gray-800 border border-gray-700 rounded px-3 py-1.5 text-sm focus:outline-none focus:border-indigo-500">
+            <option value="">-- Chọn tài khoản --</option>
+          </select>
+          <div class="flex gap-1.5">
             <input id="methodSearch" type="text" placeholder="Tìm method..." oninput="filterMethods()"
-              class="w-full bg-gray-800 border border-gray-700 rounded px-3 py-2 text-sm mb-1 focus:outline-none focus:border-indigo-500" />
-            <select id="selectedMethod" size="10" onchange="onMethodSelect()"
-              class="w-full bg-gray-800 border border-gray-700 rounded px-2 py-1 text-sm focus:outline-none focus:border-indigo-500 mono">
-              ${methodOptgroups}
-            </select>
+              class="flex-1 bg-gray-800 border border-gray-700 rounded px-2 py-1.5 text-sm focus:outline-none focus:border-indigo-500" />
+            <button onclick="probeAll()" id="probeBtn"
+              class="bg-gray-700 hover:bg-gray-600 text-white text-xs px-2.5 rounded font-medium whitespace-nowrap">🔍 Probe</button>
           </div>
+          <!-- Status filter tabs -->
+          <div class="flex gap-1 text-xs flex-wrap" id="statusFilters">
+            <button onclick="setStatusFilter('all')"   id="sf-all"   class="sf-btn sf-active">Tất cả <span id="cnt-all"  class="text-gray-500"></span></button>
+            <button onclick="setStatusFilter('ok')"    id="sf-ok"    class="sf-btn">✅ OK <span id="cnt-ok"   class="text-gray-500"></span></button>
+            <button onclick="setStatusFilter('args')"  id="sf-args"  class="sf-btn">⚠️ Cần args <span id="cnt-args" class="text-gray-500"></span></button>
+            <button onclick="setStatusFilter('error')" id="sf-error" class="sf-btn">❌ Lỗi <span id="cnt-error" class="text-gray-500"></span></button>
+          </div>
+        </div>
 
-          <div>
-            <div class="flex items-center justify-between mb-1">
+        <!-- Method list -->
+        <div id="methodList" class="flex-1 overflow-y-auto"></div>
+
+        <!-- Selected method + args -->
+        <div class="shrink-0 border-t border-gray-800">
+          <div id="selectedMethodBar" class="hidden px-3 py-2 bg-indigo-950 border-b border-indigo-800 flex items-center gap-2">
+            <span id="smStatus" class="text-sm w-5 text-center">⬜</span>
+            <span id="smName" class="text-sm mono font-semibold text-white"></span>
+            <span id="smBadge" class="text-xs text-gray-400 ml-auto"></span>
+          </div>
+          <div class="px-3 py-2 space-y-1.5">
+            <div class="flex items-center justify-between">
               <label class="text-xs text-gray-400">Args <span class="text-gray-600">(JSON array)</span></label>
               <button onclick="clearArgs()" class="text-xs text-gray-500 hover:text-white">Xóa</button>
             </div>
-            <textarea id="argsInput" rows="7" placeholder="[]"
-              class="w-full bg-gray-800 border border-gray-700 rounded px-3 py-2 text-sm resize-none focus:outline-none focus:border-indigo-500 text-green-300 mono"></textarea>
-            <p id="argsError" class="text-xs text-red-400 mt-1 hidden"></p>
+            <textarea id="argsInput" rows="5" placeholder="[]"
+              class="w-full bg-gray-800 border border-gray-700 rounded px-2 py-1.5 text-sm resize-none focus:outline-none focus:border-indigo-500 text-green-300 mono"></textarea>
+            <p id="argsError" class="text-xs text-red-400 hidden"></p>
           </div>
-
-        </div>
-        <div class="p-4 border-t border-gray-800">
-          <button onclick="sendRequest()" id="sendBtn"
-            class="w-full bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 rounded py-2 text-sm font-semibold flex items-center justify-center gap-2">
-            <span id="sendBtnText">▶ Gửi</span>
-          </button>
-          <p class="text-center text-xs text-gray-600 mt-1">Ctrl+Enter</p>
+          <div class="px-3 pb-3">
+            <button onclick="sendRequest()" id="sendBtn"
+              class="w-full bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 rounded py-2 text-sm font-semibold">
+              <span id="sendBtnText">▶ Gửi</span>
+            </button>
+            <p class="text-center text-xs text-gray-600 mt-1">Ctrl+Enter</p>
+          </div>
         </div>
       </div>
 
@@ -273,6 +282,25 @@ export const UI_HTML = /* html */ `<!DOCTYPE html>
 <script>
 const API_CATEGORIES = ${JSON.stringify(API_CATEGORIES)};
 const ALL_METHODS = API_CATEGORIES.flatMap(c => c.methods);
+
+// Methods that can be probed with no args (zero-arg or all-optional)
+const PROBEABLE = new Set([
+  'fetchAccountInfo', 'getOwnId', 'getCookie', 'getContext',
+  'getAllGroups', 'getAllFriends', 'getAliasList', 'getAvatarList',
+  'getArchivedChatList', 'getAutoDeleteChat', 'getAutoReplyList',
+  'getCloseFriends', 'getFriendOnlines', 'getFriendRecommendations',
+  'getHiddenConversations', 'getLabels', 'getMute', 'getPinConversations',
+  'getQuickMessageList', 'getSentFriendRequest', 'getSettings',
+  'getUnreadMark', 'keepAlive', 'resetHiddenConversPin',
+  'getCatalogList', 'getGroupInviteBoxList',
+]);
+
+// status: 'unknown' | 'probing' | 'ok' | 'error' | 'args'
+const methodStatus = {};
+ALL_METHODS.forEach(m => { methodStatus[m] = { status: PROBEABLE.has(m) ? 'unknown' : 'args' }; });
+
+let currentMethod = null;
+let statusFilter = 'all';
 let history = [];
 let listenerES = null;
 let listenerConnected = false;
@@ -349,37 +377,126 @@ async function deleteAccount(id) {
   refreshAccounts();
 }
 
-// ── Method filter ──────────────────────────────────────────
-function filterMethods() {
+// ── Method list ────────────────────────────────────────────
+const STATUS_ICON = { unknown:'⬜', probing:'⏳', ok:'✅', error:'❌', args:'⚠️' };
+const STATUS_COLOR = { unknown:'text-gray-500', probing:'text-yellow-400', ok:'text-green-400', error:'text-red-400', args:'text-yellow-500' };
+
+function renderMethodList() {
   const q = document.getElementById('methodSearch').value.toLowerCase();
-  const sel = document.getElementById('selectedMethod');
-  if (!q) {
-    sel.innerHTML = ${JSON.stringify(methodOptgroups)};
-    return;
+  const el = document.getElementById('methodList');
+  const counts = { all:0, ok:0, error:0, args:0, unknown:0 };
+
+  ALL_METHODS.forEach(m => {
+    const s = methodStatus[m]?.status || 'unknown';
+    counts.all++;
+    if (s === 'ok') counts.ok++;
+    else if (s === 'error') counts.error++;
+    else if (s === 'args') counts.args++;
+    else counts.unknown++;
+  });
+
+  ['all','ok','error','args'].forEach(k => {
+    const cnt = k === 'all' ? counts.all : (k === 'args' ? counts.args + counts.unknown : counts[k]);
+    const el = document.getElementById('cnt-' + k);
+    if (el) el.textContent = cnt > 0 ? cnt : '';
+  });
+
+  let html = '';
+  for (const cat of API_CATEGORIES) {
+    const rows = cat.methods
+      .filter(m => {
+        if (q && !m.toLowerCase().includes(q)) return false;
+        const s = methodStatus[m]?.status || 'unknown';
+        if (statusFilter === 'all') return true;
+        if (statusFilter === 'ok')    return s === 'ok';
+        if (statusFilter === 'error') return s === 'error';
+        if (statusFilter === 'args')  return s === 'args' || s === 'unknown';
+        return true;
+      });
+    if (!rows.length) continue;
+    html += \`<div class="cat-header">\${cat.label}</div>\`;
+    for (const m of rows) {
+      const st = methodStatus[m]?.status || 'unknown';
+      const icon = STATUS_ICON[st];
+      const color = STATUS_COLOR[st];
+      const tip = st === 'error' ? (methodStatus[m]?.error || '') : '';
+      const sel = m === currentMethod ? ' selected' : '';
+      html += \`<div class="method-row\${sel}" onclick="selectMethod('\${m}')" title="\${escHtml(tip)}">
+        <span class="text-xs w-5 text-center \${color}">\${icon}</span>
+        <span class="text-xs mono \${sel ? 'text-white font-semibold' : 'text-gray-300'}">\${m}</span>
+      </div>\`;
+    }
   }
-  const matched = ALL_METHODS.filter(m => m.toLowerCase().includes(q));
-  sel.innerHTML = matched.map(m => \`<option value="\${m}">\${m}</option>\`).join('');
+  el.innerHTML = html || '<p class="text-xs text-gray-500 p-3">Không tìm thấy method.</p>';
 }
 
-const NO_ARG_METHODS = new Set([
-  'fetchAccountInfo','getOwnId','getAllFriends','getAllGroups','keepAlive',
-  'getAliasList','getAutoReplyList','getCatalogList','getQuickMessageList','getListReminder',
-  'getPinConversations','getLabels','getMute','getCookie','getContext',
-  'getCloseFriends','getFriendOnlines','getSettings','getAvatarList',
-  'getSentFriendRequest','getFriendRecommendations','getArchivedChatList',
-]);
+function selectMethod(name) {
+  currentMethod = name;
+  const st = methodStatus[name] || { status: 'unknown' };
+  document.getElementById('selectedMethodBar').classList.remove('hidden');
+  document.getElementById('smStatus').textContent = STATUS_ICON[st.status] || '⬜';
+  document.getElementById('smName').textContent = name;
+  document.getElementById('smBadge').textContent = st.status === 'error' ? (st.error || '').substring(0, 40) : '';
+  if (PROBEABLE.has(name)) document.getElementById('argsInput').value = '';
+  renderMethodList();
+}
 
-function onMethodSelect() {
-  const method = document.getElementById('selectedMethod').value;
-  if (NO_ARG_METHODS.has(method)) document.getElementById('argsInput').value = '';
+function filterMethods() { renderMethodList(); }
+
+function setStatusFilter(f) {
+  statusFilter = f;
+  document.querySelectorAll('.sf-btn').forEach(b => b.classList.remove('sf-active'));
+  document.getElementById('sf-' + f).classList.add('sf-active');
+  renderMethodList();
 }
 
 function clearArgs() { document.getElementById('argsInput').value = ''; }
 
+// ── Probe ──────────────────────────────────────────────────
+let probing = false;
+
+async function probeAll() {
+  const accountId = document.getElementById('selectedAccount').value;
+  if (!accountId) { alert('Chọn tài khoản trước.'); return; }
+  if (probing) return;
+  probing = true;
+
+  const btn = document.getElementById('probeBtn');
+  btn.disabled = true;
+  btn.textContent = '⏳ Đang probe...';
+
+  const candidates = ALL_METHODS.filter(m => PROBEABLE.has(m));
+
+  for (const method of candidates) {
+    methodStatus[method] = { status: 'probing' };
+    renderMethodList();
+
+    try {
+      const r = await fetch(\`/api/\${accountId}/\${method}\`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: '{}',
+      });
+      const d = await r.json();
+      methodStatus[method] = d.ok
+        ? { status: 'ok' }
+        : { status: 'error', error: typeof d.error === 'string' ? d.error : JSON.stringify(d.error) };
+    } catch (e) {
+      methodStatus[method] = { status: 'error', error: String(e) };
+    }
+    renderMethodList();
+  }
+
+  probing = false;
+  btn.disabled = false;
+  btn.textContent = '🔍 Probe';
+  setStatusFilter('all');
+}
+
 // ── Send API request ───────────────────────────────────────
 async function sendRequest() {
   const accountId = document.getElementById('selectedAccount').value;
-  const method    = document.getElementById('selectedMethod').value;
+  const method    = currentMethod;
   const argsRaw   = document.getElementById('argsInput').value.trim();
   const errEl     = document.getElementById('argsError');
   const output    = document.getElementById('responseOutput');
@@ -421,6 +538,11 @@ async function sendRequest() {
     statusEl.textContent = r.status + ' ' + (data.ok ? 'OK' : 'Error');
     statusEl.className = 'text-xs ' + (data.ok ? 'text-green-400' : 'text-red-400');
     timeEl.textContent = ms + 'ms';
+    // Update method status from actual run
+    if (PROBEABLE.has(method)) {
+      methodStatus[method] = data.ok ? { status: 'ok' } : { status: 'error', error: typeof data.error === 'string' ? data.error : '' };
+      renderMethodList();
+    }
     addHistory({ accountId, method, body, response: data, status: r.status, ms });
   } catch(e) {
     output.textContent = 'Lỗi kết nối: ' + e.message;
@@ -465,8 +587,7 @@ function renderHistory() {
 function loadHistory(i) {
   const h = history[i];
   document.getElementById('selectedAccount').value = h.accountId;
-  const sel = document.getElementById('selectedMethod');
-  for (const opt of sel.options) { if (opt.value === h.method) { opt.selected = true; break; } }
+  selectMethod(h.method);
   document.getElementById('argsInput').value = h.body.args ? JSON.stringify(h.body.args, null, 2) : '';
   switchTab('api');
 }
@@ -778,6 +899,7 @@ async function deleteProxy(id) {
 }
 
 // ── Init ───────────────────────────────────────────────────
+renderMethodList();
 refreshAccounts();
 refreshProxies();
 </script>
