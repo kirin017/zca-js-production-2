@@ -286,9 +286,14 @@ export async function request(ctx: ContextBase, url: string, options?: RequestIn
         } else options = { headers: defaultHeaders };
     }
 
+    // Use Bun's native proxy option only when the polyfill IS Bun's native fetch.
+    // When a custom polyfill (e.g. node-fetch) is set — which happens when the user
+    // configures a proxy — we must pass `agent` instead, because node-fetch does not
+    // understand the Bun-specific `proxy` option.
+    const isNativeFetch = ctx.options.polyfill === global.fetch;
     const _options = {
         ...(options ?? {}),
-        ...(isBun ? { 
+        ...(isBun && isNativeFetch ? {
             // eslint-disable-next-line @typescript-eslint/ban-ts-comment
             // @ts-ignore
             proxy: ctx.options.agent?.proxy?.href

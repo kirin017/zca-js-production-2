@@ -5,7 +5,7 @@ const apisDir = path.join(process.cwd(), "src", "apis");
 const outputFile = path.join(process.cwd(), "src", "apis.ts");
 
 function getAllApiFiles(dir) {
-    const ignoreFiles = ["listen.ts", "login.ts", "loginQR.ts", "custom.ts"];
+    const ignoreFiles = ["listen.ts", "login.ts", "loginQR.ts", "custom.ts", "help.ts"];
     return fs
         .readdirSync(dir)
         .filter((file) => file.endsWith(".ts") && !ignoreFiles.includes(file))
@@ -43,6 +43,7 @@ function generateAPIsFile() {
         importLines.join("\n") +
         emptyNewLine +
         'import { customFactory } from "./apis/custom.js";\n' +
+        'import { helpFactory } from "./apis/help.js";\n' +
         'import type { ZPWServiceMap, ContextSession } from "./context.js";\n' +
         emptyNewLine +
         "export class API {\n" +
@@ -53,6 +54,8 @@ function generateAPIsFile() {
         emptyNewLine +
         emptyNewLine +
         "    public custom: ReturnType<typeof customFactory>;\n" +
+        "\n" +
+        "    public help: ReturnType<typeof helpFactory>;\n" +
         emptyNewLine +
         "    constructor(ctx: ContextSession, zpwServiceMap: ZPWServiceMap, wsUrls: string[]) {\n" +
         "        this.zpwServiceMap = zpwServiceMap;\n" +
@@ -62,6 +65,7 @@ function generateAPIsFile() {
         emptyNewLine +
         emptyNewLine +
         "        this.custom = customFactory(ctx, this);\n" +
+        "        this.help = helpFactory(ctx, this);\n" +
         "    }\n" +
         "}\n";
 

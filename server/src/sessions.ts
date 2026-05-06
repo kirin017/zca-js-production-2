@@ -3,19 +3,13 @@ import { saveSession as storeSave, removeStoredSession, loadSessions, type Store
 
 export async function buildZaloOptions(proxyUrl?: string) {
     if (!proxyUrl) return {};
-    const url = new URL(proxyUrl);
-    const isHttps = url.protocol === "https:";
     const nodeFetch = await import("node-fetch");
-    if (isHttps) {
-        const { HttpsProxyAgent } = await import("https-proxy-agent");
-        return {
-            agent: new HttpsProxyAgent(proxyUrl),
-            polyfill: nodeFetch.default as typeof fetch,
-        };
-    }
-    const { HttpProxyAgent } = await import("http-proxy-agent");
+    // Always use HttpsProxyAgent regardless of the proxy URL's own protocol.
+    // Zalo endpoints are all HTTPS, so we need CONNECT tunneling — which only
+    // HttpsProxyAgent provides. HttpProxyAgent only works for plain HTTP targets.
+    const { HttpsProxyAgent } = await import("https-proxy-agent");
     return {
-        agent: new HttpProxyAgent(proxyUrl),
+        agent: new HttpsProxyAgent(proxyUrl),
         polyfill: nodeFetch.default as typeof fetch,
     };
 }

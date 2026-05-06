@@ -1,5 +1,209 @@
 import { API_CATEGORIES } from "./routes/proxy.ts";
 
+// Mock args pre-filled in UI when a method is selected — covers all categories
+const MOCK_ARGS: Record<string, unknown[]> = {
+    // === S1: Module A — Growth (Friends) ===
+    findUser: ["0901234567"],
+    getUserInfo: ["USER_ID_HERE"],
+    sendFriendRequest: ["Xin chào! Mình quan tâm sản phẩm.", "USER_ID_HERE"],
+    acceptFriendRequest: ["USER_ID_HERE"],
+    undoFriendRequest: ["USER_ID_HERE"],
+    rejectFriendRequest: ["USER_ID_HERE"],
+    removeFriend: ["USER_ID_HERE"],
+    blockUser: ["USER_ID_HERE"],
+    unblockUser: ["USER_ID_HERE"],
+    changeFriendAlias: ["USER_ID_HERE", "Khách VIP"],
+    removeFriendAlias: ["USER_ID_HERE"],
+    getFriendRequestStatus: ["USER_ID_HERE"],
+    lastOnline: ["USER_ID_HERE"],
+    findUserByUsername: ["username_zalo"],
+    getMultiUsersByPhones: [["0901234567", "0912345678"]],
+    getFriendOnlines: [["USER_ID_1", "USER_ID_2"]],
+    getAvatarUrlProfile: ["USER_ID_HERE"],
+    getFullAvatar: ["USER_ID_HERE"],
+    getFriendBoardList: ["USER_ID_HERE"],
+    blockViewFeed: ["USER_ID_HERE"],
+
+    // === S1: Module A — Growth (Groups) ===
+    getGroupInfo: ["GROUP_ID_HERE"],
+    getGroupMembersInfo: ["USER_ID_HERE"],
+    joinGroupLink: ["https://zalo.me/g/xxxxxx"],
+    getGroupLinkInfo: [{ link: "https://zalo.me/g/xxxxxx" }],
+    getGroupLinkDetail: ["GROUP_ID_HERE"],
+    addUserToGroup: ["USER_ID_HERE", "GROUP_ID_HERE"],
+    inviteUserToGroups: ["USER_ID_HERE", ["GROUP_ID_HERE"]],
+    removeUserFromGroup: ["USER_ID_HERE", "GROUP_ID_HERE"],
+    leaveGroup: ["GROUP_ID_HERE"],
+    disperseGroup: ["GROUP_ID_HERE"],
+    createGroup: ["Nhóm khách VIP", ["USER_ID_1", "USER_ID_2"]],
+    changeGroupName: ["GROUP_ID_HERE", "Tên nhóm mới"],
+    changeGroupOwner: ["GROUP_ID_HERE", "USER_ID_HERE"],
+    changeGroupAvatar: ["GROUP_ID_HERE", "./test/a.png"],
+    addGroupDeputy: ["USER_ID_HERE", "GROUP_ID_HERE"],
+    removeGroupDeputy: ["USER_ID_HERE", "GROUP_ID_HERE"],
+    addGroupBlockedMember: ["USER_ID_HERE", "GROUP_ID_HERE"],
+    removeGroupBlockedMember: ["USER_ID_HERE", "GROUP_ID_HERE"],
+    getGroupBlockedMember: ["GROUP_ID_HERE"],
+    getPendingGroupMembers: ["GROUP_ID_HERE"],
+    reviewPendingMemberRequest: ["GROUP_ID_HERE", ["USER_ID_HERE"], true],
+    getRelatedFriendGroup: ["GROUP_ID_HERE"],
+    enableGroupLink: ["GROUP_ID_HERE"],
+    disableGroupLink: ["GROUP_ID_HERE"],
+    getGroupInviteBoxInfo: ["BOX_ID_HERE"],
+    deleteGroupInviteBox: ["BOX_ID_HERE"],
+    joinGroupInviteBox: ["INVITE_CODE_HERE"],
+    updateGroupSettings: ["GROUP_ID_HERE", { blockViewMes: 0, signAdminMes: 1 }],
+    upgradeGroupToCommunity: ["GROUP_ID_HERE"],
+    getGroupChatHistory: ["GROUP_ID_HERE"],
+
+    // === S1: Account & Session ===
+    getQR: ["USER_ID_HERE"],
+
+    // === S2: Module B — Sales (Messaging) ===
+    sendMessage: [{ msg: "Xin chào! 👋" }, "THREAD_ID_HERE", 0],
+    sendLink: [{ url: "https://example.com", msg: "Xem thêm nhé!" }, "THREAD_ID_HERE", 0],
+    uploadAttachment: [["./test/a.png"], "THREAD_ID_HERE", 0],
+    sendVideo: ["./test/video.mp4", "THREAD_ID_HERE", 0],
+    sendVoice: ["./test/voice.ogg", "THREAD_ID_HERE", 0],
+    sendBankCard: [{ bankName: "BIDV", accountNumber: "1234567890", accountHolder: "Nguyễn Văn A" }, "THREAD_ID_HERE", 0],
+    sendCard: ["USER_ID_HERE", "THREAD_ID_HERE", 0],
+    sendSticker: [{ cateId: "CATEGORY_ID", id: "STICKER_ID" }, "THREAD_ID_HERE", 0],
+    sendTypingEvent: ["THREAD_ID_HERE", 0],
+    sendSeenEvent: ["MSG_ID_HERE", "THREAD_ID_HERE", 0],
+    sendDeliveredEvent: ["MSG_ID_HERE", "THREAD_ID_HERE", 0],
+    deleteMessage: ["MSG_ID_HERE", "THREAD_ID_HERE", 0],
+    forwardMessage: ["MSG_ID_HERE", "THREAD_ID_HERE", 0],
+    undo: ["MSG_ID_HERE", "THREAD_ID_HERE", 0],
+    addReaction: [0, "THREAD_ID_HERE", 0, "MSG_ID_HERE"],
+    sendReport: [{ reason: "spam" }, "USER_ID_HERE"],
+    getStickers: ["ginger"],
+    getStickersDetail: ["STICKER_ID_HERE"],
+    getStickerCategoryDetail: ["CATEGORY_ID_HERE"],
+    searchSticker: ["ginger"],
+
+    // === S2: Module B — Catalog ===
+    createCatalog: ["Ginger Shot & Sản phẩm sức khỏe"],
+    updateCatalog: ["CATALOG_ID_HERE", { catalog_name: "Tên catalog mới" }],
+    deleteCatalog: ["CATALOG_ID_HERE"],
+    getProductCatalogList: ["CATALOG_ID_HERE"],
+    createProductCatalog: [{ catalogId: "CATALOG_ID_HERE", productName: "Ginger Shot 10 gói", price: "150000", description: "Nước gừng ép tươi, tăng miễn dịch" }],
+    updateProductCatalog: [{ catalogId: "CATALOG_ID_HERE", productId: "PRODUCT_ID_HERE", productName: "Ginger Shot 10 gói", price: "150000", description: "Nước gừng ép tươi", createTime: Date.now() }],
+    deleteProductCatalog: ["CATALOG_ID_HERE", "PRODUCT_ID_HERE"],
+    uploadProductPhoto: [{ file: "./test/a.png" }],
+
+    // === S2: Module B — Auto Reply & Quick Message ===
+    createAutoReply: [{ content: "Cảm ơn bạn đã nhắn tin! Mình sẽ phản hồi sớm.", isEnable: true, startTime: 0, endTime: 86400, scope: 0 }],
+    updateAutoReply: ["REPLY_ID_HERE", { content: "Nội dung mới", isEnable: true, startTime: 0, endTime: 86400, scope: 0 }],
+    deleteAutoReply: ["REPLY_ID_HERE"],
+    addQuickMessage: [{ keyword: "gia", title: "Ginger shot 150k/10 gói. Inbox để đặt hàng!" }],
+    updateQuickMessage: ["QUICK_MSG_ID_HERE", { keyword: "gia2", title: "Nội dung đã cập nhật" }],
+    removeQuickMessage: ["QUICK_MSG_ID_HERE"],
+
+    // === S2: Module B — Labels ===
+    updateLabels: [{ labelData: [{ threadId: "THREAD_ID_HERE", id: 1, type: 0 }], version: 1 }],
+
+    // === S2: Module B — Reminders & Notes ===
+    createNote: [{ title: "Ghi chú CRM - Khách tiềm năng" }, "GROUP_ID_HERE"],
+    editNote: ["NOTE_ID_HERE", { title: "Ghi chú đã cập nhật" }],
+    createReminder: [{ title: "Follow-up sau 3 ngày" }, "THREAD_ID_HERE", 0],
+    getListReminder: [{ page: 1, count: 20 }, "THREAD_ID_HERE", 0],
+    getReminder: ["REMINDER_ID_HERE"],
+    editReminder: ["REMINDER_ID_HERE", { title: "Nhắc nhở đã cập nhật" }],
+    removeReminder: ["REMINDER_ID_HERE"],
+
+    // === S4: Module C — Engagement ===
+    addUnreadMark: ["THREAD_ID_HERE", 0],
+    removeUnreadMark: ["THREAD_ID_HERE", 0],
+    setPinnedConversations: [["THREAD_ID_HERE"]],
+    setMute: ["THREAD_ID_HERE", 1440],
+    deleteChat: ["THREAD_ID_HERE", 0],
+    setHiddenConversations: [["THREAD_ID_HERE"]],
+    updateHiddenConversPin: [["THREAD_ID_HERE"]],
+    updateAutoDeleteChat: ["THREAD_ID_HERE", 0],
+    updateArchivedChatList: [["THREAD_ID_HERE"]],
+
+    // === Poll & Notes ===
+    createPoll: [{ question: "Sản phẩm nào bạn thích?", options: ["Ginger Shot", "Mật ong", "Trứng thảo dược"] }, "GROUP_ID_HERE"],
+    addPollOptions: ["POLL_ID_HERE", "GROUP_ID_HERE", ["Nước ép"]],
+    votePoll: ["POLL_ID_HERE", "GROUP_ID_HERE", 0],
+    lockPoll: ["POLL_ID_HERE", "GROUP_ID_HERE"],
+    sharePoll: ["POLL_ID_HERE", "GROUP_ID_HERE", "THREAD_ID_HERE", 0],
+    getPollDetail: ["POLL_ID_HERE", "GROUP_ID_HERE"],
+
+    // === Account ===
+    updateProfile: [{ dob: "1990-01-01", gender: 1 }],
+    updateProfileBio: ["Bio mới cho tài khoản"],
+    changeAccountAvatar: ["./test/a.png"],
+    deleteAvatar: ["AVATAR_ID_HERE"],
+    reuseAvatar: ["AVATAR_ID_HERE"],
+    updateLang: ["vi"],
+    updateSettings: [{ key: "value" }],
+    getBizAccount: [],
+    parseLink: ["https://zalo.me/g/xxxxxx"],
+    updateActiveStatus: [1],
+    getReminderResponses: ["REMINDER_ID_HERE"],
+    getListBoard: [],
+
+    // === Custom ===
+    custom: [{ url: "https://tt-api.zalo.me/v1/api/...", method: "GET", params: {} }],
+};
+
+// One-line signatures shown below the args input
+const METHOD_HINTS: Record<string, string> = {
+    // S1 - Friends
+    findUser: "findUser(phoneNumber: string) — SĐT: 0901234567 (tự động chuẩn hóa 84...)",
+    getUserInfo: "getUserInfo(userId: string | string[]) — uid Zalo",
+    sendFriendRequest: "sendFriendRequest(msg: string, userId: string)",
+    acceptFriendRequest: "acceptFriendRequest(friendId: string)",
+    undoFriendRequest: "undoFriendRequest(userId: string)",
+    rejectFriendRequest: "rejectFriendRequest(userId: string)",
+    getFriendRequestStatus: "getFriendRequestStatus(userId: string)",
+    changeFriendAlias: "changeFriendAlias(userId: string, alias: string)",
+    lastOnline: "lastOnline(userId: string)",
+    findUserByUsername: "findUserByUsername(username: string)",
+    getMultiUsersByPhones: "getMultiUsersByPhones(phones: string[])",
+    // S1 - Groups
+    getGroupInfo: "getGroupInfo(groupId: string | string[])",
+    getGroupMembersInfo: "getGroupMembersInfo(memberId: string | string[])",
+    joinGroupLink: "joinGroupLink(link: string) — https://zalo.me/g/...",
+    getGroupLinkInfo: "getGroupLinkInfo({ link: string, memberPage?: number })",
+    addUserToGroup: "addUserToGroup(memberId: string | string[], groupId: string)",
+    inviteUserToGroups: "inviteUserToGroups(userId: string, groupId: string | string[])",
+    createGroup: "createGroup(name: string, members: string[])",
+    // S1 - Account
+    getQR: "getQR(userId: string | string[]) — lấy QR profile user",
+    // S2 - Messaging
+    sendMessage: "sendMessage(content: { msg: string }, threadId: string, type: 0|1) — 0=DM, 1=Group",
+    sendLink: "sendLink({ url, msg }, threadId: string, type: 0|1)",
+    uploadAttachment: "uploadAttachment(filePaths: string[], threadId: string, type: 0|1)",
+    sendTypingEvent: "sendTypingEvent(threadId: string, type: 0|1)",
+    sendSeenEvent: "sendSeenEvent(msgId: string, threadId: string, type: 0|1)",
+    sendCard: "sendCard(userId: string, threadId: string, type: 0|1)",
+    addReaction: "addReaction(react: Reactions, threadId: string, type: 0|1, msgId: string)",
+    // S2 - Catalog
+    createCatalog: "createCatalog(catalogName: string) — cần tài khoản Zalo Business",
+    getProductCatalogList: "getProductCatalogList(catalogId: string)",
+    createProductCatalog: "createProductCatalog({ catalogId, productName, price, description, files?, product_photos? })",
+    updateProductCatalog: "updateProductCatalog({ catalogId, productId, productName, price, description, createTime, ... })",
+    // S2 - AutoReply
+    createAutoReply: "createAutoReply({ content, isEnable, startTime, endTime, scope: 0|1|2|3, uids? })",
+    addQuickMessage: "addQuickMessage({ keyword: string, title: string, media? })",
+    updateLabels: "updateLabels({ labelData: LabelData[], version: number })",
+    // S2 - Reminders
+    createReminder: "createReminder({ title, emoji?, startTime?, repeat? }, threadId: string, type: 0|1)",
+    getListReminder: "getListReminder({ page?, count? }, threadId: string, type: 0|1)",
+    createNote: "createNote({ title, pinAct? }, groupId: string)",
+    // S4 - Conversation
+    setMute: "setMute(threadId: string, duration: number) — phút",
+    deleteChat: "deleteChat(threadId: string, type: 0|1)",
+    addUnreadMark: "addUnreadMark(threadId: string, type: 0|1)",
+    // Poll
+    createPoll: "createPoll({ question, options: string[] }, groupId: string)",
+    // Account
+    parseLink: "parseLink(url: string) — link zalo.me",
+    updateProfile: "updateProfile({ dob?, gender?, ...}) — cập nhật hồ sơ",
+};
+
 export const UI_HTML = /* html */ `<!DOCTYPE html>
 <html lang="vi">
 <head>
@@ -133,6 +337,7 @@ export const UI_HTML = /* html */ `<!DOCTYPE html>
             <textarea id="argsInput" rows="5" placeholder="[]"
               class="w-full bg-gray-800 border border-gray-700 rounded px-2 py-1.5 text-sm resize-none focus:outline-none focus:border-indigo-500 text-green-300 mono"></textarea>
             <p id="argsError" class="text-xs text-red-400 hidden"></p>
+            <p id="methodHint" class="text-xs text-indigo-300/70 hidden leading-relaxed"></p>
           </div>
           <div class="px-3 pb-3">
             <button onclick="sendRequest()" id="sendBtn"
@@ -264,7 +469,7 @@ export const UI_HTML = /* html */ `<!DOCTYPE html>
       </div>
       <div>
         <label class="text-xs text-gray-400 block mb-1">Proxy <span class="text-gray-500">(tùy chọn)</span></label>
-        <select id="li-qr-proxy"
+        <select id="li-qr-proxy" onchange="onQRProxyChange()"
           class="w-full bg-gray-800 border border-gray-700 rounded px-3 py-2 text-sm focus:outline-none focus:border-indigo-500">
           <option value="">Không dùng proxy</option>
         </select>
@@ -282,6 +487,8 @@ export const UI_HTML = /* html */ `<!DOCTYPE html>
 <script>
 const API_CATEGORIES = ${JSON.stringify(API_CATEGORIES)};
 const ALL_METHODS = API_CATEGORIES.flatMap(c => c.methods);
+const METHOD_MOCK_ARGS = ${JSON.stringify(MOCK_ARGS)};
+const METHOD_HINTS = ${JSON.stringify(METHOD_HINTS)};
 
 // Methods that can be probed with no args (zero-arg or all-optional)
 const PROBEABLE = new Set([
@@ -467,7 +674,19 @@ function selectMethod(name) {
   document.getElementById('smStatus').textContent = STATUS_ICON[st.status] || '⬜';
   document.getElementById('smName').textContent = name;
   document.getElementById('smBadge').textContent = st.status === 'error' ? (st.error || '').substring(0, 40) : '';
-  if (PROBEABLE.has(name)) document.getElementById('argsInput').value = '';
+
+  const argsEl = document.getElementById('argsInput');
+  if (METHOD_MOCK_ARGS[name] !== undefined) {
+    argsEl.value = JSON.stringify(METHOD_MOCK_ARGS[name], null, 2);
+  } else if (PROBEABLE.has(name)) {
+    argsEl.value = '';
+  }
+
+  const hintEl = document.getElementById('methodHint');
+  const hint = METHOD_HINTS[name] || '';
+  if (hint) { hintEl.textContent = hint; hintEl.classList.remove('hidden'); }
+  else { hintEl.classList.add('hidden'); }
+
   renderMethodList();
 }
 
@@ -869,6 +1088,18 @@ async function startQRLogin() {
     catch { document.getElementById('qrStatus').textContent = '❌ Lỗi không xác định.'; }
     qrES.close(); document.getElementById('qrBtn').disabled = false;
   });
+}
+
+function onQRProxyChange() {
+  if (!qrES) return;
+  qrES.close();
+  qrES = null;
+  document.getElementById('qrContainer').classList.add('hidden');
+  document.getElementById('qrImage').src = '';
+  document.getElementById('qrStatus').textContent = '';
+  document.getElementById('qrBtn').disabled = false;
+  const accountId = document.getElementById('li-qr-accountId').value.trim();
+  if (accountId) startQRLogin();
 }
 
 // ── Keyboard shortcut ──────────────────────────────────────

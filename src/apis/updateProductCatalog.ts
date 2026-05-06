@@ -44,7 +44,7 @@ export const updateProductCatalogFactory = apiFactory<UpdateProductCatalogRespon
     return async function updateProductCatalog(payload: UpdateProductCatalogPayload) {
         const productPhoto = payload.product_photos || [];
 
-        if (payload.files && payload.files.length == 0) {
+        if (payload.files && payload.files.length > 0) {
             if (payload.files.length > 5) {
                 throw new ZaloApiError("Maximum 5 media files are allowed");
             }

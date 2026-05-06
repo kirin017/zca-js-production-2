@@ -149,6 +149,7 @@ export type { UploadProductPhotoPayload, UploadProductPhotoResponse } from "./ap
 export type { VotePollResponse } from "./apis/votePoll.js";
 
 export type { CustomAPICallback, CustomAPIProps } from "./apis/custom.js";
+export type { HelpCategory, HelpResponse } from "./apis/help.js";
 
 // Others (Enum)
 export { CloseReason } from "./apis/listen.js";

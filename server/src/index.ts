@@ -50,32 +50,105 @@ app.post("/method-status", async (c) => {
     return c.json({ ok: true });
 });
 
+// ─── Shared helpers ─────────────────────────────────────────────────────────
+
+const accountIdParam = { name: "accountId", in: "path" as const, required: true, schema: { type: "string" }, example: "bot1", description: "Account session ID (set at login)" };
+
+function proxyOk(dataDesc: string) {
+    return {
+        "200": {
+            description: "Success",
+            content: {
+                "application/json": {
+                    schema: {
+                        type: "object",
+                        properties: {
+                            ok: { type: "boolean", example: true },
+                            data: { description: dataDesc },
+                        },
+                    },
+                },
+            },
+        },
+        "400": { description: "ZaloApiError (bad args, permission denied, etc.)" },
+        "404": { description: "Account session not found — login first" },
+        "500": { description: "Unexpected server error" },
+    };
+}
+
+function argsBody(argsSchema: object, example: unknown) {
+    return {
+        required: false,
+        content: {
+            "application/json": {
+                schema: { type: "object", properties: { args: { type: "array", items: {}, ...argsSchema } } },
+                example: { args: example },
+            },
+        },
+    };
+}
+
 const openApiSpec = {
     openapi: "3.0.0",
     info: {
         title: "ZCA-JS REST API",
         version: "1.0.0",
-        description:
-            "HTTP wrapper for the ZCA-JS Zalo library. Login an account first, then call any Zalo API method via POST /api/{accountId}/{method}.",
+        description: `HTTP proxy cho ZCA-JS — unofficial Zalo Web API.
+
+**Quy trình sử dụng:**
+1. Đăng nhập tài khoản qua \`POST /accounts/login\` hoặc \`GET /accounts/login/qr\`
+2. Lấy \`accountId\` từ response
+3. Gọi bất kỳ method nào qua \`POST /api/{accountId}/{method}\`
+
+**Body format cho API methods:**
+\`\`\`json
+{ "args": [arg1, arg2, ...] }
+\`\`\`
+Với method không cần args: body rỗng hoặc \`{}\`
+
+**Sprint readiness:**
+| Sprint | Module | Trạng thái |
+|--------|--------|-----------|
+| S1 | Account & Session | ✅ Sẵn sàng |
+| S1 | Module A — Growth (Friends) | ✅ Sẵn sàng |
+| S1 | Module A — Growth (Groups) | ✅ Sẵn sàng |
+| S2 | Module B — Sales (Messaging, Catalog, AutoReply) | 🔲 Cần test |
+| S3 | Module D — AI Bridge (Typing, Seen) | 🔲 Cần test |
+| S4 | Module C — Engagement | 🔲 Cần test |`,
     },
     tags: [
-        { name: "Accounts", description: "Manage Zalo account sessions" },
-        { name: "API Proxy", description: "Proxy to ZCA-JS API methods" },
+        { name: "🔑 Session", description: "Quản lý đăng nhập / đăng xuất tài khoản Zalo" },
+        { name: "📡 Listener", description: "Real-time events qua Server-Sent Events (SSE)" },
+        { name: "📦 S1 — Account & Session", description: "fetchAccountInfo, getOwnId, keepAlive, getCookie, getContext, getQR" },
+        { name: "📦 S1 — Module A: Friends", description: "getAllFriends, findUser, getUserInfo, sendFriendRequest, acceptFriendRequest" },
+        { name: "📦 S1 — Module A: Groups", description: "getAllGroups, getGroupInfo, getGroupMembersInfo, joinGroupLink, getGroupLinkInfo, addUserToGroup, inviteUserToGroups" },
+        { name: "📦 S2 — Module B: Messaging", description: "sendMessage, sendLink, uploadAttachment, sendTypingEvent, sendSeenEvent" },
+        { name: "📦 S2 — Module B: Catalog", description: "createCatalog, createProductCatalog, getCatalogList, getProductCatalogList, uploadProductPhoto" },
+        { name: "📦 S2 — Module B: Sales Tools", description: "createAutoReply, addQuickMessage, getLabels, updateLabels, createNote, createReminder" },
+        { name: "🔧 All Methods", description: `Generic proxy — tất cả ${API_METHODS.length} methods: \`${API_METHODS.join("`, `")}\`` },
     ],
     paths: {
+        // ── Session management ────────────────────────────────────────────────
         "/accounts": {
             get: {
-                tags: ["Accounts"],
-                summary: "List active accounts",
+                tags: ["🔑 Session"],
+                summary: "Danh sách tài khoản đang hoạt động",
                 responses: {
-                    "200": { description: "List of logged-in accounts" },
+                    "200": {
+                        description: "Array of active sessions",
+                        content: {
+                            "application/json": {
+                                example: { ok: true, data: [{ accountId: "bot1", ownId: "1234567890", loginAt: "2026-05-06T10:00:00Z" }] },
+                            },
+                        },
+                    },
                 },
             },
         },
         "/accounts/login": {
             post: {
-                tags: ["Accounts"],
-                summary: "Login with cookie credentials",
+                tags: ["🔑 Session"],
+                summary: "Đăng nhập bằng cookie (credentials.json)",
                 requestBody: {
                     required: true,
                     content: {
@@ -84,129 +157,528 @@ const openApiSpec = {
                                 type: "object",
                                 required: ["accountId", "imei", "userAgent", "cookie"],
                                 properties: {
-                                    accountId: { type: "string", example: "bot1", description: "Your local identifier for this account" },
-                                    imei: { type: "string", description: "Device IMEI from credentials.json" },
-                                    userAgent: { type: "string", description: "Browser user agent string" },
-                                    cookie: { type: "array", items: { type: "object" }, description: "Cookie array from credentials.json" },
-                                    language: { type: "string", example: "vi", description: "Language code (default: vi)" },
+                                    accountId: { type: "string", example: "bot1", description: "Tên định danh local (tự đặt)" },
+                                    imei: { type: "string", description: "IMEI từ credentials.json" },
+                                    userAgent: { type: "string", description: "User-Agent từ credentials.json" },
+                                    cookie: { type: "array", items: { type: "object" }, description: "Cookie array từ credentials.json" },
+                                    language: { type: "string", example: "vi", description: "Ngôn ngữ (mặc định: vi)" },
+                                    proxyUrl: { type: "string", example: "http://user:pass@host:port", description: "HTTPS proxy (tùy chọn)" },
                                 },
                             },
                         },
                     },
                 },
                 responses: {
-                    "200": { description: "Login successful, returns accountId and ownId" },
-                    "400": { description: "Validation error" },
-                    "409": { description: "Account already logged in" },
-                    "500": { description: "Login failed (bad credentials, network error)" },
+                    "200": { description: "Đăng nhập thành công", content: { "application/json": { example: { ok: true, data: { accountId: "bot1", ownId: "1234567890" } } } } },
+                    "400": { description: "Thiếu field bắt buộc" },
+                    "409": { description: "Tài khoản đã đăng nhập" },
+                    "500": { description: "Đăng nhập thất bại (sai credentials hoặc lỗi mạng)" },
                 },
             },
         },
         "/accounts/login/qr": {
             get: {
-                tags: ["Accounts"],
-                summary: "Login with QR code (Server-Sent Events)",
-                description:
-                    "Opens an SSE stream. Events: `qr` (scan QR), `scanned`, `expired`, `declined`, `done` (login complete), `error`.",
+                tags: ["🔑 Session"],
+                summary: "Đăng nhập QR (Server-Sent Events)",
+                description: "Stream SSE. Events theo thứ tự: `qr` → `scanned` → `done` (hoặc `expired`/`declined`/`error`).\n\nQR image base64 nằm trong event `qr`, field `data`.",
                 parameters: [
-                    {
-                        name: "accountId",
-                        in: "query",
-                        required: true,
-                        schema: { type: "string" },
-                        example: "bot1",
-                    },
+                    { name: "accountId", in: "query", required: true, schema: { type: "string" }, example: "bot1" },
+                    { name: "proxyUrl", in: "query", required: false, schema: { type: "string" }, example: "http://user:pass@host:port" },
                 ],
-                responses: {
-                    "200": { description: "SSE stream of QR login events" },
-                },
+                responses: { "200": { description: "SSE stream — text/event-stream" } },
             },
         },
         "/accounts/{id}": {
             delete: {
-                tags: ["Accounts"],
-                summary: "Logout / remove account session",
-                parameters: [{ name: "id", in: "path", required: true, schema: { type: "string" } }],
+                tags: ["🔑 Session"],
+                summary: "Đăng xuất / xóa session",
+                parameters: [{ name: "id", in: "path", required: true, schema: { type: "string" }, example: "bot1" }],
                 responses: {
-                    "200": { description: "Session removed" },
-                    "404": { description: "Account not found" },
+                    "200": { description: "Session đã xóa" },
+                    "404": { description: "Không tìm thấy tài khoản" },
                 },
             },
         },
+
+        // ── Listener SSE ──────────────────────────────────────────────────────
+        "/api/{accountId}/listen": {
+            get: {
+                tags: ["📡 Listener"],
+                summary: "Subscribe real-time Zalo events (SSE)",
+                description: `Mở kết nối SSE để nhận events real-time từ Zalo WebSocket.
+
+**Events:**
+| Event | Mô tả |
+|-------|-------|
+| \`message\` | Tin nhắn mới (DM + nhóm) |
+| \`reaction\` | React emoji vào tin nhắn |
+| \`undo\` | Tin nhắn bị thu hồi |
+| \`typing\` | Người dùng đang gõ |
+| \`group_event\` | Sự kiện nhóm (join/leave/kick) |
+| \`friend_event\` | Sự kiện bạn bè |
+| \`seen_messages\` | Tin nhắn đã được xem |
+| \`connected\` | Kết nối WebSocket thành công |
+| \`disconnected\` | Mất kết nối |`,
+                parameters: [accountIdParam],
+                responses: { "200": { description: "SSE stream — text/event-stream" } },
+            },
+        },
+
+        // ── S1: Account & Session ─────────────────────────────────────────────
+        "/api/{accountId}/fetchAccountInfo": {
+            post: {
+                tags: ["📦 S1 — Account & Session"],
+                summary: "fetchAccountInfo — Thông tin tài khoản hiện tại",
+                description: "Trả về profile đầy đủ của nick đang đăng nhập (tên, avatar, phone, dob, v.v.).",
+                parameters: [accountIdParam],
+                responses: proxyOk("Thông tin tài khoản (displayName, zaloName, avatar, phoneNumber, dob, gender, ...)"),
+            },
+        },
+        "/api/{accountId}/getOwnId": {
+            post: {
+                tags: ["📦 S1 — Account & Session"],
+                summary: "getOwnId — Lấy UID của chính mình",
+                parameters: [accountIdParam],
+                responses: proxyOk("UID string của tài khoản đang đăng nhập"),
+            },
+        },
+        "/api/{accountId}/keepAlive": {
+            post: {
+                tags: ["📦 S1 — Account & Session"],
+                summary: "keepAlive — Giữ kết nối không bị ngắt",
+                description: "Gọi định kỳ (mỗi 5–10 phút) để tránh session bị expire.",
+                parameters: [accountIdParam],
+                responses: proxyOk("Empty string nếu thành công"),
+            },
+        },
+        "/api/{accountId}/getCookie": {
+            post: {
+                tags: ["📦 S1 — Account & Session"],
+                summary: "getCookie — Lấy cookie hiện tại",
+                description: "Dùng để backup session hoặc export credentials.",
+                parameters: [accountIdParam],
+                responses: proxyOk("Array cookie objects"),
+            },
+        },
+        "/api/{accountId}/getContext": {
+            post: {
+                tags: ["📦 S1 — Account & Session"],
+                summary: "getContext — Context session (IMEI, keys, serviceMap)",
+                description: "Trả về toàn bộ context nội bộ của session. Chứa thông tin nhạy cảm.",
+                parameters: [accountIdParam],
+                responses: proxyOk("ContextSession object (imei, uid, cookie, zpwServiceMap, ...)"),
+            },
+        },
+        "/api/{accountId}/getQR": {
+            post: {
+                tags: ["📦 S1 — Account & Session"],
+                summary: "getQR — Lấy QR code profile của user",
+                description: "Trả về QR code dạng URL để chia sẻ profile Zalo. Khác với QR đăng nhập.",
+                parameters: [accountIdParam],
+                requestBody: argsBody({ description: "[userId: string | string[]]" }, ["USER_ID_HERE"]),
+                responses: proxyOk("{ [userId]: qrUrl } — map từ uid sang URL ảnh QR"),
+            },
+        },
+
+        // ── S1: Module A — Friends ────────────────────────────────────────────
+        "/api/{accountId}/getAllFriends": {
+            post: {
+                tags: ["📦 S1 — Module A: Friends"],
+                summary: "getAllFriends — Toàn bộ danh sách bạn bè ✅",
+                description: "Trả về array tất cả bạn bè. Không cần args. Đã probe thành công.",
+                parameters: [accountIdParam],
+                responses: proxyOk("Array<{ userId, zaloName, displayName, avatar, ... }>"),
+            },
+        },
+        "/api/{accountId}/findUser": {
+            post: {
+                tags: ["📦 S1 — Module A: Friends"],
+                summary: "findUser — Tìm user theo số điện thoại → UID",
+                description: "Nhập SĐT Việt Nam dạng 0901234567 hoặc 84901234567. Dùng để lấy uid trước khi sendFriendRequest.",
+                parameters: [accountIdParam],
+                requestBody: argsBody({ description: "[phoneNumber: string]" }, ["0901234567"]),
+                responses: proxyOk("UserBasic — { userId, zaloName, displayName, avatar, isFriend, ... }"),
+            },
+        },
+        "/api/{accountId}/getUserInfo": {
+            post: {
+                tags: ["📦 S1 — Module A: Friends"],
+                summary: "getUserInfo — Thông tin chi tiết user theo UID",
+                description: "Nhận một UID hoặc array UIDs. Trả về profile đầy đủ.",
+                parameters: [accountIdParam],
+                requestBody: {
+                    required: false,
+                    content: {
+                        "application/json": {
+                            schema: { type: "object", properties: { args: { type: "array", items: {} } } },
+                            examples: {
+                                "Single user": { value: { args: ["USER_ID_HERE"] } },
+                                "Multiple users": { value: { args: [["USER_ID_1", "USER_ID_2"]] } },
+                            },
+                        },
+                    },
+                },
+                responses: proxyOk("{ changed_profiles: { [uid]: UserProfile }, unchanged_profiles: {} }"),
+            },
+        },
+        "/api/{accountId}/sendFriendRequest": {
+            post: {
+                tags: ["📦 S1 — Module A: Friends"],
+                summary: "sendFriendRequest — Gửi lời mời kết bạn ⚠️ DESTRUCTIVE",
+                description: "Gửi lời mời kèm lời nhắn đến userId.\n\n**Error codes:** 225=đã là bạn bè, 215=đã bị chặn, 222=đối phương đã gửi lời mời cho bạn (request sẽ tự động accept).",
+                parameters: [accountIdParam],
+                requestBody: argsBody({ description: "[msg: string, userId: string]" }, ["Xin chào! Mình quan tâm sản phẩm.", "USER_ID_HERE"]),
+                responses: proxyOk("Empty string nếu thành công"),
+            },
+        },
+        "/api/{accountId}/acceptFriendRequest": {
+            post: {
+                tags: ["📦 S1 — Module A: Friends"],
+                summary: "acceptFriendRequest — Chấp nhận lời mời kết bạn ⚠️ DESTRUCTIVE",
+                description: "Chấp nhận lời mời từ friendId. Dùng cùng với listener event `friend_event` để auto-accept.",
+                parameters: [accountIdParam],
+                requestBody: argsBody({ description: "[friendId: string]" }, ["USER_ID_HERE"]),
+                responses: proxyOk("Empty string nếu thành công"),
+            },
+        },
+        "/api/{accountId}/getSentFriendRequest": {
+            post: {
+                tags: ["📦 S1 — Module A: Friends"],
+                summary: "getSentFriendRequest — Danh sách lời mời đã gửi ✅",
+                parameters: [accountIdParam],
+                responses: proxyOk("Array lời mời kết bạn đã gửi (chưa được chấp nhận)"),
+            },
+        },
+        "/api/{accountId}/getFriendRecommendations": {
+            post: {
+                tags: ["📦 S1 — Module A: Friends"],
+                summary: "getFriendRecommendations — Gợi ý kết bạn ✅",
+                parameters: [accountIdParam],
+                responses: proxyOk("Array<UserBasic> — gợi ý từ Zalo (bạn chung, cùng nhóm, v.v.)"),
+            },
+        },
+
+        // ── S1: Module A — Groups ─────────────────────────────────────────────
+        "/api/{accountId}/getAllGroups": {
+            post: {
+                tags: ["📦 S1 — Module A: Groups"],
+                summary: "getAllGroups — Tất cả nhóm đang tham gia ✅",
+                description: "Trả về map groupId → GroupInfo. Không cần args.",
+                parameters: [accountIdParam],
+                responses: proxyOk("{ gridInfoMap: { [groupId]: GroupInfo } }"),
+            },
+        },
+        "/api/{accountId}/getGroupInfo": {
+            post: {
+                tags: ["📦 S1 — Module A: Groups"],
+                summary: "getGroupInfo — Thông tin nhóm theo ID",
+                parameters: [accountIdParam],
+                requestBody: {
+                    required: false,
+                    content: {
+                        "application/json": {
+                            schema: { type: "object", properties: { args: { type: "array", items: {} } } },
+                            examples: {
+                                "Single group": { value: { args: ["GROUP_ID_HERE"] } },
+                                "Multiple groups": { value: { args: [["GROUP_ID_1", "GROUP_ID_2"]] } },
+                            },
+                        },
+                    },
+                },
+                responses: proxyOk("{ gridInfoMap: { [groupId]: GroupInfo & { memVerList, pendingApprove } } }"),
+            },
+        },
+        "/api/{accountId}/getGroupMembersInfo": {
+            post: {
+                tags: ["📦 S1 — Module A: Groups"],
+                summary: "getGroupMembersInfo — Thông tin thành viên nhóm theo UID",
+                description: "Nhận UID hoặc array UIDs. Trả về profile của từng thành viên.",
+                parameters: [accountIdParam],
+                requestBody: argsBody({ description: "[memberId: string | string[]]" }, ["USER_ID_HERE"]),
+                responses: proxyOk("{ profiles: { [memberId]: GroupMemberProfile } }"),
+            },
+        },
+        "/api/{accountId}/getGroupLinkInfo": {
+            post: {
+                tags: ["📦 S1 — Module A: Groups"],
+                summary: "getGroupLinkInfo — Kiểm tra link nhóm (tên, số thành viên)",
+                description: "Không join nhóm — chỉ lấy preview thông tin. Dùng để validate 300 link nhóm trước khi join.",
+                parameters: [accountIdParam],
+                requestBody: argsBody({ description: "[payload: { link: string, memberPage?: number }]" }, [{ link: "https://zalo.me/g/xxxxxx" }]),
+                responses: proxyOk("{ groupId, name, totalMember, adminIds, currentMems, setting, ... }"),
+            },
+        },
+        "/api/{accountId}/joinGroupLink": {
+            post: {
+                tags: ["📦 S1 — Module A: Groups"],
+                summary: "joinGroupLink — Tham gia nhóm bằng link ⚠️ DESTRUCTIVE",
+                description: "**Error codes:** 240=nhóm yêu cầu duyệt thành viên, 178=đã là thành viên.",
+                parameters: [accountIdParam],
+                requestBody: argsBody({ description: "[link: string]" }, ["https://zalo.me/g/xxxxxx"]),
+                responses: proxyOk("Empty string nếu thành công"),
+            },
+        },
+        "/api/{accountId}/addUserToGroup": {
+            post: {
+                tags: ["📦 S1 — Module A: Groups"],
+                summary: "addUserToGroup — Thêm user vào nhóm ⚠️ DESTRUCTIVE",
+                description: "User phải là bạn bè. Nhận một UID hoặc array UIDs.",
+                parameters: [accountIdParam],
+                requestBody: argsBody({ description: "[memberId: string | string[], groupId: string]" }, ["USER_ID_HERE", "GROUP_ID_HERE"]),
+                responses: proxyOk("{ errorMembers: string[], error_data: {} }"),
+            },
+        },
+        "/api/{accountId}/inviteUserToGroups": {
+            post: {
+                tags: ["📦 S1 — Module A: Groups"],
+                summary: "inviteUserToGroups — Mời user vào nhiều nhóm ⚠️ DESTRUCTIVE",
+                description: "Mời một userId vào một hoặc nhiều groupId cùng lúc.",
+                parameters: [accountIdParam],
+                requestBody: argsBody({ description: "[userId: string, groupId: string | string[]]" }, ["USER_ID_HERE", ["GROUP_ID_HERE"]]),
+                responses: proxyOk("{ grid_message_map: { [groupId]: { error_code, error_message, data } } }"),
+            },
+        },
+
+        // ── S2: Module B — Messaging ──────────────────────────────────────────
+        "/api/{accountId}/sendMessage": {
+            post: {
+                tags: ["📦 S2 — Module B: Messaging"],
+                summary: "sendMessage — Gửi tin nhắn text/ảnh/file",
+                description: "type: 0=DM (User), 1=Group. Content có thể là string hoặc object `{ msg, attachments?, quote? }`.",
+                parameters: [accountIdParam],
+                requestBody: {
+                    required: false,
+                    content: {
+                        "application/json": {
+                            schema: { type: "object", properties: { args: { type: "array", items: {} } } },
+                            examples: {
+                                "Text DM": { value: { args: [{ msg: "Xin chào! 👋" }, "USER_ID_HERE", 0] } },
+                                "Text Group": { value: { args: [{ msg: "Hello nhóm!" }, "GROUP_ID_HERE", 1] } },
+                                "With attachment": { value: { args: [{ msg: "Ảnh sản phẩm", attachments: ["./test/a.png"] }, "USER_ID_HERE", 0] } },
+                            },
+                        },
+                    },
+                },
+                responses: proxyOk("{ message: { msgId }, attachment: [] }"),
+            },
+        },
+        "/api/{accountId}/sendLink": {
+            post: {
+                tags: ["📦 S2 — Module B: Messaging"],
+                summary: "sendLink — Gửi link có preview ⚠️ PARTIAL (mentionInfo chưa hỗ trợ group)",
+                parameters: [accountIdParam],
+                requestBody: argsBody({ description: "[{ url: string, msg?: string }, threadId: string, type: 0|1]" }, [{ url: "https://example.com", msg: "Xem thêm nhé!" }, "THREAD_ID_HERE", 0]),
+                responses: proxyOk("{ message: { msgId } }"),
+            },
+        },
+        "/api/{accountId}/sendTypingEvent": {
+            post: {
+                tags: ["📦 S2 — Module B: Messaging"],
+                summary: "sendTypingEvent — Giả lập đang gõ (S3 — AI Bridge)",
+                parameters: [accountIdParam],
+                requestBody: argsBody({ description: "[threadId: string, type: 0|1]" }, ["THREAD_ID_HERE", 0]),
+                responses: proxyOk("Empty string"),
+            },
+        },
+        "/api/{accountId}/sendSeenEvent": {
+            post: {
+                tags: ["📦 S2 — Module B: Messaging"],
+                summary: "sendSeenEvent — Đánh dấu đã xem tin nhắn (S3 — AI Bridge)",
+                parameters: [accountIdParam],
+                requestBody: argsBody({ description: "[msgId: string, threadId: string, type: 0|1]" }, ["MSG_ID_HERE", "THREAD_ID_HERE", 0]),
+                responses: proxyOk("Empty string"),
+            },
+        },
+
+        // ── S2: Module B — Catalog ────────────────────────────────────────────
+        "/api/{accountId}/getCatalogList": {
+            post: {
+                tags: ["📦 S2 — Module B: Catalog"],
+                summary: "getCatalogList — Danh sách catalog ⚠️ Cần tài khoản Zalo Business",
+                description: "Nếu nhận lỗi \"Ứng dụng không được phép\" → cần nâng cấp tài khoản lên Zalo Business/OA.",
+                parameters: [accountIdParam],
+                responses: proxyOk("{ items: CatalogItem[], version_ls_catalog, version_catalog }"),
+            },
+        },
+        "/api/{accountId}/createCatalog": {
+            post: {
+                tags: ["📦 S2 — Module B: Catalog"],
+                summary: "createCatalog — Tạo catalog sản phẩm",
+                parameters: [accountIdParam],
+                requestBody: argsBody({ description: "[catalogName: string]" }, ["Ginger Shot & Sản phẩm sức khỏe"]),
+                responses: proxyOk("{ item: CatalogItem, version_ls_catalog, version_catalog }"),
+            },
+        },
+        "/api/{accountId}/getProductCatalogList": {
+            post: {
+                tags: ["📦 S2 — Module B: Catalog"],
+                summary: "getProductCatalogList — Danh sách sản phẩm trong catalog",
+                parameters: [accountIdParam],
+                requestBody: argsBody({ description: "[catalogId: string]" }, ["CATALOG_ID_HERE"]),
+                responses: proxyOk("{ items: ProductCatalogItem[], version_ls_catalog, version_catalog }"),
+            },
+        },
+        "/api/{accountId}/createProductCatalog": {
+            post: {
+                tags: ["📦 S2 — Module B: Catalog"],
+                summary: "createProductCatalog — Tạo sản phẩm trong catalog ✅ BUG FIXED",
+                description: "Bug `files.length == 0` đã được sửa thành `> 0`. Hỗ trợ tối đa 5 ảnh.",
+                parameters: [accountIdParam],
+                requestBody: argsBody(
+                    { description: "[{ catalogId, productName, price, description, files?, product_photos? }]" },
+                    [{ catalogId: "CATALOG_ID_HERE", productName: "Ginger Shot 10 gói", price: "150000", description: "Nước gừng ép tươi, tăng miễn dịch" }],
+                ),
+                responses: proxyOk("{ item: ProductCatalogItem, version_ls_catalog, version_catalog }"),
+            },
+        },
+        "/api/{accountId}/updateProductCatalog": {
+            post: {
+                tags: ["📦 S2 — Module B: Catalog"],
+                summary: "updateProductCatalog — Cập nhật sản phẩm ✅ BUG FIXED",
+                description: "Bug upload ảnh đã được sửa.",
+                parameters: [accountIdParam],
+                requestBody: argsBody(
+                    { description: "[{ catalogId, productId, productName, price, description, createTime, files?, product_photos? }]" },
+                    [{ catalogId: "CATALOG_ID_HERE", productId: "PRODUCT_ID_HERE", productName: "Ginger Shot 10 gói", price: "145000", description: "Giảm giá 5%", createTime: Date.now() }],
+                ),
+                responses: proxyOk("{ item: ProductCatalogItem, version_ls_catalog, version_catalog }"),
+            },
+        },
+
+        // ── S2: Module B — Sales Tools ────────────────────────────────────────
+        "/api/{accountId}/getAutoReplyList": {
+            post: {
+                tags: ["📦 S2 — Module B: Sales Tools"],
+                summary: "getAutoReplyList — Danh sách auto reply ✅",
+                parameters: [accountIdParam],
+                responses: proxyOk("{ items: AutoReplyItem[], version }"),
+            },
+        },
+        "/api/{accountId}/createAutoReply": {
+            post: {
+                tags: ["📦 S2 — Module B: Sales Tools"],
+                summary: "createAutoReply — Tạo tự động trả lời theo keyword",
+                description: "scope: 0=tất cả, 1=chỉ bạn bè, 2=danh sách uid, 3=ngoài danh sách uid.",
+                parameters: [accountIdParam],
+                requestBody: argsBody(
+                    { description: "[{ content, isEnable, startTime, endTime, scope: 0|1|2|3, uids? }]" },
+                    [{ content: "Cảm ơn bạn đã nhắn tin! Mình sẽ phản hồi sớm.", isEnable: true, startTime: 0, endTime: 86400, scope: 0 }],
+                ),
+                responses: proxyOk("{ item: AutoReplyItem, version }"),
+            },
+        },
+        "/api/{accountId}/getQuickMessageList": {
+            post: {
+                tags: ["📦 S2 — Module B: Sales Tools"],
+                summary: "getQuickMessageList — Danh sách tin nhắn nhanh ✅",
+                parameters: [accountIdParam],
+                responses: proxyOk("{ items: QuickMessage[], version }"),
+            },
+        },
+        "/api/{accountId}/addQuickMessage": {
+            post: {
+                tags: ["📦 S2 — Module B: Sales Tools"],
+                summary: "addQuickMessage — Thêm template tin nhắn nhanh",
+                description: "Tối đa ~50 quick messages. Error 821 nếu vượt limit.",
+                parameters: [accountIdParam],
+                requestBody: argsBody(
+                    { description: "[{ keyword: string, title: string, media? }]" },
+                    [{ keyword: "gia", title: "Ginger shot 150k/10 gói. Inbox để đặt hàng!" }],
+                ),
+                responses: proxyOk("{ item: QuickMessage, version }"),
+            },
+        },
+        "/api/{accountId}/getLabels": {
+            post: {
+                tags: ["📦 S2 — Module B: Sales Tools"],
+                summary: "getLabels — Danh sách nhãn Zalo ✅",
+                description: "Lấy tất cả nhãn hiện có để dùng với updateLabels.",
+                parameters: [accountIdParam],
+                responses: proxyOk("{ labelData: LabelData[], version }"),
+            },
+        },
+        "/api/{accountId}/updateLabels": {
+            post: {
+                tags: ["📦 S2 — Module B: Sales Tools"],
+                summary: "updateLabels — Gắn nhãn cho hội thoại",
+                description: "Dùng để sync nhãn Zalo ↔ CRM pipeline stage.",
+                parameters: [accountIdParam],
+                requestBody: argsBody(
+                    { description: "[{ labelData: LabelData[], version: number }]" },
+                    [{ labelData: [{ threadId: "THREAD_ID_HERE", id: 1, type: 0 }], version: 1 }],
+                ),
+                responses: proxyOk("{ labelData: LabelData[], version, lastUpdateTime }"),
+            },
+        },
+        "/api/{accountId}/createNote": {
+            post: {
+                tags: ["📦 S2 — Module B: Sales Tools"],
+                summary: "createNote — Tạo ghi chú cho nhóm",
+                parameters: [accountIdParam],
+                requestBody: argsBody(
+                    { description: "[{ title: string, pinAct?: boolean }, groupId: string]" },
+                    [{ title: "Ghi chú CRM - Khách tiềm năng" }, "GROUP_ID_HERE"],
+                ),
+                responses: proxyOk("NoteDetail object"),
+            },
+        },
+        "/api/{accountId}/createReminder": {
+            post: {
+                tags: ["📦 S2 — Module B: Sales Tools"],
+                summary: "createReminder — Tạo nhắc nhở follow-up",
+                description: "type: 0=DM (User), 1=Group. Dùng để nhắc follow-up khách sau N ngày.",
+                parameters: [accountIdParam],
+                requestBody: argsBody(
+                    { description: "[{ title, emoji?, startTime?, repeat? }, threadId: string, type: 0|1]" },
+                    [{ title: "Follow-up sau 3 ngày" }, "THREAD_ID_HERE", 0],
+                ),
+                responses: proxyOk("ReminderUser | ReminderGroup object"),
+            },
+        },
+        "/api/{accountId}/getListReminder": {
+            post: {
+                tags: ["📦 S2 — Module B: Sales Tools"],
+                summary: "getListReminder — Danh sách nhắc nhở",
+                parameters: [accountIdParam],
+                requestBody: argsBody(
+                    { description: "[{ page?: number, count?: number }, threadId: string, type: 0|1]" },
+                    [{ page: 1, count: 20 }, "THREAD_ID_HERE", 0],
+                ),
+                responses: proxyOk("Array<ReminderListUser | ReminderListGroup>"),
+            },
+        },
+
+        // ── Generic proxy (all other methods) ────────────────────────────────
         "/api/{accountId}/{method}": {
             post: {
-                tags: ["API Proxy"],
-                summary: "Call a ZCA-JS API method",
-                description: `Calls \`api.{method}(...args)\` on the specified account session.
+                tags: ["🔧 All Methods"],
+                summary: "Generic proxy — gọi bất kỳ method nào",
+                description: `Gọi \`api.{method}(...args)\` trên session chỉ định.
 
-**Body format** (pick one):
-- \`{ "args": [arg1, arg2, ...] }\` — explicit positional args array *(recommended)*
-- A plain object \`{...}\` — passed as a single argument
-- An empty body — for zero-arg methods (e.g. \`getOwnId\`, \`fetchAccountInfo\`)
+**Body format:**
+\`\`\`json
+{ "args": [arg1, arg2, ...] }
+\`\`\`
 
-**Available methods:**
+**Tất cả ${API_METHODS.length} methods:**
 \`${API_METHODS.join("`, `")}\``,
                 parameters: [
-                    { name: "accountId", in: "path", required: true, schema: { type: "string" }, example: "bot1" },
-                    { name: "method", in: "path", required: true, schema: { type: "string" }, example: "getOwnId" },
+                    accountIdParam,
+                    { name: "method", in: "path", required: true, schema: { type: "string", enum: API_METHODS }, example: "getOwnId" },
                 ],
                 requestBody: {
                     required: false,
                     content: {
                         "application/json": {
-                            schema: {
-                                type: "object",
-                                properties: {
-                                    args: {
-                                        type: "array",
-                                        items: {},
-                                        description: "Positional arguments to pass to the method",
-                                        example: [],
-                                    },
-                                },
-                            },
-                            examples: {
-                                "No args (getOwnId, fetchAccountInfo, getAllFriends...)": {
-                                    value: {},
-                                },
-                                "sendMessage to user": {
-                                    value: {
-                                        args: [{ text: "Hello!" }, "uid_here", 0],
-                                    },
-                                },
-                                "sendMessage to group": {
-                                    value: {
-                                        args: [{ text: "Hello group!" }, "group_id_here", 1],
-                                    },
-                                },
-                                "getGroupInfo": {
-                                    value: {
-                                        args: ["group_id_here"],
-                                    },
-                                },
-                                "getUserInfo": {
-                                    value: {
-                                        args: ["uid_here"],
-                                    },
-                                },
-                            },
+                            schema: { type: "object", properties: { args: { type: "array", items: {}, description: "Positional args" } } },
+                            example: { args: [] },
                         },
                     },
                 },
                 responses: {
                     "200": {
                         description: "Method result",
-                        content: {
-                            "application/json": {
-                                schema: {
-                                    type: "object",
-                                    properties: {
-                                        ok: { type: "boolean" },
-                                        data: { description: "Return value of the API method" },
-                                    },
-                                },
-                            },
-                        },
+                        content: { "application/json": { schema: { type: "object", properties: { ok: { type: "boolean" }, data: {} } } } },
                     },
                     "400": { description: "Unknown method or ZaloApiError" },
                     "404": { description: "Account session not found" },
