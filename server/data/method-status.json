@@ -1,6 +1,6 @@
 {
   "sendMessage": {
-    "status": "unknown"
+    "status": "ok"
   },
   "deleteMessage": {
     "status": "error",
@@ -27,7 +27,8 @@
     "status": "unknown"
   },
   "uploadAttachment": {
-    "status": "unknown"
+    "status": "error",
+    "error": "File not found"
   },
   "undo": {
     "status": "unknown"
@@ -40,10 +41,10 @@
     "status": "unknown"
   },
   "sendTypingEvent": {
-    "status": "unknown"
+    "status": "ok"
   },
   "getGroupChatHistory": {
-    "status": "unknown"
+    "status": "ok"
   },
   "addReaction": {
     "status": "unknown"
