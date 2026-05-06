@@ -366,6 +366,12 @@ async function refreshAccounts() {
     });
   });
 
+  if (d.data?.length === 1) {
+    const autoId = d.data[0].accountId;
+    document.getElementById('selectedAccount').value = autoId;
+    document.getElementById('listenerAccount').value = autoId;
+  }
+
   if (!d.data?.length) {
     list.innerHTML = '<p class="text-xs text-gray-500 p-2">Chưa có tài khoản nào.</p>';
     return;
