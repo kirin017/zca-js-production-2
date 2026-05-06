@@ -1,0 +1,442 @@
+{
+  "sendMessage": {
+    "status": "args"
+  },
+  "deleteMessage": {
+    "status": "args"
+  },
+  "forwardMessage": {
+    "status": "args"
+  },
+  "sendLink": {
+    "status": "args"
+  },
+  "sendVideo": {
+    "status": "args"
+  },
+  "sendVoice": {
+    "status": "args"
+  },
+  "sendBankCard": {
+    "status": "args"
+  },
+  "sendCard": {
+    "status": "args"
+  },
+  "uploadAttachment": {
+    "status": "args"
+  },
+  "undo": {
+    "status": "args"
+  },
+  "sendSeenEvent": {
+    "status": "args"
+  },
+  "sendDeliveredEvent": {
+    "status": "args"
+  },
+  "sendTypingEvent": {
+    "status": "args"
+  },
+  "getGroupChatHistory": {
+    "status": "args"
+  },
+  "addReaction": {
+    "status": "args"
+  },
+  "sendSticker": {
+    "status": "args"
+  },
+  "getStickers": {
+    "status": "args"
+  },
+  "getStickersDetail": {
+    "status": "args"
+  },
+  "getStickerCategoryDetail": {
+    "status": "args"
+  },
+  "searchSticker": {
+    "status": "args"
+  },
+  "getAllFriends": {
+    "status": "ok"
+  },
+  "findUser": {
+    "status": "args"
+  },
+  "findUserByUsername": {
+    "status": "args"
+  },
+  "getUserInfo": {
+    "status": "args"
+  },
+  "sendFriendRequest": {
+    "status": "args"
+  },
+  "acceptFriendRequest": {
+    "status": "args"
+  },
+  "rejectFriendRequest": {
+    "status": "args"
+  },
+  "undoFriendRequest": {
+    "status": "args"
+  },
+  "removeFriend": {
+    "status": "args"
+  },
+  "blockUser": {
+    "status": "args"
+  },
+  "unblockUser": {
+    "status": "args"
+  },
+  "blockViewFeed": {
+    "status": "args"
+  },
+  "changeFriendAlias": {
+    "status": "args"
+  },
+  "removeFriendAlias": {
+    "status": "args"
+  },
+  "getAliasList": {
+    "status": "ok"
+  },
+  "getFriendRequestStatus": {
+    "status": "args"
+  },
+  "getSentFriendRequest": {
+    "status": "ok"
+  },
+  "getFriendRecommendations": {
+    "status": "ok"
+  },
+  "getRelatedFriendGroup": {
+    "status": "args"
+  },
+  "lastOnline": {
+    "status": "args"
+  },
+  "getFriendOnlines": {
+    "status": "error",
+    "error": "SyntaxError: Unexpected end of JSON input"
+  },
+  "getCloseFriends": {
+    "status": "ok"
+  },
+  "getFriendBoardList": {
+    "status": "args"
+  },
+  "createGroup": {
+    "status": "args"
+  },
+  "getGroupInfo": {
+    "status": "args"
+  },
+  "getAllGroups": {
+    "status": "ok"
+  },
+  "changeGroupName": {
+    "status": "args"
+  },
+  "changeGroupOwner": {
+    "status": "args"
+  },
+  "changeGroupAvatar": {
+    "status": "args"
+  },
+  "disperseGroup": {
+    "status": "args"
+  },
+  "leaveGroup": {
+    "status": "args"
+  },
+  "addUserToGroup": {
+    "status": "args"
+  },
+  "removeUserFromGroup": {
+    "status": "args"
+  },
+  "inviteUserToGroups": {
+    "status": "args"
+  },
+  "addGroupBlockedMember": {
+    "status": "args"
+  },
+  "removeGroupBlockedMember": {
+    "status": "args"
+  },
+  "getGroupBlockedMember": {
+    "status": "args"
+  },
+  "addGroupDeputy": {
+    "status": "args"
+  },
+  "removeGroupDeputy": {
+    "status": "args"
+  },
+  "getPendingGroupMembers": {
+    "status": "args"
+  },
+  "reviewPendingMemberRequest": {
+    "status": "args"
+  },
+  "getGroupMembersInfo": {
+    "status": "args"
+  },
+  "enableGroupLink": {
+    "status": "args"
+  },
+  "disableGroupLink": {
+    "status": "args"
+  },
+  "getGroupLinkInfo": {
+    "status": "args"
+  },
+  "getGroupLinkDetail": {
+    "status": "args"
+  },
+  "joinGroupLink": {
+    "status": "args"
+  },
+  "getGroupInviteBoxList": {
+    "status": "ok"
+  },
+  "getGroupInviteBoxInfo": {
+    "status": "args"
+  },
+  "joinGroupInviteBox": {
+    "status": "args"
+  },
+  "deleteGroupInviteBox": {
+    "status": "args"
+  },
+  "updateGroupSettings": {
+    "status": "args"
+  },
+  "upgradeGroupToCommunity": {
+    "status": "args"
+  },
+  "fetchAccountInfo": {
+    "status": "ok"
+  },
+  "getOwnId": {
+    "status": "ok"
+  },
+  "updateProfile": {
+    "status": "args"
+  },
+  "updateProfileBio": {
+    "status": "args"
+  },
+  "changeAccountAvatar": {
+    "status": "args"
+  },
+  "deleteAvatar": {
+    "status": "args"
+  },
+  "reuseAvatar": {
+    "status": "args"
+  },
+  "getAvatarList": {
+    "status": "ok"
+  },
+  "getFullAvatar": {
+    "status": "args"
+  },
+  "getAvatarUrlProfile": {
+    "status": "args"
+  },
+  "updateLang": {
+    "status": "args"
+  },
+  "updateSettings": {
+    "status": "args"
+  },
+  "getSettings": {
+    "status": "ok"
+  },
+  "getBizAccount": {
+    "status": "args"
+  },
+  "getContext": {
+    "status": "ok"
+  },
+  "getCookie": {
+    "status": "ok"
+  },
+  "getQR": {
+    "status": "args"
+  },
+  "getMute": {
+    "status": "ok"
+  },
+  "setMute": {
+    "status": "args"
+  },
+  "getPinConversations": {
+    "status": "ok"
+  },
+  "setPinnedConversations": {
+    "status": "args"
+  },
+  "getHiddenConversations": {
+    "status": "ok"
+  },
+  "setHiddenConversations": {
+    "status": "args"
+  },
+  "updateHiddenConversPin": {
+    "status": "args"
+  },
+  "resetHiddenConversPin": {
+    "status": "ok"
+  },
+  "getArchivedChatList": {
+    "status": "ok"
+  },
+  "updateArchivedChatList": {
+    "status": "args"
+  },
+  "getAutoDeleteChat": {
+    "status": "ok"
+  },
+  "updateAutoDeleteChat": {
+    "status": "args"
+  },
+  "deleteChat": {
+    "status": "args"
+  },
+  "getUnreadMark": {
+    "status": "ok"
+  },
+  "addUnreadMark": {
+    "status": "args"
+  },
+  "removeUnreadMark": {
+    "status": "args"
+  },
+  "getLabels": {
+    "status": "ok"
+  },
+  "updateLabels": {
+    "status": "args"
+  },
+  "keepAlive": {
+    "status": "ok"
+  },
+  "sendReport": {
+    "status": "args"
+  },
+  "parseLink": {
+    "status": "args"
+  },
+  "getMultiUsersByPhones": {
+    "status": "args"
+  },
+  "updateActiveStatus": {
+    "status": "args"
+  },
+  "createReminder": {
+    "status": "args"
+  },
+  "editReminder": {
+    "status": "args"
+  },
+  "removeReminder": {
+    "status": "args"
+  },
+  "getReminder": {
+    "status": "args"
+  },
+  "getListReminder": {
+    "status": "args"
+  },
+  "getReminderResponses": {
+    "status": "args"
+  },
+  "createPoll": {
+    "status": "args"
+  },
+  "addPollOptions": {
+    "status": "args"
+  },
+  "votePoll": {
+    "status": "args"
+  },
+  "lockPoll": {
+    "status": "args"
+  },
+  "sharePoll": {
+    "status": "args"
+  },
+  "getPollDetail": {
+    "status": "args"
+  },
+  "createNote": {
+    "status": "args"
+  },
+  "editNote": {
+    "status": "args"
+  },
+  "createAutoReply": {
+    "status": "args"
+  },
+  "updateAutoReply": {
+    "status": "args"
+  },
+  "deleteAutoReply": {
+    "status": "args"
+  },
+  "getAutoReplyList": {
+    "status": "ok"
+  },
+  "addQuickMessage": {
+    "status": "args"
+  },
+  "updateQuickMessage": {
+    "status": "args"
+  },
+  "removeQuickMessage": {
+    "status": "args"
+  },
+  "getQuickMessageList": {
+    "status": "ok"
+  },
+  "createCatalog": {
+    "status": "args"
+  },
+  "updateCatalog": {
+    "status": "args"
+  },
+  "deleteCatalog": {
+    "status": "args"
+  },
+  "getCatalogList": {
+    "status": "error",
+    "error": "Ứng dụng không được phép sử dụng API này"
+  },
+  "createProductCatalog": {
+    "status": "args"
+  },
+  "updateProductCatalog": {
+    "status": "args"
+  },
+  "deleteProductCatalog": {
+    "status": "args"
+  },
+  "getProductCatalogList": {
+    "status": "args"
+  },
+  "uploadProductPhoto": {
+    "status": "args"
+  },
+  "custom": {
+    "status": "args"
+  },
+  "getListBoard": {
+    "status": "args"
+  }
+}
