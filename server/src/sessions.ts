@@ -3,8 +3,17 @@ import { saveSession as storeSave, removeStoredSession, loadSessions, type Store
 
 export async function buildZaloOptions(proxyUrl?: string) {
     if (!proxyUrl) return {};
-    const { HttpProxyAgent } = await import("http-proxy-agent");
+    const url = new URL(proxyUrl);
+    const isHttps = url.protocol === "https:";
     const nodeFetch = await import("node-fetch");
+    if (isHttps) {
+        const { HttpsProxyAgent } = await import("https-proxy-agent");
+        return {
+            agent: new HttpsProxyAgent(proxyUrl),
+            polyfill: nodeFetch.default as typeof fetch,
+        };
+    }
+    const { HttpProxyAgent } = await import("http-proxy-agent");
     return {
         agent: new HttpProxyAgent(proxyUrl),
         polyfill: nodeFetch.default as typeof fetch,
