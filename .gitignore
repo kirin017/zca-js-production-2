@@ -137,3 +137,4 @@ test/**/*.test.*
 data/store.json
 server/data/*
 !server/data/method-status.json
+server/bun.lock
