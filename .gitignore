@@ -138,3 +138,6 @@ data/store.json
 server/data/*
 !server/data/method-status.json
 server/bun.lock
+
+# macOS Finder files
+.DS_Store

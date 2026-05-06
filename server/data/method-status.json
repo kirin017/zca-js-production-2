@@ -30,7 +30,8 @@
     "error": "Tham số không hợp lệ"
   },
   "uploadAttachment": {
-    "status": "ok"
+    "status": "error",
+    "error": "File not found"
   },
   "undo": {
     "status": "error",
@@ -47,7 +48,8 @@
     "status": "ok"
   },
   "getGroupChatHistory": {
-    "status": "ok"
+    "status": "error",
+    "error": "Lỗi không xác định"
   },
   "addReaction": {
     "status": "error",

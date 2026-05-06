@@ -330,7 +330,6 @@ async function checkSession(ctx: ContextBase) {
                 Referer: "https://id.zalo.me/account?continue=https%3A%2F%2Fchat.zalo.me%2F",
                 "Referrer-Policy": "strict-origin-when-cross-origin",
             },
-            redirect: "manual",
             method: "GET",
         },
     ).catch(logger(ctx).error);
