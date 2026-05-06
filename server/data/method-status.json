@@ -3,13 +3,16 @@
     "status": "unknown"
   },
   "deleteMessage": {
-    "status": "unknown"
+    "status": "error",
+    "error": "TypeError: Cannot read properties of undefined (reading 'uidFrom')"
   },
   "forwardMessage": {
-    "status": "unknown"
+    "status": "error",
+    "error": "Missing message content"
   },
   "sendLink": {
-    "status": "unknown"
+    "status": "error",
+    "error": "Tham số bị thiếu hoặc không đúng"
   },
   "sendVideo": {
     "status": "unknown"
@@ -30,7 +33,8 @@
     "status": "unknown"
   },
   "sendSeenEvent": {
-    "status": "unknown"
+    "status": "error",
+    "error": "TypeError: Invalid URL"
   },
   "sendDeliveredEvent": {
     "status": "unknown"

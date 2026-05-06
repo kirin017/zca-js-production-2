@@ -788,13 +788,11 @@ async function sendRequest() {
     statusEl.textContent = r.status + ' ' + (data.ok ? 'OK' : 'Error');
     statusEl.className = 'text-xs ' + (data.ok ? 'text-green-400' : 'text-red-400');
     timeEl.textContent = ms + 'ms';
-    if (PROBEABLE.has(method) || !data.ok) {
-      const newStatus = data.ok ? 'ok' : 'error';
-      if (methodStatus[method]?.status !== newStatus) {
-        methodStatus[method] = data.ok ? { status: 'ok' } : { status: 'error', error: typeof data.error === 'string' ? data.error : '' };
-        saveMethodStatus();
-        renderMethodList();
-      }
+    const newStatus = data.ok ? 'ok' : 'error';
+    if (methodStatus[method]?.status !== newStatus) {
+      methodStatus[method] = data.ok ? { status: 'ok' } : { status: 'error', error: typeof data.error === 'string' ? data.error : '' };
+      saveMethodStatus();
+      renderMethodList();
     }
     addHistory({ accountId, method, body, response: data, status: r.status, ms });
   } catch(e) {
