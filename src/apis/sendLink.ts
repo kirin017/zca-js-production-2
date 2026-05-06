@@ -34,41 +34,65 @@ export const sendLinkFactory = apiFactory<SendLinkResponse>()((api, ctx, utils) 
     return async function sendLink(options: SendLinkOptions, threadId: string, type: ThreadType = ThreadType.User) {
         const res = await api.parseLink(options.link);
 
-        const params: Record<string, unknown> = {
-            msg:
-                options.msg && options.msg.trim()
-                    ? options.msg.includes(options.link)
-                        ? options.msg
-                        : options.msg + " " + options.link
-                    : options.link,
-            href: res.data.href,
-            src: res.data.src,
-            title: res.data.title,
-            desc: res.data.desc,
-            thumb: res.data.thumb,
-            type: 2, // 0
-            media: JSON.stringify(res.data.media),
-            ttl: options.ttl ?? 0,
-            clientId: Date.now(),
-        };
+        if (!res.data || !res.data.href) {
+            throw new ZaloApiError("Failed to parse link: " + JSON.stringify(res));
+        }
+
+        const msg = options.msg && options.msg.trim()
+            ? options.msg.includes(options.link)
+                ? options.msg
+                : options.msg + " " + options.link
+            : options.link;
 
         if (type == ThreadType.Group) {
-            params.grid = threadId;
-            params.imei = ctx.imei;
-            // params.mentionInfo = "[]"; @TODO: implement this
-        } else {
-            params.toId = threadId;
-            params.mentionInfo = "";
+            const params = {
+                grid: threadId,
+                msg,
+                href: res.data.href ?? "",
+                src: res.data.src ?? "",
+                title: res.data.title ?? "",
+                desc: res.data.desc ?? "",
+                thumb: res.data.thumb ?? "",
+                type: 0,
+                media: JSON.stringify(res.data.media ?? {}),
+                ttl: options.ttl ?? 0,
+                clientId: Date.now(),
+                imei: ctx.imei,
+            };
+
+            const encryptedParams = utils.encodeAES(JSON.stringify(params));
+            if (!encryptedParams) throw new ZaloApiError("Failed to encrypt params");
+
+            const response = await utils.request(serviceURL[type], {
+                method: "POST",
+                body: new URLSearchParams({ params: encryptedParams }),
+            });
+
+            return utils.resolve(response);
         }
+
+        const params = {
+            toId: threadId,
+            msg,
+            href: res.data.href ?? "",
+            src: res.data.src ?? "",
+            title: res.data.title ?? "",
+            desc: res.data.desc ?? "",
+            thumb: res.data.thumb ?? "",
+            type: 0,
+            media: JSON.stringify(res.data.media ?? {}),
+            ttl: options.ttl ?? 0,
+            clientId: Date.now(),
+            mentionInfo: "",
+            imei: ctx.imei,
+        };
 
         const encryptedParams = utils.encodeAES(JSON.stringify(params));
         if (!encryptedParams) throw new ZaloApiError("Failed to encrypt params");
 
         const response = await utils.request(serviceURL[type], {
             method: "POST",
-            body: new URLSearchParams({
-                params: encryptedParams,
-            }),
+            body: new URLSearchParams({ params: encryptedParams }),
         });
 
         return utils.resolve(response);

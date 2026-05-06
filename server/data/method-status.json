@@ -426,7 +426,8 @@
     "status": "ok"
   },
   "addQuickMessage": {
-    "status": "unknown"
+    "status": "error",
+    "error": "Item size not support"
   },
   "updateQuickMessage": {
     "status": "unknown"

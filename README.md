@@ -66,6 +66,8 @@ const zalo = new Zalo({
 
 See [API Documentation](https://zca-js.tdung.com) for more details.
 
+See [METHODS.md](METHODS.md) for the full method reference with status labels (✅ OK, ⬜ Unknown, ❌ Error).
+
 ---
 
 ## Basic Usages
