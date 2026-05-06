@@ -163,6 +163,13 @@ export type Options = {
     agent?: Agent;
 
     /**
+     * Proxy URL string (e.g. "http://user:pass@host:port").
+     * In Bun, this is passed directly to Bun's native fetch `proxy` option.
+     * In Node.js, pair this with a proxy `agent` (e.g. `https-proxy-agent`).
+     */
+    proxy?: string;
+
+    /**
      * Optional fetch implementation for polyfills in non-standard environments.
      * If using proxy, `node-fetch` is highly recommended.
      */

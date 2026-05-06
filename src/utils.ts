@@ -6,6 +6,7 @@ import pako from "pako";
 import SparkMD5 from "spark-md5";
 import toughCookie from "tough-cookie";
 import JSONBig from "json-bigint";
+import type { Agent } from "http";
 
 import { isContextSession, type ContextSession, type ContextBase } from "./context.js";
 import { ZaloApiError, ZaloApiMissingImageMetadataGetter } from "./Errors/index.js";
@@ -282,23 +283,36 @@ export async function request(ctx: ContextBase, url: string, options?: RequestIn
     const defaultHeaders = await getDefaultHeaders(ctx, origin);
     if (!raw) {
         if (options) {
-            options.headers = Object.assign(defaultHeaders, options.headers || {});
+            // Normalize headers to a plain object — Headers instances aren't enumerable,
+            // so Object.assign would silently drop all header entries.
+            const existingHeaders =
+                options.headers instanceof Headers
+                    ? Object.fromEntries(options.headers.entries())
+                    : (options.headers as Record<string, string> | undefined) ?? {};
+            options.headers = Object.assign(defaultHeaders, existingHeaders);
         } else options = { headers: defaultHeaders };
     }
 
     // Use Bun's native proxy option only when the polyfill IS Bun's native fetch.
-    // When a custom polyfill (e.g. node-fetch) is set — which happens when the user
-    // configures a proxy — we must pass `agent` instead, because node-fetch does not
-    // understand the Bun-specific `proxy` option.
+    // When a custom polyfill (e.g. node-fetch) is set, we must pass `agent` instead,
+    // because node-fetch does not understand the Bun-specific `proxy` option.
     const isNativeFetch = ctx.options.polyfill === global.fetch;
-    const _options = {
-        ...(options ?? {}),
-        ...(isBun && isNativeFetch ? {
+    // Resolve proxy URL: explicit `proxy` string takes priority, then fall back to
+    // agent-based proxy URL (works with https-proxy-agent whose agent has .proxy.href).
+    const proxyURL = ctx.options.proxy ?? (ctx.options.agent as { proxy?: { href?: string } })?.proxy?.href;
+
+    const _options: RequestInit & { proxy?: string; agent?: Agent } = { ...(options ?? {}) };
+    if (isBun && isNativeFetch) {
+        if (proxyURL) {
             // eslint-disable-next-line @typescript-eslint/ban-ts-comment
             // @ts-ignore
-            proxy: ctx.options.agent?.proxy?.href
-        } : { agent: ctx.options.agent }),
-    };
+            _options.proxy = proxyURL;
+        }
+    } else if (ctx.options.agent) {
+        // eslint-disable-next-line @typescript-eslint/ban-ts-comment
+        // @ts-ignore
+        _options.agent = ctx.options.agent;
+    }
 
     const response = await ctx.options.polyfill(url, _options);
     const setCookieRaw = response.headers.get("set-cookie");
@@ -329,8 +343,11 @@ export async function request(ctx: ContextBase, url: string, options?: RequestIn
         const redirectOptions = { ...options };
         redirectOptions.method = "GET";
         if (!raw) {
-            redirectOptions.headers = new Headers(redirectOptions.headers);
-            redirectOptions.headers.set("Referer", "https://id.zalo.me/");
+            const prevHeaders =
+                redirectOptions.headers instanceof Headers
+                    ? Object.fromEntries(redirectOptions.headers.entries())
+                    : (redirectOptions.headers as Record<string, string> | undefined) ?? {};
+            redirectOptions.headers = { ...prevHeaders, Referer: "https://id.zalo.me/" };
         }
         return await request(ctx, redirectURL, redirectOptions);
     }
