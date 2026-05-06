@@ -1,111 +1,111 @@
 {
   "sendMessage": {
-    "status": "args"
+    "status": "unknown"
   },
   "deleteMessage": {
-    "status": "args"
+    "status": "unknown"
   },
   "forwardMessage": {
-    "status": "args"
+    "status": "unknown"
   },
   "sendLink": {
-    "status": "args"
+    "status": "unknown"
   },
   "sendVideo": {
-    "status": "args"
+    "status": "unknown"
   },
   "sendVoice": {
-    "status": "args"
+    "status": "unknown"
   },
   "sendBankCard": {
-    "status": "args"
+    "status": "unknown"
   },
   "sendCard": {
-    "status": "args"
+    "status": "unknown"
   },
   "uploadAttachment": {
-    "status": "args"
+    "status": "unknown"
   },
   "undo": {
-    "status": "args"
+    "status": "unknown"
   },
   "sendSeenEvent": {
-    "status": "args"
+    "status": "unknown"
   },
   "sendDeliveredEvent": {
-    "status": "args"
+    "status": "unknown"
   },
   "sendTypingEvent": {
-    "status": "args"
+    "status": "unknown"
   },
   "getGroupChatHistory": {
-    "status": "args"
+    "status": "unknown"
   },
   "addReaction": {
-    "status": "args"
+    "status": "unknown"
   },
   "sendSticker": {
-    "status": "args"
+    "status": "unknown"
   },
   "getStickers": {
-    "status": "args"
+    "status": "unknown"
   },
   "getStickersDetail": {
-    "status": "args"
+    "status": "unknown"
   },
   "getStickerCategoryDetail": {
-    "status": "args"
+    "status": "unknown"
   },
   "searchSticker": {
-    "status": "args"
+    "status": "unknown"
   },
   "getAllFriends": {
     "status": "ok"
   },
   "findUser": {
-    "status": "args"
+    "status": "unknown"
   },
   "findUserByUsername": {
-    "status": "args"
+    "status": "unknown"
   },
   "getUserInfo": {
-    "status": "args"
+    "status": "unknown"
   },
   "sendFriendRequest": {
-    "status": "args"
+    "status": "unknown"
   },
   "acceptFriendRequest": {
-    "status": "args"
+    "status": "unknown"
   },
   "rejectFriendRequest": {
-    "status": "args"
+    "status": "unknown"
   },
   "undoFriendRequest": {
-    "status": "args"
+    "status": "unknown"
   },
   "removeFriend": {
-    "status": "args"
+    "status": "unknown"
   },
   "blockUser": {
-    "status": "args"
+    "status": "unknown"
   },
   "unblockUser": {
-    "status": "args"
+    "status": "unknown"
   },
   "blockViewFeed": {
-    "status": "args"
+    "status": "unknown"
   },
   "changeFriendAlias": {
-    "status": "args"
+    "status": "unknown"
   },
   "removeFriendAlias": {
-    "status": "args"
+    "status": "unknown"
   },
   "getAliasList": {
     "status": "ok"
   },
   "getFriendRequestStatus": {
-    "status": "args"
+    "status": "unknown"
   },
   "getSentFriendRequest": {
     "status": "ok"
@@ -114,110 +114,109 @@
     "status": "ok"
   },
   "getRelatedFriendGroup": {
-    "status": "args"
+    "status": "unknown"
   },
   "lastOnline": {
-    "status": "args"
+    "status": "unknown"
   },
   "getFriendOnlines": {
-    "status": "error",
-    "error": "SyntaxError: Unexpected end of JSON input"
+    "status": "unknown"
   },
   "getCloseFriends": {
     "status": "ok"
   },
   "getFriendBoardList": {
-    "status": "args"
+    "status": "unknown"
   },
   "createGroup": {
-    "status": "args"
+    "status": "unknown"
   },
   "getGroupInfo": {
-    "status": "args"
+    "status": "unknown"
   },
   "getAllGroups": {
     "status": "ok"
   },
   "changeGroupName": {
-    "status": "args"
+    "status": "unknown"
   },
   "changeGroupOwner": {
-    "status": "args"
+    "status": "unknown"
   },
   "changeGroupAvatar": {
-    "status": "args"
+    "status": "unknown"
   },
   "disperseGroup": {
-    "status": "args"
+    "status": "unknown"
   },
   "leaveGroup": {
-    "status": "args"
+    "status": "unknown"
   },
   "addUserToGroup": {
-    "status": "args"
+    "status": "unknown"
   },
   "removeUserFromGroup": {
-    "status": "args"
+    "status": "unknown"
   },
   "inviteUserToGroups": {
-    "status": "args"
+    "status": "unknown"
   },
   "addGroupBlockedMember": {
-    "status": "args"
+    "status": "unknown"
   },
   "removeGroupBlockedMember": {
-    "status": "args"
+    "status": "unknown"
   },
   "getGroupBlockedMember": {
-    "status": "args"
+    "status": "unknown"
   },
   "addGroupDeputy": {
-    "status": "args"
+    "status": "unknown"
   },
   "removeGroupDeputy": {
-    "status": "args"
+    "status": "unknown"
   },
   "getPendingGroupMembers": {
-    "status": "args"
+    "status": "unknown"
   },
   "reviewPendingMemberRequest": {
-    "status": "args"
+    "status": "unknown"
   },
   "getGroupMembersInfo": {
-    "status": "args"
+    "status": "unknown"
   },
   "enableGroupLink": {
-    "status": "args"
+    "status": "unknown"
   },
   "disableGroupLink": {
-    "status": "args"
+    "status": "unknown"
   },
   "getGroupLinkInfo": {
-    "status": "args"
+    "status": "unknown"
   },
   "getGroupLinkDetail": {
-    "status": "args"
+    "status": "unknown"
   },
   "joinGroupLink": {
-    "status": "args"
+    "status": "unknown"
   },
   "getGroupInviteBoxList": {
     "status": "ok"
   },
   "getGroupInviteBoxInfo": {
-    "status": "args"
+    "status": "unknown"
   },
   "joinGroupInviteBox": {
-    "status": "args"
+    "status": "unknown"
   },
   "deleteGroupInviteBox": {
-    "status": "args"
+    "status": "unknown"
   },
   "updateGroupSettings": {
-    "status": "args"
+    "status": "unknown"
   },
   "upgradeGroupToCommunity": {
-    "status": "args"
+    "status": "unknown"
   },
   "fetchAccountInfo": {
     "status": "ok"
@@ -226,40 +225,40 @@
     "status": "ok"
   },
   "updateProfile": {
-    "status": "args"
+    "status": "unknown"
   },
   "updateProfileBio": {
-    "status": "args"
+    "status": "unknown"
   },
   "changeAccountAvatar": {
-    "status": "args"
+    "status": "unknown"
   },
   "deleteAvatar": {
-    "status": "args"
+    "status": "unknown"
   },
   "reuseAvatar": {
-    "status": "args"
+    "status": "unknown"
   },
   "getAvatarList": {
     "status": "ok"
   },
   "getFullAvatar": {
-    "status": "args"
+    "status": "unknown"
   },
   "getAvatarUrlProfile": {
-    "status": "args"
+    "status": "unknown"
   },
   "updateLang": {
-    "status": "args"
+    "status": "unknown"
   },
   "updateSettings": {
-    "status": "args"
+    "status": "unknown"
   },
   "getSettings": {
     "status": "ok"
   },
   "getBizAccount": {
-    "status": "args"
+    "status": "unknown"
   },
   "getContext": {
     "status": "ok"
@@ -268,28 +267,28 @@
     "status": "ok"
   },
   "getQR": {
-    "status": "args"
+    "status": "unknown"
   },
   "getMute": {
     "status": "ok"
   },
   "setMute": {
-    "status": "args"
+    "status": "unknown"
   },
   "getPinConversations": {
     "status": "ok"
   },
   "setPinnedConversations": {
-    "status": "args"
+    "status": "unknown"
   },
   "getHiddenConversations": {
     "status": "ok"
   },
   "setHiddenConversations": {
-    "status": "args"
+    "status": "unknown"
   },
   "updateHiddenConversPin": {
-    "status": "args"
+    "status": "unknown"
   },
   "resetHiddenConversPin": {
     "status": "ok"
@@ -298,145 +297,144 @@
     "status": "ok"
   },
   "updateArchivedChatList": {
-    "status": "args"
+    "status": "unknown"
   },
   "getAutoDeleteChat": {
     "status": "ok"
   },
   "updateAutoDeleteChat": {
-    "status": "args"
+    "status": "unknown"
   },
   "deleteChat": {
-    "status": "args"
+    "status": "unknown"
   },
   "getUnreadMark": {
     "status": "ok"
   },
   "addUnreadMark": {
-    "status": "args"
+    "status": "unknown"
   },
   "removeUnreadMark": {
-    "status": "args"
+    "status": "unknown"
   },
   "getLabels": {
     "status": "ok"
   },
   "updateLabels": {
-    "status": "args"
+    "status": "unknown"
   },
   "keepAlive": {
     "status": "ok"
   },
   "sendReport": {
-    "status": "args"
+    "status": "unknown"
   },
   "parseLink": {
-    "status": "args"
+    "status": "unknown"
   },
   "getMultiUsersByPhones": {
-    "status": "args"
+    "status": "unknown"
   },
   "updateActiveStatus": {
-    "status": "args"
+    "status": "unknown"
   },
   "createReminder": {
-    "status": "args"
+    "status": "unknown"
   },
   "editReminder": {
-    "status": "args"
+    "status": "unknown"
   },
   "removeReminder": {
-    "status": "args"
+    "status": "unknown"
   },
   "getReminder": {
-    "status": "args"
+    "status": "unknown"
   },
   "getListReminder": {
-    "status": "args"
+    "status": "unknown"
   },
   "getReminderResponses": {
-    "status": "args"
+    "status": "unknown"
   },
   "createPoll": {
-    "status": "args"
+    "status": "unknown"
   },
   "addPollOptions": {
-    "status": "args"
+    "status": "unknown"
   },
   "votePoll": {
-    "status": "args"
+    "status": "unknown"
   },
   "lockPoll": {
-    "status": "args"
+    "status": "unknown"
   },
   "sharePoll": {
-    "status": "args"
+    "status": "unknown"
   },
   "getPollDetail": {
-    "status": "args"
+    "status": "unknown"
   },
   "createNote": {
-    "status": "args"
+    "status": "unknown"
   },
   "editNote": {
-    "status": "args"
+    "status": "unknown"
   },
   "createAutoReply": {
-    "status": "args"
+    "status": "unknown"
   },
   "updateAutoReply": {
-    "status": "args"
+    "status": "unknown"
   },
   "deleteAutoReply": {
-    "status": "args"
+    "status": "unknown"
   },
   "getAutoReplyList": {
     "status": "ok"
   },
   "addQuickMessage": {
-    "status": "args"
+    "status": "unknown"
   },
   "updateQuickMessage": {
-    "status": "args"
+    "status": "unknown"
   },
   "removeQuickMessage": {
-    "status": "args"
+    "status": "unknown"
   },
   "getQuickMessageList": {
     "status": "ok"
   },
   "createCatalog": {
-    "status": "args"
+    "status": "unknown"
   },
   "updateCatalog": {
-    "status": "args"
+    "status": "unknown"
   },
   "deleteCatalog": {
-    "status": "args"
+    "status": "unknown"
   },
   "getCatalogList": {
-    "status": "error",
-    "error": "Ứng dụng không được phép sử dụng API này"
+    "status": "unknown"
   },
   "createProductCatalog": {
-    "status": "args"
+    "status": "unknown"
   },
   "updateProductCatalog": {
-    "status": "args"
+    "status": "unknown"
   },
   "deleteProductCatalog": {
-    "status": "args"
+    "status": "unknown"
   },
   "getProductCatalogList": {
-    "status": "args"
+    "status": "unknown"
   },
   "uploadProductPhoto": {
-    "status": "args"
+    "status": "unknown"
   },
   "custom": {
-    "status": "args"
+    "status": "unknown"
   },
   "getListBoard": {
-    "status": "args"
+    "status": "unknown"
   }
 }
