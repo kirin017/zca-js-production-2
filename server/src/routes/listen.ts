@@ -15,10 +15,13 @@ type ListenEnv = { Variables: { api: API } };
 
 const app = new Hono<ListenEnv>();
 
+const activeListenerClients = new Map<string, number>();
+
 app.use("/:accountId/listen", sessionMiddleware);
 
 app.get("/:accountId/listen", async (c) => {
     const api = c.get("api");
+    const accountId = c.req.param("accountId");
 
     return streamSSE(c, async (stream) => {
         const handlers: Array<{ event: string; fn: (...args: unknown[]) => void }> = [];
@@ -44,6 +47,17 @@ app.get("/:accountId/listen", async (c) => {
             api.listener.on(event, fn);
         }
 
+        // Start websocket listener when first SSE client connects
+        const current = (activeListenerClients.get(accountId) ?? 0) + 1;
+        activeListenerClients.set(accountId, current);
+        if (current === 1) {
+            try {
+                api.listener.start({ retryOnClose: true });
+            } catch {
+                // already started
+            }
+        }
+
         await send("ready", { message: "Listener connected. Waiting for events..." });
 
         // Keep alive ping every 25s
@@ -60,6 +74,18 @@ app.get("/:accountId/listen", async (c) => {
             clearInterval(ping);
             for (const { event, fn } of handlers) {
                 api.listener.off(event, fn);
+            }
+
+            const remaining = (activeListenerClients.get(accountId) ?? 1) - 1;
+            if (remaining <= 0) {
+                activeListenerClients.delete(accountId);
+                try {
+                    api.listener.stop();
+                } catch {
+                    // ignore
+                }
+            } else {
+                activeListenerClients.set(accountId, remaining);
             }
         });
 
