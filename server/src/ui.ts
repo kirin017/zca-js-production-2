@@ -297,23 +297,30 @@ const PROBEABLE = new Set([
 
 // status: 'unknown' | 'probing' | 'ok' | 'error' | 'args'
 const methodStatus = {};
-const PROBE_KEY = 'zca_method_status';
-function loadMethodStatus() {
+async function loadMethodStatus() {
   try {
-    const saved = localStorage.getItem(PROBE_KEY);
-    if (saved) {
-      const parsed = JSON.parse(saved);
-      for (const [k, v] of Object.entries(parsed)) {
+    const r = await fetch('/method-status');
+    const d = await r.json();
+    if (d.ok && d.data) {
+      for (const [k, v] of Object.entries(d.data)) {
         if (ALL_METHODS.includes(k)) methodStatus[k] = v;
       }
     }
   } catch {}
   ALL_METHODS.forEach(m => { if (!methodStatus[m]) methodStatus[m] = { status: PROBEABLE.has(m) ? 'unknown' : 'args' }; });
+  renderMethodList();
 }
 function saveMethodStatus() {
-  try { localStorage.setItem(PROBE_KEY, JSON.stringify(methodStatus)); } catch {}
+  const toSave = {};
+  for (const [k, v] of Object.entries(methodStatus)) {
+    if (ALL_METHODS.includes(k)) toSave[k] = v;
+  }
+  fetch('/method-status', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(toSave),
+  }).catch(() => {});
 }
-loadMethodStatus();
 
 let currentMethod = null;
 let statusFilter = 'all';
@@ -940,6 +947,7 @@ async function deleteProxy(id) {
 // ── Init ───────────────────────────────────────────────────
 renderMethodList();
 renderHistory();
+loadMethodStatus();
 refreshAccounts();
 refreshProxies();
 </script>

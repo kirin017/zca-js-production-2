@@ -9,6 +9,7 @@ import { UI_HTML } from "./ui.ts";
 import { Zalo } from "../../dist/index.js";
 import { addSession, getStoredLogins, buildZaloOptions } from "./sessions.ts";
 import { restoreProxies } from "./proxies.ts";
+import { loadMethodStatus, saveMethodStatus, type MethodStatusMap } from "./store.ts";
 
 async function restoreSessions() {
     const stored = getStoredLogins();
@@ -40,6 +41,14 @@ app.route("/accounts", accountsRouter);
 app.route("/proxies", proxiesRouter);
 app.route("/api", proxyRouter);
 app.route("/api", listenRouter);
+
+app.get("/method-status", (c) => c.json({ ok: true, data: loadMethodStatus() }));
+app.post("/method-status", async (c) => {
+    let body: unknown;
+    try { body = await c.req.json(); } catch { return c.json({ ok: false, error: "Invalid JSON" }, 400); }
+    saveMethodStatus(body as MethodStatusMap);
+    return c.json({ ok: true });
+});
 
 const openApiSpec = {
     openapi: "3.0.0",

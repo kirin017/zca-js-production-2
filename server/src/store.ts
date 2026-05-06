@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const DATA_DIR = process.env.DATA_DIR ?? join(__dirname, "..", "data");
 const FILE = join(DATA_DIR, "store.json");
+const METHOD_STATUS_FILE = join(DATA_DIR, "method-status.json");
 
 export type StoredSession = {
     accountId: string;
@@ -98,4 +99,21 @@ export function removeStoredProxy(id: string): boolean {
 
 export function invalidateCache(): void {
     cache = null;
+}
+
+export type MethodStatusMap = Record<string, { status: string; error?: string }>;
+
+export function loadMethodStatus(): MethodStatusMap {
+    if (!existsSync(METHOD_STATUS_FILE)) return {};
+    try {
+        return JSON.parse(readFileSync(METHOD_STATUS_FILE, "utf-8"));
+    } catch {
+        return {};
+    }
+}
+
+export function saveMethodStatus(data: MethodStatusMap): void {
+    const dir = dirname(METHOD_STATUS_FILE);
+    if (!existsSync(dir)) mkdirSync(dir, { recursive: true });
+    writeFileSync(METHOD_STATUS_FILE, JSON.stringify(data, null, 2), "utf-8");
 }
