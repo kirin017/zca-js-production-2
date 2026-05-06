@@ -15,30 +15,33 @@
     "error": "Tham số bị thiếu hoặc không đúng"
   },
   "sendVideo": {
-    "status": "unknown"
+    "status": "ok"
   },
   "sendVoice": {
-    "status": "unknown"
+    "status": "error",
+    "error": "Unable to get voice content: Invalid URL"
   },
   "sendBankCard": {
-    "status": "unknown"
+    "status": "error",
+    "error": "Tham số không hợp lệ"
   },
   "sendCard": {
-    "status": "unknown"
+    "status": "error",
+    "error": "Tham số không hợp lệ"
   },
   "uploadAttachment": {
-    "status": "error",
-    "error": "File not found"
+    "status": "ok"
   },
   "undo": {
-    "status": "unknown"
+    "status": "error",
+    "error": "Lỗi không xác định"
   },
   "sendSeenEvent": {
     "status": "error",
     "error": "TypeError: Invalid URL"
   },
   "sendDeliveredEvent": {
-    "status": "unknown"
+    "status": "ok"
   },
   "sendTypingEvent": {
     "status": "ok"
@@ -47,70 +50,75 @@
     "status": "ok"
   },
   "addReaction": {
-    "status": "unknown"
+    "status": "error",
+    "error": "TypeError: Cannot read properties of undefined (reading 'msgId')"
   },
   "sendSticker": {
-    "status": "unknown"
+    "status": "error",
+    "error": "Missing sticker type"
   },
   "getStickers": {
-    "status": "unknown"
+    "status": "ok"
   },
   "getStickersDetail": {
-    "status": "unknown"
+    "status": "ok"
   },
   "getStickerCategoryDetail": {
-    "status": "unknown"
+    "status": "ok"
   },
   "searchSticker": {
-    "status": "unknown"
+    "status": "ok"
   },
   "getAllFriends": {
     "status": "ok"
   },
   "findUser": {
-    "status": "unknown"
+    "status": "ok"
   },
   "findUserByUsername": {
-    "status": "unknown"
+    "status": "error",
+    "error": "User không hợp lệ"
   },
   "getUserInfo": {
-    "status": "unknown"
+    "status": "ok"
   },
   "sendFriendRequest": {
-    "status": "unknown"
+    "status": "ok"
   },
   "acceptFriendRequest": {
-    "status": "unknown"
+    "status": "ok"
   },
   "rejectFriendRequest": {
-    "status": "unknown"
+    "status": "ok"
   },
   "undoFriendRequest": {
-    "status": "unknown"
+    "status": "ok"
   },
   "removeFriend": {
-    "status": "unknown"
+    "status": "ok"
   },
   "blockUser": {
-    "status": "unknown"
+    "status": "ok"
   },
   "unblockUser": {
-    "status": "unknown"
+    "status": "ok"
   },
   "blockViewFeed": {
-    "status": "unknown"
+    "status": "error",
+    "error": "Tham số không hợp lệ"
   },
   "changeFriendAlias": {
-    "status": "unknown"
+    "status": "error",
+    "error": "Tham số không hợp lệ"
   },
   "removeFriendAlias": {
-    "status": "unknown"
+    "status": "ok"
   },
   "getAliasList": {
     "status": "ok"
   },
   "getFriendRequestStatus": {
-    "status": "unknown"
+    "status": "ok"
   },
   "getSentFriendRequest": {
     "status": "ok"
@@ -119,52 +127,57 @@
     "status": "ok"
   },
   "getRelatedFriendGroup": {
-    "status": "unknown"
+    "status": "ok"
   },
   "lastOnline": {
-    "status": "unknown"
+    "status": "ok"
   },
   "getFriendOnlines": {
-    "status": "unknown"
+    "status": "error",
+    "error": "SyntaxError: Unexpected token 'C', \"Chào buổi sáng!\" is not valid JSON"
   },
   "getCloseFriends": {
     "status": "ok"
   },
   "getFriendBoardList": {
-    "status": "unknown"
+    "status": "ok"
   },
   "createGroup": {
-    "status": "unknown"
+    "status": "error",
+    "error": "TypeError: Cannot read properties of undefined (reading 'length')"
   },
   "getGroupInfo": {
-    "status": "unknown"
+    "status": "ok"
   },
   "getAllGroups": {
     "status": "ok"
   },
   "changeGroupName": {
-    "status": "unknown"
+    "status": "error",
+    "error": "Tham số không hợp lệ"
   },
   "changeGroupOwner": {
-    "status": "unknown"
+    "status": "error",
+    "error": "Không đủ quyền."
   },
   "changeGroupAvatar": {
-    "status": "unknown"
+    "status": "error",
+    "error": "Missing `imageMetadataGetter`. Please provide it in the Zalo object options."
   },
   "disperseGroup": {
-    "status": "unknown"
+    "status": "ok"
   },
   "leaveGroup": {
-    "status": "unknown"
+    "status": "ok"
   },
   "addUserToGroup": {
-    "status": "unknown"
+    "status": "ok"
   },
   "removeUserFromGroup": {
-    "status": "unknown"
+    "status": "ok"
   },
   "inviteUserToGroups": {
-    "status": "unknown"
+    "status": "ok"
   },
   "addGroupBlockedMember": {
     "status": "unknown"
@@ -185,31 +198,33 @@
     "status": "unknown"
   },
   "reviewPendingMemberRequest": {
-    "status": "unknown"
+    "status": "error",
+    "error": "TypeError: Cannot create property 'members' on string '722846840635990563'"
   },
   "getGroupMembersInfo": {
-    "status": "unknown"
+    "status": "ok"
   },
   "enableGroupLink": {
-    "status": "unknown"
+    "status": "ok"
   },
   "disableGroupLink": {
-    "status": "unknown"
+    "status": "ok"
   },
   "getGroupLinkInfo": {
-    "status": "unknown"
+    "status": "ok"
   },
   "getGroupLinkDetail": {
-    "status": "unknown"
+    "status": "ok"
   },
   "joinGroupLink": {
-    "status": "unknown"
+    "status": "ok"
   },
   "getGroupInviteBoxList": {
     "status": "ok"
   },
   "getGroupInviteBoxInfo": {
-    "status": "unknown"
+    "status": "error",
+    "error": "Tham số không hợp lệ"
   },
   "joinGroupInviteBox": {
     "status": "unknown"
@@ -221,7 +236,8 @@
     "status": "unknown"
   },
   "upgradeGroupToCommunity": {
-    "status": "unknown"
+    "status": "error",
+    "error": "Đã đạt giới hạn số lượng cộng đồng có thể sở hữu."
   },
   "fetchAccountInfo": {
     "status": "ok"
@@ -230,10 +246,11 @@
     "status": "ok"
   },
   "updateProfile": {
-    "status": "unknown"
+    "status": "error",
+    "error": "TypeError: Cannot read properties of undefined (reading 'name')"
   },
   "updateProfileBio": {
-    "status": "unknown"
+    "status": "ok"
   },
   "changeAccountAvatar": {
     "status": "unknown"
@@ -248,22 +265,25 @@
     "status": "ok"
   },
   "getFullAvatar": {
-    "status": "unknown"
+    "status": "error",
+    "error": "Không tìm thấy"
   },
   "getAvatarUrlProfile": {
-    "status": "unknown"
+    "status": "ok"
   },
   "updateLang": {
-    "status": "unknown"
+    "status": "ok"
   },
   "updateSettings": {
-    "status": "unknown"
+    "status": "error",
+    "error": "Tham số không hợp lệ"
   },
   "getSettings": {
     "status": "ok"
   },
   "getBizAccount": {
-    "status": "unknown"
+    "status": "error",
+    "error": "Tham số không hợp lệ"
   },
   "getContext": {
     "status": "ok"
@@ -272,28 +292,32 @@
     "status": "ok"
   },
   "getQR": {
-    "status": "unknown"
+    "status": "ok"
   },
   "getMute": {
     "status": "ok"
   },
   "setMute": {
-    "status": "unknown"
+    "status": "error",
+    "error": "Tham số không hợp lệ"
   },
   "getPinConversations": {
     "status": "ok"
   },
   "setPinnedConversations": {
-    "status": "unknown"
+    "status": "error",
+    "error": "TypeError: Cannot read properties of undefined (reading 'map')"
   },
   "getHiddenConversations": {
     "status": "ok"
   },
   "setHiddenConversations": {
-    "status": "unknown"
+    "status": "error",
+    "error": "Tham số không hợp lệ"
   },
   "updateHiddenConversPin": {
-    "status": "unknown"
+    "status": "error",
+    "error": "Pin must be a 4-digit number between 0000-9999"
   },
   "resetHiddenConversPin": {
     "status": "ok"
@@ -302,13 +326,15 @@
     "status": "ok"
   },
   "updateArchivedChatList": {
-    "status": "unknown"
+    "status": "error",
+    "error": "Tham số không hợp lệ"
   },
   "getAutoDeleteChat": {
     "status": "ok"
   },
   "updateAutoDeleteChat": {
-    "status": "unknown"
+    "status": "error",
+    "error": "Tham số không hợp lệ"
   },
   "deleteChat": {
     "status": "unknown"
@@ -317,16 +343,17 @@
     "status": "ok"
   },
   "addUnreadMark": {
-    "status": "unknown"
+    "status": "ok"
   },
   "removeUnreadMark": {
-    "status": "unknown"
+    "status": "ok"
   },
   "getLabels": {
     "status": "ok"
   },
   "updateLabels": {
-    "status": "unknown"
+    "status": "error",
+    "error": "Outdated input"
   },
   "keepAlive": {
     "status": "ok"
@@ -335,16 +362,17 @@
     "status": "unknown"
   },
   "parseLink": {
-    "status": "unknown"
+    "status": "ok"
   },
   "getMultiUsersByPhones": {
-    "status": "unknown"
+    "status": "ok"
   },
   "updateActiveStatus": {
-    "status": "unknown"
+    "status": "ok"
   },
   "createReminder": {
-    "status": "unknown"
+    "status": "error",
+    "error": "null"
   },
   "editReminder": {
     "status": "unknown"

@@ -38,6 +38,7 @@ const MOCK_ARGS: Record<string, unknown[]> = {
     createGroup: ["Nhóm khách VIP", ["21724129124969830", "21724129124969830"]],
     changeGroupName: ["722846840635990563", "Tên nhóm mới"],
     changeGroupOwner: ["722846840635990563", "21724129124969830"],
+    // Use a local file path that exists on the deployment machine
     changeGroupAvatar: ["722846840635990563", "./test/a.png"],
     addGroupDeputy: ["21724129124969830", "722846840635990563"],
     removeGroupDeputy: ["21724129124969830", "722846840635990563"],
@@ -63,7 +64,7 @@ const MOCK_ARGS: Record<string, unknown[]> = {
     sendMessage: [{ msg: "Xin chào! 👋" }, "21724129124969830", 0],
     sendLink: [{ url: "https://example.com", msg: "Xem thêm nhé!" }, "21724129124969830", 0],
     uploadAttachment: [["./test/a.png"], "21724129124969830", 0],
-    sendVideo: ["./test/video.mp4", "21724129124969830", 0],
+    sendVideo: [{ videoUrl: "https://example.com/video.mp4", thumbnailUrl: "https://example.com/thumb.jpg", duration: 10000, width: 640, height: 360 }, "21724129124969830", 0],
     sendVoice: ["./test/voice.ogg", "21724129124969830", 0],
     sendBankCard: [{ bankName: "BIDV", accountNumber: "1234567890", accountHolder: "Nguyễn Văn A" }, "21724129124969830", 0],
     sendCard: ["21724129124969830", "21724129124969830", 0],
@@ -175,7 +176,8 @@ const METHOD_HINTS: Record<string, string> = {
     // S2 - Messaging
     sendMessage: "sendMessage(content: { msg: string }, threadId: string, type: 0|1) — 0=DM, 1=Group",
     sendLink: "sendLink({ url, msg }, threadId: string, type: 0|1)",
-    uploadAttachment: "uploadAttachment(filePaths: string[], threadId: string, type: 0|1)",
+    uploadAttachment: "uploadAttachment(sources: string[] | AttachmentSource[], threadId: string, type: 0|1) — gửi ảnh/video/file",
+    sendVideo: "sendVideo({ videoUrl, thumbnailUrl, duration?, width?, height? }, threadId: string, type: 0|1) — URL trực tiếp",
     sendTypingEvent: "sendTypingEvent(threadId: string, type: 0|1)",
     sendSeenEvent: "sendSeenEvent(msgId: string, threadId: string, type: 0|1)",
     sendCard: "sendCard(userId: string, threadId: string, type: 0|1)",

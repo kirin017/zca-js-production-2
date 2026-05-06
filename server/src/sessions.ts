@@ -1,8 +1,23 @@
 import type { API } from "../../dist/apis.js";
+import type { ImageMetadataGetter } from "../../dist/context.js";
 import { saveSession as storeSave, removeStoredSession, loadSessions, type StoredSession } from "./store.ts";
+import fs from "node:fs/promises";
+import sharp from "sharp";
+
+const imageMetadataGetter: ImageMetadataGetter = async (filePath) => {
+    const data = await fs.readFile(filePath);
+    const metadata = await sharp(data).metadata();
+    return {
+        height: metadata.height!,
+        width: metadata.width!,
+        size: metadata.size ?? data.length,
+    };
+};
 
 export async function buildZaloOptions(proxyUrl?: string) {
-    if (!proxyUrl) return {};
+    if (!proxyUrl) {
+        return { imageMetadataGetter };
+    }
     const nodeFetch = await import("node-fetch");
     // Always use HttpsProxyAgent regardless of the proxy URL's own protocol.
     // Zalo endpoints are all HTTPS, so we need CONNECT tunneling — which only
@@ -11,6 +26,7 @@ export async function buildZaloOptions(proxyUrl?: string) {
     return {
         agent: new HttpsProxyAgent(proxyUrl),
         polyfill: nodeFetch.default as typeof fetch,
+        imageMetadataGetter,
     };
 }
 
