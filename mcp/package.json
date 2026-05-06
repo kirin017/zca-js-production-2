@@ -1,0 +1,23 @@
+{
+    "name": "zca-js-mcp",
+    "version": "1.0.0",
+    "description": "MCP server for Zalo API via zca-js",
+    "type": "module",
+    "main": "dist/index.js",
+    "bin": {
+        "zca-js-mcp": "dist/index.js"
+    },
+    "scripts": {
+        "build": "tsc",
+        "dev": "bun src/index.ts",
+        "start": "node dist/index.js"
+    },
+    "dependencies": {
+        "@modelcontextprotocol/sdk": "^1.12.0",
+        "zca-js": "file:.."
+    },
+    "devDependencies": {
+        "@types/node": "^20.0.0",
+        "typescript": "^5.5.0"
+    }
+}
