@@ -3,6 +3,11 @@ import { apiFactory } from "../utils.js";
 
 import { GroupMessage, type TGroupMessage } from "../models/index.js";
 
+export type GetGroupChatHistoryOptions = {
+    lastActionId?: string;
+    lastActionIdOther?: string;
+};
+
 export type GetGroupChatHistoryResponse = {
     lastActionId: string;
     lastActionIdOther: string;
@@ -18,14 +23,20 @@ export const getGroupChatHistoryFactory = apiFactory<GetGroupChatHistoryResponse
      *
      * @param groupId group id
      * @param count count of messages to return (default: 50)
+     * @param options pagination options — pass `lastActionId` from previous response to fetch older messages
      *
      * @throws {ZaloApiError}
      */
-    return async function getGroupChatHistory(groupId: string, count: number = 50) {
-        const params = {
+    return async function getGroupChatHistory(groupId: string, count: number = 50, options?: GetGroupChatHistoryOptions) {
+        const params: Record<string, unknown> = {
             grid: groupId,
             count: count,
         };
+
+        if (options?.lastActionId) {
+            params.lastActionId = options.lastActionId;
+            params.lastActionIdOther = options.lastActionIdOther ?? "";
+        }
 
         const encryptedParams = utils.encodeAES(JSON.stringify(params));
         if (!encryptedParams) throw new ZaloApiError("Failed to encrypt params");

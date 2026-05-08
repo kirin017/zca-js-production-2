@@ -352,12 +352,14 @@ async function main() {
             },
             {
                 name: "get_group_chat_history",
-                description: "Get message history of a group",
+                description: "Get message history of a group. Supports pagination — pass last_action_id from previous response to fetch older messages.",
                 inputSchema: {
                     type: "object",
                     properties: {
                         ...groupId,
-                        count: { type: "number", description: "Number of messages (default: 50)" },
+                        count: { type: "number", description: "Number of messages per page (default: 50)" },
+                        last_action_id: { type: "string", description: "lastActionId from previous response to fetch older messages (pagination cursor)" },
+                        last_action_id_other: { type: "string", description: "lastActionIdOther from previous response (pass together with last_action_id)" },
                     },
                     required: ["group_id"],
                 },
@@ -771,7 +773,11 @@ async function main() {
                     result = await api.getGroupMembersInfo(args.member_id as string | string[]);
                     break;
                 case "get_group_chat_history":
-                    result = await api.getGroupChatHistory(args.group_id as string, args.count as number | undefined);
+                    result = await api.getGroupChatHistory(
+                        args.group_id as string,
+                        args.count as number | undefined,
+                        args.last_action_id ? { lastActionId: args.last_action_id as string, lastActionIdOther: args.last_action_id_other as string | undefined } : undefined,
+                    );
                     break;
                 case "leave_group":
                     result = await api.leaveGroup(args.group_id as string, false);
