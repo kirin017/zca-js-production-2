@@ -39,108 +39,112 @@ async function main() {
     };
     server.setRequestHandler(ListToolsRequestSchema, async () => ({
         tools: [
-            // ── Account (10) ──────────────────────────────────────────────────
+            // ═══════════════════════════════════════════════════════════════════
+            // 🏠 TÀI KHOẢN (Account)
+            // ═══════════════════════════════════════════════════════════════════
             {
-                name: "get_own_id",
-                description: "Get the authenticated account's own Zalo user ID",
+                name: "account_get_own_id",
+                description: "[Tài khoản] Lấy ID Zalo của tài khoản đang đăng nhập",
                 inputSchema: { type: "object", properties: {} },
             },
             {
-                name: "fetch_account_info",
-                description: "Get detailed profile of the authenticated account",
+                name: "account_fetch_info",
+                description: "[Tài khoản] Lấy thông tin chi tiết tài khoản đang đăng nhập",
                 inputSchema: { type: "object", properties: {} },
             },
             {
-                name: "get_settings",
-                description: "Get current account settings (notification, privacy, etc.)",
+                name: "account_get_settings",
+                description: "[Tài khoản] Lấy cài đặt tài khoản (thông báo, quyền riêng tư, v.v.)",
                 inputSchema: { type: "object", properties: {} },
             },
             {
-                name: "update_profile_bio",
-                description: "Update the account's status/bio text",
+                name: "account_update_profile_bio",
+                description: "[Tài khoản] Cập nhật trạng thái/bio cá nhân",
                 inputSchema: {
                     type: "object",
-                    properties: { bio: { type: "string", description: "New bio/status text" } },
+                    properties: { bio: { type: "string", description: "Nội dung bio/status mới" } },
                     required: ["bio"],
                 },
             },
             {
-                name: "update_active_status",
-                description: "Set account online visibility (true = appear online, false = hidden)",
+                name: "account_update_active_status",
+                description: "[Tài khoản] Đặt trạng thái online (true = hiện online, false = ẩn)",
                 inputSchema: {
                     type: "object",
-                    properties: { active: { type: "boolean", description: "true to appear online" } },
+                    properties: { active: { type: "boolean", description: "true để hiện online" } },
                     required: ["active"],
                 },
             },
             {
-                name: "update_lang",
-                description: "Update account language",
+                name: "account_update_lang",
+                description: "[Tài khoản] Đổi ngôn ngữ tài khoản",
                 inputSchema: {
                     type: "object",
                     properties: {
-                        language: { type: "string", enum: ["VI", "EN"], description: "Language code" },
+                        language: { type: "string", enum: ["VI", "EN"], description: "Mã ngôn ngữ" },
                     },
                     required: ["language"],
                 },
             },
             {
-                name: "get_avatar_list",
-                description: "Get the account's avatar history list",
+                name: "account_get_avatar_list",
+                description: "[Tài khoản] Lấy danh sách lịch sử avatar",
                 inputSchema: {
                     type: "object",
                     properties: {
-                        count: { type: "number", description: "Number of avatars to fetch (default: 50)" },
-                        page: { type: "number", description: "Page number (default: 1)" },
+                        count: { type: "number", description: "Số lượng avatar (mặc định: 50)" },
+                        page: { type: "number", description: "Số trang (mặc định: 1)" },
                     },
                 },
             },
             {
-                name: "get_avatar_url_profile",
-                description: "Get avatar URL(s) for one or more users",
+                name: "account_get_avatar_url",
+                description: "[Tài khoản] Lấy URL avatar của một hoặc nhiều user",
                 inputSchema: {
                     type: "object",
                     properties: {
                         user_ids: {
                             oneOf: [{ type: "string" }, { type: "array", items: { type: "string" } }],
-                            description: "User ID or array of user IDs",
+                            description: "User ID hoặc mảng user IDs",
                         },
                     },
                     required: ["user_ids"],
                 },
             },
             {
-                name: "get_qr",
-                description: "Get QR code URL for one or more users",
+                name: "account_get_qr",
+                description: "[Tài khoản] Lấy mã QR Zalo của một hoặc nhiều user",
                 inputSchema: {
                     type: "object",
                     properties: {
                         user_ids: {
                             oneOf: [{ type: "string" }, { type: "array", items: { type: "string" } }],
-                            description: "User ID or array of user IDs",
+                            description: "User ID hoặc mảng user IDs",
                         },
                     },
                     required: ["user_ids"],
                 },
             },
             {
-                name: "keep_alive",
-                description: "Send a keep-alive ping to maintain the session",
+                name: "account_keep_alive",
+                description: "[Tài khoản] Gửi ping giữ kết nối session",
                 inputSchema: { type: "object", properties: {} },
             },
-            // ── User / Friend (20) ────────────────────────────────────────────
+            // ═══════════════════════════════════════════════════════════════════
+            // 👤 BẠN BÈ (Friends)
+            // ═══════════════════════════════════════════════════════════════════
             {
-                name: "find_user",
-                description: "Find a Zalo user by phone number",
+                name: "friend_find_user",
+                description: "[Bạn bè] Tìm user Zalo theo số điện thoại",
                 inputSchema: {
                     type: "object",
-                    properties: { phone_number: { type: "string", description: "Phone number e.g. 0909090909" } },
+                    properties: { phone_number: { type: "string", description: "Số điện thoại vd 0909090909" } },
                     required: ["phone_number"],
                 },
             },
             {
-                name: "get_user_info",
-                description: "Get profile information of a user by ID",
+                name: "friend_get_info",
+                description: "[Bạn bè] Lấy thông tin profile của user theo ID",
                 inputSchema: {
                     type: "object",
                     properties: { ...userId },
@@ -148,37 +152,37 @@ async function main() {
                 },
             },
             {
-                name: "get_multi_users_by_phones",
-                description: "Get profile info for multiple users by phone numbers",
+                name: "friend_find_by_phones",
+                description: "[Bạn bè] Tìm nhiều user cùng lúc theo danh sách số điện thoại",
                 inputSchema: {
                     type: "object",
                     properties: {
                         phone_numbers: {
                             oneOf: [{ type: "string" }, { type: "array", items: { type: "string" } }],
-                            description: "Phone number or array of phone numbers",
+                            description: "Số điện thoại hoặc mảng số điện thoại",
                         },
                     },
                     required: ["phone_numbers"],
                 },
             },
             {
-                name: "get_all_friends",
-                description: "Get the full friends list",
+                name: "friend_get_all",
+                description: "[Bạn bè] Lấy toàn bộ danh sách bạn bè",
                 inputSchema: { type: "object", properties: {} },
             },
             {
-                name: "get_close_friends",
-                description: "Get list of close friends (best friends)",
+                name: "friend_get_close",
+                description: "[Bạn bè] Lấy danh sách bạn bè thân",
                 inputSchema: { type: "object", properties: {} },
             },
             {
-                name: "get_friend_recommendations",
-                description: "Get friend recommendations (people you may know)",
+                name: "friend_get_recommendations",
+                description: "[Bạn bè] Lấy gợi ý kết bạn (có thể bạn quen)",
                 inputSchema: { type: "object", properties: {} },
             },
             {
-                name: "get_friend_request_status",
-                description: "Check friend request status with a specific user",
+                name: "friend_get_request_status",
+                description: "[Bạn bè] Kiểm tra trạng thái lời mời kết bạn với một user",
                 inputSchema: {
                     type: "object",
                     properties: { ...userId },
@@ -186,25 +190,25 @@ async function main() {
                 },
             },
             {
-                name: "get_sent_friend_request",
-                description: "Get list of pending friend requests you have sent",
+                name: "friend_get_sent_requests",
+                description: "[Bạn bè] Lấy danh sách lời mời kết bạn đã gửi",
                 inputSchema: { type: "object", properties: {} },
             },
             {
-                name: "send_friend_request",
-                description: "Send a friend request to a user",
+                name: "friend_send_request",
+                description: "[Bạn bè] Gửi lời mời kết bạn",
                 inputSchema: {
                     type: "object",
                     properties: {
                         ...userId,
-                        message: { type: "string", description: "Message to include with the request" },
+                        message: { type: "string", description: "Lời nhắn đi kèm lời mời" },
                     },
                     required: ["user_id", "message"],
                 },
             },
             {
-                name: "accept_friend_request",
-                description: "Accept a pending friend request",
+                name: "friend_accept_request",
+                description: "[Bạn bè] Chấp nhận lời mời kết bạn",
                 inputSchema: {
                     type: "object",
                     properties: { ...userId },
@@ -212,8 +216,8 @@ async function main() {
                 },
             },
             {
-                name: "reject_friend_request",
-                description: "Reject a pending friend request",
+                name: "friend_reject_request",
+                description: "[Bạn bè] Từ chối lời mời kết bạn",
                 inputSchema: {
                     type: "object",
                     properties: { ...userId },
@@ -221,8 +225,8 @@ async function main() {
                 },
             },
             {
-                name: "undo_friend_request",
-                description: "Cancel/withdraw a friend request you sent",
+                name: "friend_undo_request",
+                description: "[Bạn bè] Thu hồi lời mời kết bạn đã gửi",
                 inputSchema: {
                     type: "object",
                     properties: { ...userId },
@@ -230,8 +234,8 @@ async function main() {
                 },
             },
             {
-                name: "remove_friend",
-                description: "Remove a user from your friends list",
+                name: "friend_remove",
+                description: "[Bạn bè] Xóa bạn bè",
                 inputSchema: {
                     type: "object",
                     properties: { ...userId },
@@ -239,8 +243,8 @@ async function main() {
                 },
             },
             {
-                name: "block_user",
-                description: "Block a user",
+                name: "friend_block",
+                description: "[Bạn bè] Chặn người dùng",
                 inputSchema: {
                     type: "object",
                     properties: { ...userId },
@@ -248,8 +252,8 @@ async function main() {
                 },
             },
             {
-                name: "unblock_user",
-                description: "Unblock a previously blocked user",
+                name: "friend_unblock",
+                description: "[Bạn bè] Bỏ chặn người dùng",
                 inputSchema: {
                     type: "object",
                     properties: { ...userId },
@@ -257,8 +261,8 @@ async function main() {
                 },
             },
             {
-                name: "last_online",
-                description: "Get when a user was last online",
+                name: "friend_last_online",
+                description: "[Bạn bè] Xem thời gian online gần nhất của user",
                 inputSchema: {
                     type: "object",
                     properties: { ...userId },
@@ -266,19 +270,19 @@ async function main() {
                 },
             },
             {
-                name: "get_alias_list",
-                description: "Get your custom nickname/alias list for friends",
+                name: "friend_get_alias_list",
+                description: "[Bạn bè] Lấy danh sách biệt danh bạn bè",
                 inputSchema: {
                     type: "object",
                     properties: {
-                        count: { type: "number", description: "Number of results (default: 100)" },
-                        page: { type: "number", description: "Page number (default: 1)" },
+                        count: { type: "number", description: "Số lượng kết quả (mặc định: 100)" },
+                        page: { type: "number", description: "Số trang (mặc định: 1)" },
                     },
                 },
             },
             {
-                name: "remove_friend_alias",
-                description: "Remove the custom nickname/alias for a friend",
+                name: "friend_remove_alias",
+                description: "[Bạn bè] Xóa biệt danh của bạn bè",
                 inputSchema: {
                     type: "object",
                     properties: { ...userId },
@@ -286,51 +290,53 @@ async function main() {
                 },
             },
             {
-                name: "get_friend_board_list",
-                description: "Get the board/post list of a friend (their conversation ID)",
+                name: "friend_get_board_list",
+                description: "[Bạn bè] Lấy danh sách bảng tin của bạn bè",
                 inputSchema: {
                     type: "object",
-                    properties: { conversation_id: { type: "string", description: "Friend's conversation/user ID" } },
+                    properties: { conversation_id: { type: "string", description: "ID hội thoại/user của bạn bè" } },
                     required: ["conversation_id"],
                 },
             },
             {
-                name: "get_related_friend_group",
-                description: "Get mutual groups with a friend",
+                name: "friend_get_related_groups",
+                description: "[Bạn bè] Lấy nhóm chung với bạn bè",
                 inputSchema: {
                     type: "object",
                     properties: {
                         friend_id: {
                             oneOf: [{ type: "string" }, { type: "array", items: { type: "string" } }],
-                            description: "Friend ID or array of friend IDs",
+                            description: "Friend ID hoặc mảng friend IDs",
                         },
                     },
                     required: ["friend_id"],
                 },
             },
-            // ── Group (15) ────────────────────────────────────────────────────
+            // ═══════════════════════════════════════════════════════════════════
+            // 👥 NHÓM (Groups)
+            // ═══════════════════════════════════════════════════════════════════
             {
-                name: "get_all_groups",
-                description: "Get list of all groups (returns groupIds and versions)",
+                name: "group_get_all",
+                description: "[Nhóm] Lấy danh sách tất cả nhóm đang tham gia",
                 inputSchema: { type: "object", properties: {} },
             },
             {
-                name: "get_group_info",
-                description: "Get detailed information of one or more groups",
+                name: "group_get_info",
+                description: "[Nhóm] Lấy thông tin chi tiết của một hoặc nhiều nhóm",
                 inputSchema: {
                     type: "object",
                     properties: {
                         group_id: {
                             oneOf: [{ type: "string" }, { type: "array", items: { type: "string" } }],
-                            description: "Group ID or array of group IDs",
+                            description: "Group ID hoặc mảng Group IDs",
                         },
                     },
                     required: ["group_id"],
                 },
             },
             {
-                name: "get_group_members_info",
-                description: "Get profile information of group members by their IDs",
+                name: "group_get_members_info",
+                description: "[Nhóm] Lấy thông tin profile thành viên nhóm theo ID",
                 inputSchema: {
                     type: "object",
                     properties: { ...memberId },
@@ -338,49 +344,38 @@ async function main() {
                 },
             },
             {
-                name: "get_group_chat_history",
-                description: "Get message history of a group. Supports pagination — pass last_action_id from previous response to fetch older messages.",
+                name: "group_get_chat_history",
+                description: "[Nhóm] Lấy lịch sử tin nhắn nhóm. Hỗ trợ phân trang — truyền last_action_id từ response trước để tải tin nhắn cũ hơn",
                 inputSchema: {
                     type: "object",
                     properties: {
                         ...groupId,
-                        count: { type: "number", description: "Number of messages per page (default: 50)" },
-                        last_action_id: { type: "string", description: "lastActionId from previous response to fetch older messages (pagination cursor)" },
-                        last_action_id_other: { type: "string", description: "lastActionIdOther from previous response (pass together with last_action_id)" },
+                        count: { type: "number", description: "Số tin nhắn mỗi trang (mặc định: 50)" },
+                        last_action_id: { type: "string", description: "lastActionId từ response trước (con trỏ phân trang)" },
+                        last_action_id_other: { type: "string", description: "lastActionIdOther từ response trước (dùng kèm last_action_id)" },
                     },
                     required: ["group_id"],
                 },
             },
             {
-                name: "leave_group",
-                description: "Leave a group",
+                name: "group_create",
+                description: "[Nhóm] Tạo nhóm Zalo mới với các thành viên và tên tùy chọn",
                 inputSchema: {
                     type: "object",
-                    properties: { ...groupId },
-                    required: ["group_id"],
+                    properties: {
+                        name: { type: "string", description: "Tên nhóm" },
+                        members: {
+                            type: "array",
+                            items: { type: "string" },
+                            description: "Mảng Zalo user IDs để thêm vào nhóm (không bao gồm bản thân)",
+                        },
+                    },
+                    required: ["members"],
                 },
             },
             {
-                name: "disperse_group",
-                description: "Disband/delete a group (owner only)",
-                inputSchema: {
-                    type: "object",
-                    properties: { ...groupId },
-                    required: ["group_id"],
-                },
-            },
-            {
-                name: "add_user_to_group",
-                description: "Add one or more users to a group",
-                inputSchema: {
-                    type: "object",
-                    properties: { ...memberId, ...groupId },
-                    required: ["member_id", "group_id"],
-                },
-            },
-            {
-                name: "remove_user_from_group",
-                description: "Remove a member from a group",
+                name: "group_add_user",
+                description: "[Nhóm] Thêm một hoặc nhiều user vào nhóm",
                 inputSchema: {
                     type: "object",
                     properties: { ...memberId, ...groupId },
@@ -388,23 +383,32 @@ async function main() {
                 },
             },
             {
-                name: "invite_user_to_groups",
-                description: "Invite a user to one or more groups",
+                name: "group_remove_user",
+                description: "[Nhóm] Xóa thành viên khỏi nhóm",
+                inputSchema: {
+                    type: "object",
+                    properties: { ...memberId, ...groupId },
+                    required: ["member_id", "group_id"],
+                },
+            },
+            {
+                name: "group_invite_user",
+                description: "[Nhóm] Mời user vào một hoặc nhiều nhóm",
                 inputSchema: {
                     type: "object",
                     properties: {
                         ...userId,
                         group_id: {
                             oneOf: [{ type: "string" }, { type: "array", items: { type: "string" } }],
-                            description: "Group ID or array of group IDs",
+                            description: "Group ID hoặc mảng Group IDs",
                         },
                     },
                     required: ["user_id", "group_id"],
                 },
             },
             {
-                name: "enable_group_link",
-                description: "Enable the invite link for a group",
+                name: "group_leave",
+                description: "[Nhóm] Rời khỏi nhóm",
                 inputSchema: {
                     type: "object",
                     properties: { ...groupId },
@@ -412,8 +416,8 @@ async function main() {
                 },
             },
             {
-                name: "disable_group_link",
-                description: "Disable the invite link for a group",
+                name: "group_disperse",
+                description: "[Nhóm] Giải tán nhóm (chỉ trưởng nhóm)",
                 inputSchema: {
                     type: "object",
                     properties: { ...groupId },
@@ -421,8 +425,8 @@ async function main() {
                 },
             },
             {
-                name: "get_group_link_detail",
-                description: "Get details of a group's invite link (link URL and status)",
+                name: "group_enable_link",
+                description: "[Nhóm] Bật link mời tham gia nhóm",
                 inputSchema: {
                     type: "object",
                     properties: { ...groupId },
@@ -430,61 +434,154 @@ async function main() {
                 },
             },
             {
-                name: "get_group_link_info",
-                description: "Get group information from a Zalo invite link URL",
+                name: "group_disable_link",
+                description: "[Nhóm] Tắt link mời tham gia nhóm",
+                inputSchema: {
+                    type: "object",
+                    properties: { ...groupId },
+                    required: ["group_id"],
+                },
+            },
+            {
+                name: "group_get_link_detail",
+                description: "[Nhóm] Lấy chi tiết link mời nhóm (URL và trạng thái)",
+                inputSchema: {
+                    type: "object",
+                    properties: { ...groupId },
+                    required: ["group_id"],
+                },
+            },
+            {
+                name: "group_get_link_info",
+                description: "[Nhóm] Lấy thông tin nhóm từ link mời Zalo",
                 inputSchema: {
                     type: "object",
                     properties: {
-                        link: { type: "string", description: "Zalo group invite link e.g. https://zalo.me/g/xxxxxx" },
-                        member_page: { type: "number", description: "Member page number (default: 1)" },
+                        link: { type: "string", description: "Link mời nhóm Zalo vd https://zalo.me/g/xxxxxx" },
+                        member_page: { type: "number", description: "Số trang thành viên (mặc định: 1)" },
                     },
                     required: ["link"],
                 },
             },
             {
-                name: "join_group_link",
-                description: "Join a group via invite link",
+                name: "group_join_link",
+                description: "[Nhóm] Tham gia nhóm qua link mời",
                 inputSchema: {
                     type: "object",
-                    properties: { link: { type: "string", description: "Zalo group invite link" } },
+                    properties: { link: { type: "string", description: "Link mời nhóm Zalo" } },
                     required: ["link"],
                 },
             },
             {
-                name: "get_group_invite_box_list",
-                description: "Get list of group invite boxes (pending group invitations)",
+                name: "group_get_invite_box_list",
+                description: "[Nhóm] Lấy danh sách lời mời vào nhóm đang chờ",
                 inputSchema: {
                     type: "object",
                     properties: {
-                        page: { type: "number", description: "Page number" },
-                        count: { type: "number", description: "Items per page" },
+                        page: { type: "number", description: "Số trang" },
+                        count: { type: "number", description: "Số mục mỗi trang" },
                     },
                 },
             },
             {
-                name: "create_group",
-                description: "Create a new Zalo group with specified members and optional name/avatar",
+                name: "group_change_name",
+                description: "[Nhóm] Đổi tên nhóm",
                 inputSchema: {
                     type: "object",
                     properties: {
-                        name: { type: "string", description: "Group name" },
-                        members: {
-                            type: "array",
-                            items: { type: "string" },
-                            description: "Array of Zalo user IDs to add as group members (excluding yourself)",
-                        },
+                        name: { type: "string", description: "Tên nhóm mới" },
+                        ...groupId,
                     },
-                    required: ["members"],
+                    required: ["name", "group_id"],
                 },
             },
-            // ── Messaging (4) ─────────────────────────────────────────────────
             {
-                name: "send_message",
-                description: "Send a text message to a user or group",
+                name: "group_change_avatar",
+                description: "[Nhóm] Đổi ảnh đại diện nhóm. Cung cấp đường dẫn file ảnh cục bộ.",
                 inputSchema: {
                     type: "object",
                     properties: {
-                        message: { type: "string", description: "Text content to send" },
+                        avatar_path: { type: "string", description: "Đường dẫn file ảnh đại diện mới" },
+                        ...groupId,
+                    },
+                    required: ["avatar_path", "group_id"],
+                },
+            },
+            {
+                name: "group_change_owner",
+                description: "[Nhóm] Chuyển quyền trưởng nhóm cho thành viên khác. Cẩn thận: bạn sẽ mất quyền admin.",
+                inputSchema: {
+                    type: "object",
+                    properties: {
+                        member_id: { type: "string", description: "User ID của thành viên mới làm trưởng nhóm" },
+                        ...groupId,
+                    },
+                    required: ["member_id", "group_id"],
+                },
+            },
+            {
+                name: "group_add_deputy",
+                description: "[Nhóm] Thêm phó nhóm (quản trị viên)",
+                inputSchema: {
+                    type: "object",
+                    properties: {
+                        ...memberId,
+                        ...groupId,
+                    },
+                    required: ["member_id", "group_id"],
+                },
+            },
+            {
+                name: "group_remove_deputy",
+                description: "[Nhóm] Xóa phó nhóm (quản trị viên)",
+                inputSchema: {
+                    type: "object",
+                    properties: {
+                        ...memberId,
+                        ...groupId,
+                    },
+                    required: ["member_id", "group_id"],
+                },
+            },
+            {
+                name: "group_update_settings",
+                description: "[Nhóm] Cập nhật cài đặt nhóm (chặn đổi tên, duyệt thành viên, khóa chat, v.v.)",
+                inputSchema: {
+                    type: "object",
+                    properties: {
+                        block_name: { type: "boolean", description: "Không cho thành viên đổi tên và avatar nhóm" },
+                        sign_admin_msg: { type: "boolean", description: "Đánh dấu tin nhắn từ trưởng/phó nhóm" },
+                        set_topic_only: { type: "boolean", description: "Không cho thành viên ghim tin nhắn, ghi chú, bình chọn" },
+                        enable_msg_history: { type: "boolean", description: "Cho phép thành viên mới đọc tin nhắn gần nhất" },
+                        join_appr: { type: "boolean", description: "Bật chế độ phê duyệt thành viên mới" },
+                        lock_create_post: { type: "boolean", description: "Không cho thành viên tạo ghi chú, nhắc hẹn" },
+                        lock_create_poll: { type: "boolean", description: "Không cho thành viên tạo bình chọn" },
+                        lock_send_msg: { type: "boolean", description: "Không cho thành viên gửi tin nhắn" },
+                        lock_view_member: { type: "boolean", description: "Không cho thành viên xem đầy đủ danh sách thành viên (cộng đồng)" },
+                        ...groupId,
+                    },
+                    required: ["group_id"],
+                },
+            },
+            {
+                name: "group_upgrade_to_community",
+                description: "[Nhóm] Nâng cấp nhóm thành cộng đồng. Yêu cầu tài khoản đã xác minh danh tính và trên 18 tuổi.",
+                inputSchema: {
+                    type: "object",
+                    properties: { ...groupId },
+                    required: ["group_id"],
+                },
+            },
+            // ═══════════════════════════════════════════════════════════════════
+            // 💬 TIN NHẮN (Messaging)
+            // ═══════════════════════════════════════════════════════════════════
+            {
+                name: "message_send",
+                description: "[Tin nhắn] Gửi tin nhắn văn bản đến user hoặc nhóm",
+                inputSchema: {
+                    type: "object",
+                    properties: {
+                        message: { type: "string", description: "Nội dung tin nhắn" },
                         ...threadId,
                         ...typeEnum,
                     },
@@ -492,17 +589,17 @@ async function main() {
                 },
             },
             {
-                name: "send_video",
-                description: "Send a video (by URL) to a user or group",
+                name: "message_send_video",
+                description: "[Tin nhắn] Gửi video (qua URL) đến user hoặc nhóm",
                 inputSchema: {
                     type: "object",
                     properties: {
-                        video_url: { type: "string", description: "Video URL" },
-                        thumbnail_url: { type: "string", description: "Thumbnail image URL" },
-                        duration: { type: "number", description: "Video duration in milliseconds (e.g. 5500 for 5.5s)" },
-                        width: { type: "number", description: "Video width in pixels" },
-                        height: { type: "number", description: "Video height in pixels" },
-                        msg: { type: "string", description: "Optional text message to send with the video" },
+                        video_url: { type: "string", description: "URL video" },
+                        thumbnail_url: { type: "string", description: "URL ảnh thumbnail" },
+                        duration: { type: "number", description: "Thời lượng video tính bằng mili-giây (vd 5500 cho 5.5s)" },
+                        width: { type: "number", description: "Chiều rộng video (pixel)" },
+                        height: { type: "number", description: "Chiều cao video (pixel)" },
+                        msg: { type: "string", description: "Tin nhắn kèm theo video (tùy chọn)" },
                         ...threadId,
                         ...typeEnum,
                     },
@@ -510,14 +607,14 @@ async function main() {
                 },
             },
             {
-                name: "upload_attachment",
-                description: "Upload and send a file attachment to a user or group. Provide local file path(s).",
+                name: "message_upload_attachment",
+                description: "[Tin nhắn] Upload và gửi file đính kèm đến user hoặc nhóm. Cung cấp đường dẫn file cục bộ.",
                 inputSchema: {
                     type: "object",
                     properties: {
                         file_paths: {
                             oneOf: [{ type: "string" }, { type: "array", items: { type: "string" } }],
-                            description: "Local file path or array of file paths to upload",
+                            description: "Đường dẫn file hoặc mảng đường dẫn file để upload",
                         },
                         ...threadId,
                         ...typeEnum,
@@ -526,8 +623,8 @@ async function main() {
                 },
             },
             {
-                name: "send_typing_event",
-                description: "Send a typing indicator to a user or group",
+                name: "message_send_typing",
+                description: "[Tin nhắn] Gửi trạng thái đang gõ đến user hoặc nhóm",
                 inputSchema: {
                     type: "object",
                     properties: {
@@ -537,90 +634,94 @@ async function main() {
                     required: ["thread_id"],
                 },
             },
-            // ── Sticker (4) ───────────────────────────────────────────────────
+            // ═══════════════════════════════════════════════════════════════════
+            // 🎭 STICKER
+            // ═══════════════════════════════════════════════════════════════════
             {
-                name: "get_stickers",
-                description: "Search for sticker IDs by keyword. Returns sticker IDs to use with get_stickers_detail.",
+                name: "sticker_search",
+                description: "[Sticker] Tìm sticker theo từ khóa. Trả về sticker IDs để dùng với sticker_get_detail.",
                 inputSchema: {
                     type: "object",
-                    properties: { keyword: { type: "string", description: "Search keyword" } },
+                    properties: { keyword: { type: "string", description: "Từ khóa tìm kiếm" } },
                     required: ["keyword"],
                 },
             },
             {
-                name: "get_stickers_detail",
-                description: "Get details (id, cateId, type) for specific sticker IDs",
+                name: "sticker_get_detail",
+                description: "[Sticker] Lấy chi tiết sticker (id, cateId, type) theo sticker IDs",
                 inputSchema: {
                     type: "object",
                     properties: {
                         sticker_ids: {
                             oneOf: [{ type: "number" }, { type: "array", items: { type: "number" } }],
-                            description: "Sticker ID or array of sticker IDs",
+                            description: "Sticker ID hoặc mảng sticker IDs",
                         },
                     },
                     required: ["sticker_ids"],
                 },
             },
             {
-                name: "get_sticker_category_detail",
-                description: "Get all stickers in a specific sticker category",
+                name: "sticker_get_category_detail",
+                description: "[Sticker] Lấy tất cả sticker trong một danh mục sticker",
                 inputSchema: {
                     type: "object",
-                    properties: { cate_id: { type: "number", description: "Sticker category ID" } },
+                    properties: { cate_id: { type: "number", description: "ID danh mục sticker" } },
                     required: ["cate_id"],
                 },
             },
             {
-                name: "search_sticker",
-                description: "Search stickers by keyword with an optional result limit",
+                name: "sticker_search_by_keyword",
+                description: "[Sticker] Tìm sticker theo từ khóa với giới hạn kết quả",
                 inputSchema: {
                     type: "object",
                     properties: {
-                        keyword: { type: "string", description: "Search keyword" },
-                        limit: { type: "number", description: "Max results (default: 50)" },
+                        keyword: { type: "string", description: "Từ khóa tìm kiếm" },
+                        limit: { type: "number", description: "Số kết quả tối đa (mặc định: 50)" },
                     },
                     required: ["keyword"],
                 },
             },
-            // ── Conversation (11) ─────────────────────────────────────────────
+            // ═══════════════════════════════════════════════════════════════════
+            // 📂 HỘI THOẠI (Conversations)
+            // ═══════════════════════════════════════════════════════════════════
             {
-                name: "get_mute",
-                description: "Get list of muted conversations",
+                name: "conversation_get_mute",
+                description: "[Hội thoại] Lấy danh sách hội thoại đã tắt thông báo",
                 inputSchema: { type: "object", properties: {} },
             },
             {
-                name: "get_pin_conversations",
-                description: "Get list of pinned conversations",
+                name: "conversation_get_pinned",
+                description: "[Hội thoại] Lấy danh sách hội thoại đã ghim",
                 inputSchema: { type: "object", properties: {} },
             },
             {
-                name: "get_hidden_conversations",
-                description: "Get list of hidden conversations",
+                name: "conversation_get_hidden",
+                description: "[Hội thoại] Lấy danh sách hội thoại đã ẩn",
                 inputSchema: { type: "object", properties: {} },
             },
             {
-                name: "reset_hidden_convers_pin",
-                description: "Reset the PIN for hidden conversations",
+                name: "conversation_reset_hidden_pin",
+                description: "[Hội thoại] Đặt lại PIN cho hội thoại ẩn",
                 inputSchema: { type: "object", properties: {} },
             },
             {
-                name: "get_archived_chat_list",
-                description: "Get list of archived conversations",
+                name: "conversation_get_archived",
+                description: "[Hội thoại] Lấy danh sách hội thoại đã lưu trữ",
                 inputSchema: { type: "object", properties: {} },
             },
             {
-                name: "get_auto_delete_chat",
-                description: "Get current auto-delete message settings for all threads",
+                name: "conversation_get_auto_delete",
+                description: "[Hội thoại] Lấy cài đặt tự xóa tin nhắn của tất cả hội thoại",
                 inputSchema: { type: "object", properties: {} },
             },
             {
-                name: "get_unread_mark",
-                description: "Get list of conversations marked as unread",
+                name: "conversation_get_unread",
+                description: "[Hội thoại] Lấy danh sách hội thoại đánh dấu chưa đọc",
                 inputSchema: { type: "object", properties: {} },
             },
             {
-                name: "add_unread_mark",
-                description: "Mark a conversation as unread",
+                name: "conversation_add_unread",
+                description: "[Hội thoại] Đánh dấu hội thoại là chưa đọc",
                 inputSchema: {
                     type: "object",
                     properties: { ...threadId, ...typeEnum },
@@ -628,8 +729,8 @@ async function main() {
                 },
             },
             {
-                name: "remove_unread_mark",
-                description: "Remove the unread mark from a conversation",
+                name: "conversation_remove_unread",
+                description: "[Hội thoại] Bỏ đánh dấu chưa đọc của hội thoại",
                 inputSchema: {
                     type: "object",
                     properties: { ...threadId, ...typeEnum },
@@ -637,264 +738,153 @@ async function main() {
                 },
             },
             {
-                name: "get_labels",
-                description: "Get all conversation labels/tags",
+                name: "conversation_get_labels",
+                description: "[Hội thoại] Lấy tất cả nhãn/tag hội thoại",
                 inputSchema: { type: "object", properties: {} },
             },
             {
-                name: "parse_link",
-                description: "Parse/preview metadata of a URL (title, description, thumbnail)",
+                name: "conversation_parse_link",
+                description: "[Hội thoại] Phân tích.metadata của URL (tiêu đề, mô tả, thumbnail)",
                 inputSchema: {
                     type: "object",
-                    properties: { link: { type: "string", description: "URL to parse" } },
+                    properties: { link: { type: "string", description: "URL cần phân tích" } },
                     required: ["link"],
                 },
             },
-            // ── Auto Reply & Quick Message (2) ────────────────────────────────
+            // ═══════════════════════════════════════════════════════════════════
+            // 🤖 TỰ ĐỘNG TRẢ LỜI (Auto Reply & Quick Message)
+            // ═══════════════════════════════════════════════════════════════════
             {
-                name: "get_auto_reply_list",
-                description: "Get all configured auto-reply rules",
+                name: "autoreply_get_list",
+                description: "[Tự động trả lời] Lấy tất cả quy tắc tự động trả lời",
                 inputSchema: { type: "object", properties: {} },
             },
             {
-                name: "get_quick_message_list",
-                description: "Get list of saved quick message templates",
+                name: "autoreply_get_quick_messages",
+                description: "[Tự động trả lời] Lấy danh sách mẫu tin nhắn nhanh",
                 inputSchema: { type: "object", properties: {} },
             },
         ],
     }));
+    // ─── Tool dispatch ──────────────────────────────────────────────────────────
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const dispatch = {
+        // ── Tài khoản ────────────────────────────────────────────────────
+        account_get_own_id: () => api.getOwnId(),
+        account_fetch_info: () => api.fetchAccountInfo(),
+        account_get_settings: () => api.getSettings(),
+        account_update_profile_bio: (a) => api.updateProfileBio(a.bio),
+        account_update_active_status: (a) => api.updateActiveStatus(a.active),
+        account_update_lang: (a) => api.updateLang(a.language),
+        account_get_avatar_list: (a) => api.getAvatarList(a.count, a.page),
+        account_get_avatar_url: (a) => api.getAvatarUrlProfile(a.user_ids),
+        account_get_qr: (a) => api.getQR(a.user_ids),
+        account_keep_alive: () => api.keepAlive(),
+        // ── Bạn bè ──────────────────────────────────────────────────────
+        friend_find_user: (a) => api.findUser(a.phone_number),
+        friend_get_info: (a) => api.getUserInfo(a.user_id),
+        friend_find_by_phones: (a) => api.getMultiUsersByPhones(a.phone_numbers),
+        friend_get_all: () => api.getAllFriends(),
+        friend_get_close: () => api.getCloseFriends(),
+        friend_get_recommendations: () => api.getFriendRecommendations(),
+        friend_get_request_status: (a) => api.getFriendRequestStatus(a.user_id),
+        friend_get_sent_requests: () => api.getSentFriendRequest(),
+        friend_send_request: (a) => api.sendFriendRequest(a.message, a.user_id),
+        friend_accept_request: (a) => api.acceptFriendRequest(a.user_id),
+        friend_reject_request: (a) => api.rejectFriendRequest(a.user_id),
+        friend_undo_request: (a) => api.undoFriendRequest(a.user_id),
+        friend_remove: (a) => api.removeFriend(a.user_id),
+        friend_block: (a) => api.blockUser(a.user_id),
+        friend_unblock: (a) => api.unblockUser(a.user_id),
+        friend_last_online: (a) => api.lastOnline(a.user_id),
+        friend_get_alias_list: (a) => api.getAliasList(a.count, a.page),
+        friend_remove_alias: (a) => api.removeFriendAlias(a.user_id),
+        friend_get_board_list: (a) => api.getFriendBoardList(a.conversation_id),
+        friend_get_related_groups: (a) => api.getRelatedFriendGroup(a.friend_id),
+        // ── Nhóm ────────────────────────────────────────────────────────
+        group_get_all: () => api.getAllGroups(),
+        group_get_info: (a) => api.getGroupInfo(a.group_id),
+        group_get_members_info: (a) => api.getGroupMembersInfo(a.member_id),
+        group_get_chat_history: (a) => api.getGroupChatHistory(a.group_id, a.count, a.last_action_id ? { lastActionId: a.last_action_id, lastActionIdOther: a.last_action_id_other } : undefined),
+        group_create: (a) => api.createGroup({
+            members: a.members,
+            name: a.name,
+        }),
+        group_add_user: (a) => api.addUserToGroup(a.member_id, a.group_id),
+        group_remove_user: (a) => api.removeUserFromGroup(a.member_id, a.group_id),
+        group_invite_user: (a) => api.inviteUserToGroups(a.user_id, a.group_id),
+        group_leave: (a) => api.leaveGroup(a.group_id, false),
+        group_disperse: (a) => api.disperseGroup(a.group_id),
+        group_enable_link: (a) => api.enableGroupLink(a.group_id),
+        group_disable_link: (a) => api.disableGroupLink(a.group_id),
+        group_get_link_detail: (a) => api.getGroupLinkDetail(a.group_id),
+        group_get_link_info: (a) => api.getGroupLinkInfo({ link: a.link, memberPage: a.member_page }),
+        group_join_link: (a) => api.joinGroupLink(a.link),
+        group_get_invite_box_list: (a) => api.getGroupInviteBoxList({
+            page: a.page,
+            mcount: a.count,
+        }),
+        group_change_name: (a) => api.changeGroupName(a.name, a.group_id),
+        group_change_avatar: (a) => api.changeGroupAvatar(a.avatar_path, a.group_id),
+        group_change_owner: (a) => api.changeGroupOwner(a.member_id, a.group_id),
+        group_add_deputy: (a) => api.addGroupDeputy(a.member_id, a.group_id),
+        group_remove_deputy: (a) => api.removeGroupDeputy(a.member_id, a.group_id),
+        group_update_settings: (a) => api.updateGroupSettings({
+            blockName: a.block_name,
+            signAdminMsg: a.sign_admin_msg,
+            setTopicOnly: a.set_topic_only,
+            enableMsgHistory: a.enable_msg_history,
+            joinAppr: a.join_appr,
+            lockCreatePost: a.lock_create_post,
+            lockCreatePoll: a.lock_create_poll,
+            lockSendMsg: a.lock_send_msg,
+            lockViewMember: a.lock_view_member,
+        }, a.group_id),
+        group_upgrade_to_community: (a) => api.upgradeGroupToCommunity(a.group_id),
+        // ── Tin nhắn ─────────────────────────────────────────────────────
+        message_send: (a) => api.sendMessage(a.message, a.thread_id, tt(a.type)),
+        message_send_video: (a) => api.sendVideo({
+            videoUrl: a.video_url,
+            thumbnailUrl: a.thumbnail_url,
+            duration: a.duration,
+            width: a.width,
+            height: a.height,
+            msg: a.msg,
+        }, a.thread_id, tt(a.type)),
+        message_upload_attachment: (a) => api.uploadAttachment(a.file_paths, a.thread_id, tt(a.type)),
+        message_send_typing: (a) => api.sendTypingEvent(a.thread_id, tt(a.type)),
+        // ── Sticker ──────────────────────────────────────────────────────
+        sticker_search: (a) => api.getStickers(a.keyword),
+        sticker_get_detail: (a) => api.getStickersDetail(a.sticker_ids),
+        sticker_get_category_detail: (a) => api.getStickerCategoryDetail(a.cate_id),
+        sticker_search_by_keyword: (a) => api.searchSticker(a.keyword, a.limit),
+        // ── Hội thoại ────────────────────────────────────────────────────
+        conversation_get_mute: () => api.getMute(),
+        conversation_get_pinned: () => api.getPinConversations(),
+        conversation_get_hidden: () => api.getHiddenConversations(),
+        conversation_reset_hidden_pin: () => api.resetHiddenConversPin(),
+        conversation_get_archived: () => api.getArchivedChatList(),
+        conversation_get_auto_delete: () => api.getAutoDeleteChat(),
+        conversation_get_unread: () => api.getUnreadMark(),
+        conversation_add_unread: (a) => api.addUnreadMark(a.thread_id, tt(a.type)),
+        conversation_remove_unread: (a) => api.removeUnreadMark(a.thread_id, tt(a.type)),
+        conversation_get_labels: () => api.getLabels(),
+        conversation_parse_link: (a) => api.parseLink(a.link),
+        // ── Tự động trả lời ─────────────────────────────────────────────
+        autoreply_get_list: () => api.getAutoReplyList(),
+        autoreply_get_quick_messages: () => api.getQuickMessageList(),
+    };
     server.setRequestHandler(CallToolRequestSchema, async (request) => {
-        const { name, arguments: args = {} } = request.params;
+        const { name, arguments: toolArgs = {} } = request.params;
+        const handler = dispatch[name];
+        if (!handler) {
+            return {
+                content: [{ type: "text", text: `Unknown tool: ${name}` }],
+                isError: true,
+            };
+        }
         try {
-            let result;
-            switch (name) {
-                // ── Account ───────────────────────────────────────────────────
-                case "get_own_id":
-                    result = api.getOwnId();
-                    break;
-                case "fetch_account_info":
-                    result = await api.fetchAccountInfo();
-                    break;
-                case "get_settings":
-                    result = await api.getSettings();
-                    break;
-                case "update_profile_bio":
-                    result = await api.updateProfileBio(args.bio);
-                    break;
-                case "update_active_status":
-                    result = await api.updateActiveStatus(args.active);
-                    break;
-                case "update_lang":
-                    result = await api.updateLang(args.language);
-                    break;
-                case "get_avatar_list":
-                    result = await api.getAvatarList(args.count, args.page);
-                    break;
-                case "get_avatar_url_profile":
-                    result = await api.getAvatarUrlProfile(args.user_ids);
-                    break;
-                case "get_qr":
-                    result = await api.getQR(args.user_ids);
-                    break;
-                case "keep_alive":
-                    result = await api.keepAlive();
-                    break;
-                // ── User / Friend ─────────────────────────────────────────────
-                case "find_user":
-                    result = await api.findUser(args.phone_number);
-                    break;
-                case "get_user_info":
-                    result = await api.getUserInfo(args.user_id);
-                    break;
-                case "get_multi_users_by_phones":
-                    result = await api.getMultiUsersByPhones(args.phone_numbers);
-                    break;
-                case "get_all_friends":
-                    result = await api.getAllFriends();
-                    break;
-                case "get_close_friends":
-                    result = await api.getCloseFriends();
-                    break;
-                case "get_friend_recommendations":
-                    result = await api.getFriendRecommendations();
-                    break;
-                case "get_friend_request_status":
-                    result = await api.getFriendRequestStatus(args.user_id);
-                    break;
-                case "get_sent_friend_request":
-                    result = await api.getSentFriendRequest();
-                    break;
-                case "send_friend_request":
-                    result = await api.sendFriendRequest(args.message, args.user_id);
-                    break;
-                case "accept_friend_request":
-                    result = await api.acceptFriendRequest(args.user_id);
-                    break;
-                case "reject_friend_request":
-                    result = await api.rejectFriendRequest(args.user_id);
-                    break;
-                case "undo_friend_request":
-                    result = await api.undoFriendRequest(args.user_id);
-                    break;
-                case "remove_friend":
-                    result = await api.removeFriend(args.user_id);
-                    break;
-                case "block_user":
-                    result = await api.blockUser(args.user_id);
-                    break;
-                case "unblock_user":
-                    result = await api.unblockUser(args.user_id);
-                    break;
-                case "last_online":
-                    result = await api.lastOnline(args.user_id);
-                    break;
-                case "get_alias_list":
-                    result = await api.getAliasList(args.count, args.page);
-                    break;
-                case "remove_friend_alias":
-                    result = await api.removeFriendAlias(args.user_id);
-                    break;
-                case "get_friend_board_list":
-                    result = await api.getFriendBoardList(args.conversation_id);
-                    break;
-                case "get_related_friend_group":
-                    result = await api.getRelatedFriendGroup(args.friend_id);
-                    break;
-                // ── Group ─────────────────────────────────────────────────────
-                case "get_all_groups":
-                    result = await api.getAllGroups();
-                    break;
-                case "get_group_info":
-                    result = await api.getGroupInfo(args.group_id);
-                    break;
-                case "get_group_members_info":
-                    result = await api.getGroupMembersInfo(args.member_id);
-                    break;
-                case "get_group_chat_history":
-                    result = await api.getGroupChatHistory(args.group_id, args.count, args.last_action_id ? { lastActionId: args.last_action_id, lastActionIdOther: args.last_action_id_other } : undefined);
-                    break;
-                case "leave_group":
-                    result = await api.leaveGroup(args.group_id, false);
-                    break;
-                case "disperse_group":
-                    result = await api.disperseGroup(args.group_id);
-                    break;
-                case "add_user_to_group":
-                    result = await api.addUserToGroup(args.member_id, args.group_id);
-                    break;
-                case "remove_user_from_group":
-                    result = await api.removeUserFromGroup(args.member_id, args.group_id);
-                    break;
-                case "invite_user_to_groups":
-                    result = await api.inviteUserToGroups(args.user_id, args.group_id);
-                    break;
-                case "enable_group_link":
-                    result = await api.enableGroupLink(args.group_id);
-                    break;
-                case "disable_group_link":
-                    result = await api.disableGroupLink(args.group_id);
-                    break;
-                case "get_group_link_detail":
-                    result = await api.getGroupLinkDetail(args.group_id);
-                    break;
-                case "get_group_link_info":
-                    result = await api.getGroupLinkInfo({ link: args.link, memberPage: args.member_page });
-                    break;
-                case "join_group_link":
-                    result = await api.joinGroupLink(args.link);
-                    break;
-                case "get_group_invite_box_list":
-                    result = await api.getGroupInviteBoxList({
-                        page: args.page,
-                        mcount: args.count,
-                    });
-                    break;
-                case "create_group":
-                    result = await api.createGroup({
-                        members: args.members,
-                        name: args.name,
-                    });
-                    break;
-                // ── Messaging ─────────────────────────────────────────────────
-                case "send_message":
-                    result = await api.sendMessage(args.message, args.thread_id, tt(args.type));
-                    break;
-                case "send_video":
-                    result = await api.sendVideo({
-                        videoUrl: args.video_url,
-                        thumbnailUrl: args.thumbnail_url,
-                        duration: args.duration,
-                        width: args.width,
-                        height: args.height,
-                        msg: args.msg,
-                    }, args.thread_id, tt(args.type));
-                    break;
-                case "upload_attachment":
-                    result = await api.uploadAttachment(args.file_paths, args.thread_id, tt(args.type));
-                    break;
-                case "send_typing_event":
-                    result = await api.sendTypingEvent(args.thread_id, tt(args.type));
-                    break;
-                // ── Sticker ───────────────────────────────────────────────────
-                case "get_stickers":
-                    result = await api.getStickers(args.keyword);
-                    break;
-                case "get_stickers_detail":
-                    result = await api.getStickersDetail(args.sticker_ids);
-                    break;
-                case "get_sticker_category_detail":
-                    result = await api.getStickerCategoryDetail(args.cate_id);
-                    break;
-                case "search_sticker":
-                    result = await api.searchSticker(args.keyword, args.limit);
-                    break;
-                // ── Conversation ──────────────────────────────────────────────
-                case "get_mute":
-                    result = await api.getMute();
-                    break;
-                case "get_pin_conversations":
-                    result = await api.getPinConversations();
-                    break;
-                case "get_hidden_conversations":
-                    result = await api.getHiddenConversations();
-                    break;
-                case "reset_hidden_convers_pin":
-                    result = await api.resetHiddenConversPin();
-                    break;
-                case "get_archived_chat_list":
-                    result = await api.getArchivedChatList();
-                    break;
-                case "get_auto_delete_chat":
-                    result = await api.getAutoDeleteChat();
-                    break;
-                case "get_unread_mark":
-                    result = await api.getUnreadMark();
-                    break;
-                case "add_unread_mark":
-                    result = await api.addUnreadMark(args.thread_id, tt(args.type));
-                    break;
-                case "remove_unread_mark":
-                    result = await api.removeUnreadMark(args.thread_id, tt(args.type));
-                    break;
-                case "get_labels":
-                    result = await api.getLabels();
-                    break;
-                case "parse_link":
-                    result = await api.parseLink(args.link);
-                    break;
-                // ── Auto Reply & Quick Message ─────────────────────────────────
-                case "get_auto_reply_list":
-                    result = await api.getAutoReplyList();
-                    break;
-                case "get_quick_message_list":
-                    result = await api.getQuickMessageList();
-                    break;
-                default:
-                    return {
-                        content: [{ type: "text", text: `Unknown tool: ${name}` }],
-                        isError: true,
-                    };
-            }
+            const result = await handler(toolArgs);
             return { content: [{ type: "text", text: JSON.stringify(result, null, 2) }] };
         }
         catch (error) {
