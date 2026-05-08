@@ -474,6 +474,22 @@ async function main() {
                     },
                 },
             },
+            {
+                name: "create_group",
+                description: "Create a new Zalo group with specified members and optional name/avatar",
+                inputSchema: {
+                    type: "object",
+                    properties: {
+                        name: { type: "string", description: "Group name" },
+                        members: {
+                            type: "array",
+                            items: { type: "string" },
+                            description: "Array of Zalo user IDs to add as group members (excluding yourself)",
+                        },
+                    },
+                    required: ["members"],
+                },
+            },
             // ── Messaging (4) ─────────────────────────────────────────────────
             {
                 name: "send_message",
@@ -813,6 +829,12 @@ async function main() {
                     result = await api.getGroupInviteBoxList({
                         page: args.page as number | undefined,
                         mcount: args.count as number | undefined,
+                    });
+                    break;
+                case "create_group":
+                    result = await api.createGroup({
+                        members: args.members as string[],
+                        name: args.name as string | undefined,
                     });
                     break;
 
