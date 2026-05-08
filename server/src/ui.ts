@@ -213,6 +213,7 @@ export const UI_HTML = /* html */ `<!DOCTYPE html>
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>ZCA-JS Tester</title>
 <script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
 <style>
   body { font-family: 'Segoe UI', sans-serif; }
   .tab-active { border-bottom: 2px solid #6366f1; color: #6366f1; font-weight: 600; }
@@ -225,6 +226,77 @@ export const UI_HTML = /* html */ `<!DOCTYPE html>
   .method-row:hover { background: #1e293b; }
   .method-row.selected { background: #1e1b4b; }
   .cat-header { padding: 4px 8px 2px; font-size: 11px; color: #64748b; font-weight: 600; background: #0f172a; position: sticky; top: 0; z-index: 1; }
+
+  /* Agent status bar */
+  .agent-status { display:none; align-items:center; gap:8px; padding:6px 16px; font-size:12px; background:#111827; border-bottom:1px solid #1e293b; flex-shrink:0; overflow:hidden; white-space:nowrap; }
+  .agent-status.show { display:flex; }
+  .agent-status .as-icon { font-size:14px; flex-shrink:0; }
+  .agent-status .as-text { overflow:hidden; text-overflow:ellipsis; }
+  .agent-status .as-dots span { display:inline-block; animation:dotPulse 1.2s infinite; opacity:0; }
+  .agent-status .as-dots span:nth-child(1) { animation-delay:0s; }
+  .agent-status .as-dots span:nth-child(2) { animation-delay:.2s; }
+  .agent-status .as-dots span:nth-child(3) { animation-delay:.4s; }
+  @keyframes dotPulse { 0%,60%,100%{opacity:0} 30%{opacity:1} }
+  .agent-status.thinking { color:#06b6d4; }
+  .agent-status.calling { color:#f59e0b; }
+  .agent-status.result { color:#14b8a6; }
+  .agent-status.done { color:#22c55e; }
+
+  /* Markdown in chat bubbles */
+  .md-bubble h1,.md-bubble h2,.md-bubble h3,.md-bubble h4 { margin:.5em 0 .3em; font-weight:700; line-height:1.3; }
+  .md-bubble h1 { font-size:1.25em; }
+  .md-bubble h2 { font-size:1.1em; }
+  .md-bubble h3 { font-size:1em; }
+  .md-bubble p { margin:.35em 0; }
+  .md-bubble ul,.md-bubble ol { margin:.35em 0; padding-left:1.5em; }
+  .md-bubble li { margin:.1em 0; }
+  .md-bubble code { background:rgba(99,102,241,.2); color:#c4b5fd; padding:1px 4px; border-radius:4px; font-family:'Consolas','Courier New',monospace; font-size:.87em; }
+  .md-bubble pre { background:#0b0f19; border-radius:8px; padding:10px; overflow-x:auto; margin:.4em 0; }
+  .md-bubble pre code { background:none; padding:0; color:#a5f3fc; }
+  .md-bubble blockquote { border-left:3px solid #6366f1; margin:.4em 0; padding:.2em .7em; color:#94a3b8; background:rgba(99,102,241,.06); border-radius:0 6px 6px 0; }
+  .md-bubble hr { border:none; border-top:1px solid #1e293b; margin:.6em 0; }
+  .md-bubble strong { color:#fff; }
+  .md-bubble em { color:#cbd5e1; }
+  .md-bubble a { color:#818cf8; text-decoration:underline; }
+  .md-bubble table { border-collapse:collapse; width:100%; margin:.4em 0; font-size:.9em; display:block; overflow-x:auto; }
+  .md-bubble th,.md-bubble td { border:1px solid #1e293b; padding:5px 8px; text-align:left; }
+  .md-bubble th { background:#1e293b; font-weight:600; color:#e2e8f0; }
+  .md-bubble td { color:#cbd5e1; }
+  .md-bubble tr:nth-child(even) td { background:rgba(99,102,241,.04); }
+
+  /* Tools panel */
+  .tools-overlay { display:none; position:fixed; inset:0; z-index:100; background:rgba(0,0,0,.5); }
+  .tools-overlay.show { display:block; }
+  .tools-panel { position:fixed; top:0; right:0; bottom:0; z-index:101; width:480px; max-width:92vw; background:#0f172a; border-left:1px solid #1e293b; display:flex; flex-direction:column; transform:translateX(100%); transition:transform .25s cubic-bezier(.4,0,.2,1); }
+  .tools-panel.open { transform:translateX(0); }
+  .tools-panel-hd { display:flex; align-items:center; gap:10px; padding:14px 18px; border-bottom:1px solid #1e293b; flex-shrink:0; }
+  .tools-panel-hd h2 { font-size:15px; font-weight:700; flex:1; color:#e2e8f0; }
+  .tools-close { background:none; color:#94a3b8; font-size:20px; padding:4px 8px; border-radius:6px; line-height:1; }
+  .tools-close:hover { background:#1e293b; color:#fff; }
+  .tools-search { margin:12px 18px 0; position:relative; }
+  .tools-search input { width:100%; background:#1e293b; border:1px solid #334155; border-radius:8px; padding:8px 12px 8px 32px; color:#e2e8f0; font-size:13px; outline:none; }
+  .tools-search input:focus { border-color:#6366f1; }
+  .tools-search input::placeholder { color:#64748b; }
+  .tools-search svg { position:absolute; left:10px; top:50%; transform:translateY(-50%); width:14px; height:14px; stroke:#64748b; fill:none; stroke-width:2; }
+  #toolsList { flex:1; overflow-y:auto; padding:8px 12px 16px; display:flex; flex-direction:column; gap:6px; }
+  .tp-card { background:#111827; border:1px solid #1e293b; border-radius:10px; overflow:hidden; transition:border-color .15s; }
+  .tp-card:hover { border-color:#6366f1; }
+  .tp-card-head { display:flex; align-items:center; gap:8px; padding:10px 14px; cursor:pointer; user-select:none; }
+  .tp-card-head .tp-name { font-family:'Consolas','Courier New',monospace; font-size:12.5px; font-weight:600; color:#06b6d4; flex:1; overflow:hidden; text-overflow:ellipsis; }
+  .tp-card-head .tp-arrow { color:#64748b; font-size:10px; transition:transform .2s; }
+  .tp-card.open .tp-arrow { transform:rotate(180deg); }
+  .tp-card-body { display:none; padding:0 14px 12px; }
+  .tp-card.open .tp-card-body { display:block; }
+  .tp-card-desc { font-size:12px; color:#94a3b8; line-height:1.5; margin-bottom:8px; }
+  .tp-card-params-label { font-size:10px; text-transform:uppercase; letter-spacing:.06em; color:#64748b; margin-bottom:4px; }
+  .tp-card-params { background:#0b0f19; border-radius:6px; padding:8px 10px; font-family:'Consolas','Courier New',monospace; font-size:11px; color:#93c5fd; white-space:pre-wrap; word-break:break-all; max-height:200px; overflow-y:auto; }
+  .tp-empty { text-align:center; color:#64748b; font-size:13px; padding:40px 0; }
+  .tp-count { background:#1e293b; border:1px solid #334155; border-radius:999px; padding:1px 9px; font-size:11px; color:#94a3b8; }
+
+  /* Chat meta (timing, tokens) */
+  .chat-meta { display:flex; gap:12px; flex-wrap:wrap; padding:4px 0 0; font-size:11px; color:#64748b; }
+  .chat-meta span { display:flex; align-items:center; gap:3px; }
+  .chat-total { margin-top:4px; padding:6px 12px; background:#111827; border:1px solid #1e293b; border-radius:8px; font-size:12px; color:#94a3b8; display:flex; gap:16px; flex-wrap:wrap; }
 </style>
 </head>
 <body class="bg-gray-950 text-gray-100 min-h-screen">
@@ -292,6 +364,8 @@ export const UI_HTML = /* html */ `<!DOCTYPE html>
     <div class="flex border-b border-gray-800 bg-gray-900 px-4 shrink-0">
       <button onclick="switchTab('api')"      id="tab-api"      class="tab-active px-4 py-3 text-sm">🛠️ API</button>
       <button onclick="switchTab('listener')" id="tab-listener" class="px-4 py-3 text-sm text-gray-400 hover:text-white">📡 Listener</button>
+      <button onclick="switchTab('chat')"     id="tab-chat"     class="px-4 py-3 text-sm text-gray-400 hover:text-white">🤖 Chat AI</button>
+      <button onclick="switchTab('mcp')"      id="tab-mcp"      class="px-4 py-3 text-sm text-gray-400 hover:text-white">🔌 MCP</button>
       <button onclick="switchTab('history')"  id="tab-history"  class="px-4 py-3 text-sm text-gray-400 hover:text-white">🕓 Lịch sử</button>
     </div>
 
@@ -401,6 +475,43 @@ export const UI_HTML = /* html */ `<!DOCTYPE html>
       </div>
     </div>
 
+    <!-- ── CHAT AI TAB ── -->
+    <div id="panel-chat" class="hidden flex-1 flex-col overflow-hidden">
+      <div class="shrink-0 border-b border-gray-800 bg-gray-900 px-4 py-2.5 flex items-center gap-3 flex-wrap">
+        <span id="chatAccountName" class="text-sm text-gray-300"></span>
+        <span id="chatMcpBadge" class="text-xs text-gray-500">MCP: chưa chọn tài khoản</span>
+        <button id="chatMcpBtn" onclick="toggleChatMcp()" class="hidden text-xs px-2 py-1 rounded bg-indigo-700 hover:bg-indigo-600 text-white font-medium">Kết nối MCP</button>
+        <div class="ml-auto flex gap-2">
+          <button onclick="openToolsPanel()" class="text-xs text-gray-400 hover:text-white px-2 py-1 border border-gray-700 rounded">🔧 Tools</button>
+          <button onclick="clearChatMsgs()" class="text-xs text-gray-400 hover:text-white px-2 py-1 border border-gray-700 rounded">Xóa chat</button>
+        </div>
+      </div>
+      <div id="agentStatus" class="agent-status">
+        <span class="as-icon" id="asIcon"></span>
+        <span class="as-text" id="asText"></span>
+        <span class="as-dots" id="asDots"></span>
+      </div>
+      <div id="chatMsgs" class="flex-1 overflow-y-auto p-4 space-y-3 bg-gray-950"></div>
+      <div class="shrink-0 border-t border-gray-800 bg-gray-900 p-3 flex gap-2 items-end">
+        <textarea id="chatInput" rows="2"
+          placeholder="Nhập tin nhắn... (Ctrl+Enter để gửi, Shift+Enter xuống dòng)"
+          onkeydown="onChatKey(event)"
+          class="flex-1 bg-gray-800 border border-gray-700 rounded px-3 py-2 text-sm resize-none focus:outline-none focus:border-indigo-500"></textarea>
+        <button onclick="sendChat()" id="chatSendBtn"
+          class="bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white text-sm font-semibold px-4 py-2 rounded">Gửi</button>
+      </div>
+    </div>
+
+    <!-- ── MCP TAB ── -->
+    <div id="panel-mcp" class="hidden flex-1 flex-col overflow-hidden">
+      <div class="shrink-0 border-b border-gray-800 bg-gray-900 px-4 py-2.5 flex items-center gap-3">
+        <span class="text-sm font-semibold text-gray-300">🔌 MCP Sessions</span>
+        <span class="text-xs text-gray-500">Kết nối MCP để Chat AI có thể dùng Zalo tools</span>
+        <button onclick="refreshMcpTab()" class="ml-auto text-xs text-gray-400 hover:text-white px-2 py-1 border border-gray-700 rounded">↻ Làm mới</button>
+      </div>
+      <div id="mcpSessionList" class="flex-1 overflow-y-auto p-4 space-y-3"></div>
+    </div>
+
     <!-- ── HISTORY TAB ── -->
     <div id="panel-history" class="hidden flex-1 overflow-y-auto p-4">
       <div id="historyList" class="space-y-2">
@@ -486,6 +597,21 @@ export const UI_HTML = /* html */ `<!DOCTYPE html>
   </div>
 </div>
 
+<!-- Tools Panel -->
+<div class="tools-overlay" id="toolsOverlay" onclick="closeToolsPanel()"></div>
+<div class="tools-panel" id="toolsPanel">
+  <div class="tools-panel-hd">
+    <h2>MCP Tools</h2>
+    <span class="tp-count" id="toolsCount">\u2014</span>
+    <button class="tools-close" onclick="closeToolsPanel()">&times;</button>
+  </div>
+  <div class="tools-search">
+    <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+    <input type="text" id="toolsSearch" placeholder="T\u00ecm tool\u2026" oninput="filterTools(this.value)">
+  </div>
+  <div id="toolsList"></div>
+</div>
+
 <script>
 const API_CATEGORIES = ${JSON.stringify(API_CATEGORIES)};
 const ALL_METHODS = API_CATEGORIES.flatMap(c => c.methods);
@@ -555,18 +681,22 @@ setInterval(checkStatus, 10000);
 
 // ── Tabs ───────────────────────────────────────────────────
 function switchTab(name) {
-  ['api','listener','history'].forEach(t => {
+  ['api','listener','history','chat','mcp'].forEach(t => {
     const panel = document.getElementById('panel-' + t);
+    if (!panel) return;
     panel.classList.toggle('hidden', t !== name);
-    if (t === 'api') panel.classList.toggle('flex', t === name);
-    if (t === 'listener') panel.classList.toggle('flex', t === name);
+    if (['api','listener','chat','mcp'].includes(t)) panel.classList.toggle('flex', t === name);
     document.getElementById('tab-' + t).className = t === name
       ? 'tab-active px-4 py-3 text-sm'
       : 'px-4 py-3 text-sm text-gray-400 hover:text-white';
   });
+  if (name === 'mcp') refreshMcpTab();
+  if (name === 'chat') updateChatMcpStatus();
 }
 
 // ── Accounts ───────────────────────────────────────────────
+let chatAccountId = '';
+
 async function refreshAccounts() {
   const r = await fetch('/accounts');
   const d = await r.json();
@@ -587,6 +717,12 @@ async function refreshAccounts() {
     document.getElementById('selectedAccount').value = autoId;
     document.getElementById('listenerAccount').value = autoId;
   }
+
+  // Auto-select first account for chat
+  if (d.data?.length && !chatAccountId) {
+    chatAccountId = d.data[0].accountId;
+  }
+  updateChatAccountDisplay();
 
   if (!d.data?.length) {
     list.innerHTML = '<p class="text-xs text-gray-500 p-2">Chưa có tài khoản nào.</p>';
@@ -1028,6 +1164,7 @@ async function doLogin() {
     const d = await r.json();
     if (d.ok) {
       closeLoginModal();
+      chatAccountId = accountId;
       await refreshAccounts();
       document.getElementById('selectedAccount').value = accountId;
     } else {
@@ -1076,9 +1213,10 @@ async function startQRLogin() {
   });
   qrES.addEventListener('done', async e => {
     const d = JSON.parse(e.data);
-    document.getElementById('qrStatus').textContent = '🎉 Thành công! ownId: ' + d.ownId;
+    document.getElementById('qrStatus').textContent = '\u{1F389} Th\u00E0nh c\u00F4ng! ownId: ' + d.ownId;
     qrES.close();
     document.getElementById('qrBtn').disabled = false;
+    chatAccountId = d.accountId;
     await refreshAccounts();
     document.getElementById('selectedAccount').value = d.accountId;
     setTimeout(closeLoginModal, 1500);
@@ -1173,6 +1311,462 @@ async function addProxyItem() {
 async function deleteProxy(id) {
   await fetch('/proxies/' + id, { method: 'DELETE' });
   await refreshProxies();
+}
+
+// ── Chat AI ────────────────────────────────────────────────
+let chatHistory = [];
+let chatBusy = false;
+
+function clearChatMsgs() {
+  chatHistory = [];
+  document.getElementById('chatMsgs').innerHTML = '';
+}
+
+function onChatKey(e) {
+  if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); sendChat(); }
+}
+
+async function sendChat() {
+  const accountId = chatAccountId;
+  const inputEl = document.getElementById('chatInput');
+  const text = inputEl.value.trim();
+  if (!text || chatBusy) return;
+  if (!accountId) { alert('Chưa có tài khoản nào. Đăng nhập trước.'); return; }
+
+   inputEl.value = '';
+  chatBusy = true;
+  document.getElementById('chatSendBtn').disabled = true;
+
+  appendChatBubble('user', text);
+  chatHistory.push({ role: 'user', content: text });
+  const typingEl = appendChatTyping();
+  setAgentStatus('thinking', '\u{1F914}', '\u0110ang suy ngh\u0129');
+
+  let totalTokens = { prompt: 0, completion: 0, total: 0 };
+  let totalStart = Date.now();
+
+  try {
+    const res = await fetch('/ui/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ accountId, messages: chatHistory }),
+    });
+    typingEl.remove();
+    const cont = appendChatAssistantBlock();
+    const reader = res.body.getReader();
+    const dec = new TextDecoder();
+    let buf = '', lastContent = '';
+
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      buf += dec.decode(value, { stream: true });
+      const parts = buf.split('\\n\\n');
+      buf = parts.pop();
+      for (const part of parts) {
+        if (!part.startsWith('data: ')) continue;
+        const ev = JSON.parse(part.slice(6));
+        if (ev.type === 'tool_call') {
+          setAgentStatus('calling', '\u26A1', 'G\u1ECDi tool: ' + toolLabel(ev.name));
+          const toolEl = appendChatTool(cont, ev.name, ev.args);
+          if (ev.durationMs) appendMeta(toolEl, '\u23F1 ' + fmtMs(ev.durationMs));
+        } else if (ev.type === 'tool_result') {
+          setAgentStatus('result', '\u2705', 'Nh\u1EADn k\u1EBFt qu\u1EA3 t\u1EEB ' + toolLabel(ev.name));
+          const filled = fillChatToolResult(cont, ev.name, ev.result);
+          if (ev.durationMs && filled) appendMeta(filled, '\u23F1 ' + fmtMs(ev.durationMs));
+        } else if (ev.type === 'llm_done') {
+          if (ev.tokens) {
+            totalTokens.prompt += (ev.tokens.prompt_tokens || ev.tokens.prompt || 0);
+            totalTokens.completion += (ev.tokens.completion_tokens || ev.tokens.completion || 0);
+          }
+          if (ev.durationMs) {
+            setAgentStatus('thinking', '\u{1F914}', '\u0110ang suy ngh\u0129 (' + fmtMs(ev.durationMs) + ')');
+          }
+        } else if (ev.type === 'done') {
+          lastContent = ev.content || '';
+          if (lastContent) {
+            const b = document.createElement('div');
+            b.className = 'text-sm text-gray-200 leading-relaxed bg-gray-800 border border-gray-700 rounded-2xl rounded-bl-sm px-4 py-2 max-w-[78%] md-bubble';
+            b.innerHTML = renderMd(lastContent);
+            cont.appendChild(b);
+          }
+          if (ev.tokens) {
+            totalTokens.prompt = ev.tokens.prompt || totalTokens.prompt;
+            totalTokens.completion = ev.tokens.completion || totalTokens.completion;
+            totalTokens.total = ev.tokens.total || (totalTokens.prompt + totalTokens.completion);
+          }
+          chatHistory.push({ role: 'assistant', content: lastContent });
+          const totalMs = ev.durationMs || (Date.now() - totalStart);
+          const summary = document.createElement('div');
+          summary.className = 'chat-total';
+          summary.innerHTML = '<span>\u23F1 ' + fmtMs(totalMs) + '</span>' +
+            '<span>\u{1F4CA} Prompt: ' + fmtNum(totalTokens.prompt) + ' tokens</span>' +
+            '<span>\u270D Completion: ' + fmtNum(totalTokens.completion) + ' tokens</span>' +
+            '<span>\u{1F4CB} Total: ' + fmtNum(totalTokens.total) + ' tokens</span>';
+          cont.appendChild(summary);
+        } else if (ev.type === 'error') {
+          const b = document.createElement('div');
+          b.className = 'text-sm text-red-400 px-2';
+          b.textContent = '\u26A0 ' + ev.error;
+          cont.appendChild(b);
+        }
+        scrollChat();
+      }
+    }
+    setAgentStatus('done', '\u2728', 'Ho\u00E0n th\u00E0nh');
+    setTimeout(clearAgentStatus, 2500);
+  } catch (e) {
+    typingEl && typingEl.remove();
+    const c = appendChatAssistantBlock();
+    const b = document.createElement('div');
+    b.className = 'text-sm text-red-400 px-2'; b.textContent = '\u26A0 ' + e.message; c.appendChild(b);
+    clearAgentStatus();
+  }
+  chatBusy = false;
+  document.getElementById('chatSendBtn').disabled = false;
+  scrollChat();
+}
+
+function fmtMs(ms) {
+  if (ms < 1000) return ms + 'ms';
+  return (ms / 1000).toFixed(1) + 's';
+}
+
+function fmtNum(n) {
+  return n != null ? n.toLocaleString() : '\u2014';
+}
+
+function appendMeta(toolEl, text) {
+  const meta = toolEl.querySelector('.tool-meta');
+  if (!meta) return;
+  meta.classList.remove('hidden');
+  const span = document.createElement('span');
+  span.textContent = text;
+  meta.appendChild(span);
+}
+
+function scrollChat() { const el = document.getElementById('chatMsgs'); el.scrollTop = el.scrollHeight; }
+
+function appendChatBubble(role, text) {
+  const msgs = document.getElementById('chatMsgs');
+  const wrap = document.createElement('div');
+  wrap.className = 'flex ' + (role === 'user' ? 'justify-end' : 'justify-start');
+  const b = document.createElement('div');
+  b.className = role === 'user'
+    ? 'bg-indigo-600 text-white rounded-2xl rounded-br-sm px-4 py-2 text-sm leading-relaxed max-w-[78%] whitespace-pre-wrap'
+    : 'bg-gray-800 border border-gray-700 rounded-2xl rounded-bl-sm px-4 py-2 text-sm text-gray-200 leading-relaxed max-w-[78%] whitespace-pre-wrap';
+  b.textContent = text; wrap.appendChild(b); msgs.appendChild(wrap); scrollChat();
+}
+
+function appendChatAssistantBlock() {
+  const msgs = document.getElementById('chatMsgs');
+  const wrap = document.createElement('div');
+  wrap.className = 'flex flex-col gap-2 items-start'; msgs.appendChild(wrap); scrollChat(); return wrap;
+}
+
+function appendChatTyping() {
+  const msgs = document.getElementById('chatMsgs');
+  const w = document.createElement('div');
+  w.className = 'flex items-center gap-1.5 bg-gray-800 border border-gray-700 rounded-xl px-4 py-2 w-fit';
+  w.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-gray-400 animate-bounce"></span>' +
+    '<span class="w-1.5 h-1.5 rounded-full bg-gray-400 animate-bounce" style="animation-delay:.15s"></span>' +
+    '<span class="w-1.5 h-1.5 rounded-full bg-gray-400 animate-bounce" style="animation-delay:.3s"></span>';
+  msgs.appendChild(w); scrollChat(); return w;
+}
+
+function appendChatTool(cont, name, args) {
+  const block = document.createElement('div');
+  block.dataset.tn = name;
+  block.className = 'bg-gray-900 border border-yellow-700/40 rounded-lg overflow-hidden text-xs w-full max-w-lg';
+  block.innerHTML =
+    '<div class="flex items-center gap-2 px-3 py-2 bg-yellow-900/15 cursor-pointer select-none" onclick="this.nextElementSibling.classList.toggle(&quot;hidden&quot;)">' +
+      '<span class="text-yellow-400">\u26A1</span>' +
+      '<span class="text-yellow-300 font-semibold mono">' + escHtml(name) + '</span>' +
+      '<span class="ml-auto text-gray-500">\u25BC</span>' +
+    '</div>' +
+    '<div class="hidden px-3 py-2 space-y-2">' +
+      '<div class="text-gray-500 text-xs uppercase tracking-wider">Tham s\u1ED1</div>' +
+      '<pre class="text-blue-300 mono text-xs bg-gray-950 rounded p-2 overflow-auto max-h-36">' + escHtml(JSON.stringify(args, null, 2)) + '</pre>' +
+      '<div class="res-lbl text-gray-500 text-xs uppercase tracking-wider hidden">K\u1EBFt qu\u1EA3</div>' +
+      '<pre class="tres text-cyan-300 mono text-xs bg-gray-950 rounded p-2 overflow-auto max-h-36 hidden"></pre>' +
+      '<div class="tool-meta chat-meta hidden"></div>' +
+    '</div>';
+  cont.appendChild(block); scrollChat(); return block;
+}
+
+function fillChatToolResult(cont, name, raw) {
+  const blocks = [...cont.querySelectorAll('[data-tn]')].reverse();
+  for (const b of blocks) {
+    if (b.dataset.tn !== name) continue;
+    const tres = b.querySelector('.tres');
+    if (tres && !tres.textContent) {
+      let p; try { p = JSON.stringify(JSON.parse(raw), null, 2); } catch { p = raw; }
+      tres.textContent = p; tres.classList.remove('hidden');
+      b.querySelector('.res-lbl').classList.remove('hidden');
+      return b;
+    }
+  }
+  return null;
+}
+
+function fillChatToolResult(cont, name, raw) {
+  const blocks = [...cont.querySelectorAll('[data-tn]')].reverse();
+  for (const b of blocks) {
+    if (b.dataset.tn !== name) continue;
+    const tres = b.querySelector('.tres');
+    if (tres && !tres.textContent) {
+      let p; try { p = JSON.stringify(JSON.parse(raw), null, 2); } catch { p = raw; }
+      tres.textContent = p; tres.classList.remove('hidden');
+      b.querySelector('.res-lbl').classList.remove('hidden'); break;
+    }
+  }
+}
+
+async function updateChatMcpStatus() {
+  const accountId = chatAccountId;
+  const badge = document.getElementById('chatMcpBadge');
+  const btn = document.getElementById('chatMcpBtn');
+  if (!accountId) { badge.textContent = 'Chưa có tài khoản'; badge.className = 'text-xs text-gray-500'; btn.classList.add('hidden'); return; }
+  try {
+    const d = await fetch('/ui/mcp/status').then(r => r.json());
+    const st = d.data?.[accountId];
+    if (st?.connected) {
+      badge.textContent = 'MCP: ' + st.toolCount + ' tools ✓';
+      badge.className = 'text-xs text-emerald-400';
+      btn.classList.add('hidden');
+    } else {
+      badge.textContent = 'MCP: chưa kết nối';
+      badge.className = 'text-xs text-yellow-500';
+      btn.classList.remove('hidden');
+      btn.textContent = 'Kết nối MCP';
+      btn.disabled = false;
+      btn.className = 'text-xs px-2 py-1 rounded bg-indigo-700 hover:bg-indigo-600 text-white font-medium';
+    }
+  } catch { badge.textContent = 'MCP: lỗi kết nối'; badge.className = 'text-xs text-red-400'; btn.classList.add('hidden'); }
+}
+
+async function toggleChatMcp() {
+  const accountId = chatAccountId;
+  if (!accountId) return;
+  const btn = document.getElementById('chatMcpBtn');
+  btn.disabled = true; btn.textContent = '⏳ Đang kết nối...';
+  try {
+    const r = await fetch('/ui/mcp/connect', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ accountId }),
+    });
+    const d = await r.json();
+    if (!d.ok) { alert('Lỗi: ' + (d.error || 'Unknown')); btn.disabled = false; btn.textContent = 'Kết nối MCP'; return; }
+    await updateChatMcpStatus();
+  } catch (e) { alert('Lỗi: ' + e.message); btn.disabled = false; btn.textContent = 'Kết nối MCP'; }
+}
+
+function updateChatAccountDisplay() {
+  const nameEl = document.getElementById('chatAccountName');
+  if (!nameEl) return;
+  if (chatAccountId) {
+    nameEl.textContent = chatAccountId;
+    nameEl.className = 'text-sm text-white font-medium';
+  } else {
+    nameEl.textContent = 'Chưa đăng nhập';
+    nameEl.className = 'text-sm text-gray-500';
+  }
+  updateChatMcpStatus();
+}
+
+// ── MCP Tab ────────────────────────────────────────────────
+async function refreshMcpTab() {
+  const el = document.getElementById('mcpSessionList');
+  try {
+    const [statusD, sessionsD] = await Promise.all([
+      fetch('/ui/mcp/status').then(r => r.json()),
+      fetch('/accounts').then(r => r.json()),
+    ]);
+    const status = statusD.data || {};
+    const sessions = sessionsD.data || [];
+    if (!sessions.length) {
+      el.innerHTML = '<p class="text-sm text-gray-500 p-2">Chưa có tài khoản nào. Đăng nhập qua nút &quot;+ Đăng nhập&quot; bên trái.</p>';
+      return;
+    }
+    const cards = [];
+    for (const s of sessions) {
+      const connected = !!status[s.accountId];
+      const toolCount = status[s.accountId]?.toolCount ?? 0;
+      let card = '<div class="bg-gray-900 border border-gray-800 rounded-xl overflow-hidden">' +
+        '<div class="p-4 flex items-center gap-4">' +
+          '<div class="flex-1 min-w-0">' +
+            '<div class="font-semibold text-white">' + escHtml(s.accountId) + '</div>' +
+            '<div class="text-xs text-gray-500 truncate">' + escHtml(s.ownId || '') + '</div>' +
+            (connected
+              ? '<div class="text-xs text-emerald-400 mt-1">\u25CF \u0110\u00E3 k\u1EBFt n\u1ED1i \u00B7 ' + toolCount + ' tools</div>'
+              : '<div class="text-xs text-gray-500 mt-1">\u25CB Ch\u01B0a k\u1EBFt n\u1ED1i MCP</div>') +
+          '</div>' +
+          (connected
+            ? '<button data-aid="' + escHtml(s.accountId) + '" onclick="mcpDisconnect(this, this.dataset.aid)" class="shrink-0 text-xs px-3 py-1.5 rounded bg-red-900/60 hover:bg-red-800 text-red-200">Ng\u1EAFt k\u1EBFt n\u1ED1i</button>'
+            : '<button data-aid="' + escHtml(s.accountId) + '" onclick="mcpConnect(this, this.dataset.aid)" class="shrink-0 text-xs px-3 py-1.5 rounded bg-indigo-700 hover:bg-indigo-600 text-white font-medium">K\u1EBFt n\u1ED1i MCP</button>') +
+        '</div>';
+      if (connected && toolCount > 0) {
+        card += '<div class="border-t border-gray-800 px-4 py-2">' +
+          '<button onclick="toggleMcpTools(this, &quot;' + escHtml(s.accountId) + '&quot;)" class="w-full flex items-center justify-between text-xs text-gray-400 hover:text-white py-1">' +
+            '<span>\u26A1 Xem ' + toolCount + ' tools</span><span class="mcp-chevron transition-transform">\u25BC</span>' +
+          '</button>' +
+          '<div class="mcp-tools-list hidden mt-2 max-h-64 overflow-y-auto space-y-1" id="mcp-tools-' + escHtml(s.accountId) + '"></div>' +
+        '</div>';
+      }
+      card += '</div>';
+      cards.push(card);
+    }
+    el.innerHTML = cards.join('');
+  } catch (e) {
+    el.innerHTML = '<p class="text-sm text-red-400">L\u1ED7i: ' + escHtml(String(e)) + '</p>';
+  }
+}
+
+async function toggleMcpTools(btn, accountId) {
+  const list = document.getElementById('mcp-tools-' + accountId);
+  const chevron = btn.querySelector('.mcp-chevron');
+  if (!list.classList.contains('hidden') && list.innerHTML) {
+    list.classList.toggle('hidden');
+    chevron.style.transform = list.classList.contains('hidden') ? '' : 'rotate(180deg)';
+    return;
+  }
+  try {
+    const tools = await fetch('/ui/mcp/tools?accountId=' + encodeURIComponent(accountId)).then(r => r.json());
+    if (!Array.isArray(tools) || !tools.length) {
+      list.innerHTML = '<p class="text-xs text-gray-500 py-1">Kh\u00F4ng c\u00F3 tool.</p>';
+    } else {
+      list.innerHTML = tools.map(t => {
+        const label = TOOL_LABELS[t.name] || t.name;
+        const params = t.parameters ? JSON.stringify(t.parameters, null, 2) : null;
+        return '<div class="bg-gray-950 border border-gray-800 rounded-lg overflow-hidden">' +
+          '<div class="flex items-center gap-2 px-3 py-1.5 cursor-pointer hover:bg-gray-800" onclick="this.nextElementSibling.classList.toggle(&quot;hidden&quot;)">' +
+            '<span class="text-cyan-400 text-xs font-semibold mono">' + escHtml(t.name) + '</span>' +
+            '<span class="ml-auto text-gray-600 text-xs">\u25BC</span>' +
+          '</div>' +
+          '<div class="hidden px-3 py-2 border-t border-gray-800">' +
+            '<p class="text-xs text-gray-400 mb-1">' + escHtml(t.description || 'Kh\u00F4ng c\u00F3 m\u00F4 t\u1EA3') + '</p>' +
+            (params ? '<div class="text-gray-600 text-xs mb-1 uppercase tracking-wider">Parameters</div><pre class="text-blue-300 text-xs bg-gray-950 rounded p-2 overflow-auto max-h-32">' + escHtml(params) + '</pre>' : '') +
+          '</div>' +
+        '</div>';
+      }).join('');
+    }
+  } catch (e) {
+    list.innerHTML = '<p class="text-xs text-red-400 py-1">L\u1ED7i t\u1EA3i tools: ' + escHtml(String(e)) + '</p>';
+  }
+  list.classList.remove('hidden');
+  chevron.style.transform = 'rotate(180deg)';
+}
+
+async function mcpConnect(btn, accountId) {
+  btn.disabled = true; btn.textContent = '⏳ Đang kết nối...';
+  try {
+    const r = await fetch('/ui/mcp/connect', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ accountId }),
+    });
+    const d = await r.json();
+    if (!d.ok) { alert('Lỗi: ' + (d.error || 'Unknown')); btn.disabled = false; btn.textContent = 'Kết nối MCP'; return; }
+    await refreshMcpTab();
+  } catch (e) { alert('Lỗi: ' + e.message); btn.disabled = false; btn.textContent = 'Kết nối MCP'; }
+}
+
+async function mcpDisconnect(btn, accountId) {
+  btn.disabled = true;
+  await fetch('/ui/mcp/disconnect/' + accountId, { method: 'DELETE' });
+  await refreshMcpTab();
+}
+
+// ── Markdown render ──────────────────────────────────────────
+function renderMd(text) {
+  if (typeof marked !== 'undefined') {
+    try { return marked.parse(text); } catch { return escHtml(text); }
+  }
+  return escHtml(text).replace(/\\n/g, '<br>');
+}
+
+// ── Agent Status ──────────────────────────────────────────────
+const DOTS = '<span>.</span><span>.</span><span>.</span>';
+const TOOL_LABELS = {
+  findUser: 'Tìm kiếm người dùng', getUserInfo: 'Lấy thông tin người dùng',
+  getGroupInfo: 'Lấy thông tin nhóm', getGroupMembersInfo: 'Lấy danh sách thành viên nhóm',
+  sendMessage: 'Gửi tin nhắn', sendLink: 'Gửi link',
+  uploadAttachment: 'Gửi tệp đính kèm', addReaction: 'Thả reaction',
+  removeReaction: 'Xóa reaction', sendTypingEvent: 'Gửi sự kiện đang gõ',
+  sendSeenEvent: 'Đánh dấu đã xem', sendDeliveredEvent: 'Đánh dấu đã nhận',
+  deleteMessage: 'Xóa tin nhắn', undo: 'Thu hồi tin nhắn',
+  changeGroupName: 'Đổi tên nhóm', changeGroupSetting: 'Thay đổi cài đặt nhóm',
+  getAllFriends: 'Lấy danh sách bạn bè', getAllGroups: 'Lấy danh sách nhóm',
+  getGroupDetail: 'Lấy chi tiết nhóm', getGroupMembers: 'Lấy thành viên nhóm',
+  getUserDetail: 'Lấy chi tiết người dùng', ping: 'Kiểm tra kết nối',
+};
+function toolLabel(name) { return TOOL_LABELS[name] || name; }
+
+function setAgentStatus(cls, icon, text) {
+  const el = document.getElementById('agentStatus');
+  el.className = 'agent-status show ' + cls;
+  document.getElementById('asIcon').textContent = icon;
+  document.getElementById('asText').textContent = text;
+  document.getElementById('asDots').innerHTML = DOTS;
+}
+function clearAgentStatus() {
+  document.getElementById('agentStatus').className = 'agent-status';
+}
+
+// ── Tools Panel ───────────────────────────────────────────────
+let toolsData = [];
+
+async function fetchTools() {
+  try {
+    const accountId = chatAccountId;
+    if (!accountId) { document.getElementById('toolsCount').textContent = '0'; document.getElementById('toolsList').innerHTML = '<div class="tp-empty">Chưa có tài khoản</div>'; return; }
+    const stD = await fetch('/ui/mcp/status').then(r => r.json());
+    const mcpSt = stD.data?.[accountId];
+    if (!mcpSt?.connected) { document.getElementById('toolsCount').textContent = '0'; document.getElementById('toolsList').innerHTML = '<div class="tp-empty">MCP chưa kết nối</div>'; return; }
+    const r = await fetch('/ui/mcp/tools?accountId=' + encodeURIComponent(accountId));
+    toolsData = await r.json();
+    document.getElementById('toolsCount').textContent = toolsData.length;
+    renderTools(toolsData);
+  } catch (e) {
+    document.getElementById('toolsCount').textContent = '0';
+    document.getElementById('toolsList').innerHTML = '<div class="tp-empty">Lỗi tải tools</div>';
+  }
+}
+
+function renderTools(list) {
+  const el = document.getElementById('toolsList');
+  if (!list.length) { el.innerHTML = '<div class="tp-empty">Không tìm thấy tool</div>'; return; }
+  el.innerHTML = list.map(t => {
+    const label = TOOL_LABELS[t.name] || t.name;
+    const params = t.parameters ? JSON.stringify(t.parameters, null, 2) : null;
+    return '<div class="tp-card">' +
+      '<div class="tp-card-head" onclick="this.parentElement.classList.toggle(&quot;open&quot;)">' +
+        '<span class="tp-name">' + escHtml(t.name) + '</span>' +
+        '<span class="tp-arrow">\u25BC</span>' +
+      '</div>' +
+      '<div class="tp-card-body">' +
+        '<div class="tp-card-desc">' + escHtml(t.description || 'Không có mô t\u1EA3') + '</div>' +
+        (params ? '<div class="tp-card-params-label">Parameters</div><div class="tp-card-params">' + escHtml(params) + '</div>' : '') +
+      '</div>' +
+    '</div>';
+  }).join('');
+}
+
+function filterTools(q) {
+  const s = q.toLowerCase().trim();
+  if (!s) { renderTools(toolsData); return; }
+  renderTools(toolsData.filter(t => t.name.toLowerCase().includes(s) || (t.description || '').toLowerCase().includes(s)));
+}
+
+function openToolsPanel() {
+  document.getElementById('toolsOverlay').classList.add('show');
+  document.getElementById('toolsPanel').classList.add('open');
+  document.getElementById('toolsSearch').value = '';
+  if (!toolsData.length) fetchTools();
+}
+
+function closeToolsPanel() {
+  document.getElementById('toolsOverlay').classList.remove('show');
+  document.getElementById('toolsPanel').classList.remove('open');
 }
 
 // ── Init ───────────────────────────────────────────────────

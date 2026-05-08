@@ -12,6 +12,7 @@
     "dependencies": {
         "@hono/node-server": "^2.0.1",
         "@hono/swagger-ui": "^0.4.1",
+        "@modelcontextprotocol/sdk": "^1.29.0",
         "hono": "^4.6.0",
         "http-proxy-agent": "^9.0.0",
         "https-proxy-agent": "^9.0.0",

@@ -6,6 +6,8 @@ import proxyRouter, { API_METHODS } from "./routes/proxy.ts";
 import listenRouter from "./routes/listen.ts";
 import proxiesRouter from "./routes/proxies.ts";
 import { UI_HTML } from "./ui.ts";
+import { getMcpStatus, getMcpTools, connectMcp, disconnectMcp, agentLoop, type ChatMessage } from "./chat.ts";
+import { streamSSE } from "hono/streaming";
 import { Zalo } from "../../dist/index.js";
 import { addSession, getStoredLogins, buildZaloOptions } from "./sessions.ts";
 import { restoreProxies } from "./proxies.ts";
@@ -692,6 +694,58 @@ Với method không cần args: body rỗng hoặc \`{}\`
 app.get("/openapi.json", (c) => c.json(openApiSpec));
 app.get("/docs", swaggerUI({ url: "/openapi.json" }));
 app.get("/ui", (c) => c.html(UI_HTML));
+
+// ─── Chat AI + MCP routes ────────────────────────────────────────────────────
+
+app.get("/ui/mcp/status", (c) => c.json({ ok: true, data: getMcpStatus() }));
+
+app.get("/ui/mcp/tools", (c) => {
+    const accountId = c.req.query("accountId");
+    if (!accountId) return c.json({ ok: false, error: "accountId required" }, 400);
+    const tools = getMcpTools(accountId);
+    if (!tools) return c.json({ ok: false, error: "MCP not connected for this account" }, 404);
+    return c.json(tools);
+});
+
+app.post("/ui/mcp/connect", async (c) => {
+    let body: { accountId?: string };
+    try { body = await c.req.json(); } catch { return c.json({ ok: false, error: "Invalid JSON" }, 400); }
+    const { accountId } = body;
+    if (!accountId) return c.json({ ok: false, error: "accountId required" }, 400);
+    try {
+        const toolCount = await connectMcp(accountId);
+        return c.json({ ok: true, data: { accountId, toolCount } });
+    } catch (e) {
+        return c.json({ ok: false, error: String(e) }, 500);
+    }
+});
+
+app.delete("/ui/mcp/disconnect/:id", async (c) => {
+    await disconnectMcp(c.req.param("id"));
+    return c.json({ ok: true });
+});
+
+app.post("/ui/chat", async (c) => {
+    let body: { accountId?: string; messages?: ChatMessage[] };
+    try { body = await c.req.json(); } catch { return c.json({ ok: false, error: "Invalid JSON" }, 400); }
+    const { accountId, messages } = body;
+    if (!accountId || !messages) return c.json({ ok: false, error: "accountId and messages required" }, 400);
+
+    return streamSSE(c, async (stream) => {
+        const emit = async (data: unknown) => {
+            try {
+                await stream.writeSSE({
+                    data: JSON.stringify(data, (_, v) => (typeof v === "bigint" ? v.toString() : v)),
+                });
+            } catch { /* ignore */ }
+        };
+        try {
+            for await (const ev of agentLoop(accountId, messages)) await emit(ev);
+        } catch (e) {
+            await emit({ type: "error", error: String(e) });
+        }
+    });
+});
 
 app.get("/", (c) =>
     c.json({
