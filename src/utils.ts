@@ -301,7 +301,7 @@ export async function request(ctx: ContextBase, url: string, options?: RequestIn
     // agent-based proxy URL (works with https-proxy-agent whose agent has .proxy.href).
     const proxyURL = ctx.options.proxy ?? (ctx.options.agent as { proxy?: { href?: string } })?.proxy?.href;
 
-    const _options: RequestInit & { proxy?: string; agent?: Agent } = { ...(options ?? {}) };
+    const _options: RequestInit & { proxy?: string; agent?: Agent } = { ...(options ?? {}), redirect: "manual" };
     if (isBun && isNativeFetch) {
         if (proxyURL) {
             // eslint-disable-next-line @typescript-eslint/ban-ts-comment

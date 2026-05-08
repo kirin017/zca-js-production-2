@@ -15,7 +15,8 @@
     "error": "Tham số bị thiếu hoặc không đúng"
   },
   "sendVideo": {
-    "status": "ok"
+    "status": "error",
+    "error": "Tham số không hợp lệ"
   },
   "sendVoice": {
     "status": "error",
@@ -48,8 +49,7 @@
     "status": "ok"
   },
   "getGroupChatHistory": {
-    "status": "error",
-    "error": "Lỗi không xác định"
+    "status": "ok"
   },
   "addReaction": {
     "status": "error",

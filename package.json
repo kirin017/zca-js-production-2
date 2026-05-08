@@ -21,7 +21,8 @@
         "prettier": "prettier --write .",
         "lint": "eslint .",
         "lint:fix": "eslint . --fix",
-        "prepare": "husky"
+        "prepare": "husky",
+        "ui": "bun ui/server.ts"
     },
     "repository": {
         "type": "git",

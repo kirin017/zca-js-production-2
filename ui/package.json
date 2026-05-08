@@ -1,0 +1,13 @@
+{
+    "name": "zca-js-ui",
+    "version": "1.0.0",
+    "type": "module",
+    "scripts": {
+        "dev": "bun server.ts",
+        "start": "bun server.ts"
+    },
+    "dependencies": {
+        "@modelcontextprotocol/sdk": "^1.12.0",
+        "zca-js": "file:.."
+    }
+}

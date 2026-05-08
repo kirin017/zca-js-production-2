@@ -510,11 +510,11 @@ export async function loginQR(
             const checkSessionResult = await checkSession(ctx);
             if (!checkSessionResult) throw new ZaloApiError("Cannot get session, login failed");
 
-            logger(ctx).info("Successfully logged into the account", scanResult.data.display_name);
-
             const userInfo = await getUserInfo(ctx);
             if (!userInfo || !userInfo.data) throw new ZaloApiError("Can't get account info");
             if (!userInfo.data.logged) throw new ZaloApiError("Can't login");
+
+            logger(ctx).info("Successfully logged into the account", scanResult.data.display_name);
 
             resolve({
                 cookies: ctx.cookie!.toJSON()!.cookies,

@@ -1,0 +1,900 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Zalo AI</title>
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  <style>
+:root {
+  --bg: #0f1117;
+  --surface: #1a1d27;
+  --surface2: #22263a;
+  --border: #2d3144;
+  --text: #e2e8f0;
+  --dim: #94a3b8;
+  --primary: #6366f1;
+  --green: #22c55e;
+  --red: #ef4444;
+  --yellow: #f59e0b;
+  --blue: #3b82f6;
+  --pink: #ec4899;
+  --purple: #a855f7;
+  --teal: #14b8a6;
+  --cyan: #06b6d4;
+  --orange: #f97316;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  background: var(--bg); color: var(--text);
+  height: 100vh; display: flex; flex-direction: column; overflow: hidden;
+}
+
+/* ── Screens ── */
+.screen { display: none; flex: 1; flex-direction: column; overflow: hidden; }
+.screen.active { display: flex; }
+
+/* ─────────── QR Screen ─────────── */
+#qr-screen {
+  align-items: center; justify-content: center; gap: 28px;
+  background: radial-gradient(ellipse at 50% 30%, #1a1d3a 0%, var(--bg) 70%);
+}
+.qr-logo { font-size: 28px; font-weight: 800; letter-spacing: -1px; }
+.qr-logo span { color: var(--primary); }
+.qr-box {
+  background: white; border-radius: 20px; padding: 20px;
+  width: 240px; height: 240px; display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 0 60px rgba(99,102,241,0.25);
+  position: relative;
+}
+.qr-box img { width: 200px; height: 200px; object-fit: contain; display: none; }
+.qr-placeholder {
+  display: flex; flex-direction: column; align-items: center; gap: 12px;
+  color: #888; font-size: 13px;
+}
+.spinner {
+  width: 36px; height: 36px; border: 3px solid #e2e8f0;
+  border-top-color: var(--primary); border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+.qr-status {
+  text-align: center; font-size: 14px; color: var(--dim); max-width: 300px; line-height: 1.6;
+}
+.qr-status.ok { color: var(--green); }
+.qr-status.err { color: var(--red); }
+.qr-scanned-card {
+  display: none; align-items: center; gap: 12px;
+  background: var(--surface); border: 1px solid var(--green);
+  border-radius: 14px; padding: 14px 20px;
+}
+.qr-scanned-card img { width: 44px; height: 44px; border-radius: 50%; object-fit: cover; }
+.qr-scanned-card .name { font-weight: 600; }
+.qr-scanned-card .hint { font-size: 12px; color: var(--dim); margin-top: 2px; }
+.btn-retry {
+  display: none; background: var(--primary); color: #fff; border: none;
+  border-radius: 10px; padding: 10px 24px; font-size: 14px; font-weight: 600;
+  cursor: pointer; transition: opacity 0.15s;
+}
+.btn-retry:hover { opacity: 0.82; }
+
+/* ─────────── App Screen ─────────── */
+#app-screen { display: none; flex: 1; flex-direction: column; overflow: hidden; }
+#app-screen.active { display: flex; }
+
+header {
+  display: flex; align-items: center; gap: 10px;
+  padding: 10px 20px; background: var(--surface);
+  border-bottom: 1px solid var(--border); flex-shrink: 0;
+}
+.logo { font-weight: 800; font-size: 15px; letter-spacing: -0.4px; }
+.logo em { font-style: normal; color: var(--primary); }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--red); transition: background 0.3s; flex-shrink: 0; }
+.dot.on { background: var(--green); }
+.hstatus { font-size: 12px; color: var(--dim); }
+.hbadge {
+  background: var(--surface2); border: 1px solid var(--border);
+  border-radius: 999px; padding: 2px 10px; font-size: 11px; color: var(--dim);
+}
+.spacer { flex: 1; }
+.tab-bar {
+  display: flex; background: var(--surface); border-bottom: 1px solid var(--border);
+  flex-shrink: 0; padding: 0 20px; gap: 4px;
+}
+.tab {
+  padding: 10px 18px; font-size: 13px; font-weight: 500; color: var(--dim);
+  cursor: pointer; border-bottom: 2px solid transparent; transition: all 0.15s;
+  user-select: none;
+}
+.tab.active { color: var(--primary); border-bottom-color: var(--primary); }
+.tab-content { display: none; flex: 1; flex-direction: column; overflow: hidden; }
+.tab-content.active { display: flex; }
+
+/* ─────────── Chat Tab ─────────── */
+#msgs {
+  flex: 1; overflow-y: auto; padding: 20px;
+  display: flex; flex-direction: column; gap: 16px;
+}
+.msg { display: flex; flex-direction: column; max-width: 76%; gap: 6px; }
+.msg.user { align-self: flex-end; align-items: flex-end; }
+.msg.assistant { align-self: flex-start; }
+.bubble {
+  padding: 10px 15px; border-radius: 16px;
+  font-size: 14px; line-height: 1.65; white-space: pre-wrap; word-break: break-word;
+}
+.msg.user .bubble { background: var(--primary); color: #fff; border-bottom-right-radius: 4px; }
+.msg.assistant .bubble { background: var(--surface); border: 1px solid var(--border); border-bottom-left-radius: 4px; }
+.tool-block {
+  background: var(--surface2); border: 1px solid rgba(245,158,11,.4);
+  border-radius: 10px; overflow: hidden; font-size: 12px; min-width: 260px; max-width: 440px;
+}
+.tool-head {
+  display: flex; align-items: center; gap: 7px;
+  padding: 7px 12px; background: rgba(245,158,11,.08);
+  cursor: pointer; user-select: none;
+}
+.tool-head .ti { color: var(--yellow); }
+.tool-head .tn { color: var(--yellow); font-weight: 600; }
+.tool-head .tc { margin-left: auto; color: var(--dim); font-size: 10px; transition: transform 0.2s; }
+.tool-block.open .tc { transform: rotate(180deg); }
+.tool-body { display: none; padding: 10px 12px; }
+.tool-block.open .tool-body { display: block; }
+.tlbl { font-size: 10px; text-transform: uppercase; letter-spacing: .06em; color: var(--dim); margin-bottom: 4px; }
+.tcode {
+  background: var(--bg); border-radius: 6px; padding: 8px;
+  color: #93c5fd; font-family: 'JetBrains Mono', monospace; font-size: 11px;
+  white-space: pre-wrap; word-break: break-all; max-height: 180px; overflow-y: auto; margin-bottom: 8px;
+}
+.tcode:last-child { margin-bottom: 0; }
+.typing-w { align-self: flex-start; }
+.typing {
+  display: flex; gap: 5px; align-items: center;
+  padding: 12px 16px; background: var(--surface); border: 1px solid var(--border);
+  border-radius: 16px; border-bottom-left-radius: 4px; width: fit-content;
+}
+.typing span {
+  width: 6px; height: 6px; background: var(--dim); border-radius: 50%;
+  animation: bop 1.1s infinite ease-in-out;
+}
+.typing span:nth-child(2) { animation-delay: .18s; }
+.typing span:nth-child(3) { animation-delay: .36s; }
+@keyframes bop { 0%,80%,100% { transform: translateY(0); } 40% { transform: translateY(-7px); } }
+.input-bar {
+  display: flex; gap: 8px; padding: 12px 20px;
+  background: var(--surface); border-top: 1px solid var(--border); flex-shrink: 0;
+}
+textarea {
+  flex: 1; background: var(--surface2); border: 1px solid var(--border);
+  border-radius: 10px; padding: 10px 14px; color: var(--text);
+  font-size: 14px; resize: none; outline: none; font-family: inherit;
+  line-height: 1.5; max-height: 160px; transition: border-color 0.2s;
+}
+textarea:focus { border-color: var(--primary); }
+textarea::placeholder { color: var(--dim); }
+button {
+  cursor: pointer; border: none; border-radius: 8px;
+  padding: 8px 16px; font-size: 13px; font-weight: 600;
+  transition: opacity 0.15s;
+}
+button:hover { opacity: 0.82; }
+button:disabled { opacity: 0.4; cursor: default; }
+.btn-p { background: var(--primary); color: #fff; }
+.btn-g { background: transparent; border: 1px solid var(--border); color: var(--dim); }
+
+/* ─────────── Events Tab ─────────── */
+#events-tab {
+  display: none; flex: 1; flex-direction: column; overflow: hidden;
+}
+#events-tab.active { display: flex; }
+.event-controls {
+  display: flex; gap: 6px; flex-wrap: wrap;
+  padding: 12px 20px; background: var(--surface);
+  border-bottom: 1px solid var(--border); flex-shrink: 0; align-items: center;
+}
+.event-controls span { font-size: 12px; color: var(--dim); margin-right: 4px; }
+.filter-btn {
+  font-size: 11px; padding: 4px 10px; border-radius: 999px;
+  border: 1px solid var(--border); background: var(--surface2); color: var(--dim);
+  cursor: pointer; font-weight: 500; transition: all 0.15s;
+}
+.filter-btn.on { border-color: var(--primary); color: var(--primary); background: rgba(99,102,241,.12); }
+.event-clear { margin-left: auto; font-size: 11px; padding: 4px 12px; }
+#event-list {
+  flex: 1; overflow-y: auto; padding: 16px 20px;
+  display: flex; flex-direction: column; gap: 10px;
+}
+.ev-card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 12px; overflow: hidden; animation: fadeIn .2s ease;
+}
+@keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; } }
+.ev-head {
+  display: flex; align-items: center; gap: 8px;
+  padding: 8px 14px; cursor: pointer; user-select: none;
+}
+.ev-badge {
+  border-radius: 6px; padding: 2px 8px; font-size: 11px; font-weight: 700;
+  text-transform: uppercase; letter-spacing: .04em; flex-shrink: 0;
+}
+.ev-time { font-size: 11px; color: var(--dim); margin-left: auto; flex-shrink: 0; }
+.ev-preview { font-size: 12px; color: var(--dim); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; max-width: 260px; }
+.ev-chevron { color: var(--dim); font-size: 10px; margin-left: 6px; transition: transform 0.2s; flex-shrink: 0; }
+.ev-card.open .ev-chevron { transform: rotate(180deg); }
+.ev-body { display: none; padding: 10px 14px; border-top: 1px solid var(--border); }
+.ev-card.open .ev-body { display: block; }
+.ev-json {
+  background: var(--bg); border-radius: 8px; padding: 10px;
+  font-family: 'JetBrains Mono', monospace; font-size: 11px;
+  color: #a5f3fc; white-space: pre-wrap; word-break: break-all;
+  max-height: 300px; overflow-y: auto;
+}
+.ev-empty { text-align: center; color: var(--dim); font-size: 13px; padding: 60px 0; }
+
+/* badge colors */
+.badge-message    { background: rgba(59,130,246,.2);  color: #93c5fd; }
+.badge-reaction   { background: rgba(236,72,153,.2);  color: #f9a8d4; }
+.badge-typing     { background: rgba(148,163,184,.15); color: #94a3b8; }
+.badge-undo       { background: rgba(249,115,22,.2);  color: #fdba74; }
+.badge-friend_event { background: rgba(34,197,94,.2); color: #86efac; }
+.badge-group_event  { background: rgba(168,85,247,.2); color: #d8b4fe; }
+.badge-seen_messages      { background: rgba(20,184,166,.2); color: #5eead4; }
+.badge-delivered_messages { background: rgba(6,182,212,.2);  color: #67e8f9; }
+.badge-old_messages       { background: rgba(99,102,241,.15); color: #a5b4fc; }
+.badge-upload_attachment  { background: rgba(245,158,11,.2);  color: #fcd34d; }
+.badge-_connected    { background: rgba(34,197,94,.2);  color: #86efac; }
+.badge-_disconnected { background: rgba(239,68,68,.2);  color: #fca5a5; }
+.badge-_error        { background: rgba(239,68,68,.2);  color: #fca5a5; }
+
+/* ── Tools Panel (slide-out) ── */
+.tools-overlay {
+  display: none; position: fixed; inset: 0; z-index: 100;
+  background: rgba(0,0,0,.45); animation: fadeIn .15s;
+}
+.tools-overlay.show { display: block; }
+.tools-panel {
+  position: fixed; top: 0; right: 0; bottom: 0; z-index: 101;
+  width: 480px; max-width: 92vw; background: var(--surface);
+  border-left: 1px solid var(--border);
+  display: flex; flex-direction: column;
+  transform: translateX(100%); transition: transform .25s cubic-bezier(.4,0,.2,1);
+}
+.tools-panel.open { transform: translateX(0); }
+.tools-panel-hd {
+  display: flex; align-items: center; gap: 10px;
+  padding: 14px 18px; border-bottom: 1px solid var(--border); flex-shrink: 0;
+}
+.tools-panel-hd h2 { font-size: 15px; font-weight: 700; flex: 1; }
+.tools-panel-hd .tp-count {
+  background: var(--surface2); border: 1px solid var(--border);
+  border-radius: 999px; padding: 1px 9px; font-size: 11px; color: var(--dim);
+}
+.tools-close {
+  background: none; color: var(--dim); font-size: 20px; padding: 4px 8px;
+  border-radius: 6px; line-height: 1;
+}
+.tools-close:hover { background: var(--surface2); color: var(--text); }
+.tools-search {
+  margin: 12px 18px 0; position: relative;
+}
+.tools-search input {
+  width: 100%; background: var(--surface2); border: 1px solid var(--border);
+  border-radius: 8px; padding: 8px 12px 8px 32px; color: var(--text);
+  font-size: 13px; outline: none; transition: border-color .2s;
+}
+.tools-search input:focus { border-color: var(--primary); }
+.tools-search input::placeholder { color: var(--dim); }
+.tools-search svg {
+  position: absolute; left: 10px; top: 50%; transform: translateY(-50%);
+  width: 14px; height: 14px; stroke: var(--dim); fill: none; stroke-width: 2;
+}
+#toolsList {
+  flex: 1; overflow-y: auto; padding: 8px 12px 16px;
+  display: flex; flex-direction: column; gap: 6px;
+}
+.tp-card {
+  background: var(--bg); border: 1px solid var(--border);
+  border-radius: 10px; overflow: hidden; transition: border-color .15s;
+}
+.tp-card:hover { border-color: var(--primary); }
+.tp-card-head {
+  display: flex; align-items: center; gap: 8px;
+  padding: 10px 14px; cursor: pointer; user-select: none;
+}
+.tp-card-head .tp-name {
+  font-family: 'JetBrains Mono', monospace; font-size: 12.5px;
+  font-weight: 600; color: var(--cyan); flex: 1; overflow: hidden; text-overflow: ellipsis;
+}
+.tp-card-head .tp-arrow {
+  color: var(--dim); font-size: 10px; transition: transform .2s;
+}
+.tp-card.open .tp-arrow { transform: rotate(180deg); }
+.tp-card-body { display: none; padding: 0 14px 12px; }
+.tp-card.open .tp-card-body { display: block; }
+.tp-card-desc { font-size: 12px; color: var(--dim); line-height: 1.5; margin-bottom: 10px; }
+.tp-card-params-label { font-size: 10px; text-transform: uppercase; letter-spacing: .06em; color: var(--dim); margin-bottom: 4px; }
+.tp-card-params {
+  background: var(--surface); border-radius: 6px; padding: 8px 10px;
+  font-family: 'JetBrains Mono', monospace; font-size: 11px;
+  color: #93c5fd; white-space: pre-wrap; word-break: break-all;
+  max-height: 200px; overflow-y: auto;
+}
+.tp-empty { text-align: center; color: var(--dim); font-size: 13px; padding: 40px 0; }
+
+/* ── Agent Status ── */
+.agent-status {
+  display: none; align-items: center; gap: 8px;
+  padding: 6px 20px; font-size: 12px; color: var(--dim);
+  background: var(--surface); border-bottom: 1px solid var(--border);
+  flex-shrink: 0; overflow: hidden; white-space: nowrap;
+}
+.agent-status.show { display: flex; }
+.agent-status .as-icon { font-size: 14px; flex-shrink: 0; }
+.agent-status .as-text { overflow: hidden; text-overflow: ellipsis; }
+.agent-status .as-dots span {
+  display: inline-block; animation: dotPulse 1.2s infinite;
+  opacity: 0;
+}
+.agent-status .as-dots span:nth-child(1) { animation-delay: 0s; }
+.agent-status .as-dots span:nth-child(2) { animation-delay: .2s; }
+.agent-status .as-dots span:nth-child(3) { animation-delay: .4s; }
+@keyframes dotPulse { 0%,60%,100% { opacity: 0; } 30% { opacity: 1; } }
+
+.agent-status.thinking { color: var(--cyan); }
+.agent-status.calling  { color: var(--yellow); }
+.agent-status.result    { color: var(--teal); }
+.agent-status.done     { color: var(--green); }
+
+/* ── Markdown inside assistant bubbles ── */
+.bubble.md h1,.bubble.md h2,.bubble.md h3,.bubble.md h4 { margin: .6em 0 .3em; font-weight: 700; line-height: 1.3; }
+.bubble.md h1 { font-size: 1.3em; }
+.bubble.md h2 { font-size: 1.15em; }
+.bubble.md h3 { font-size: 1.05em; }
+.bubble.md p { margin: .4em 0; }
+.bubble.md ul,.bubble.md ol { margin: .4em 0; padding-left: 1.6em; }
+.bubble.md li { margin: .15em 0; }
+.bubble.md code {
+  background: rgba(99,102,241,.18); color: #c4b5fd; padding: 1px 5px;
+  border-radius: 4px; font-family: 'JetBrains Mono', monospace; font-size: .88em;
+}
+.bubble.md pre {
+  background: var(--bg); border-radius: 8px; padding: 10px 12px;
+  overflow-x: auto; margin: .5em 0;
+}
+.bubble.md pre code { background: none; padding: 0; color: #a5f3fc; }
+.bubble.md blockquote {
+  border-left: 3px solid var(--primary); margin: .5em 0; padding: .3em .8em;
+  color: var(--dim); background: rgba(99,102,241,.06); border-radius: 0 6px 6px 0;
+}
+.bubble.md hr { border: none; border-top: 1px solid var(--border); margin: .8em 0; }
+.bubble.md strong { color: #fff; }
+.bubble.md em { color: #cbd5e1; }
+.bubble.md a { color: #818cf8; text-decoration: underline; }
+
+/* ── Markdown tables ── */
+.bubble.md table {
+  border-collapse: collapse; width: 100%; margin: .5em 0;
+  font-size: .92em; overflow-x: auto; display: block;
+}
+.bubble.md th,.bubble.md td {
+  border: 1px solid var(--border); padding: 6px 10px; text-align: left;
+}
+.bubble.md th {
+  background: var(--surface2); font-weight: 600; color: #e2e8f0;
+}
+.bubble.md td { color: #cbd5e1; }
+.bubble.md tr:nth-child(even) td { background: rgba(99,102,241,.04); }
+
+/* scrollbars */
+::-webkit-scrollbar { width: 4px; }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 99px; }
+</style>
+</head>
+<body>
+
+<!-- ══════════════════ QR LOGIN SCREEN ══════════════════ -->
+<div id="qr-screen" class="screen active">
+  <div class="qr-logo">Zalo<span>AI</span></div>
+
+  <div class="qr-box" id="qrBox">
+    <img id="qrImg" alt="QR code">
+    <div class="qr-placeholder" id="qrPlaceholder">
+      <div class="spinner"></div>
+      <div>Đang tạo QR…</div>
+    </div>
+  </div>
+
+  <div class="qr-scanned-card" id="scannedCard">
+    <img id="scannedAvatar" src="" alt="">
+    <div>
+      <div class="name" id="scannedName"></div>
+      <div class="hint">Xác nhận trên điện thoại…</div>
+    </div>
+  </div>
+
+  <div class="qr-status" id="qrStatus">Mở ứng dụng Zalo → quét mã QR</div>
+  <button class="btn-retry" id="retryBtn" onclick="retryQR()">Thử lại</button>
+</div>
+
+<!-- ══════════════════ MAIN APP ══════════════════ -->
+<div id="app-screen" class="screen">
+  <header>
+    <div class="logo">Zalo<em>AI</em></div>
+    <div class="dot" id="dot"></div>
+    <div class="hstatus" id="hStatus">Đang kết nối MCP…</div>
+    <div class="hbadge" id="hModel">deepseek-v4-flash</div>
+    <div class="spacer"></div>
+    <button class="btn-g" style="font-size:12px;padding:5px 12px" onclick="openToolsPanel()">🔧 Tools</button>
+    <button class="btn-g" style="font-size:12px;padding:5px 12px" onclick="clearChat()">Xóa chat</button>
+  </header>
+
+  <div class="tab-bar">
+    <div class="tab active" id="tab-chat" onclick="switchTab('chat')">💬 Chat AI</div>
+    <div class="tab" id="tab-events" onclick="switchTab('events')">📡 Listener</div>
+  </div>
+
+  <div class="agent-status" id="agentStatus">
+    <span class="as-icon" id="asIcon"></span>
+    <span class="as-text" id="asText"></span>
+    <span class="as-dots" id="asDots"></span>
+  </div>
+
+  <!-- Chat tab -->
+  <div class="tab-content active" id="chat-tab">
+    <div id="msgs"></div>
+    <div class="input-bar">
+      <textarea id="inp" rows="1"
+        placeholder="Nhập tin nhắn… (Enter gửi · Shift+Enter xuống dòng)"
+        onkeydown="onKey(event)" oninput="autoH(this)"></textarea>
+      <button class="btn-p" id="sendBtn" onclick="sendMsg()">Gửi</button>
+    </div>
+  </div>
+
+  <!-- Events tab -->
+  <div class="tab-content" id="events-tab">
+    <div class="event-controls">
+      <span>Lọc:</span>
+      <button class="filter-btn on" data-f="all" onclick="toggleFilter(this)">Tất cả</button>
+      <button class="filter-btn" data-f="message" onclick="toggleFilter(this)">message</button>
+      <button class="filter-btn" data-f="reaction" onclick="toggleFilter(this)">reaction</button>
+      <button class="filter-btn" data-f="typing" onclick="toggleFilter(this)">typing</button>
+      <button class="filter-btn" data-f="undo" onclick="toggleFilter(this)">undo</button>
+      <button class="filter-btn" data-f="friend_event" onclick="toggleFilter(this)">friend</button>
+      <button class="filter-btn" data-f="group_event" onclick="toggleFilter(this)">group</button>
+      <button class="filter-btn" data-f="seen_messages" onclick="toggleFilter(this)">seen</button>
+      <button class="btn-g event-clear" onclick="clearEvents()">Xóa</button>
+    </div>
+    <div id="event-list">
+      <div class="ev-empty" id="evEmpty">Đang chờ sự kiện từ Zalo listener…</div>
+    </div>
+  </div>
+</div>
+
+<!-- Tools Panel -->
+<div class="tools-overlay" id="toolsOverlay" onclick="closeToolsPanel()"></div>
+<div class="tools-panel" id="toolsPanel">
+  <div class="tools-panel-hd">
+    <h2>MCP Tools</h2>
+    <span class="tp-count" id="toolsCount">—</span>
+    <button class="tools-close" onclick="closeToolsPanel()">&times;</button>
+  </div>
+  <div class="tools-search">
+    <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+    <input type="text" id="toolsSearch" placeholder="Tìm tool…" oninput="filterTools(this.value)">
+  </div>
+  <div id="toolsList"></div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+
+// ══ QR FLOW ═══════════════════════════════════════════════════════════════════
+
+let qrES = null;
+
+function startQR() {
+  if (qrES) { qrES.close(); qrES = null; }
+
+  $('qrImg').style.display = 'none';
+  $('qrPlaceholder').style.display = 'flex';
+  $('scannedCard').style.display = 'none';
+  $('retryBtn').style.display = 'none';
+  setQRStatus('Đang tạo QR…', '');
+
+  qrES = new EventSource('/api/qr');
+  qrES.onmessage = e => handleQREvent(JSON.parse(e.data));
+  qrES.onerror = () => setQRStatus('Mất kết nối. Đang thử lại…', 'err');
+}
+
+function handleQREvent(ev) {
+  switch (ev.type) {
+    case 'qr':
+      $('qrImg').src = ev.image;
+      $('qrImg').style.display = 'block';
+      $('qrPlaceholder').style.display = 'none';
+      setQRStatus('Mở Zalo → Quét mã QR', '');
+      break;
+    case 'expired':
+      $('qrImg').style.display = 'none';
+      $('qrPlaceholder').style.display = 'flex';
+      $('qrPlaceholder').innerHTML = '<div style="color:#ef4444;font-size:13px">QR đã hết hạn</div>';
+      setQRStatus('QR hết hạn. Đang tạo mã mới…', 'err');
+      break;
+    case 'scanned':
+      $('scannedAvatar').src = ev.avatar || '';
+      $('scannedName').textContent = ev.name || 'Tài khoản Zalo';
+      $('scannedCard').style.display = 'flex';
+      setQRStatus('Đã quét! Xác nhận đăng nhập trên điện thoại…', '');
+      break;
+    case 'declined':
+      setQRStatus('Bạn đã từ chối. Nhấn Thử lại để quét mã khác.', 'err');
+      $('retryBtn').style.display = 'inline-block';
+      break;
+    case 'ready':
+      if (qrES) { qrES.close(); qrES = null; }
+      enterApp();
+      break;
+    case 'error':
+      setQRStatus('Lỗi: ' + ev.msg, 'err');
+      $('retryBtn').style.display = 'inline-block';
+      break;
+  }
+}
+
+function setQRStatus(text, cls) {
+  const el = $('qrStatus');
+  el.textContent = text;
+  el.className = 'qr-status' + (cls ? ' ' + cls : '');
+}
+
+function retryQR() {
+  $('retryBtn').style.display = 'none';
+  $('scannedCard').style.display = 'none';
+  $('qrImg').style.display = 'none';
+  $('qrPlaceholder').innerHTML = '<div class="spinner"></div><div>Đang tạo QR…</div>';
+  $('qrPlaceholder').style.display = 'flex';
+  if (qrES) { qrES.close(); qrES = null; }
+  // server resets state after error/decline; open new SSE to trigger new QR
+  setTimeout(startQR, 300);
+}
+
+startQR();
+
+// ══ APP ═══════════════════════════════════════════════════════════════════════
+
+function enterApp() {
+  $('qr-screen').classList.remove('active');
+  $('app-screen').classList.add('active');
+  pollStatus();
+  startEventStream();
+}
+
+async function pollStatus() {
+  try {
+    const d = await fetch('/api/status').then(r => r.json());
+    const mcp = d.hasMcp;
+    $('dot').className = 'dot' + (mcp ? ' on' : '');
+    $('hStatus').textContent = mcp ? `${d.toolCount} tools` : 'Đang kết nối MCP…';
+    if (mcp && !toolsData.length) fetchTools();
+    if (!mcp) setTimeout(pollStatus, 2000);
+  } catch { setTimeout(pollStatus, 3000); }
+}
+
+// ══ TABS ══════════════════════════════════════════════════════════════════════
+
+function switchTab(name) {
+  ['chat','events'].forEach(t => {
+    $(`tab-${t}`).classList.toggle('active', t === name);
+    $(`${t}-tab`).classList.toggle('active', t === name);
+  });
+}
+
+// ══ CHAT ══════════════════════════════════════════════════════════════════════
+
+let history = [];
+let busy = false;
+
+function clearChat() { history = []; $('msgs').innerHTML = ''; }
+
+async function sendMsg() {
+  const text = $('inp').value.trim();
+  if (!text || busy) return;
+  $('inp').value = '';
+  autoH($('inp'));
+  busy = true; $('sendBtn').disabled = true;
+
+  addBubble('user', text);
+  history.push({ role: 'user', content: text });
+  const typing = addTyping();
+  setAgentStatus('thinking', '🤔', 'Đang suy nghĩ');
+
+  try {
+    const res = await fetch('/api/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ messages: history }),
+    });
+
+    typing.remove();
+    const cont = addAssistant();
+    const reader = res.body.getReader();
+    const dec = new TextDecoder();
+    let buf = '', lastContent = '';
+
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      buf += dec.decode(value, { stream: true });
+      const parts = buf.split('\n\n');
+      buf = parts.pop();
+      for (const part of parts) {
+        if (!part.startsWith('data: ')) continue;
+        const ev = JSON.parse(part.slice(6));
+        if (ev.type === 'tool_call') {
+          setAgentStatus('calling', '⚡', 'Gọi tool: ' + toolLabel(ev.name));
+          addToolBlock(cont, ev.name, ev.args);
+        }
+        else if (ev.type === 'tool_result') {
+          setAgentStatus('result', '✅', 'Nhận kết quả từ ' + toolLabel(ev.name));
+          fillResult(cont, ev.name, ev.result);
+        }
+        else if (ev.type === 'done') {
+          lastContent = ev.content || '';
+          if (lastContent) {
+            const b = mk('div','bubble md'); b.innerHTML = renderMd(lastContent);
+            cont.appendChild(b);
+          }
+          history.push({ role: 'assistant', content: lastContent });
+        } else if (ev.type === 'error') {
+          const b = mk('div','bubble'); b.style.color = '#ef4444';
+          b.textContent = '⚠ ' + ev.error; cont.appendChild(b);
+        }
+        scrollMsgs();
+      }
+    }
+    setAgentStatus('done', '✨', 'Hoàn thành');
+    setTimeout(clearAgentStatus, 2000);
+  } catch (e) {
+    typing.remove();
+    const c = addAssistant();
+    const b = mk('div','bubble'); b.style.color = '#ef4444';
+    b.textContent = '⚠ ' + e.message; c.appendChild(b);
+    clearAgentStatus();
+  }
+
+  busy = false; $('sendBtn').disabled = false;
+  $('inp').focus(); scrollMsgs();
+}
+
+function mk(tag, cls) { const e = document.createElement(tag); if (cls) e.className = cls; return e; }
+
+function renderMd(text) {
+  if (typeof marked !== 'undefined') {
+    try { return marked.parse(text); } catch { return escHtml(text); }
+  }
+  return escHtml(text).replace(/\n/g, '<br>');
+}
+
+const DOTS = '<span>.</span><span>.</span><span>.</span>';
+
+function setAgentStatus(cls, icon, text) {
+  const el = $('agentStatus');
+  el.className = 'agent-status show ' + cls;
+  $('asIcon').textContent = icon;
+  $('asText').textContent = text;
+  $('asDots').innerHTML = DOTS;
+}
+
+function clearAgentStatus() {
+  $('agentStatus').className = 'agent-status';
+  $('asIcon').textContent = '';
+  $('asText').textContent = '';
+  $('asDots').innerHTML = '';
+}
+
+const TOOL_LABELS = {
+  findUser: 'Tìm kiếm người dùng',
+  getGroupDetail: 'Lấy thông tin nhóm',
+  getGroupMembers: 'Lấy danh sách thành viên nhóm',
+  getUserDetail: 'Lấy thông tin người dùng',
+  sendMessage: 'Gửi tin nhắn',
+  sendAttachment: 'Gửi tệp đính kèm',
+  changeGroupSetting: 'Thay đổi cài đặt nhóm',
+  addReaction: 'Thả reaction',
+  removeReaction: 'Xóa reaction',
+  ping: 'Kiểm tra kết nối',
+};
+
+function toolLabel(name) {
+  return TOOL_LABELS[name] || name;
+}
+
+function addBubble(role, text) {
+  const w = mk('div', `msg ${role}`), b = mk('div', 'bubble');
+  b.textContent = text; w.appendChild(b); $('msgs').appendChild(w); scrollMsgs(); return w;
+}
+
+function addAssistant() {
+  const w = mk('div', 'msg assistant'); $('msgs').appendChild(w); scrollMsgs(); return w;
+}
+
+function addTyping() {
+  const w = mk('div', 'typing-w');
+  w.innerHTML = '<div class="typing"><span></span><span></span><span></span></div>';
+  $('msgs').appendChild(w); scrollMsgs(); return w;
+}
+
+function addToolBlock(cont, name, args) {
+  const b = mk('div', 'tool-block'); b.dataset.tn = name;
+  b.innerHTML = `<div class="tool-head" onclick="this.parentElement.classList.toggle('open')">
+    <span class="ti">⚡</span><span class="tn">${name}</span><span class="tc">▼</span>
+  </div>
+  <div class="tool-body">
+    <div class="tlbl">Tham số</div>
+    <div class="tcode">${JSON.stringify(args, null, 2)}</div>
+    <div class="tlbl res-lbl" style="display:none">Kết quả</div>
+    <div class="tcode tres" style="display:none"></div>
+  </div>`;
+  cont.appendChild(b); scrollMsgs(); return b;
+}
+
+function fillResult(cont, name, raw) {
+  const blocks = [...cont.querySelectorAll('.tool-block')].reverse();
+  for (const b of blocks) {
+    if (b.dataset.tn !== name) continue;
+    const res = b.querySelector('.tres');
+    if (res && !res.textContent) {
+      let p; try { p = JSON.stringify(JSON.parse(raw), null, 2); } catch { p = raw; }
+      res.textContent = p; res.style.display = 'block';
+      b.querySelector('.res-lbl').style.display = 'block';
+      break;
+    }
+  }
+}
+
+function scrollMsgs() { $('msgs').scrollTop = $('msgs').scrollHeight; }
+function onKey(e) { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMsg(); } }
+function autoH(el) { el.style.height = 'auto'; el.style.height = Math.min(el.scrollHeight, 160) + 'px'; }
+
+// ══ EVENTS ════════════════════════════════════════════════════════════════════
+
+let evES = null;
+let activeFilter = 'all';
+const MAX_EVENTS = 200;
+
+function startEventStream() {
+  if (evES) { evES.close(); evES = null; }
+  evES = new EventSource('/api/events');
+  evES.onmessage = e => addEvent(JSON.parse(e.data));
+  evES.onerror = () => setTimeout(startEventStream, 3000);
+}
+
+function toggleFilter(btn) {
+  activeFilter = btn.dataset.f;
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.toggle('on', b === btn));
+  // re-filter existing cards
+  document.querySelectorAll('.ev-card').forEach(card => {
+    const type = card.dataset.type;
+    card.style.display = (activeFilter === 'all' || activeFilter === type) ? '' : 'none';
+  });
+}
+
+function clearEvents() {
+  $('event-list').innerHTML = '<div class="ev-empty" id="evEmpty">Đang chờ sự kiện từ Zalo listener…</div>';
+}
+
+function addEvent(ev) {
+  const list = $('event-list');
+  const empty = $('evEmpty');
+  if (empty) empty.remove();
+
+  const type = ev.type;
+  const visible = activeFilter === 'all' || activeFilter === type;
+
+  const time = new Date(ev.ts).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  const preview = getPreview(ev);
+  const pretty = JSON.stringify(ev.data ?? ev, null, 2);
+
+  const card = mk('div', 'ev-card');
+  card.dataset.type = type;
+  if (!visible) card.style.display = 'none';
+  card.innerHTML = `
+    <div class="ev-head" onclick="this.parentElement.classList.toggle('open')">
+      <span class="ev-badge badge-${type}">${type}</span>
+      <span class="ev-preview">${preview}</span>
+      <span class="ev-time">${time}</span>
+      <span class="ev-chevron">▼</span>
+    </div>
+    <div class="ev-body">
+      <div class="ev-json">${escHtml(pretty)}</div>
+    </div>`;
+
+  list.insertBefore(card, list.firstChild);
+
+  // trim old events
+  const cards = list.querySelectorAll('.ev-card');
+  if (cards.length > MAX_EVENTS) cards[cards.length - 1].remove();
+}
+
+function getPreview(ev) {
+  const d = ev.data;
+  if (!d) return '';
+  try {
+    if (ev.type === 'message') {
+      const txt = d.data?.content || d.content || '';
+      const sender = d.data?.dName || d.dName || '';
+      return escHtml((sender ? sender + ': ' : '') + txt).slice(0, 80);
+    }
+    if (ev.type === 'reaction') return escHtml(d.content || '') + ' ' + (d.act || '');
+    if (ev.type === 'typing') return (d.uid || d.userId || '') + ' đang gõ…';
+    if (ev.type === 'friend_event') return d.type || '';
+    if (ev.type === 'group_event') return d.type || '';
+    if (ev.type === '_connected') return 'Listener đã kết nối';
+    if (ev.type === '_disconnected') return `Mất kết nối (code ${ev.code})`;
+    if (ev.type === '_error') return escHtml(ev.error || '');
+  } catch {}
+  return '';
+}
+
+function escHtml(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+// ══ TOOLS PANEL ══════════════════════════════════════════════════════════════
+
+let toolsData = [];
+
+async function fetchTools() {
+  try {
+    const res = await fetch('/api/tools');
+    toolsData = await res.json();
+    $('toolsCount').textContent = toolsData.length;
+    renderTools(toolsData);
+  } catch {
+    $('toolsCount').textContent = '0';
+    $('toolsList').innerHTML = '<div class="tp-empty">Chưa kết nối MCP</div>';
+  }
+}
+
+function renderTools(list) {
+  const el = $('toolsList');
+  if (!list.length) {
+    el.innerHTML = '<div class="tp-empty">Không tìm thấy tool</div>';
+    return;
+  }
+  el.innerHTML = list.map(t => {
+    const label = TOOL_LABELS[t.name] || t.name;
+    const params = t.parameters ? JSON.stringify(t.parameters, null, 2) : null;
+    return `<div class="tp-card">
+      <div class="tp-card-head" onclick="this.parentElement.classList.toggle('open')">
+        <span class="tp-name">${escHtml(t.name)}</span>
+        <span class="tp-arrow">▼</span>
+      </div>
+      <div class="tp-card-body">
+        <div class="tp-card-desc">${escHtml(t.description || 'Không có mô tả')}</div>
+        ${params ? `<div class="tp-card-params-label">Parameters</div><div class="tp-card-params">${escHtml(params)}</div>` : ''}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function filterTools(q) {
+  const s = q.toLowerCase().trim();
+  if (!s) { renderTools(toolsData); return; }
+  renderTools(toolsData.filter(t => t.name.toLowerCase().includes(s) || (t.description || '').toLowerCase().includes(s)));
+}
+
+function openToolsPanel() {
+  $('toolsOverlay').classList.add('show');
+  $('toolsPanel').classList.add('open');
+  $('toolsSearch').value = '';
+  if (!toolsData.length) fetchTools();
+}
+
+function closeToolsPanel() {
+  $('toolsOverlay').classList.remove('show');
+  $('toolsPanel').classList.remove('open');
+}
+</script>
+</body>
+</html>
