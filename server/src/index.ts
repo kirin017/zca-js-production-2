@@ -1,3 +1,4 @@
+import "./env.ts";
 import { Hono } from "hono";
 import { swaggerUI } from "@hono/swagger-ui";
 import { serve } from "@hono/node-server";
@@ -6,8 +7,22 @@ import proxyRouter, { API_METHODS } from "./routes/proxy.ts";
 import listenRouter from "./routes/listen.ts";
 import proxiesRouter from "./routes/proxies.ts";
 import accountManagerRouter from "./routes/account-manager.ts";
+import payosRouter from "./routes/payos.ts";
 import { UI_HTML } from "./ui.ts";
-import { getMcpStatus, getMcpTools, connectMcp, disconnectMcp, agentLoop, type ChatMessage } from "./chat.ts";
+import {
+    getChatToolStatus,
+    getChatTools,
+    getMcpStatus,
+    getMcpTools,
+    getPayosMcpStatus,
+    getPayosMcpTools,
+    connectMcp,
+    connectPayosMcp,
+    disconnectMcp,
+    disconnectPayosMcp,
+    agentLoop,
+    type ChatMessage,
+} from "./chat.ts";
 import { streamSSE } from "hono/streaming";
 import { Zalo } from "../../dist/index.js";
 import { addSession, getStoredLogins, buildZaloOptions, resolveSessionIdentity } from "./sessions.ts";
@@ -56,6 +71,7 @@ app.route("/proxies", proxiesRouter);
 app.route("/api", proxyRouter);
 app.route("/api", listenRouter);
 app.route("/ui/accounts/manage", accountManagerRouter);
+app.route("/payos", payosRouter);
 
 app.get("/method-status", (c) => c.json({ ok: true, data: loadMethodStatus() }));
 app.post("/method-status", async (c) => {
@@ -709,13 +725,55 @@ app.get("/ui", (c) => c.html(UI_HTML));
 
 // ─── Chat AI + MCP routes ────────────────────────────────────────────────────
 
-app.get("/ui/mcp/status", (c) => c.json({ ok: true, data: getMcpStatus() }));
+app.get("/ui/mcp/status", async (c) => {
+    try {
+        await connectPayosMcp();
+    } catch {
+        // ignore payOS MCP bootstrap errors in status view
+    }
+    return c.json({ ok: true, data: getChatToolStatus() });
+});
 
-app.get("/ui/mcp/tools", (c) => {
+app.get("/ui/mcp/zalo/status", (c) => c.json({ ok: true, data: getMcpStatus() }));
+
+app.get("/ui/mcp/payos/status", async (c) => {
+    try {
+        await connectPayosMcp();
+    } catch {
+        // ignore bootstrap errors in status view
+    }
+    return c.json({ ok: true, data: getPayosMcpStatus() });
+});
+
+app.get("/ui/mcp/tools", async (c) => {
+    const accountId = c.req.query("accountId");
+    if (!accountId) return c.json({ ok: false, error: "accountId required" }, 400);
+    try {
+        await connectPayosMcp();
+    } catch {
+        // ignore payOS MCP bootstrap errors and return whatever is available
+    }
+    const tools = getChatTools(accountId);
+    if (!tools.length) return c.json({ ok: false, error: "No tools available for this account" }, 404);
+    return c.json(tools);
+});
+
+app.get("/ui/mcp/zalo/tools", (c) => {
     const accountId = c.req.query("accountId");
     if (!accountId) return c.json({ ok: false, error: "accountId required" }, 400);
     const tools = getMcpTools(accountId);
-    if (!tools) return c.json({ ok: false, error: "MCP not connected for this account" }, 404);
+    if (!tools?.length) return c.json({ ok: false, error: "Zalo MCP not connected for this account" }, 404);
+    return c.json(tools);
+});
+
+app.get("/ui/mcp/payos/tools", async (c) => {
+    try {
+        await connectPayosMcp();
+    } catch {
+        // ignore bootstrap errors and return whatever is available
+    }
+    const tools = getPayosMcpTools();
+    if (!tools.length) return c.json({ ok: false, error: "PayOS MCP not connected" }, 404);
     return c.json(tools);
 });
 
@@ -732,8 +790,22 @@ app.post("/ui/mcp/connect", async (c) => {
     }
 });
 
+app.post("/ui/mcp/payos/connect", async (c) => {
+    try {
+        const toolCount = await connectPayosMcp();
+        return c.json({ ok: true, data: { toolCount } });
+    } catch (e) {
+        return c.json({ ok: false, error: String(e) }, 500);
+    }
+});
+
 app.delete("/ui/mcp/disconnect/:id", async (c) => {
     await disconnectMcp(c.req.param("id"));
+    return c.json({ ok: true });
+});
+
+app.delete("/ui/mcp/payos/disconnect", async (c) => {
+    await disconnectPayosMcp();
     return c.json({ ok: true });
 });
 

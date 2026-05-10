@@ -1,3 +1,4 @@
+import "./env.ts";
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -80,14 +81,101 @@ export type StoredAccountSnapshot = {
     groups?: StoredSyncList<StoredGroupSummary>;
 };
 
+export type StoredPayment = {
+    orderCode: number;
+    accountId?: string;
+    threadId?: string;
+    threadType?: number;
+    customerId?: string;
+    customerName?: string;
+    paymentLinkId?: string;
+    description: string;
+    amount: number;
+    amountPaid: number;
+    amountRemaining: number;
+    status: string;
+    checkoutUrl?: string;
+    qrCode?: string;
+    bin?: string;
+    accountNumber?: string;
+    accountName?: string;
+    cancelUrl?: string;
+    returnUrl?: string;
+    expiresAt?: number;
+    createdAt: string;
+    updatedAt: string;
+    lastWebhookAt?: string;
+    notifiedPaidAt?: string;
+    cancellationReason?: string;
+    metadata?: Record<string, unknown>;
+    transactions?: unknown[];
+};
+
+export type StoredBotLogLevel = "info" | "warn" | "error";
+
+export type StoredBotLog = {
+    id: string;
+    accountId: string;
+    level: StoredBotLogLevel;
+    event: string;
+    message: string;
+    createdAt: string;
+    threadId?: string;
+    threadType?: number;
+    meta?: Record<string, unknown>;
+};
+
+export type StoredConversationTurn = {
+    role: "user" | "assistant";
+    content: string;
+    createdAt: string;
+    senderId?: string;
+    senderName?: string;
+};
+
+export type StoredBotThreadMemory = {
+    accountId: string;
+    threadKey: string;
+    threadId: string;
+    threadType: number;
+    userId?: string;
+    userName?: string;
+    summary: string[];
+    recentTurns: StoredConversationTurn[];
+    updatedAt: string;
+};
+
+export type StoredBotMemoryEntity = {
+    type: "person" | "group" | "phone" | "intent";
+    key: string;
+    label: string;
+    value?: string;
+    source: "chat" | "snapshot";
+    lastMentionedAt: string;
+};
+
+export type StoredBotUserMemory = {
+    accountId: string;
+    userId: string;
+    displayName?: string;
+    summary: string[];
+    pendingTask?: string;
+    recentEntities: StoredBotMemoryEntity[];
+    updatedAt: string;
+};
+
 type StoreData = {
     sessions: StoredSession[];
     proxies: StoredProxy[];
     accountSnapshots: StoredAccountSnapshot[];
+    payments: StoredPayment[];
+    botLogs: StoredBotLog[];
+    botThreadMemories: StoredBotThreadMemory[];
+    botUserMemories: StoredBotUserMemory[];
 };
 
 function emptyStoreData(): StoreData {
-    return { sessions: [], proxies: [], accountSnapshots: [] };
+    return { sessions: [], proxies: [], accountSnapshots: [], payments: [], botLogs: [], botThreadMemories: [], botUserMemories: [] };
 }
 
 function normalizeStoreData(raw: unknown): StoreData {
@@ -97,6 +185,10 @@ function normalizeStoreData(raw: unknown): StoreData {
         sessions: Array.isArray(data.sessions) ? data.sessions : [],
         proxies: Array.isArray(data.proxies) ? data.proxies : [],
         accountSnapshots: Array.isArray(data.accountSnapshots) ? data.accountSnapshots : [],
+        payments: Array.isArray(data.payments) ? data.payments : [],
+        botLogs: Array.isArray(data.botLogs) ? data.botLogs : [],
+        botThreadMemories: Array.isArray(data.botThreadMemories) ? data.botThreadMemories : [],
+        botUserMemories: Array.isArray(data.botUserMemories) ? data.botUserMemories : [],
     };
 }
 
@@ -193,6 +285,127 @@ export function removeAccountSnapshot(accountId: string): boolean {
     if (d.accountSnapshots.length === before) return false;
     flush();
     return true;
+}
+
+function paymentMatches(payment: StoredPayment, identifier: string): boolean {
+    const normalized = identifier.trim();
+    return normalized === String(payment.orderCode) || normalized === String(payment.paymentLinkId ?? "");
+}
+
+export function loadPayments(): StoredPayment[] {
+    return get().payments;
+}
+
+export function getStoredPayment(identifier: string): StoredPayment | undefined {
+    return get().payments.find((payment) => paymentMatches(payment, identifier));
+}
+
+export function savePayment(payment: StoredPayment): void {
+    const d = get();
+    const identifier = String(payment.paymentLinkId ?? payment.orderCode);
+    const idx = d.payments.findIndex((item) => paymentMatches(item, identifier));
+    if (idx >= 0) d.payments[idx] = payment;
+    else d.payments.push(payment);
+    d.payments.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+    flush();
+}
+
+export function removeStoredPayment(identifier: string): boolean {
+    const d = get();
+    const before = d.payments.length;
+    d.payments = d.payments.filter((item) => !paymentMatches(item, identifier));
+    if (d.payments.length === before) return false;
+    flush();
+    return true;
+}
+
+const MAX_BOT_LOGS_PER_ACCOUNT = 300;
+
+export function getBotLogs(accountId: string, limit: number = 200): StoredBotLog[] {
+    return get()
+        .botLogs
+        .filter((log) => log.accountId === accountId)
+        .sort((left, right) => right.createdAt.localeCompare(left.createdAt))
+        .slice(0, limit);
+}
+
+export function appendBotLog(log: Omit<StoredBotLog, "id" | "createdAt"> & { createdAt?: string }): StoredBotLog {
+    const entry: StoredBotLog = {
+        id: `${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
+        createdAt: log.createdAt ?? new Date().toISOString(),
+        ...log,
+    };
+
+    const d = get();
+    d.botLogs.push(entry);
+
+    const accountLogs = d.botLogs
+        .filter((item) => item.accountId === entry.accountId)
+        .sort((left, right) => right.createdAt.localeCompare(left.createdAt));
+    const keepIds = new Set(accountLogs.slice(0, MAX_BOT_LOGS_PER_ACCOUNT).map((item) => item.id));
+
+    d.botLogs = d.botLogs.filter((item) => item.accountId !== entry.accountId || keepIds.has(item.id));
+    flush();
+    return entry;
+}
+
+export function clearBotLogs(accountId: string): void {
+    const d = get();
+    d.botLogs = d.botLogs.filter((item) => item.accountId !== accountId);
+    flush();
+}
+
+const MAX_BOT_THREAD_MEMORIES_PER_ACCOUNT = 200;
+const MAX_BOT_USER_MEMORIES_PER_ACCOUNT = 500;
+
+export function getBotThreadMemory(accountId: string, threadKey: string): StoredBotThreadMemory | undefined {
+    return get().botThreadMemories.find((item) => item.accountId === accountId && item.threadKey === threadKey);
+}
+
+export function saveBotThreadMemory(memory: StoredBotThreadMemory): void {
+    const d = get();
+    const idx = d.botThreadMemories.findIndex((item) => item.accountId === memory.accountId && item.threadKey === memory.threadKey);
+    if (idx >= 0) d.botThreadMemories[idx] = memory;
+    else d.botThreadMemories.push(memory);
+
+    const accountItems = d.botThreadMemories
+        .filter((item) => item.accountId === memory.accountId)
+        .sort((left, right) => right.updatedAt.localeCompare(left.updatedAt));
+    const keepKeys = new Set(accountItems.slice(0, MAX_BOT_THREAD_MEMORIES_PER_ACCOUNT).map((item) => item.threadKey));
+    d.botThreadMemories = d.botThreadMemories.filter(
+        (item) => item.accountId !== memory.accountId || keepKeys.has(item.threadKey),
+    );
+    flush();
+}
+
+export function clearBotThreadMemories(accountId: string): void {
+    const d = get();
+    d.botThreadMemories = d.botThreadMemories.filter((item) => item.accountId !== accountId);
+    flush();
+}
+
+export function getBotUserMemory(accountId: string, userId: string): StoredBotUserMemory | undefined {
+    return get().botUserMemories.find((item) => item.accountId === accountId && item.userId === userId);
+}
+
+export function saveBotUserMemory(memory: StoredBotUserMemory): void {
+    const d = get();
+    const idx = d.botUserMemories.findIndex((item) => item.accountId === memory.accountId && item.userId === memory.userId);
+    if (idx >= 0) d.botUserMemories[idx] = memory;
+    else d.botUserMemories.push(memory);
+
+    const accountItems = d.botUserMemories
+        .filter((item) => item.accountId === memory.accountId)
+        .sort((left, right) => right.updatedAt.localeCompare(left.updatedAt));
+    const keepIds = new Set(accountItems.slice(0, MAX_BOT_USER_MEMORIES_PER_ACCOUNT).map((item) => item.userId));
+    d.botUserMemories = d.botUserMemories.filter((item) => item.accountId !== memory.accountId || keepIds.has(item.userId));
+    flush();
+}
+
+export function clearBotUserMemories(accountId: string): void {
+    const d = get();
+    d.botUserMemories = d.botUserMemories.filter((item) => item.accountId !== accountId);
+    flush();
 }
 
 export type MethodStatusMap = Record<string, { status: string; error?: string }>;

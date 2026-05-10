@@ -486,8 +486,8 @@ export const UI_HTML = /* html */ `<!DOCTYPE html>
         </select>
         <span id="chatAccountName" class="text-xs text-gray-500"></span>
         <span id="chatSessionName" class="text-xs text-indigo-300"></span>
-        <span id="chatMcpBadge" class="text-xs text-gray-500">MCP: chưa chọn tài khoản</span>
-        <button id="chatMcpBtn" onclick="toggleChatMcp()" class="hidden text-xs px-2 py-1 rounded bg-indigo-700 hover:bg-indigo-600 text-white font-medium">Kết nối MCP</button>
+        <span id="chatMcpBadge" class="text-xs text-gray-500">AI tools: chưa chọn tài khoản</span>
+        <button id="chatMcpBtn" onclick="toggleChatMcp()" class="hidden text-xs px-2 py-1 rounded bg-indigo-700 hover:bg-indigo-600 text-white font-medium">Kết nối Zalo MCP</button>
         <div class="ml-auto flex gap-2">
           <button onclick="toggleChatHistoryPanel()" class="text-xs text-gray-400 hover:text-white px-2 py-1 border border-gray-700 rounded">🗂 Chat History</button>
           <button onclick="startNewChatSession()" class="text-xs text-gray-400 hover:text-white px-2 py-1 border border-gray-700 rounded">+ Chat mới</button>
@@ -601,6 +601,7 @@ export const UI_HTML = /* html */ `<!DOCTYPE html>
           <p id="manageProxyError" class="hidden text-xs text-red-400"></p>
         </div>
         <div id="manageSummary" class="grid gap-3 md:grid-cols-2 xl:grid-cols-4"></div>
+        <div id="manageBotLogsCard"></div>
         <div id="manageProfileCard"></div>
         <div id="manageCredentialsCard"></div>
         <div class="grid gap-4 xl:grid-cols-2">
@@ -634,10 +635,25 @@ export const UI_HTML = /* html */ `<!DOCTYPE html>
     <div id="panel-mcp" class="hidden flex-1 flex-col overflow-hidden">
       <div class="shrink-0 border-b border-gray-800 bg-gray-900 px-4 py-2.5 flex items-center gap-3">
         <span class="text-sm font-semibold text-gray-300">🔌 MCP Sessions</span>
-        <span class="text-xs text-gray-500">Kết nối MCP để Chat AI có thể dùng Zalo tools</span>
+        <span class="text-xs text-gray-500">Tách riêng Zalo MCP theo account và PayOS MCP global</span>
         <button onclick="refreshMcpTab()" class="ml-auto text-xs text-gray-400 hover:text-white px-2 py-1 border border-gray-700 rounded">↻ Làm mới</button>
       </div>
-      <div id="mcpSessionList" class="flex-1 overflow-y-auto p-4 space-y-3"></div>
+      <div class="flex-1 overflow-y-auto p-4 space-y-6">
+        <section>
+          <div class="flex items-center gap-3 mb-3">
+            <span class="text-sm font-semibold text-white">MCP Zalo</span>
+            <span class="text-xs text-gray-500">Kết nối theo từng tài khoản Zalo</span>
+          </div>
+          <div id="mcpZaloSessionList" class="space-y-3"></div>
+        </section>
+        <section>
+          <div class="flex items-center gap-3 mb-3">
+            <span class="text-sm font-semibold text-white">MCP PayOS</span>
+            <span class="text-xs text-gray-500">Một kết nối dùng chung cho toàn server</span>
+          </div>
+          <div id="mcpPayosSessionList" class="space-y-3"></div>
+        </section>
+      </div>
     </div>
 
     <!-- ── DATA TAB ── -->
@@ -1208,9 +1224,13 @@ function renderManageAccountsBoard() {
       : item.accountCondition?.message === 'Chưa kiểm tra'
         ? { label: 'Chưa kiểm tra', cls: 'text-gray-300 border-gray-800 bg-gray-950/40' }
         : { label: 'Cần kiểm tra', cls: 'text-red-300 border-red-900 bg-red-950/30' };
-    const connection = item.connectionStatus?.mcp
-      ? 'Zalo hoạt động • MCP ' + item.connectionStatus.mcpToolCount + ' tools'
-      : 'Zalo hoạt động • MCP chưa kết nối';
+    const zaloMcp = item.connectionStatus?.zaloToolCount > 0
+      ? { label: 'Zalo MCP ' + item.connectionStatus.zaloToolCount, cls: 'text-cyan-300 border-cyan-900 bg-cyan-950/30' }
+      : { label: 'Zalo MCP 0', cls: 'text-gray-400 border-gray-800 bg-gray-950/40' };
+    const payosMcp = item.connectionStatus?.payos
+      ? { label: 'PayOS MCP ' + (item.connectionStatus.payosToolCount || 0), cls: 'text-emerald-300 border-emerald-900 bg-emerald-950/30' }
+      : { label: 'PayOS MCP 0', cls: 'text-gray-400 border-gray-800 bg-gray-950/40' };
+    const connection = 'Zalo hoạt động';
     const bot = item.bot?.running
       ? ('Bot đang chạy • ' + (item.bot.processedMessages || 0) + ' phản hồi')
       : 'Bot đang tắt';
@@ -1237,6 +1257,10 @@ function renderManageAccountsBoard() {
           </div>
         </div>
         <div class="mt-3 text-xs text-gray-400">\${escHtml(connection)}</div>
+        <div class="mt-2 flex flex-wrap gap-2">
+          <span class="rounded-full border px-2 py-1 text-[11px] \${zaloMcp.cls}">\${escHtml(zaloMcp.label)}</span>
+          <span class="rounded-full border px-2 py-1 text-[11px] \${payosMcp.cls}">\${escHtml(payosMcp.label)}</span>
+        </div>
         <div class="mt-1 text-xs \${item.bot?.running ? 'text-emerald-300' : 'text-gray-500'}">\${escHtml(item.bot?.lastError ? ('Bot lỗi: ' + item.bot.lastError) : bot)}</div>
         <div class="mt-1 text-xs text-gray-500">\${escHtml(item.accountCondition?.message || 'Chưa kiểm tra')} • \${escHtml(formatDateTime(item.accountCondition?.checkedAt || item.loginAt))}</div>
         <div class="mt-4 flex flex-wrap gap-2">
@@ -1280,6 +1304,24 @@ async function toggleManagedBot(accountId = '', forceStart = undefined) {
     setManageStatusBar((shouldStart ? 'Đã bật' : 'Đã dừng') + ' bot cho ' + targetAccountId + '.', 'text-emerald-400');
   } catch (e) {
     setManageStatusBar('Cập nhật bot thất bại: ' + e.message, 'text-red-400');
+  }
+}
+
+async function clearManageBotLogs() {
+  const accountId = manageData?.session?.accountId || document.getElementById('manageAccount').value;
+  if (!accountId) { alert('Chọn tài khoản trước.'); return; }
+
+  try {
+    const r = await fetch('/ui/accounts/manage/' + encodeURIComponent(accountId) + '/bot/logs', {
+      method: 'DELETE',
+    });
+    const d = await r.json();
+    if (!r.ok || !d.ok) throw new Error(d.error || 'Không xóa được log bot');
+    if (manageData) manageData.botLogs = [];
+    renderManageOverview();
+    setManageStatusBar('Đã xóa log bot cho ' + accountId + '.', 'text-emerald-400');
+  } catch (e) {
+    setManageStatusBar('Xóa log bot thất bại: ' + e.message, 'text-red-400');
   }
 }
 
@@ -1401,6 +1443,7 @@ function openManageQrRelogin(accountId) {
 
 function renderManageOverview() {
   const summaryEl = document.getElementById('manageSummary');
+  const botLogsEl = document.getElementById('manageBotLogsCard');
   const profileEl = document.getElementById('manageProfileCard');
   const credentialsEl = document.getElementById('manageCredentialsCard');
   const friendsEl = document.getElementById('manageFriendsList');
@@ -1411,6 +1454,7 @@ function renderManageOverview() {
 
   if (!manageData) {
     summaryEl.innerHTML = '<div class="bg-gray-900 border border-dashed border-gray-800 rounded-xl p-4 text-sm text-gray-500 md:col-span-2 xl:col-span-4">Chọn tài khoản để xem dữ liệu quản lý.</div>';
+    botLogsEl.innerHTML = '';
     profileEl.innerHTML = '';
     credentialsEl.innerHTML = '';
     friendsEl.innerHTML = '<div class="p-4 text-sm text-gray-500">Chưa có dữ liệu bạn bè.</div>';
@@ -1429,8 +1473,9 @@ function renderManageOverview() {
   const snapshot = manageData.snapshot || {};
   const credentials = manageData.credentials || {};
   const lastStatus = snapshot.lastStatus;
-  const mcp = manageData.mcp || { connected: false, toolCount: 0 };
+  const mcp = manageData.mcp || { connected: false, toolCount: 0, zaloToolCount: 0, payosConnected: false, payosToolCount: 0 };
   const bot = manageData.bot || null;
+  const botLogs = Array.isArray(manageData.botLogs) ? manageData.botLogs : [];
   const profile = snapshot.profile;
   const friends = snapshot.friends;
   const groups = snapshot.groups;
@@ -1438,8 +1483,16 @@ function renderManageOverview() {
   const cookieCount = getCookieCount(credentials.cookie);
   const currentIp = credentials.ip || session.ip || 'Chưa xác định';
   const selectedAccountLabel = profile?.displayName || profile?.zaloName || session.displayName || session.ownId || session.accountId || '—';
-  const connectionLabel = mcp.connected ? 'Zalo + MCP' : 'Zalo';
-  const connectionMeta = mcp.connected ? ('MCP đã kết nối (' + mcp.toolCount + ' tools)') : 'MCP chưa kết nối';
+  const connectionLabel = 'Zalo';
+  const connectionMeta = 'Zalo listener và bot chạy độc lập với từng MCP connector.';
+  const zaloMcpLabel = (mcp.zaloToolCount || 0) > 0 ? 'Đã kết nối' : 'Chưa kết nối';
+  const zaloMcpMeta = (mcp.zaloToolCount || 0) > 0
+    ? ('Có ' + mcp.zaloToolCount + ' Zalo tools khả dụng cho account này')
+    : 'Chưa mở Zalo MCP cho account này';
+  const payosMcpLabel = mcp.payosConnected ? 'Đã kết nối' : 'Chưa kết nối';
+  const payosMcpMeta = mcp.payosConnected
+    ? ('Có ' + (mcp.payosToolCount || 0) + ' PayOS tools dùng chung toàn server')
+    : 'PayOS MCP global chưa sẵn sàng';
   const botLabel = bot?.running ? 'Đang chạy' : 'Đã tắt';
   const botMeta = bot?.running
     ? ('Đã trả lời ' + (bot.processedMessages || 0) + ' tin • ' + (bot.lastReplyAt ? formatDateTime(bot.lastReplyAt) : 'Chưa trả lời'))
@@ -1464,6 +1517,18 @@ function renderManageOverview() {
       value: connectionLabel,
       meta: connectionMeta,
       cls: 'text-cyan-300',
+    },
+    {
+      title: 'Zalo MCP',
+      value: zaloMcpLabel,
+      meta: zaloMcpMeta,
+      cls: (mcp.zaloToolCount || 0) > 0 ? 'text-cyan-300' : 'text-gray-300',
+    },
+    {
+      title: 'PayOS MCP',
+      value: payosMcpLabel,
+      meta: payosMcpMeta,
+      cls: mcp.payosConnected ? 'text-emerald-300' : 'text-gray-300',
     },
     {
       title: 'Bot',
@@ -1496,6 +1561,50 @@ function renderManageOverview() {
       <div class="text-xs text-gray-500 mt-2">\${card.meta}</div>
     </div>
   \`).join('');
+
+  botLogsEl.innerHTML = \`
+    <div class="bg-gray-900 border border-gray-800 rounded-xl overflow-hidden">
+      <div class="px-4 py-3 border-b border-gray-800 flex items-center gap-3">
+        <div>
+          <h3 class="text-sm font-semibold text-white">Bot Logs</h3>
+          <p class="text-xs text-gray-500">Log runtime cua bot theo tung account de quan sat va debug.</p>
+        </div>
+        <div class="ml-auto flex items-center gap-2">
+          <span class="text-xs text-gray-500">\${botLogs.length} dòng</span>
+          <button onclick="clearManageBotLogs()" class="text-xs px-3 py-1.5 rounded border border-red-900 text-red-300 hover:text-white hover:border-red-700">Xóa log</button>
+        </div>
+      </div>
+      <div class="max-h-[28rem] overflow-auto divide-y divide-gray-800">
+        \${botLogs.length
+          ? botLogs.map((log) => {
+              const levelCls = log.level === 'error'
+                ? 'text-red-300 border-red-900 bg-red-950/30'
+                : log.level === 'warn'
+                  ? 'text-amber-300 border-amber-900 bg-amber-950/30'
+                  : 'text-cyan-300 border-cyan-900 bg-cyan-950/30';
+              const meta = log.meta ? JSON.stringify(log.meta, null, 2) : '';
+              const location = log.threadId ? ('Thread: ' + log.threadId + (log.threadType === 1 ? ' • group' : log.threadType === 0 ? ' • user' : '')) : '';
+              return \`
+                <div class="px-4 py-3">
+                  <div class="flex items-start gap-3">
+                    <span class="shrink-0 rounded-full border px-2 py-1 text-[11px] \${levelCls}">\${escHtml((log.level || 'info').toUpperCase())}</span>
+                    <div class="min-w-0 flex-1">
+                      <div class="flex items-center gap-2 flex-wrap">
+                        <span class="text-sm font-medium text-white">\${escHtml(log.event || 'event')}</span>
+                        <span class="text-xs text-gray-500">\${escHtml(formatDateTime(log.createdAt))}</span>
+                      </div>
+                      <div class="text-sm text-gray-300 mt-1 whitespace-pre-wrap break-words">\${escHtml(log.message || '')}</div>
+                      \${location ? \`<div class="text-xs text-gray-500 mt-1 mono">\${escHtml(location)}</div>\` : ''}
+                      \${meta ? \`<pre class="mt-2 text-xs text-blue-300 bg-gray-950 border border-gray-800 rounded p-2 overflow-auto">\${escHtml(meta)}</pre>\` : ''}
+                    </div>
+                  </div>
+                </div>
+              \`;
+            }).join('')
+          : '<div class="px-4 py-6 text-sm text-gray-500">Chưa có log bot cho tài khoản này.</div>'}
+      </div>
+    </div>
+  \`;
 
   profileEl.innerHTML = \`
     <div class="bg-gray-900 border border-gray-800 rounded-xl p-4">
@@ -3012,18 +3121,18 @@ async function updateChatMcpStatus() {
     const d = await fetch('/ui/mcp/status').then(r => r.json());
     const st = d.data?.[accountId];
     if (st?.connected) {
-      badge.textContent = 'MCP: ' + st.toolCount + ' tools ✓';
+      badge.textContent = 'AI tools: ' + st.toolCount + ' ✓';
       badge.className = 'text-xs text-emerald-400';
       btn.classList.add('hidden');
     } else {
-      badge.textContent = 'MCP: chưa kết nối';
+      badge.textContent = 'AI tools: chưa sẵn sàng';
       badge.className = 'text-xs text-yellow-500';
       btn.classList.remove('hidden');
-      btn.textContent = 'Kết nối MCP';
+      btn.textContent = 'Kết nối Zalo MCP';
       btn.disabled = false;
       btn.className = 'text-xs px-2 py-1 rounded bg-indigo-700 hover:bg-indigo-600 text-white font-medium';
     }
-  } catch { badge.textContent = 'MCP: lỗi kết nối'; badge.className = 'text-xs text-red-400'; btn.classList.add('hidden'); }
+  } catch { badge.textContent = 'AI tools: lỗi kết nối'; badge.className = 'text-xs text-red-400'; btn.classList.add('hidden'); }
 }
 
 async function toggleChatMcp() {
@@ -3037,9 +3146,9 @@ async function toggleChatMcp() {
       body: JSON.stringify({ accountId }),
     });
     const d = await r.json();
-    if (!d.ok) { alert('Lỗi: ' + (d.error || 'Unknown')); btn.disabled = false; btn.textContent = 'Kết nối MCP'; return; }
+    if (!d.ok) { alert('Lỗi: ' + (d.error || 'Unknown')); btn.disabled = false; btn.textContent = 'Kết nối Zalo MCP'; return; }
     await updateChatMcpStatus();
-  } catch (e) { alert('Lỗi: ' + e.message); btn.disabled = false; btn.textContent = 'Kết nối MCP'; }
+  } catch (e) { alert('Lỗi: ' + e.message); btn.disabled = false; btn.textContent = 'Kết nối Zalo MCP'; }
 }
 
 function updateChatAccountDisplay() {
@@ -3069,56 +3178,87 @@ function updateChatAccountDisplay() {
 
 // ── MCP Tab ────────────────────────────────────────────────
 async function refreshMcpTab() {
-  const el = document.getElementById('mcpSessionList');
+  const zaloEl = document.getElementById('mcpZaloSessionList');
+  const payosEl = document.getElementById('mcpPayosSessionList');
   try {
-    const [statusD, sessionsD] = await Promise.all([
-      fetch('/ui/mcp/status').then(r => r.json()),
+    const [zaloStatusD, payosStatusD, sessionsD] = await Promise.all([
+      fetch('/ui/mcp/zalo/status').then(r => r.json()),
+      fetch('/ui/mcp/payos/status').then(r => r.json()),
       fetch('/accounts').then(r => r.json()),
     ]);
-    const status = statusD.data || {};
+    const zaloStatus = zaloStatusD.data || {};
+    const payosStatus = payosStatusD.data || {};
     const sessions = sessionsD.data || [];
     if (!sessions.length) {
-      el.innerHTML = '<p class="text-sm text-gray-500 p-2">Chưa có tài khoản nào. Đăng nhập qua nút &quot;+ Đăng nhập&quot; bên trái.</p>';
-      return;
+      zaloEl.innerHTML = '<p class="text-sm text-gray-500 p-2">Chưa có tài khoản nào. Đăng nhập qua nút &quot;+ Đăng nhập&quot; bên trái.</p>';
+    } else {
+      const cards = [];
+      for (const s of sessions) {
+        const connected = !!zaloStatus[s.accountId];
+        const toolCount = zaloStatus[s.accountId]?.toolCount ?? 0;
+        const primary = getAccountPrimaryLabel(s);
+        const secondary = getAccountSecondaryLabel(s);
+        let card = '<div class="bg-gray-900 border border-gray-800 rounded-xl overflow-hidden">' +
+          '<div class="p-4 flex items-center gap-4">' +
+            '<div class="flex-1 min-w-0">' +
+              '<div class="font-semibold text-white">' + escHtml(primary) + '</div>' +
+              (secondary ? '<div class="text-xs text-gray-500 truncate">' + escHtml(secondary) + '</div>' : '') +
+              (connected
+                ? '<div class="text-xs text-emerald-400 mt-1">\u25CF Zalo MCP \u0111\u00E3 k\u1EBFt n\u1ED1i \u00B7 ' + toolCount + ' tools</div>'
+                : '<div class="text-xs text-gray-500 mt-1">\u25CB Zalo MCP ch\u01B0a k\u1EBFt n\u1ED1i</div>') +
+            '</div>' +
+            (connected
+              ? '<button data-aid="' + escHtml(s.accountId) + '" onclick="mcpZaloDisconnect(this, this.dataset.aid)" class="shrink-0 text-xs px-3 py-1.5 rounded bg-red-900/60 hover:bg-red-800 text-red-200">Ng\u1EAFt Zalo MCP</button>'
+              : '<button data-aid="' + escHtml(s.accountId) + '" onclick="mcpZaloConnect(this, this.dataset.aid)" class="shrink-0 text-xs px-3 py-1.5 rounded bg-indigo-700 hover:bg-indigo-600 text-white font-medium">K\u1EBFt n\u1ED1i Zalo MCP</button>') +
+          '</div>';
+        if (connected && toolCount > 0) {
+          card += '<div class="border-t border-gray-800 px-4 py-2">' +
+            '<button onclick="toggleSpecificMcpTools(this, &quot;' + escHtml(s.accountId) + '&quot;, &quot;zalo&quot;)" class="w-full flex items-center justify-between text-xs text-gray-400 hover:text-white py-1">' +
+              '<span>\u26A1 Xem ' + toolCount + ' tools</span><span class="mcp-chevron transition-transform">\u25BC</span>' +
+            '</button>' +
+            '<div class="mcp-tools-list hidden mt-2 max-h-64 overflow-y-auto space-y-1" id="mcp-zalo-tools-' + escHtml(s.accountId) + '"></div>' +
+          '</div>';
+        }
+        card += '</div>';
+        cards.push(card);
+      }
+      zaloEl.innerHTML = cards.join('');
     }
-    const cards = [];
-    for (const s of sessions) {
-      const connected = !!status[s.accountId];
-      const toolCount = status[s.accountId]?.toolCount ?? 0;
-      const primary = getAccountPrimaryLabel(s);
-      const secondary = getAccountSecondaryLabel(s);
-      let card = '<div class="bg-gray-900 border border-gray-800 rounded-xl overflow-hidden">' +
+
+    const payosConnected = !!payosStatus.connected;
+    const payosToolCount = payosStatus.toolCount || 0;
+    payosEl.innerHTML =
+      '<div class="bg-gray-900 border border-gray-800 rounded-xl overflow-hidden">' +
         '<div class="p-4 flex items-center gap-4">' +
           '<div class="flex-1 min-w-0">' +
-            '<div class="font-semibold text-white">' + escHtml(primary) + '</div>' +
-            (secondary ? '<div class="text-xs text-gray-500 truncate">' + escHtml(secondary) + '</div>' : '') +
-            (connected
-              ? '<div class="text-xs text-emerald-400 mt-1">\u25CF \u0110\u00E3 k\u1EBFt n\u1ED1i \u00B7 ' + toolCount + ' tools</div>'
-              : '<div class="text-xs text-gray-500 mt-1">\u25CB Ch\u01B0a k\u1EBFt n\u1ED1i MCP</div>') +
+            '<div class="font-semibold text-white">payOS Payment Manager</div>' +
+            '<div class="text-xs text-gray-500 truncate">Global MCP cho QR, checkout URL, webhook va theo doi thanh toan</div>' +
+            (payosConnected
+              ? '<div class="text-xs text-emerald-400 mt-1">\u25CF PayOS MCP \u0111\u00E3 k\u1EBFt n\u1ED1i \u00B7 ' + payosToolCount + ' tools</div>'
+              : '<div class="text-xs text-gray-500 mt-1">\u25CB PayOS MCP ch\u01B0a k\u1EBFt n\u1ED1i</div>') +
           '</div>' +
-          (connected
-            ? '<button data-aid="' + escHtml(s.accountId) + '" onclick="mcpDisconnect(this, this.dataset.aid)" class="shrink-0 text-xs px-3 py-1.5 rounded bg-red-900/60 hover:bg-red-800 text-red-200">Ng\u1EAFt k\u1EBFt n\u1ED1i</button>'
-            : '<button data-aid="' + escHtml(s.accountId) + '" onclick="mcpConnect(this, this.dataset.aid)" class="shrink-0 text-xs px-3 py-1.5 rounded bg-indigo-700 hover:bg-indigo-600 text-white font-medium">K\u1EBFt n\u1ED1i MCP</button>') +
-        '</div>';
-      if (connected && toolCount > 0) {
-        card += '<div class="border-t border-gray-800 px-4 py-2">' +
-          '<button onclick="toggleMcpTools(this, &quot;' + escHtml(s.accountId) + '&quot;)" class="w-full flex items-center justify-between text-xs text-gray-400 hover:text-white py-1">' +
-            '<span>\u26A1 Xem ' + toolCount + ' tools</span><span class="mcp-chevron transition-transform">\u25BC</span>' +
-          '</button>' +
-          '<div class="mcp-tools-list hidden mt-2 max-h-64 overflow-y-auto space-y-1" id="mcp-tools-' + escHtml(s.accountId) + '"></div>' +
-        '</div>';
-      }
-      card += '</div>';
-      cards.push(card);
-    }
-    el.innerHTML = cards.join('');
+          (payosConnected
+            ? '<button onclick="mcpPayosDisconnect(this)" class="shrink-0 text-xs px-3 py-1.5 rounded bg-red-900/60 hover:bg-red-800 text-red-200">Ng\u1EAFt PayOS MCP</button>'
+            : '<button onclick="mcpPayosConnect(this)" class="shrink-0 text-xs px-3 py-1.5 rounded bg-emerald-700 hover:bg-emerald-600 text-white font-medium">K\u1EBFt n\u1ED1i PayOS MCP</button>') +
+        '</div>' +
+        (payosConnected && payosToolCount > 0
+          ? '<div class="border-t border-gray-800 px-4 py-2">' +
+              '<button onclick="toggleSpecificMcpTools(this, &quot;global&quot;, &quot;payos&quot;)" class="w-full flex items-center justify-between text-xs text-gray-400 hover:text-white py-1">' +
+                '<span>\u26A1 Xem ' + payosToolCount + ' tools</span><span class="mcp-chevron transition-transform">\u25BC</span>' +
+              '</button>' +
+              '<div class="mcp-tools-list hidden mt-2 max-h-64 overflow-y-auto space-y-1" id="mcp-payos-tools-global"></div>' +
+            '</div>'
+          : '') +
+      '</div>';
   } catch (e) {
-    el.innerHTML = '<p class="text-sm text-red-400">L\u1ED7i: ' + escHtml(String(e)) + '</p>';
+    zaloEl.innerHTML = '<p class="text-sm text-red-400">L\u1ED7i: ' + escHtml(String(e)) + '</p>';
+    payosEl.innerHTML = '';
   }
 }
 
-async function toggleMcpTools(btn, accountId) {
-  const list = document.getElementById('mcp-tools-' + accountId);
+async function toggleSpecificMcpTools(btn, accountId, target) {
+  const listId = target === 'payos' ? ('mcp-payos-tools-' + accountId) : ('mcp-zalo-tools-' + accountId);
+  const list = document.getElementById(listId);
   const chevron = btn.querySelector('.mcp-chevron');
   if (!list.classList.contains('hidden') && list.innerHTML) {
     list.classList.toggle('hidden');
@@ -3126,7 +3266,10 @@ async function toggleMcpTools(btn, accountId) {
     return;
   }
   try {
-    const tools = await fetch('/ui/mcp/tools?accountId=' + encodeURIComponent(accountId)).then(r => r.json());
+    const url = target === 'payos'
+      ? '/ui/mcp/payos/tools'
+      : ('/ui/mcp/zalo/tools?accountId=' + encodeURIComponent(accountId));
+    const tools = await fetch(url).then(r => r.json());
     if (!Array.isArray(tools) || !tools.length) {
       list.innerHTML = '<p class="text-xs text-gray-500 py-1">Kh\u00F4ng c\u00F3 tool.</p>';
     } else {
@@ -3152,7 +3295,7 @@ async function toggleMcpTools(btn, accountId) {
   chevron.style.transform = 'rotate(180deg)';
 }
 
-async function mcpConnect(btn, accountId) {
+async function mcpZaloConnect(btn, accountId) {
   btn.disabled = true; btn.textContent = '⏳ Đang kết nối...';
   try {
     const r = await fetch('/ui/mcp/connect', {
@@ -3160,15 +3303,33 @@ async function mcpConnect(btn, accountId) {
       body: JSON.stringify({ accountId }),
     });
     const d = await r.json();
-    if (!d.ok) { alert('Lỗi: ' + (d.error || 'Unknown')); btn.disabled = false; btn.textContent = 'Kết nối MCP'; return; }
+    if (!d.ok) { alert('Lỗi: ' + (d.error || 'Unknown')); btn.disabled = false; btn.textContent = 'Kết nối Zalo MCP'; return; }
     await refreshMcpTab();
-  } catch (e) { alert('Lỗi: ' + e.message); btn.disabled = false; btn.textContent = 'Kết nối MCP'; }
+  } catch (e) { alert('Lỗi: ' + e.message); btn.disabled = false; btn.textContent = 'Kết nối Zalo MCP'; }
 }
 
-async function mcpDisconnect(btn, accountId) {
+async function mcpZaloDisconnect(btn, accountId) {
   btn.disabled = true;
   await fetch('/ui/mcp/disconnect/' + accountId, { method: 'DELETE' });
   await refreshMcpTab();
+}
+
+async function mcpPayosConnect(btn) {
+  btn.disabled = true; btn.textContent = '⏳ Đang kết nối...';
+  try {
+    const r = await fetch('/ui/mcp/payos/connect', { method: 'POST' });
+    const d = await r.json();
+    if (!d.ok) { alert('Lỗi: ' + (d.error || 'Unknown')); btn.disabled = false; btn.textContent = 'Kết nối PayOS MCP'; return; }
+    await refreshMcpTab();
+    await updateChatMcpStatus();
+  } catch (e) { alert('Lỗi: ' + e.message); btn.disabled = false; btn.textContent = 'Kết nối PayOS MCP'; }
+}
+
+async function mcpPayosDisconnect(btn) {
+  btn.disabled = true;
+  await fetch('/ui/mcp/payos/disconnect', { method: 'DELETE' });
+  await refreshMcpTab();
+  await updateChatMcpStatus();
 }
 
 // ── Markdown render ──────────────────────────────────────────
@@ -3216,7 +3377,7 @@ async function fetchTools() {
     if (!accountId) { document.getElementById('toolsCount').textContent = '0'; document.getElementById('toolsList').innerHTML = '<div class="tp-empty">Chưa có tài khoản</div>'; return; }
     const stD = await fetch('/ui/mcp/status').then(r => r.json());
     const mcpSt = stD.data?.[accountId];
-    if (!mcpSt?.connected) { document.getElementById('toolsCount').textContent = '0'; document.getElementById('toolsList').innerHTML = '<div class="tp-empty">MCP chưa kết nối</div>'; return; }
+    if (!mcpSt?.connected) { document.getElementById('toolsCount').textContent = '0'; document.getElementById('toolsList').innerHTML = '<div class="tp-empty">Chưa có AI tools</div>'; return; }
     const r = await fetch('/ui/mcp/tools?accountId=' + encodeURIComponent(accountId));
     toolsData = await r.json();
     document.getElementById('toolsCount').textContent = toolsData.length;

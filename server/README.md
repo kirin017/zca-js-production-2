@@ -52,6 +52,23 @@ Tuy chon:
 - `BOT_MCP_INCLUDE_MUTATIONS`
   - Mac dinh: `false`
   - Khi `false`, script se loc bo nhieu tool co kha nang ghi/xoa/gui
+- `PAYOS_CLIENT_ID`
+- `PAYOS_API_KEY`
+- `PAYOS_CHECKSUM_KEY`
+- `PAYOS_PARTNER_CODE`
+- `PAYOS_BASE_URL`
+  - Mac dinh: `https://api-merchant.payos.vn`
+- `PAYOS_PUBLIC_BASE_URL`
+  - Neu set, server tu suy ra webhook/return/cancel URL cho payOS:
+    - `{PAYOS_PUBLIC_BASE_URL}/payos/webhook`
+    - `{PAYOS_PUBLIC_BASE_URL}/payos/return`
+    - `{PAYOS_PUBLIC_BASE_URL}/payos/cancel`
+- `PAYOS_RETURN_URL`
+- `PAYOS_CANCEL_URL`
+- `PAYOS_DEFAULT_TTL_MINUTES`
+  - Mac dinh: `15`
+- `PAYOS_QR_IMAGE_SIZE`
+  - Mac dinh: `720`
 
 ## Hanh vi
 
@@ -60,6 +77,12 @@ Tuy chon:
 - Gui `stop` de tat AI va xoa memory cua thread do.
 - Neu thread chua bat AI, bot se nhac cach dung mot lan.
 - Do Zalo Web khong cho sua mot tin nhan da gui, "streaming" duoc mo phong bang nhieu tin nhan ngan gui lien tiep.
+- Neu payOS duoc cau hinh, bot co them 2 cach lam viec voi thanh toan:
+  - AI co the tu goi tool `create_payment_link` / `get_payment` de tao QR va kiem tra trang thai.
+  - Ban co the nhan lenh truc tiep trong chat:
+    - `/pay 50000 Tien coc`
+    - `/paystatus 1746881234567`
+- Khi payOS goi webhook ve `POST /payos/webhook`, server se cap nhat trang thai va gui thong bao vao dung thread Zalo neu don hang da map voi bot.
 
 ## Luu y
 
@@ -74,3 +97,20 @@ bun install
 bun run build
 cd ../server
 ```
+
+## payOS routes
+
+- `GET /payos/config`
+- `GET /payos/payments`
+- `POST /payos/payments/:identifier/refresh`
+- `POST /payos/payments/:identifier/cancel`
+- `POST /payos/webhook/register`
+- `POST /payos/webhook`
+
+## MCP layout
+
+- `mcp/dist/index.js`
+  - Zalo MCP, ket noi theo tung account Zalo
+- `mcp/src/payos.ts`
+  - PayOS MCP rieng, dung chung toan server
+  - server tu bootstrap bang `node --experimental-strip-types`

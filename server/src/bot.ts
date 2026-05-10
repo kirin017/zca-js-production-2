@@ -1,8 +1,34 @@
 import type { Message } from "../../dist/models/index.js";
 import type { API } from "../../dist/apis.js";
-import { agentLoop, connectMcp, getMcpStatus } from "./chat.ts";
+import type { AttachmentSource } from "../../dist/index.js";
+import type { ChatMessage } from "./chat.ts";
+import { agentLoop, connectMcp, connectPayosMcp, getMcpStatus, getPayosMcpStatus } from "./chat.ts";
 import { releaseListener, retainListener } from "./listener-manager.ts";
 import { getSession } from "./sessions.ts";
+import {
+    appendBotLog,
+    getAccountSnapshot,
+    getBotThreadMemory,
+    getBotUserMemory,
+    saveBotThreadMemory,
+    saveBotUserMemory,
+    type StoredBotMemoryEntity,
+    type StoredBotUserMemory,
+} from "./store.ts";
+import {
+    buildPaymentQrAttachment,
+    createManagedPaymentLink,
+    formatPaymentSummary,
+    refreshManagedPayment,
+} from "./payos.ts";
+
+type ConversationTurn = {
+    role: "user" | "assistant";
+    content: string;
+    createdAt: string;
+    senderId?: string;
+    senderName?: string;
+};
 
 type BotRuntime = {
     accountId: string;
@@ -17,10 +43,47 @@ type BotRuntime = {
     lastReplyAt?: string;
     lastError?: string;
     lastInputPreview?: string;
+    threadHistory: Map<string, ConversationTurn[]>;
+    threadSummaries: Map<string, string[]>;
     handler: (message: Message) => void;
 };
 
 const botRuntimes = new Map<string, BotRuntime>();
+const MAX_THREAD_TURNS = 12;
+const THREAD_TURNS_TO_KEEP_AFTER_SUMMARY = 6;
+const MAX_THREAD_SUMMARY_LINES = 16;
+const MAX_RELEVANT_FRIENDS = 8;
+const MAX_RELEVANT_GROUPS = 8;
+const MAX_USER_MEMORY_SUMMARY_LINES = 10;
+const MAX_USER_MEMORY_ENTITIES = 12;
+const LONG_TASK_ACK_DELAY_MS = 1800;
+const STOP_WORDS = new Set([
+    "anh", "chi", "em", "toi", "tao", "mày", "may", "ban", "minh", "nhe", "nha", "voi", "va", "la", "co", "cho",
+    "tren", "trong", "them", "vao", "nhom", "ket", "ban", "chua", "roi", "giup", "dum", "duoc", "gi", "nao", "do",
+    "day", "kia", "nay", "ay", "cua", "da", "hay", "lam", "tao", "qr", "pay", "status", "check",
+]);
+
+function writeBotLog(
+    runtime: Pick<BotRuntime, "accountId">,
+    level: "info" | "warn" | "error",
+    event: string,
+    message: string,
+    extra: {
+        threadId?: string;
+        threadType?: number;
+        meta?: Record<string, unknown>;
+    } = {},
+): void {
+    appendBotLog({
+        accountId: runtime.accountId,
+        level,
+        event,
+        message,
+        threadId: extra.threadId,
+        threadType: extra.threadType,
+        meta: extra.meta,
+    });
+}
 
 function getThreadKey(message: Message): string {
     return `${message.type}:${message.threadId}`;
@@ -29,6 +92,387 @@ function getThreadKey(message: Message): string {
 function preview(text: string, limit: number = 160): string {
     const normalized = text.replace(/\s+/g, " ").trim();
     return normalized.length > limit ? `${normalized.slice(0, limit)}...` : normalized;
+}
+
+function normalizeLookup(text: string | undefined): string {
+    return (text ?? "")
+        .normalize("NFD")
+        .replace(/\p{Diacritic}/gu, "")
+        .toLowerCase();
+}
+
+function extractLookupTerms(texts: string[]): string[] {
+    const terms = new Set<string>();
+    for (const text of texts) {
+        for (const match of text.match(/\d{4,}/g) ?? []) {
+            terms.add(match);
+        }
+        for (const raw of normalizeLookup(text).split(/[^\p{L}\p{N}]+/u)) {
+            const token = raw.trim();
+            if (!token || token.length < 2 || STOP_WORDS.has(token)) continue;
+            terms.add(token);
+        }
+    }
+    return Array.from(terms);
+}
+
+function formatThreadType(type: number): string {
+    return type === 1 ? "group" : "user";
+}
+
+function getThreadHistory(runtime: BotRuntime, threadKey: string): ConversationTurn[] {
+    return runtime.threadHistory.get(threadKey) ?? [];
+}
+
+function appendThreadTurn(runtime: BotRuntime, threadKey: string, turn: ConversationTurn): void {
+    const next = [...getThreadHistory(runtime, threadKey), turn].slice(-MAX_THREAD_TURNS);
+    runtime.threadHistory.set(threadKey, next);
+}
+
+function getThreadSummary(runtime: BotRuntime, threadKey: string): string[] {
+    return runtime.threadSummaries.get(threadKey) ?? [];
+}
+
+function mergeUniqueLines(existing: string[], additions: string[], limit: number): string[] {
+    const next = [...existing];
+    for (const line of additions.map((item) => item.trim()).filter(Boolean)) {
+        const idx = next.indexOf(line);
+        if (idx >= 0) next.splice(idx, 1);
+        next.push(line);
+    }
+    return next.slice(-limit);
+}
+
+function summarizeTurns(turns: ConversationTurn[]): string[] {
+    return turns
+        .map((turn) => `${turn.role === "user" ? "User" : "Bot"}: ${preview(turn.content, 140)}`)
+        .filter(Boolean)
+        .slice(-8);
+}
+
+function inferPendingTask(text: string): string | undefined {
+    const normalized = normalizeLookup(text);
+    if (!normalized) return undefined;
+    if (/(lap|tao).{0,20}nhom/.test(normalized)) return "dang tao nhom";
+    if (/(them|add).{0,20}(vao )?nhom/.test(normalized)) return "dang them nguoi vao nhom";
+    if (/(ket ban|ban be|friend)/.test(normalized)) return "dang kiem tra hoac xu ly ket ban";
+    if (/(qr|thanh toan|pay)/.test(normalized)) return "dang xu ly thanh toan";
+    return undefined;
+}
+
+function buildRecentRequestLine(text: string): string {
+    return `Yeu cau gan day: ${preview(text, 120)}`;
+}
+
+function upsertMemoryEntity(
+    entities: StoredBotMemoryEntity[],
+    entity: StoredBotMemoryEntity,
+): StoredBotMemoryEntity[] {
+    const next = [...entities];
+    const idx = next.findIndex((item) => item.type === entity.type && item.key === entity.key);
+    if (idx >= 0) next[idx] = entity;
+    else next.push(entity);
+    next.sort((left, right) => right.lastMentionedAt.localeCompare(left.lastMentionedAt));
+    return next.slice(0, MAX_USER_MEMORY_ENTITIES);
+}
+
+function buildUserMemoryPrompt(memory: StoredBotUserMemory | undefined): string {
+    if (!memory) {
+        return "- Chua co user memory persisted cho nguoi gui nay.";
+    }
+
+    const lines = [
+        `- User memory cap nhat luc: ${memory.updatedAt}.`,
+        memory.displayName ? `- Ten goi nho: ${memory.displayName}.` : "",
+        memory.pendingTask ? `- Pending task: ${memory.pendingTask}.` : "",
+        memory.summary.length ? `- Tom tat user memory:\n${memory.summary.map((item) => `  * ${item}`).join("\n")}` : "",
+        memory.recentEntities.length
+            ? `- Entities da luu:\n${memory.recentEntities
+                .map((item) => `  * ${item.type}: ${item.label}${item.value ? ` (${item.value})` : ""}`)
+                .join("\n")}`
+            : "",
+    ].filter(Boolean);
+
+    return lines.join("\n");
+}
+
+type SnapshotContext = {
+    snapshotFound: boolean;
+    accountLabel?: string;
+    currentGroupName?: string;
+    totalFriends: number;
+    totalGroups: number;
+    relevantFriends: Array<{
+        userId?: string;
+        displayName?: string;
+        zaloName?: string;
+        username?: string;
+        status?: string;
+    }>;
+    relevantGroups: Array<{
+        groupId?: string;
+        name?: string;
+        totalMember?: number;
+    }>;
+};
+
+function resolveSnapshotContext(runtime: BotRuntime, message: Message, history: ConversationTurn[]): SnapshotContext {
+    const snapshot = getAccountSnapshot(runtime.accountId);
+    if (!snapshot) {
+        return {
+            snapshotFound: false,
+            totalFriends: 0,
+            totalGroups: 0,
+            relevantFriends: [],
+            relevantGroups: [],
+        };
+    }
+
+    const textsForLookup = [
+        ...history.map((turn) => turn.content),
+        typeof message.data.content === "string" ? message.data.content : "",
+        message.data.dName || "",
+    ];
+    const terms = extractLookupTerms(textsForLookup);
+
+    const relevantFriends = (snapshot.friends?.items ?? [])
+        .map((friend) => {
+            const haystack = normalizeLookup([
+                friend.displayName,
+                friend.zaloName,
+                friend.username,
+                friend.userId,
+            ].filter(Boolean).join(" "));
+            const score = terms.reduce((total, term) => total + (haystack.includes(term) ? 1 : 0), 0);
+            return { friend, score };
+        })
+        .filter((item) => item.score > 0)
+        .sort((left, right) => right.score - left.score)
+        .slice(0, MAX_RELEVANT_FRIENDS)
+        .map((item) => item.friend);
+
+    const relevantGroups = (snapshot.groups?.items ?? [])
+        .map((group) => {
+            const haystack = normalizeLookup([group.name, group.groupId].filter(Boolean).join(" "));
+            const score = terms.reduce((total, term) => total + (haystack.includes(term) ? 1 : 0), 0)
+                + (group.groupId === message.threadId ? 5 : 0);
+            return { group, score };
+        })
+        .filter((item) => item.score > 0)
+        .sort((left, right) => right.score - left.score)
+        .slice(0, MAX_RELEVANT_GROUPS)
+        .map((item) => item.group);
+
+    const currentGroup = (snapshot.groups?.items ?? []).find((group) => group.groupId === message.threadId);
+
+    return {
+        snapshotFound: true,
+        accountLabel: snapshot.profile?.displayName || snapshot.profile?.zaloName || snapshot.displayName || snapshot.ownId || runtime.accountId,
+        currentGroupName: currentGroup?.name,
+        totalFriends: snapshot.friends?.total ?? 0,
+        totalGroups: snapshot.groups?.total ?? 0,
+        relevantFriends,
+        relevantGroups,
+    };
+}
+
+function ensureThreadMemoryLoaded(runtime: BotRuntime, message: Message): void {
+    const threadKey = getThreadKey(message);
+    if (runtime.threadHistory.has(threadKey) && runtime.threadSummaries.has(threadKey)) return;
+
+    const stored = getBotThreadMemory(runtime.accountId, threadKey);
+    runtime.threadHistory.set(threadKey, stored?.recentTurns ?? []);
+    runtime.threadSummaries.set(threadKey, stored?.summary ?? []);
+}
+
+function compressThreadMemory(runtime: BotRuntime, threadKey: string): void {
+    const turns = getThreadHistory(runtime, threadKey);
+    if (turns.length <= MAX_THREAD_TURNS) return;
+
+    const overflowCount = Math.max(0, turns.length - THREAD_TURNS_TO_KEEP_AFTER_SUMMARY);
+    const overflowTurns = turns.slice(0, overflowCount);
+    const remainingTurns = turns.slice(overflowCount);
+    const nextSummary = mergeUniqueLines(
+        getThreadSummary(runtime, threadKey),
+        summarizeTurns(overflowTurns),
+        MAX_THREAD_SUMMARY_LINES,
+    );
+
+    runtime.threadSummaries.set(threadKey, nextSummary);
+    runtime.threadHistory.set(threadKey, remainingTurns);
+}
+
+function persistThreadMemory(runtime: BotRuntime, message: Message): void {
+    const threadKey = getThreadKey(message);
+    compressThreadMemory(runtime, threadKey);
+    saveBotThreadMemory({
+        accountId: runtime.accountId,
+        threadKey,
+        threadId: message.threadId,
+        threadType: message.type,
+        userId: message.data.uidFrom,
+        userName: message.data.dName || undefined,
+        summary: getThreadSummary(runtime, threadKey),
+        recentTurns: getThreadHistory(runtime, threadKey),
+        updatedAt: new Date().toISOString(),
+    });
+}
+
+function updateUserMemory(
+    runtime: BotRuntime,
+    message: Message,
+    userText: string,
+    assistantText: string,
+    snapshotContext: SnapshotContext,
+): void {
+    const userId = message.data.uidFrom;
+    if (!userId) return;
+
+    const now = new Date().toISOString();
+    const existing = getBotUserMemory(runtime.accountId, userId);
+    const summaryAdditions = [buildRecentRequestLine(userText)];
+    const pendingTask = inferPendingTask(userText) ?? existing?.pendingTask;
+
+    if (snapshotContext.relevantFriends.length > 0) {
+        summaryAdditions.push(
+            `Ban be lien quan gan day: ${snapshotContext.relevantFriends
+                .slice(0, 3)
+                .map((friend) => friend.displayName || friend.zaloName || friend.username || friend.userId)
+                .filter(Boolean)
+                .join(", ")}`,
+        );
+    }
+    if (snapshotContext.relevantGroups.length > 0) {
+        summaryAdditions.push(
+            `Nhom lien quan gan day: ${snapshotContext.relevantGroups
+                .slice(0, 3)
+                .map((group) => group.name || group.groupId)
+                .filter(Boolean)
+                .join(", ")}`,
+        );
+    }
+    if (assistantText) {
+        summaryAdditions.push(`Bot da tra loi: ${preview(assistantText, 120)}`);
+    }
+
+    let recentEntities = existing?.recentEntities ?? [];
+    for (const phone of userText.match(/\d{6,}/g) ?? []) {
+        recentEntities = upsertMemoryEntity(recentEntities, {
+            type: "phone",
+            key: phone,
+            label: phone,
+            value: phone,
+            source: "chat",
+            lastMentionedAt: now,
+        });
+    }
+    if (pendingTask) {
+        recentEntities = upsertMemoryEntity(recentEntities, {
+            type: "intent",
+            key: pendingTask,
+            label: pendingTask,
+            value: pendingTask,
+            source: "chat",
+            lastMentionedAt: now,
+        });
+    }
+    for (const friend of snapshotContext.relevantFriends.slice(0, 5)) {
+        const key = friend.userId || friend.username || normalizeLookup(friend.displayName || friend.zaloName);
+        if (!key) continue;
+        recentEntities = upsertMemoryEntity(recentEntities, {
+            type: "person",
+            key,
+            label: friend.displayName || friend.zaloName || friend.username || key,
+            value: friend.userId || friend.username,
+            source: "snapshot",
+            lastMentionedAt: now,
+        });
+    }
+    for (const group of snapshotContext.relevantGroups.slice(0, 5)) {
+        const key = group.groupId || normalizeLookup(group.name);
+        if (!key) continue;
+        recentEntities = upsertMemoryEntity(recentEntities, {
+            type: "group",
+            key,
+            label: group.name || key,
+            value: group.groupId,
+            source: "snapshot",
+            lastMentionedAt: now,
+        });
+    }
+
+    saveBotUserMemory({
+        accountId: runtime.accountId,
+        userId,
+        displayName: message.data.dName || existing?.displayName,
+        summary: mergeUniqueLines(existing?.summary ?? [], summaryAdditions, MAX_USER_MEMORY_SUMMARY_LINES),
+        pendingTask,
+        recentEntities,
+        updatedAt: now,
+    });
+}
+
+function formatFriendSummary(friend: {
+    userId?: string;
+    displayName?: string;
+    zaloName?: string;
+    username?: string;
+    status?: string;
+}): string {
+    return [
+        friend.displayName || friend.zaloName || friend.username || friend.userId || "Unknown",
+        friend.userId ? `uid=${friend.userId}` : "",
+        friend.username ? `username=${friend.username}` : "",
+        friend.status ? `status=${friend.status}` : "",
+    ].filter(Boolean).join(" | ");
+}
+
+function formatGroupSummary(group: {
+    groupId?: string;
+    name?: string;
+    totalMember?: number;
+}): string {
+    return [
+        group.name || group.groupId || "Unknown group",
+        group.groupId ? `gid=${group.groupId}` : "",
+        typeof group.totalMember === "number" ? `members=${group.totalMember}` : "",
+    ].filter(Boolean).join(" | ");
+}
+
+function buildAccountContext(
+    runtime: BotRuntime,
+    message: Message,
+    history: ConversationTurn[],
+    snapshotContext: SnapshotContext,
+    userMemory: StoredBotUserMemory | undefined,
+): string {
+    if (!snapshotContext.snapshotFound) {
+        return [
+            "Bo sung ngu canh:",
+            `- Day la thread ${formatThreadType(message.type)} cua nguoi gui ${message.data.dName || message.data.uidFrom}.`,
+            "- Khong co snapshot friends/groups da sync cho account nay.",
+            buildUserMemoryPrompt(userMemory),
+            "- Hay nho ngu canh cac cau truoc trong cung thread va khong hoi lai thong tin da xuat hien ro trong hoi thoai.",
+        ].join("\n");
+    }
+
+    return [
+        "Bo sung ngu canh de tra loi thong minh hon:",
+        `- Account hien tai: ${snapshotContext.accountLabel || runtime.accountId}.`,
+        `- Thread hien tai: ${formatThreadType(message.type)}${snapshotContext.currentGroupName ? ` (${snapshotContext.currentGroupName})` : ""}.`,
+        `- Nguoi gui hien tai: ${message.data.dName || message.data.uidFrom} (${message.data.uidFrom}).`,
+        `- Friends da sync: ${snapshotContext.totalFriends}. Groups da sync: ${snapshotContext.totalGroups}.`,
+        snapshotContext.relevantFriends.length
+            ? `- Ban be lien quan tu data da sync:\n${snapshotContext.relevantFriends.map((friend) => `  * ${formatFriendSummary(friend)}`).join("\n")}`
+            : "- Khong tim thay ban be nao trong data da sync khop voi ten/so dang duoc nhac toi.",
+        snapshotContext.relevantGroups.length
+            ? `- Nhom lien quan tu data da sync:\n${snapshotContext.relevantGroups.map((group) => `  * ${formatGroupSummary(group)}`).join("\n")}`
+            : "- Khong tim thay nhom nao trong data da sync khop voi ngu canh hien tai.",
+        `- Thread summary persisted:\n${getThreadSummary(runtime, getThreadKey(message)).map((item) => `  * ${item}`).join("\n") || "  * Chua co."}`,
+        buildUserMemoryPrompt(userMemory),
+        "- Uu tien dung memory cua cuoc hoi thoai nay. Neu user noi 'Nam', 'Huy', 'nhom do', hay map voi nhung thuc the vua xuat hien truoc do.",
+        "- Neu data da co san trong memory hoac snapshot thi khong hoi lai mot cach may moc.",
+    ].join("\n");
 }
 
 function toZaloPlainText(text: string): string {
@@ -67,27 +511,126 @@ function splitReply(text: string, maxChars: number = 900): string[] {
     return chunks;
 }
 
-async function sendReply(api: API, message: Message, text: string): Promise<void> {
+function extractQrCodeFromToolResult(result: string): string | undefined {
+    try {
+        const parsed = JSON.parse(result) as unknown;
+        const contentItems = Array.isArray(parsed) ? parsed : [parsed];
+
+        for (const item of contentItems) {
+            if (!item || typeof item !== "object") continue;
+
+            const text = "text" in item && typeof item.text === "string" ? item.text : undefined;
+            if (!text) continue;
+
+            const payload = JSON.parse(text) as { record?: { qrCode?: string } };
+            const qrCode = payload.record?.qrCode;
+            if (qrCode) return qrCode;
+        }
+    } catch {
+        // ignore malformed tool output
+    }
+
+    return undefined;
+}
+
+async function sendReply(
+    api: API,
+    message: Message,
+    text: string,
+    firstAttachment?: AttachmentSource,
+): Promise<void> {
     const chunks = splitReply(text);
     for (const [index, chunk] of chunks.entries()) {
         if (index === 0) {
-            await api.sendMessage({ msg: chunk, quote: message.data }, message.threadId, message.type);
+            await api.sendMessage(
+                firstAttachment
+                    ? { msg: chunk, quote: message.data, attachments: [firstAttachment] }
+                    : { msg: chunk, quote: message.data },
+                message.threadId,
+                message.type,
+            );
         } else {
             await api.sendMessage(chunk, message.threadId, message.type);
         }
     }
 }
 
-async function buildReply(accountId: string, message: Message): Promise<string> {
+async function sendInterimAck(runtime: BotRuntime, message: Message): Promise<void> {
+    const ackText = "Minh da nhan duoc thong tin roi, dang xu ly. Xong minh se bao lai ket qua ngay.";
+    await runtime.api.sendMessage({ msg: ackText, quote: message.data }, message.threadId, message.type);
+    writeBotLog(runtime, "info", "long_task_ack_sent", "Da gui thong bao dang xu ly", {
+        threadId: message.threadId,
+        threadType: message.type,
+        meta: {
+            inputPreview: preview(message.data.content),
+        },
+    });
+}
+
+async function runWithInterimAck<T>(
+    runtime: BotRuntime,
+    message: Message,
+    task: () => Promise<T>,
+): Promise<{ result: T; ackSent: boolean }> {
+    let ackSent = false;
+    let ackPromise: Promise<void> | null = null;
+    const timer = setTimeout(() => {
+        ackPromise = sendInterimAck(runtime, message)
+            .then(() => {
+                ackSent = true;
+            })
+            .catch((error) => {
+                writeBotLog(runtime, "warn", "long_task_ack_failed", error instanceof Error ? error.message : String(error), {
+                    threadId: message.threadId,
+                    threadType: message.type,
+                });
+            });
+    }, LONG_TASK_ACK_DELAY_MS);
+
+    try {
+        const result = await task();
+        clearTimeout(timer);
+        if (ackPromise) await ackPromise;
+        return { result, ackSent };
+    } catch (error) {
+        clearTimeout(timer);
+        if (ackPromise) await ackPromise;
+        throw error;
+    }
+}
+
+async function buildReply(
+    runtime: BotRuntime,
+    message: Message,
+): Promise<{ text: string; qrAttachment?: Awaited<ReturnType<typeof buildPaymentQrAttachment>> }> {
+    ensureThreadMemoryLoaded(runtime, message);
     const content = typeof message.data.content === "string" ? message.data.content : "";
-    const history = [
+    const threadKey = getThreadKey(message);
+    const threadHistory = getThreadHistory(runtime, threadKey);
+    const snapshotContext = resolveSnapshotContext(runtime, message, threadHistory);
+    const userMemory = getBotUserMemory(runtime.accountId, message.data.uidFrom);
+    const history: ChatMessage[] = [
         {
             role: "user" as const,
             content: [
-                "Ban dang la bot auto-reply tren Zalo.",
-                "Hay tra loi ngan gon, tu nhien, dung ngu canh cua nguoi nhan tin.",
-                "Khong dung Markdown, khong dung **, __, #, ``` hoac checklist.",
-                `Thread type: ${message.type === 1 ? "group" : "user"}`,
+                "Thong tin bo sung cho cuoc hoi thoai:",
+                buildAccountContext(runtime, message, threadHistory, snapshotContext, userMemory),
+            ].join("\n"),
+        },
+        ...threadHistory.map((turn) => ({
+            role: turn.role,
+            content: turn.role === "user"
+                ? [
+                    `Sender name: ${turn.senderName || turn.senderId || "Unknown"}`,
+                    `Sender id: ${turn.senderId || "Unknown"}`,
+                    turn.content,
+                ].join("\n")
+                : turn.content,
+        })),
+        {
+            role: "user" as const,
+            content: [
+                `Thread type: ${formatThreadType(message.type)}`,
                 `Sender name: ${message.data.dName || message.data.uidFrom}`,
                 `Sender id: ${message.data.uidFrom}`,
                 "",
@@ -97,48 +640,246 @@ async function buildReply(accountId: string, message: Message): Promise<string> 
     ];
 
     let reply = "";
-    for await (const event of agentLoop(accountId, history)) {
+    let paymentQrAttachment: Awaited<ReturnType<typeof buildPaymentQrAttachment>> | undefined;
+    for await (const event of agentLoop(runtime.accountId, history, {
+        payment: {
+            accountId: runtime.accountId,
+            threadId: message.threadId,
+            threadType: message.type,
+            customerId: message.data.uidFrom,
+            customerName: message.data.dName || undefined,
+        },
+    })) {
+        if (event.type === "tool_result" && event.name === "create_payment_link" && typeof event.result === "string") {
+            const qrCode = extractQrCodeFromToolResult(event.result);
+            if (qrCode) paymentQrAttachment = await buildPaymentQrAttachment(qrCode);
+        }
         if (event.type === "done") {
             reply = String(event.content ?? "");
         }
     }
 
-    return toZaloPlainText(reply) || "Xin loi, toi chua tao duoc cau tra loi phu hop.";
+    return {
+        text: toZaloPlainText(reply) || "Xin loi, toi chua tao duoc cau tra loi phu hop.",
+        qrAttachment: paymentQrAttachment,
+    };
+}
+
+type PaymentCommand =
+    | { kind: "create"; amount: number; description: string }
+    | { kind: "status"; identifier: string };
+
+function parsePaymentCommand(content: string): PaymentCommand | null {
+    const trimmed = content.trim();
+    const createMatch = trimmed.match(/^\/?(pay|payment|qr|thanhtoan|thanh-toan)\s+([\d.,]+)(?:\s+(.+))?$/i);
+    if (createMatch) {
+        const amount = Number(createMatch[2].replace(/[.,]/g, ""));
+        if (Number.isFinite(amount) && amount > 0) {
+            return {
+                kind: "create",
+                amount: Math.round(amount),
+                description: createMatch[3]?.trim() || "Thanh toan",
+            };
+        }
+    }
+
+    const statusMatch = trimmed.match(/^\/?(paystatus|paymentstatus|trangthai|status)\s+(.+)$/i);
+    if (statusMatch) {
+        return {
+            kind: "status",
+            identifier: statusMatch[2].trim(),
+        };
+    }
+
+    return null;
+}
+
+async function handlePaymentCommand(runtime: BotRuntime, message: Message, command: PaymentCommand): Promise<string> {
+    if (command.kind === "create") {
+        writeBotLog(runtime, "info", "payment_create_requested", `Tao QR thanh toan ${command.amount} VND`, {
+            threadId: message.threadId,
+            threadType: message.type,
+            meta: {
+                description: command.description,
+                senderId: message.data.uidFrom,
+                senderName: message.data.dName || undefined,
+            },
+        });
+        const { record } = await createManagedPaymentLink(
+            {
+                amount: command.amount,
+                description: command.description,
+            },
+            {
+                accountId: runtime.accountId,
+                threadId: message.threadId,
+                threadType: message.type,
+                customerId: message.data.uidFrom,
+                customerName: message.data.dName || undefined,
+            },
+        );
+
+        const qrAttachment = record.qrCode ? await buildPaymentQrAttachment(record.qrCode) : undefined;
+        const replyText = formatPaymentSummary(record);
+        await sendReply(runtime.api, message, replyText, qrAttachment);
+        writeBotLog(runtime, "info", "payment_created", `Da gui QR thanh toan cho don ${record.orderCode}`, {
+            threadId: message.threadId,
+            threadType: message.type,
+            meta: {
+                orderCode: record.orderCode,
+                amount: record.amount,
+                status: record.status,
+            },
+        });
+        runtime.lastReplyAt = new Date().toISOString();
+        runtime.lastError = undefined;
+        return replyText;
+    }
+
+    writeBotLog(runtime, "info", "payment_status_requested", `Kiem tra trang thai thanh toan ${command.identifier}`, {
+        threadId: message.threadId,
+        threadType: message.type,
+    });
+    const { record } = await refreshManagedPayment(command.identifier, {
+        accountId: runtime.accountId,
+        threadId: message.threadId,
+        threadType: message.type,
+    });
+    const replyText = formatPaymentSummary(record);
+    await sendReply(runtime.api, message, replyText);
+    writeBotLog(runtime, "info", "payment_status_sent", `Da gui trang thai thanh toan ${record.orderCode}: ${record.status}`, {
+        threadId: message.threadId,
+        threadType: message.type,
+        meta: {
+            orderCode: record.orderCode,
+            status: record.status,
+        },
+    });
+    runtime.lastReplyAt = new Date().toISOString();
+    runtime.lastError = undefined;
+    return replyText;
 }
 
 async function processIncomingMessage(runtime: BotRuntime, message: Message): Promise<void> {
     if (message.isSelf || typeof message.data.content !== "string") return;
 
+    ensureThreadMemoryLoaded(runtime, message);
     const threadKey = getThreadKey(message);
     if (runtime.pendingThreads.has(threadKey)) return;
 
     runtime.pendingThreads.add(threadKey);
     runtime.lastMessageAt = new Date().toISOString();
     runtime.lastInputPreview = preview(message.data.content);
+    writeBotLog(runtime, "info", "message_received", "Nhan tin nhan moi", {
+        threadId: message.threadId,
+        threadType: message.type,
+        meta: {
+            senderId: message.data.uidFrom,
+            senderName: message.data.dName || undefined,
+            preview: preview(message.data.content),
+        },
+    });
 
+    let ackSent = false;
     try {
         await runtime.api.sendTypingEvent(message.threadId, message.type).catch(() => {
             // ignore typing failures
         });
 
-        const reply = await buildReply(runtime.accountId, message);
-        await sendReply(runtime.api, message, reply);
+        const paymentCommand = parsePaymentCommand(message.data.content);
+        if (paymentCommand) {
+            const paymentResult = await runWithInterimAck(runtime, message, async () => {
+                return await handlePaymentCommand(runtime, message, paymentCommand);
+            });
+            const replyText = paymentResult.result;
+            ackSent = paymentResult.ackSent;
+            appendThreadTurn(runtime, threadKey, {
+                role: "user",
+                content: message.data.content,
+                createdAt: new Date().toISOString(),
+                senderId: message.data.uidFrom,
+                senderName: message.data.dName || undefined,
+            });
+            appendThreadTurn(runtime, threadKey, {
+                role: "assistant",
+                content: replyText,
+                createdAt: new Date().toISOString(),
+            });
+            const snapshotContext = resolveSnapshotContext(runtime, message, getThreadHistory(runtime, threadKey));
+            persistThreadMemory(runtime, message);
+            updateUserMemory(runtime, message, message.data.content, replyText, snapshotContext);
+            runtime.processedMessages += 1;
+            writeBotLog(runtime, "info", "message_processed", "Da xu ly lenh thanh toan", {
+                threadId: message.threadId,
+                threadType: message.type,
+            });
+            return;
+        }
+
+        const replyResult = await runWithInterimAck(runtime, message, async () => {
+            const reply = await buildReply(runtime, message);
+            await sendReply(runtime.api, message, reply.text, reply.qrAttachment);
+            return reply;
+        });
+        const reply = replyResult.result;
+        ackSent = replyResult.ackSent;
+        appendThreadTurn(runtime, threadKey, {
+            role: "user",
+            content: message.data.content,
+            createdAt: new Date().toISOString(),
+            senderId: message.data.uidFrom,
+            senderName: message.data.dName || undefined,
+        });
+        appendThreadTurn(runtime, threadKey, {
+            role: "assistant",
+            content: reply.text,
+            createdAt: new Date().toISOString(),
+        });
+        const snapshotContext = resolveSnapshotContext(runtime, message, getThreadHistory(runtime, threadKey));
+        persistThreadMemory(runtime, message);
+        updateUserMemory(runtime, message, message.data.content, reply.text, snapshotContext);
+        writeBotLog(runtime, "info", "reply_sent", "Da gui phan hoi", {
+            threadId: message.threadId,
+            threadType: message.type,
+            meta: {
+                inputPreview: preview(message.data.content),
+                replyPreview: preview(reply.text),
+                hasQrAttachment: !!reply.qrAttachment,
+            },
+        });
 
         runtime.processedMessages += 1;
         runtime.lastReplyAt = new Date().toISOString();
         runtime.lastError = undefined;
     } catch (error) {
         runtime.lastError = error instanceof Error ? error.message : String(error);
+        if (ackSent) {
+            await sendReply(
+                runtime.api,
+                message,
+                "Minh da nhan yeu cau nhung xu ly chua xong vi gap loi. Ban thu lai giup minh nhe.",
+            ).catch(() => {
+                // ignore secondary failure while reporting error
+            });
+        }
+        writeBotLog(runtime, "error", "message_failed", runtime.lastError, {
+            threadId: message.threadId,
+            threadType: message.type,
+            meta: {
+                inputPreview: preview(message.data.content),
+            },
+        });
     } finally {
         runtime.pendingThreads.delete(threadKey);
     }
 }
 
 export function getBotStatus(accountId?: string):
-    | Record<string, Omit<BotRuntime, "api" | "handler" | "pendingThreads" | "consumerId"> & { mcpConnected: boolean }>
-    | (Omit<BotRuntime, "api" | "handler" | "pendingThreads" | "consumerId"> & { mcpConnected: boolean })
+    | Record<string, Omit<BotRuntime, "api" | "handler" | "pendingThreads" | "consumerId" | "threadHistory" | "threadSummaries"> & { mcpConnected: boolean; toolCount: number }>
+    | (Omit<BotRuntime, "api" | "handler" | "pendingThreads" | "consumerId" | "threadHistory" | "threadSummaries"> & { mcpConnected: boolean; toolCount: number })
     | null {
     const mcpStatus = getMcpStatus();
+    const payosStatus = getPayosMcpStatus();
 
     const serialize = (runtime: BotRuntime) => ({
         accountId: runtime.accountId,
@@ -150,7 +891,8 @@ export function getBotStatus(accountId?: string):
         lastReplyAt: runtime.lastReplyAt,
         lastError: runtime.lastError,
         lastInputPreview: runtime.lastInputPreview,
-        mcpConnected: !!mcpStatus[runtime.accountId],
+        mcpConnected: !!mcpStatus[runtime.accountId] || payosStatus.connected,
+        toolCount: (mcpStatus[runtime.accountId]?.toolCount ?? 0) + payosStatus.toolCount,
     });
 
     if (accountId) {
@@ -171,7 +913,13 @@ export async function startBot(accountId: string): Promise<ReturnType<typeof get
     try {
         await connectMcp(accountId);
     } catch (error) {
-        console.warn(`[bot] MCP connect failed for "${accountId}": ${error instanceof Error ? error.message : String(error)}`);
+        console.warn(`[bot] Zalo MCP connect failed for "${accountId}": ${error instanceof Error ? error.message : String(error)}`);
+    }
+
+    try {
+        await connectPayosMcp();
+    } catch (error) {
+        console.warn(`[bot] PayOS MCP connect failed: ${error instanceof Error ? error.message : String(error)}`);
     }
 
     const runtime: BotRuntime = {
@@ -183,6 +931,8 @@ export async function startBot(accountId: string): Promise<ReturnType<typeof get
         running: true,
         pendingThreads: new Set<string>(),
         processedMessages: 0,
+        threadHistory: new Map<string, ConversationTurn[]>(),
+        threadSummaries: new Map<string, string[]>(),
         handler: (message) => {
             void processIncomingMessage(runtime, message);
         },
@@ -191,6 +941,11 @@ export async function startBot(accountId: string): Promise<ReturnType<typeof get
     session.api.listener.on("message", runtime.handler);
     retainListener(accountId, session.api, runtime.consumerId);
     botRuntimes.set(accountId, runtime);
+    writeBotLog(runtime, "info", "bot_started", "Da bat bot", {
+        meta: {
+            startedBy: runtime.startedBy,
+        },
+    });
     return getBotStatus(accountId);
 }
 
@@ -202,5 +957,6 @@ export async function stopBot(accountId: string): Promise<ReturnType<typeof getB
     runtime.api.listener.off("message", runtime.handler);
     releaseListener(accountId, runtime.api, runtime.consumerId);
     botRuntimes.delete(accountId);
+    writeBotLog(runtime, "warn", "bot_stopped", "Da dung bot");
     return null;
 }

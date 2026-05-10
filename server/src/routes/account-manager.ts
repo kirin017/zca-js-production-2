@@ -4,7 +4,7 @@ import type { API } from "../../../dist/apis.js";
 import { Zalo } from "../../../dist/index.js";
 import { ZaloApiError } from "../../../dist/Errors/index.js";
 import { getBotStatus, startBot, stopBot } from "../bot.ts";
-import { callMcpTool, getMcpStatus } from "../chat.ts";
+import { callMcpTool, connectPayosMcp, getMcpStatus, getPayosMcpStatus } from "../chat.ts";
 import { sessionMiddleware } from "../middleware/session.ts";
 import {
     addSession,
@@ -17,6 +17,8 @@ import {
     resolveSessionIdentity,
 } from "../sessions.ts";
 import {
+    clearBotLogs,
+    getBotLogs,
     getAccountSnapshot,
     loadProxies,
     saveAccountSnapshot,
@@ -295,9 +297,16 @@ function buildExportFilename(snapshot: StoredAccountSnapshot, target: "friends" 
     return `${makeSafeFilePart(getAccountNick(snapshot))}-${target}.${format}`;
 }
 
-app.get("/", (c) => {
+app.get("/", async (c) => {
+    try {
+        await connectPayosMcp();
+    } catch {
+        // ignore payOS MCP bootstrap errors in overview
+    }
+
     const sessions = listSessions();
     const mcpStatus = getMcpStatus();
+    const payosStatus = getPayosMcpStatus();
     const snapshots = sessions.map((session) => {
         const snapshot = buildBaseSnapshot(session.accountId);
         const bot = getBotStatus(session.accountId);
@@ -312,8 +321,11 @@ app.get("/", (c) => {
             groupsTotal: snapshot.groups?.total ?? 0,
             connectionStatus: {
                 zalo: true,
-                mcp: !!mcpStatus[session.accountId],
-                mcpToolCount: mcpStatus[session.accountId]?.toolCount ?? 0,
+                mcp: !!mcpStatus[session.accountId] || payosStatus.connected,
+                mcpToolCount: (mcpStatus[session.accountId]?.toolCount ?? 0) + payosStatus.toolCount,
+                zaloToolCount: mcpStatus[session.accountId]?.toolCount ?? 0,
+                payos: payosStatus.connected,
+                payosToolCount: payosStatus.toolCount,
             },
             bot: {
                 running: !!bot,
@@ -333,13 +345,20 @@ app.get("/", (c) => {
     return c.json({ ok: true, data: { accounts: snapshots, proxies: loadProxies() } });
 });
 
-app.get("/:accountId", (c) => {
+app.get("/:accountId", async (c) => {
     const accountId = c.req.param("accountId");
     const session = getSession(accountId);
     if (!session) return c.json({ ok: false, error: `Account "${accountId}" not found` }, 404);
 
+    try {
+        await connectPayosMcp();
+    } catch {
+        // ignore payOS MCP bootstrap errors in detail view
+    }
+
     const snapshot = buildBaseSnapshot(accountId);
     const mcpStatus = getMcpStatus()[accountId];
+    const payosStatus = getPayosMcpStatus();
     const botStatus = getBotStatus(accountId);
     const stored = getStoredLogins().find((item) => item.accountId === accountId);
 
@@ -365,10 +384,14 @@ app.get("/:accountId", (c) => {
                   }
                 : null,
             mcp: {
-                connected: !!mcpStatus,
-                toolCount: mcpStatus?.toolCount ?? 0,
+                connected: !!mcpStatus || payosStatus.connected,
+                toolCount: (mcpStatus?.toolCount ?? 0) + payosStatus.toolCount,
+                zaloToolCount: mcpStatus?.toolCount ?? 0,
+                payosConnected: payosStatus.connected,
+                payosToolCount: payosStatus.toolCount,
             },
             bot: botStatus,
+            botLogs: getBotLogs(accountId),
         },
     });
 });
@@ -563,6 +586,12 @@ app.post("/:accountId/bot/stop", async (c) => {
     const accountId = c.req.param("accountId");
     await stopBot(accountId);
     return c.json({ ok: true, data: null });
+});
+
+app.delete("/:accountId/bot/logs", (c) => {
+    const accountId = c.req.param("accountId");
+    clearBotLogs(accountId);
+    return c.json({ ok: true, data: [] });
 });
 
 app.get("/:accountId/export", (c) => {
