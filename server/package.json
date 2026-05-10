@@ -5,9 +5,11 @@
     "scripts": {
         "dev": "node --experimental-strip-types --watch src/index.ts",
         "start": "node --experimental-strip-types src/index.ts",
+        "bot": "node --experimental-strip-types src/zalo-bot.ts",
         "dev:bun": "bun --watch src/index.ts",
         "dev:hot": "bun --hot src/index.ts",
-        "start:bun": "bun src/index.ts"
+        "start:bun": "bun src/index.ts",
+        "bot:bun": "bun src/zalo-bot.ts"
     },
     "dependencies": {
         "@hono/node-server": "^2.0.1",

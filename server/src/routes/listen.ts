@@ -2,6 +2,7 @@ import { Hono } from "hono";
 import { streamSSE } from "hono/streaming";
 import { sessionMiddleware } from "../middleware/session.ts";
 import type { API } from "../../../dist/apis.js";
+import { releaseListener, retainListener } from "../listener-manager.ts";
 
 const LISTENER_EVENTS = [
     "message", "reaction", "undo", "typing",
@@ -14,14 +15,14 @@ const LISTENER_EVENTS = [
 type ListenEnv = { Variables: { api: API } };
 
 const app = new Hono<ListenEnv>();
-
-const activeListenerClients = new Map<string, number>();
+let listenerClientSeq = 0;
 
 app.use("/:accountId/listen", sessionMiddleware);
 
 app.get("/:accountId/listen", async (c) => {
     const api = c.get("api");
     const accountId = c.req.param("accountId");
+    const consumerId = `sse:${++listenerClientSeq}`;
 
     return streamSSE(c, async (stream) => {
         const handlers: Array<{ event: string; fn: (...args: unknown[]) => void }> = [];
@@ -47,16 +48,7 @@ app.get("/:accountId/listen", async (c) => {
             api.listener.on(event, fn);
         }
 
-        // Start websocket listener when first SSE client connects
-        const current = (activeListenerClients.get(accountId) ?? 0) + 1;
-        activeListenerClients.set(accountId, current);
-        if (current === 1) {
-            try {
-                api.listener.start({ retryOnClose: true });
-            } catch {
-                // already started
-            }
-        }
+        retainListener(accountId, api, consumerId);
 
         await send("ready", { message: "Listener connected. Waiting for events..." });
 
@@ -76,17 +68,7 @@ app.get("/:accountId/listen", async (c) => {
                 api.listener.off(event, fn);
             }
 
-            const remaining = (activeListenerClients.get(accountId) ?? 1) - 1;
-            if (remaining <= 0) {
-                activeListenerClients.delete(accountId);
-                try {
-                    api.listener.stop();
-                } catch {
-                    // ignore
-                }
-            } else {
-                activeListenerClients.set(accountId, remaining);
-            }
+            releaseListener(accountId, api, consumerId);
         });
 
         // Hold stream open

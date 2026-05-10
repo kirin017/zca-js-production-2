@@ -79,6 +79,27 @@ export async function disconnectMcp(accountId: string): Promise<void> {
     console.log(`[MCP] Disconnected for "${accountId}"`);
 }
 
+export async function callMcpTool(accountId: string, name: string, args: Record<string, unknown> = {}): Promise<unknown> {
+    const session = mcpSessions.get(accountId);
+    if (!session) throw new Error("MCP chưa kết nối cho account này.");
+
+    const result = await session.client.callTool({ name, arguments: args });
+    const firstText = result.content.find((item) => item.type === "text");
+    const text = firstText && "text" in firstText ? firstText.text : "";
+
+    if (result.isError) {
+        throw new Error(text || `MCP tool "${name}" failed`);
+    }
+
+    if (!text) return null;
+
+    try {
+        return JSON.parse(text);
+    } catch {
+        return text;
+    }
+}
+
 export interface ChatMessage {
     role: "system" | "user" | "assistant" | "tool";
     content: string;

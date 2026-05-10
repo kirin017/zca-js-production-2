@@ -365,7 +365,9 @@ export const UI_HTML = /* html */ `<!DOCTYPE html>
       <button onclick="switchTab('api')"      id="tab-api"      class="tab-active px-4 py-3 text-sm">🛠️ API</button>
       <button onclick="switchTab('listener')" id="tab-listener" class="px-4 py-3 text-sm text-gray-400 hover:text-white">📡 Listener</button>
       <button onclick="switchTab('chat')"     id="tab-chat"     class="px-4 py-3 text-sm text-gray-400 hover:text-white">🤖 Chat AI</button>
+      <button onclick="switchTab('manage')"   id="tab-manage"   class="px-4 py-3 text-sm text-gray-400 hover:text-white">🗂️ Quản lý TK</button>
       <button onclick="switchTab('mcp')"      id="tab-mcp"      class="px-4 py-3 text-sm text-gray-400 hover:text-white">🔌 MCP</button>
+      <button onclick="switchTab('data')"     id="tab-data"     class="px-4 py-3 text-sm text-gray-400 hover:text-white">📦 Data</button>
       <button onclick="switchTab('history')"  id="tab-history"  class="px-4 py-3 text-sm text-gray-400 hover:text-white">🕓 Lịch sử</button>
     </div>
 
@@ -377,7 +379,7 @@ export const UI_HTML = /* html */ `<!DOCTYPE html>
 
         <!-- Account + Probe bar -->
         <div class="px-3 pt-3 pb-2 border-b border-gray-800 space-y-2 shrink-0">
-          <select id="selectedAccount" class="w-full bg-gray-800 border border-gray-700 rounded px-3 py-1.5 text-sm focus:outline-none focus:border-indigo-500">
+          <select id="selectedAccount" onchange="syncAccountSelectors(this.value)" class="w-full bg-gray-800 border border-gray-700 rounded px-3 py-1.5 text-sm focus:outline-none focus:border-indigo-500">
             <option value="">-- Chọn tài khoản --</option>
           </select>
           <div class="flex gap-1.5">
@@ -444,7 +446,7 @@ export const UI_HTML = /* html */ `<!DOCTYPE html>
 
       <!-- Toolbar -->
       <div class="shrink-0 border-b border-gray-800 bg-gray-900 px-4 py-3 flex items-center gap-3 flex-wrap">
-        <select id="listenerAccount" class="bg-gray-800 border border-gray-700 rounded px-3 py-1.5 text-sm focus:outline-none focus:border-indigo-500">
+        <select id="listenerAccount" onchange="syncAccountSelectors(this.value)" class="bg-gray-800 border border-gray-700 rounded px-3 py-1.5 text-sm focus:outline-none focus:border-indigo-500">
           <option value="">-- Chọn tài khoản --</option>
         </select>
 
@@ -478,18 +480,28 @@ export const UI_HTML = /* html */ `<!DOCTYPE html>
     <!-- ── CHAT AI TAB ── -->
     <div id="panel-chat" class="hidden flex-1 flex-col overflow-hidden">
       <div class="shrink-0 border-b border-gray-800 bg-gray-900 px-4 py-2.5 flex items-center gap-3 flex-wrap">
-        <span id="chatAccountName" class="text-sm text-gray-300"></span>
+        <select id="chatAccount" onchange="syncAccountSelectors(this.value)"
+          class="bg-gray-800 border border-gray-700 rounded px-3 py-1.5 text-sm focus:outline-none focus:border-indigo-500">
+          <option value="">-- Chọn tài khoản chat --</option>
+        </select>
+        <span id="chatAccountName" class="text-xs text-gray-500"></span>
+        <span id="chatSessionName" class="text-xs text-indigo-300"></span>
         <span id="chatMcpBadge" class="text-xs text-gray-500">MCP: chưa chọn tài khoản</span>
         <button id="chatMcpBtn" onclick="toggleChatMcp()" class="hidden text-xs px-2 py-1 rounded bg-indigo-700 hover:bg-indigo-600 text-white font-medium">Kết nối MCP</button>
         <div class="ml-auto flex gap-2">
+          <button onclick="toggleChatHistoryPanel()" class="text-xs text-gray-400 hover:text-white px-2 py-1 border border-gray-700 rounded">🗂 Chat History</button>
+          <button onclick="startNewChatSession()" class="text-xs text-gray-400 hover:text-white px-2 py-1 border border-gray-700 rounded">+ Chat mới</button>
           <button onclick="openToolsPanel()" class="text-xs text-gray-400 hover:text-white px-2 py-1 border border-gray-700 rounded">🔧 Tools</button>
-          <button onclick="clearChatMsgs()" class="text-xs text-gray-400 hover:text-white px-2 py-1 border border-gray-700 rounded">Xóa chat</button>
+          <button onclick="deleteActiveChatSession()" class="text-xs text-red-300 hover:text-white px-2 py-1 border border-red-900 rounded">Xóa đoạn chat</button>
         </div>
       </div>
       <div id="agentStatus" class="agent-status">
         <span class="as-icon" id="asIcon"></span>
         <span class="as-text" id="asText"></span>
         <span class="as-dots" id="asDots"></span>
+      </div>
+      <div id="chatHistoryPanel" class="hidden shrink-0 border-b border-gray-800 bg-gray-900/70 px-4 py-3">
+        <div id="chatSessionList" class="space-y-2 max-h-48 overflow-y-auto"></div>
       </div>
       <div id="chatMsgs" class="flex-1 overflow-y-auto p-4 space-y-3 bg-gray-950"></div>
       <div class="shrink-0 border-t border-gray-800 bg-gray-900 p-3 flex gap-2 items-end">
@@ -502,6 +514,122 @@ export const UI_HTML = /* html */ `<!DOCTYPE html>
       </div>
     </div>
 
+    <!-- ── ACCOUNT MANAGER TAB ── -->
+    <div id="panel-manage" class="hidden flex-1 flex-col overflow-hidden">
+      <div class="shrink-0 border-b border-gray-800 bg-gray-900 px-4 py-3 flex items-center gap-3 flex-wrap">
+        <select id="manageAccount" onchange="loadAccountManager()"
+          class="bg-gray-800 border border-gray-700 rounded px-3 py-1.5 text-sm focus:outline-none focus:border-indigo-500">
+          <option value="">-- Chọn tài khoản --</option>
+        </select>
+        <select id="manageSource" onchange="if (manageData) renderManageOverview()"
+          class="bg-gray-800 border border-gray-700 rounded px-3 py-1.5 text-sm focus:outline-none focus:border-indigo-500">
+          <option value="api">Nguồn: API</option>
+          <option value="mcp">Nguồn: MCP</option>
+        </select>
+        <button onclick="syncAccountStatus()" id="manageStatusBtn"
+          class="text-xs px-3 py-1.5 rounded border border-gray-700 text-gray-300 hover:text-white hover:border-gray-600">Kiểm tra trạng thái</button>
+        <button onclick="syncAccountFriends()" id="manageFriendsBtn"
+          class="text-xs px-3 py-1.5 rounded border border-gray-700 text-gray-300 hover:text-white hover:border-gray-600">Cập nhật bạn bè</button>
+        <button onclick="syncAccountGroups()" id="manageGroupsBtn"
+          class="text-xs px-3 py-1.5 rounded border border-gray-700 text-gray-300 hover:text-white hover:border-gray-600">Cập nhật nhóm</button>
+        <button onclick="syncAccountAll()" id="manageAllBtn"
+          class="text-xs px-3 py-1.5 rounded bg-indigo-700 hover:bg-indigo-600 text-white font-medium">Đồng bộ tất cả</button>
+        <button onclick="startManageQrRelogin()"
+          class="text-xs px-3 py-1.5 rounded border border-sky-700 text-sky-300 hover:text-white hover:border-sky-500">Quét QR lại</button>
+        <button onclick="openManageProxyPanel()"
+          class="text-xs px-3 py-1.5 rounded border border-violet-700 text-violet-300 hover:text-white hover:border-violet-500">Đổi proxy</button>
+        <button onclick="openManageProxyPanel(true)"
+          class="text-xs px-3 py-1.5 rounded border border-gray-700 text-gray-300 hover:text-white hover:border-gray-500">Thêm proxy</button>
+        <button onclick="toggleManagedBot()" id="manageBotBtn"
+          class="text-xs px-3 py-1.5 rounded border border-emerald-700 text-emerald-300 hover:text-white hover:border-emerald-500">Bật bot</button>
+        <select id="manageExportFormat"
+          class="ml-auto bg-gray-800 border border-gray-700 rounded px-3 py-1.5 text-xs focus:outline-none focus:border-indigo-500">
+          <option value="csv">Xuất CSV</option>
+          <option value="json">Xuất JSON</option>
+        </select>
+        <button onclick="exportManageData('friends')"
+          class="text-xs px-3 py-1.5 rounded border border-emerald-700 text-emerald-300 hover:text-white hover:border-emerald-500">Xuất bạn bè</button>
+        <button onclick="exportManageData('groups')"
+          class="text-xs px-3 py-1.5 rounded border border-amber-700 text-amber-300 hover:text-white hover:border-amber-500">Xuất nhóm</button>
+      </div>
+      <div id="manageStatusBar" class="shrink-0 px-4 py-2 text-xs border-b border-gray-800 text-gray-500 bg-gray-950">
+        Chọn tài khoản để xem trạng thái và dữ liệu đồng bộ.
+      </div>
+      <div class="flex-1 overflow-y-auto p-4 space-y-4 bg-gray-950">
+        <div class="bg-gray-900 border border-gray-800 rounded-xl overflow-hidden">
+          <div class="px-4 py-3 border-b border-gray-800 flex items-center justify-between gap-3">
+            <div>
+              <h3 class="text-sm font-semibold text-white">Tổng quan tài khoản</h3>
+              <p class="text-xs text-gray-500">Hiển thị số lượng bạn bè, group, kết nối MCP và tình trạng account.</p>
+            </div>
+            <button onclick="refreshManageAccountsOverview()" class="text-xs px-3 py-1.5 rounded border border-gray-700 text-gray-300 hover:text-white hover:border-gray-500">Làm mới danh sách</button>
+          </div>
+          <div id="manageAccountsBoard" class="p-4 overflow-x-auto">
+            <div class="text-sm text-gray-500">Đang tải danh sách tài khoản...</div>
+          </div>
+        </div>
+        <div id="manageProxyPanel" class="hidden bg-gray-900 border border-gray-800 rounded-xl p-4 space-y-3">
+          <div class="flex items-start justify-between gap-3">
+            <div>
+              <h3 class="text-sm font-semibold text-white">Proxy cho tài khoản</h3>
+              <p id="manageProxyHint" class="text-xs text-gray-500">Chọn account rồi áp dụng proxy hoặc lưu proxy mới.</p>
+            </div>
+            <button onclick="closeManageProxyPanel()" class="text-xs text-gray-500 hover:text-white">Đóng</button>
+          </div>
+          <div class="grid gap-3 lg:grid-cols-2">
+            <div class="space-y-2">
+              <label class="block text-xs text-gray-400">Proxy đang dùng / chọn sẵn</label>
+              <select id="manageProxySelect" class="w-full bg-gray-800 border border-gray-700 rounded px-3 py-2 text-sm focus:outline-none focus:border-indigo-500">
+                <option value="">Không dùng proxy</option>
+              </select>
+              <div class="flex gap-2">
+                <button onclick="applyManagedProxy()" class="text-xs px-3 py-2 rounded bg-violet-700 hover:bg-violet-600 text-white font-medium">Áp dụng proxy</button>
+                <button onclick="removeManagedProxy()" class="text-xs px-3 py-2 rounded border border-gray-700 text-gray-300 hover:text-white hover:border-gray-500">Bỏ proxy</button>
+              </div>
+            </div>
+            <div class="space-y-2">
+              <label class="block text-xs text-gray-400">Thêm proxy mới</label>
+              <input id="manageNewProxyId" type="text" placeholder="ID proxy"
+                class="w-full bg-gray-800 border border-gray-700 rounded px-3 py-2 text-sm focus:outline-none focus:border-indigo-500" />
+              <input id="manageNewProxyUrl" type="text" placeholder="http://user:pass@host:port"
+                class="w-full bg-gray-800 border border-gray-700 rounded px-3 py-2 text-sm focus:outline-none focus:border-indigo-500 mono" />
+              <input id="manageNewProxyLabel" type="text" placeholder="Tên hiển thị"
+                class="w-full bg-gray-800 border border-gray-700 rounded px-3 py-2 text-sm focus:outline-none focus:border-indigo-500" />
+              <button onclick="saveManagedProxy()" class="text-xs px-3 py-2 rounded border border-emerald-700 text-emerald-300 hover:text-white hover:border-emerald-500">Lưu proxy mới</button>
+            </div>
+          </div>
+          <p id="manageProxyError" class="hidden text-xs text-red-400"></p>
+        </div>
+        <div id="manageSummary" class="grid gap-3 md:grid-cols-2 xl:grid-cols-4"></div>
+        <div id="manageProfileCard"></div>
+        <div id="manageCredentialsCard"></div>
+        <div class="grid gap-4 xl:grid-cols-2">
+          <section class="bg-gray-900 border border-gray-800 rounded-xl overflow-hidden">
+            <div class="px-4 py-3 border-b border-gray-800 flex items-center gap-3">
+              <div>
+                <h3 class="text-sm font-semibold text-white">Bạn bè</h3>
+                <p id="manageFriendsMeta" class="text-xs text-gray-500">Chưa có dữ liệu</p>
+              </div>
+              <input id="manageFriendsSearch" type="text" placeholder="Tìm bạn bè..." oninput="renderManageLists()"
+                class="ml-auto bg-gray-800 border border-gray-700 rounded px-3 py-1.5 text-xs w-48 focus:outline-none focus:border-indigo-500" />
+            </div>
+            <div id="manageFriendsList" class="max-h-[32rem] overflow-auto"></div>
+          </section>
+          <section class="bg-gray-900 border border-gray-800 rounded-xl overflow-hidden">
+            <div class="px-4 py-3 border-b border-gray-800 flex items-center gap-3">
+              <div>
+                <h3 class="text-sm font-semibold text-white">Nhóm</h3>
+                <p id="manageGroupsMeta" class="text-xs text-gray-500">Chưa có dữ liệu</p>
+              </div>
+              <input id="manageGroupsSearch" type="text" placeholder="Tìm nhóm..." oninput="renderManageLists()"
+                class="ml-auto bg-gray-800 border border-gray-700 rounded px-3 py-1.5 text-xs w-48 focus:outline-none focus:border-indigo-500" />
+            </div>
+            <div id="manageGroupsList" class="max-h-[32rem] overflow-auto"></div>
+          </section>
+        </div>
+      </div>
+    </div>
+
     <!-- ── MCP TAB ── -->
     <div id="panel-mcp" class="hidden flex-1 flex-col overflow-hidden">
       <div class="shrink-0 border-b border-gray-800 bg-gray-900 px-4 py-2.5 flex items-center gap-3">
@@ -510,6 +638,34 @@ export const UI_HTML = /* html */ `<!DOCTYPE html>
         <button onclick="refreshMcpTab()" class="ml-auto text-xs text-gray-400 hover:text-white px-2 py-1 border border-gray-700 rounded">↻ Làm mới</button>
       </div>
       <div id="mcpSessionList" class="flex-1 overflow-y-auto p-4 space-y-3"></div>
+    </div>
+
+    <!-- ── DATA TAB ── -->
+    <div id="panel-data" class="hidden flex-1 overflow-hidden">
+      <div class="w-[360px] shrink-0 border-r border-gray-800 bg-gray-900 flex flex-col">
+        <div class="px-4 py-3 border-b border-gray-800 flex items-center gap-2">
+          <span class="text-sm font-semibold text-gray-300">Dataset đã lưu</span>
+          <button onclick="refreshDataTab()" class="ml-auto text-xs text-gray-400 hover:text-white px-2 py-1 border border-gray-700 rounded">↻ Làm mới</button>
+        </div>
+        <div id="dataList" class="flex-1 overflow-y-auto p-3 space-y-2">
+          <p class="text-xs text-gray-500">Chưa có dataset nào.</p>
+        </div>
+      </div>
+      <div class="flex-1 flex flex-col min-w-0">
+        <div class="px-4 py-3 border-b border-gray-800 bg-gray-900 flex items-center gap-3">
+          <div>
+            <div id="dataTitle" class="text-sm font-semibold text-white">Chưa chọn dataset</div>
+            <div id="dataMeta" class="text-xs text-gray-500 mt-1">Xuất CSV từ chat sẽ xuất hiện ở đây.</div>
+          </div>
+          <div class="ml-auto flex gap-2">
+            <button onclick="downloadActiveDatasetCsv()" id="dataExportBtn" class="hidden text-xs px-3 py-1.5 rounded border border-emerald-700 text-emerald-300 hover:text-white hover:border-emerald-500">Xuất CSV</button>
+            <button onclick="deleteActiveDataset()" id="dataDeleteBtn" class="hidden text-xs px-3 py-1.5 rounded border border-red-900 text-red-300 hover:text-white hover:border-red-700">Xóa</button>
+          </div>
+        </div>
+        <div id="dataPreviewWrap" class="flex-1 overflow-auto bg-gray-950 p-4">
+          <div class="text-sm text-gray-500">Chọn dataset để xem preview.</div>
+        </div>
+      </div>
     </div>
 
     <!-- ── HISTORY TAB ── -->
@@ -526,7 +682,7 @@ export const UI_HTML = /* html */ `<!DOCTYPE html>
 <div id="loginModal" class="fixed inset-0 bg-black/70 flex items-center justify-center z-50 hidden">
   <div class="bg-gray-900 border border-gray-700 rounded-xl w-[500px] max-h-[90vh] overflow-y-auto">
     <div class="flex items-center justify-between px-5 py-4 border-b border-gray-800">
-      <span class="font-semibold">🔑 Đăng nhập</span>
+      <span id="loginModalTitle" class="font-semibold">🔑 Đăng nhập</span>
       <button onclick="closeLoginModal()" class="text-gray-400 hover:text-white text-lg">✕</button>
     </div>
 
@@ -576,19 +732,18 @@ export const UI_HTML = /* html */ `<!DOCTYPE html>
     <!-- QR login -->
     <div id="lpanel-qr" class="hidden p-5 space-y-3">
       <div>
-        <label class="text-xs text-gray-400 block mb-1">Account ID</label>
-        <input id="li-qr-accountId" type="text" placeholder="bot1"
-          class="w-full bg-gray-800 border border-gray-700 rounded px-3 py-2 text-sm focus:outline-none focus:border-indigo-500" />
-      </div>
-      <div>
         <label class="text-xs text-gray-400 block mb-1">Proxy <span class="text-gray-500">(tùy chọn)</span></label>
         <select id="li-qr-proxy" onchange="onQRProxyChange()"
           class="w-full bg-gray-800 border border-gray-700 rounded px-3 py-2 text-sm focus:outline-none focus:border-indigo-500">
           <option value="">Không dùng proxy</option>
         </select>
       </div>
-      <button onclick="startQRLogin()" id="qrBtn"
-        class="w-full bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 rounded py-2 text-sm font-semibold">Lấy QR Code</button>
+      <div class="grid grid-cols-2 gap-2">
+        <button onclick="startQRLogin()" id="qrBtn"
+          class="bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 rounded py-2 text-sm font-semibold">Lấy QR Code</button>
+        <button onclick="reloadQRLogin()" id="qrReloadBtn" disabled
+          class="bg-gray-700 hover:bg-gray-600 disabled:opacity-50 rounded py-2 text-sm font-semibold">Reload QR Code</button>
+      </div>
       <div id="qrContainer" class="hidden text-center space-y-2">
         <p id="qrStatus" class="text-xs text-gray-400"></p>
         <img id="qrImage" src="" alt="QR Code" class="mx-auto rounded border border-gray-700 max-w-52" />
@@ -663,6 +818,13 @@ let history = [];
 let listenerES = null;
 let listenerConnected = false;
 let qrES = null;
+let manageData = null;
+let manageAccountsOverview = [];
+let manageProxyTargetAccountId = '';
+let qrReloginAccountId = '';
+const CHAT_HISTORY_KEY = 'zca_chat_histories_v1';
+const CHAT_SESSION_STORE_KEY = 'zca_chat_session_store_v1';
+const CHAT_DATASET_KEY = 'zca_chat_datasets_v1';
 
 // ── Server status ──────────────────────────────────────────
 async function checkStatus() {
@@ -681,75 +843,931 @@ setInterval(checkStatus, 10000);
 
 // ── Tabs ───────────────────────────────────────────────────
 function switchTab(name) {
-  ['api','listener','history','chat','mcp'].forEach(t => {
+  ['api','listener','history','chat','manage','mcp','data'].forEach(t => {
     const panel = document.getElementById('panel-' + t);
     if (!panel) return;
     panel.classList.toggle('hidden', t !== name);
-    if (['api','listener','chat','mcp'].includes(t)) panel.classList.toggle('flex', t === name);
+    if (['api','listener','chat','manage','mcp','data'].includes(t)) panel.classList.toggle('flex', t === name);
     document.getElementById('tab-' + t).className = t === name
       ? 'tab-active px-4 py-3 text-sm'
       : 'px-4 py-3 text-sm text-gray-400 hover:text-white';
   });
   if (name === 'mcp') refreshMcpTab();
   if (name === 'chat') updateChatMcpStatus();
+  if (name === 'data') refreshDataTab();
+  if (name === 'manage') {
+    refreshManageAccountsOverview();
+    loadAccountManager();
+  }
 }
 
 // ── Accounts ───────────────────────────────────────────────
 let chatAccountId = '';
+let accountsCache = [];
+const chatSessionsByAccount = {};
+const activeChatSessionIds = {};
+let activeChatSessionId = '';
+let chatHistoryPanelOpen = false;
+let dataSets = [];
+let activeDataSetId = '';
+
+function getAccountById(accountId) {
+  return accountsCache.find(a => a.accountId === accountId) || null;
+}
+
+function getAccountPrimaryLabel(account) {
+  return account.displayName || account.ownId || account.accountId;
+}
+
+function getAccountSecondaryLabel(account) {
+  return account.displayName && account.ownId ? account.ownId : '';
+}
+
+function syncAccountSelectors(accountId) {
+  ['selectedAccount', 'listenerAccount', 'manageAccount', 'chatAccount'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.value = accountId || '';
+  });
+  setChatAccount(accountId || '');
+  renderManageAccountsBoard();
+}
+
+function cloneChatMessages(messages) {
+  return Array.isArray(messages) ? messages.map((msg) => ({ role: msg.role, content: msg.content })) : [];
+}
+
+function makeChatSessionTitle(messages, fallbackIso = new Date().toISOString()) {
+  const firstUserMessage = messages.find((msg) => msg.role === 'user' && typeof msg.content === 'string' && msg.content.trim());
+  if (firstUserMessage) {
+    const title = firstUserMessage.content.trim().replace(/\\s+/g, ' ');
+    return title.length > 48 ? title.slice(0, 48) + '…' : title;
+  }
+  try {
+    return 'Chat ' + new Date(fallbackIso).toLocaleString('vi-VN');
+  } catch {
+    return 'Chat mới';
+  }
+}
+
+function createChatSession(messages = []) {
+  const now = new Date().toISOString();
+  const cloned = cloneChatMessages(messages);
+  return {
+    id: 'chat_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+    title: makeChatSessionTitle(cloned, now),
+    createdAt: now,
+    updatedAt: now,
+    messages: cloned,
+  };
+}
+
+function normalizeChatSession(raw) {
+  const messages = cloneChatMessages(raw?.messages).filter((msg) =>
+    msg &&
+    (msg.role === 'user' || msg.role === 'assistant') &&
+    typeof msg.content === 'string'
+  );
+  const createdAt = typeof raw?.createdAt === 'string' ? raw.createdAt : new Date().toISOString();
+  const updatedAt = typeof raw?.updatedAt === 'string' ? raw.updatedAt : createdAt;
+  return {
+    id: typeof raw?.id === 'string' ? raw.id : createChatSession().id,
+    title: typeof raw?.title === 'string' && raw.title.trim() ? raw.title : makeChatSessionTitle(messages, createdAt),
+    createdAt,
+    updatedAt,
+    messages,
+  };
+}
+
+function getChatSessions(accountId, create = false) {
+  if (!accountId) return [];
+  if (!Array.isArray(chatSessionsByAccount[accountId]) && create) {
+    chatSessionsByAccount[accountId] = [];
+  }
+  return chatSessionsByAccount[accountId] || [];
+}
+
+function saveChatSessionStore() {
+  try {
+    localStorage.setItem(CHAT_SESSION_STORE_KEY, JSON.stringify({
+      sessionsByAccount: chatSessionsByAccount,
+      activeChatSessionIds,
+    }));
+  } catch {}
+}
+
+function restoreChatHistories() {
+  try {
+    const saved = localStorage.getItem(CHAT_SESSION_STORE_KEY);
+    if (saved) {
+      const parsed = JSON.parse(saved);
+      const storedSessions = parsed?.sessionsByAccount;
+      const storedActiveIds = parsed?.activeChatSessionIds;
+      if (storedSessions && typeof storedSessions === 'object') {
+        for (const [accountId, sessions] of Object.entries(storedSessions)) {
+          if (typeof accountId !== 'string') continue;
+          chatSessionsByAccount[accountId] = Array.isArray(sessions)
+            ? sessions.map((session) => normalizeChatSession(session))
+            : [];
+        }
+      }
+      if (storedActiveIds && typeof storedActiveIds === 'object') {
+        for (const [accountId, sessionId] of Object.entries(storedActiveIds)) {
+          if (typeof accountId === 'string' && typeof sessionId === 'string') {
+            activeChatSessionIds[accountId] = sessionId;
+          }
+        }
+      }
+      return;
+    }
+
+    const legacy = localStorage.getItem(CHAT_HISTORY_KEY);
+    if (!legacy) return;
+    const parsed = JSON.parse(legacy);
+    if (!parsed || typeof parsed !== 'object') return;
+    for (const [accountId, messages] of Object.entries(parsed)) {
+      if (typeof accountId !== 'string') continue;
+      const session = createChatSession(cloneChatMessages(messages).filter((msg) =>
+        msg &&
+        (msg.role === 'user' || msg.role === 'assistant') &&
+        typeof msg.content === 'string'
+      ));
+      chatSessionsByAccount[accountId] = session.messages.length ? [session] : [];
+      if (session.messages.length) activeChatSessionIds[accountId] = session.id;
+    }
+    saveChatSessionStore();
+  } catch {}
+}
+
+function getChatSessionById(accountId, sessionId) {
+  return getChatSessions(accountId).find((session) => session.id === sessionId) || null;
+}
+
+function ensureActiveChatSession(accountId) {
+  if (!accountId) return null;
+  const sessions = getChatSessions(accountId, true);
+  const preferredId = activeChatSessionIds[accountId];
+  let session = preferredId ? getChatSessionById(accountId, preferredId) : null;
+  if (!session && sessions.length) {
+    session = sessions.slice().sort((a, b) => String(b.updatedAt).localeCompare(String(a.updatedAt)))[0];
+  }
+  if (!session) {
+    session = createChatSession();
+    sessions.unshift(session);
+  }
+  activeChatSessionIds[accountId] = session.id;
+  activeChatSessionId = session.id;
+  saveChatSessionStore();
+  return session;
+}
+
+function persistActiveChatSession() {
+  if (!chatAccountId) return;
+  const session = ensureActiveChatSession(chatAccountId);
+  if (!session) return;
+  session.messages = cloneChatMessages(chatHistory);
+  session.updatedAt = new Date().toISOString();
+  session.title = makeChatSessionTitle(session.messages, session.createdAt);
+  activeChatSessionIds[chatAccountId] = session.id;
+  activeChatSessionId = session.id;
+  saveChatSessionStore();
+  renderChatSessionList();
+}
+
+function setChatAccount(accountId) {
+  chatAccountId = accountId;
+  const session = accountId ? ensureActiveChatSession(accountId) : null;
+  activeChatSessionId = session?.id || '';
+  chatHistory = session ? cloneChatMessages(session.messages || []) : [];
+  renderChatMessages();
+  updateChatAccountDisplay();
+  renderChatSessionList();
+  if (document.getElementById('toolsPanel')?.classList.contains('open')) {
+    toolsData = [];
+    fetchTools();
+  }
+}
+
+function saveDataSets() {
+  try { localStorage.setItem(CHAT_DATASET_KEY, JSON.stringify(dataSets)); } catch {}
+}
+
+function restoreDataSets() {
+  try {
+    const saved = localStorage.getItem(CHAT_DATASET_KEY);
+    if (!saved) return;
+    const parsed = JSON.parse(saved);
+    if (!Array.isArray(parsed)) return;
+    dataSets = parsed.filter((item) =>
+      item &&
+      typeof item.id === 'string' &&
+      typeof item.type === 'string' &&
+      typeof item.title === 'string' &&
+      Array.isArray(item.columns) &&
+      Array.isArray(item.rows)
+    );
+    if (dataSets.length && !activeDataSetId) activeDataSetId = dataSets[0].id;
+  } catch {}
+}
 
 async function refreshAccounts() {
   const r = await fetch('/accounts');
   const d = await r.json();
+  accountsCache = Array.isArray(d.data) ? d.data : [];
   const list  = document.getElementById('accountList');
   const sels  = [document.getElementById('selectedAccount'),
-                 document.getElementById('listenerAccount')];
+                 document.getElementById('listenerAccount'),
+                 document.getElementById('manageAccount'),
+                 document.getElementById('chatAccount')];
 
   sels.forEach(sel => {
     const cur = sel.value;
     sel.innerHTML = '<option value="">-- Chọn tài khoản --</option>';
-    if (d.data?.length) d.data.forEach(a => {
-      sel.innerHTML += \`<option value="\${a.accountId}" \${a.accountId===cur?'selected':''}>\${a.accountId}\${a.ownId?' ('+a.ownId+')':''}</option>\`;
+    if (accountsCache.length) accountsCache.forEach(a => {
+      const label = getAccountPrimaryLabel(a);
+      const suffix = a.displayName && a.ownId ? ' (' + a.ownId + ')' : '';
+      sel.innerHTML += \`<option value="\${a.accountId}" \${a.accountId===cur?'selected':''}>\${label}\${suffix}</option>\`;
     });
   });
 
-  if (d.data?.length === 1) {
-    const autoId = d.data[0].accountId;
-    document.getElementById('selectedAccount').value = autoId;
-    document.getElementById('listenerAccount').value = autoId;
+  if (accountsCache.length === 1) {
+    const autoId = accountsCache[0].accountId;
+    syncAccountSelectors(autoId);
   }
 
-  // Auto-select first account for chat
-  if (d.data?.length && !chatAccountId) {
-    chatAccountId = d.data[0].accountId;
+  if (!accountsCache.length) {
+    setChatAccount('');
+  } else if (!chatAccountId || !accountsCache.some(a => a.accountId === chatAccountId)) {
+    setChatAccount(accountsCache[0].accountId);
+  } else {
+    updateChatAccountDisplay();
   }
-  updateChatAccountDisplay();
+  renderHistory();
+  if (manageData) renderManageOverview();
+  renderManageAccountsBoard();
 
-  if (!d.data?.length) {
+  if (!accountsCache.length) {
     list.innerHTML = '<p class="text-xs text-gray-500 p-2">Chưa có tài khoản nào.</p>';
     return;
   }
-  list.innerHTML = d.data.map(a => \`
+  list.innerHTML = accountsCache.map(a => \`
     <div class="flex items-center justify-between p-2 rounded hover:bg-gray-800 cursor-pointer group"
          onclick="selectAccount('\${a.accountId}')">
       <div class="min-w-0">
-        <p class="text-sm font-medium text-white truncate">\${a.accountId}</p>
-        <p class="text-xs text-gray-500 truncate">\${a.ownId||''}</p>
+        <p class="text-sm font-medium text-white truncate">\${getAccountPrimaryLabel(a)}</p>
+        \${getAccountSecondaryLabel(a) ? \`<p class="text-xs text-gray-500 truncate">\${getAccountSecondaryLabel(a)}</p>\` : ''}
         \${a.proxyUrl ? \`<p class="text-xs text-indigo-400 truncate mono">🌐 \${a.proxyUrl}</p>\` : ''}
       </div>
       <button onclick="event.stopPropagation();deleteAccount('\${a.accountId}')"
         class="text-xs text-red-400 hover:text-red-300 opacity-0 group-hover:opacity-100 ml-1 shrink-0">Xóa</button>
     </div>
   \`).join('');
+
+  if (!document.getElementById('panel-manage')?.classList.contains('hidden')) {
+    refreshManageAccountsOverview();
+  }
 }
 
 function selectAccount(id) {
-  document.getElementById('selectedAccount').value = id;
+  syncAccountSelectors(id);
 }
 
 async function deleteAccount(id) {
   if (!confirm('Xóa tài khoản ' + id + '?')) return;
   await fetch('/accounts/' + id, { method: 'DELETE' });
-  refreshAccounts();
+  await refreshAccounts();
+  await refreshManageAccountsOverview();
+  if (manageData?.session?.accountId === id) {
+    manageData = null;
+    renderManageOverview();
+  }
+}
+
+// ── Account Manager ───────────────────────────────────────
+function formatDateTime(iso) {
+  if (!iso) return 'Chưa có';
+  try { return new Date(iso).toLocaleString('vi-VN'); } catch { return iso; }
+}
+
+function getCookieCount(cookie) {
+  if (Array.isArray(cookie)) return cookie.length;
+  if (cookie && Array.isArray(cookie.cookies)) return cookie.cookies.length;
+  return 0;
+}
+
+async function copyElementValue(id, label = 'Nội dung') {
+  const el = document.getElementById(id);
+  if (!el) return;
+  const value = 'value' in el ? el.value : (el.textContent || '');
+  try {
+    await navigator.clipboard.writeText(value || '');
+    setManageStatusBar('Đã sao chép ' + label + '.', 'text-emerald-400');
+  } catch {
+    setManageStatusBar('Không thể sao chép ' + label + '.', 'text-red-400');
+  }
+}
+
+function setManageStatusBar(msg, cls = 'text-gray-500') {
+  const el = document.getElementById('manageStatusBar');
+  el.textContent = msg;
+  el.className = 'shrink-0 px-4 py-2 text-xs border-b border-gray-800 bg-gray-950 ' + cls;
+}
+
+function setManageButtonsDisabled(disabled) {
+  ['manageStatusBtn', 'manageFriendsBtn', 'manageGroupsBtn', 'manageAllBtn', 'manageBotBtn'].forEach(id => {
+    const btn = document.getElementById(id);
+    if (btn) btn.disabled = disabled;
+  });
+}
+
+async function refreshManageAccountsOverview() {
+  try {
+    const r = await fetch('/ui/accounts/manage');
+    const d = await r.json();
+    manageAccountsOverview = d.ok ? (d.data?.accounts || []) : [];
+    renderManageAccountsBoard();
+    seedManageProxySelect(d.ok ? (d.data?.proxies || []) : []);
+  } catch {
+    manageAccountsOverview = [];
+    renderManageAccountsBoard();
+  }
+}
+
+function renderManageAccountsBoard() {
+  const el = document.getElementById('manageAccountsBoard');
+  if (!el) return;
+
+  if (!manageAccountsOverview.length) {
+    el.innerHTML = '<div class="text-sm text-gray-500">Chưa có tài khoản nào đang hoạt động.</div>';
+    return;
+  }
+
+  el.innerHTML = '<div class="flex gap-3 min-w-max">' + manageAccountsOverview.map((item) => {
+    const isSelected = document.getElementById('manageAccount')?.value === item.accountId;
+    const condition = item.accountCondition?.ok === true
+      ? { label: 'Ổn định', cls: 'text-emerald-300 border-emerald-900 bg-emerald-950/30' }
+      : item.accountCondition?.message === 'Chưa kiểm tra'
+        ? { label: 'Chưa kiểm tra', cls: 'text-gray-300 border-gray-800 bg-gray-950/40' }
+        : { label: 'Cần kiểm tra', cls: 'text-red-300 border-red-900 bg-red-950/30' };
+    const connection = item.connectionStatus?.mcp
+      ? 'Zalo hoạt động • MCP ' + item.connectionStatus.mcpToolCount + ' tools'
+      : 'Zalo hoạt động • MCP chưa kết nối';
+    const bot = item.bot?.running
+      ? ('Bot đang chạy • ' + (item.bot.processedMessages || 0) + ' phản hồi')
+      : 'Bot đang tắt';
+
+    return \`
+      <div class="w-[320px] shrink-0 rounded-xl border \${isSelected ? 'border-indigo-600 bg-indigo-950/20' : 'border-gray-800 bg-gray-900'} p-4">
+        <div class="flex items-start justify-between gap-3">
+          <div class="min-w-0">
+            <div class="text-base font-semibold text-white truncate">\${escHtml(item.displayName || item.ownId || item.accountId)}</div>
+            <div class="text-xs text-gray-500 mono truncate mt-1">\${escHtml(item.ownId || item.accountId)}</div>
+            <div class="text-xs text-indigo-300 truncate mt-1">\${escHtml(item.proxyUrl || 'Không dùng proxy')}</div>
+            <div class="text-xs text-gray-500 truncate mt-1 mono">\${escHtml(item.ip || 'IP chưa rõ')}</div>
+          </div>
+          <span class="shrink-0 rounded-full border px-2 py-1 text-[11px] \${condition.cls}">\${condition.label}</span>
+        </div>
+        <div class="grid grid-cols-2 gap-2 mt-4">
+          <div class="rounded-lg border border-gray-800 bg-gray-950 px-3 py-2">
+            <div class="text-[11px] uppercase tracking-[0.1em] text-gray-500">Bạn bè</div>
+            <div class="text-lg font-semibold text-indigo-300 mt-1">\${item.friendsTotal ?? 0}</div>
+          </div>
+          <div class="rounded-lg border border-gray-800 bg-gray-950 px-3 py-2">
+            <div class="text-[11px] uppercase tracking-[0.1em] text-gray-500">Nhóm</div>
+            <div class="text-lg font-semibold text-amber-300 mt-1">\${item.groupsTotal ?? 0}</div>
+          </div>
+        </div>
+        <div class="mt-3 text-xs text-gray-400">\${escHtml(connection)}</div>
+        <div class="mt-1 text-xs \${item.bot?.running ? 'text-emerald-300' : 'text-gray-500'}">\${escHtml(item.bot?.lastError ? ('Bot lỗi: ' + item.bot.lastError) : bot)}</div>
+        <div class="mt-1 text-xs text-gray-500">\${escHtml(item.accountCondition?.message || 'Chưa kiểm tra')} • \${escHtml(formatDateTime(item.accountCondition?.checkedAt || item.loginAt))}</div>
+        <div class="mt-4 flex flex-wrap gap-2">
+          <button onclick="focusManageAccount('\${escHtml(item.accountId)}')" class="text-xs px-3 py-1.5 rounded border border-gray-700 text-gray-300 hover:text-white hover:border-gray-500">Xem</button>
+          <button onclick="openManageQrRelogin('\${escHtml(item.accountId)}')" class="text-xs px-3 py-1.5 rounded border border-sky-700 text-sky-300 hover:text-white hover:border-sky-500">Quét QR lại</button>
+          <button onclick="openManageProxyPanel(false, '\${escHtml(item.accountId)}')" class="text-xs px-3 py-1.5 rounded border border-violet-700 text-violet-300 hover:text-white hover:border-violet-500">Đổi proxy</button>
+          <button onclick="toggleManagedBot('\${escHtml(item.accountId)}', \${item.bot?.running ? 'false' : 'true'})" class="text-xs px-3 py-1.5 rounded border \${item.bot?.running ? 'border-red-700 text-red-300 hover:text-white hover:border-red-500' : 'border-emerald-700 text-emerald-300 hover:text-white hover:border-emerald-500'}">\${item.bot?.running ? 'Dừng bot' : 'Bật bot'}</button>
+        </div>
+      </div>
+    \`;
+  }).join('') + '</div>';
+}
+
+function focusManageAccount(accountId) {
+  syncAccountSelectors(accountId);
+  loadAccountManager();
+  renderManageAccountsBoard();
+}
+
+async function toggleManagedBot(accountId = '', forceStart = undefined) {
+  const targetAccountId = accountId || document.getElementById('manageAccount').value;
+  if (!targetAccountId) { alert('Chọn tài khoản trước.'); return; }
+
+  const currentBot = (accountId && manageData?.session?.accountId !== targetAccountId)
+    ? manageAccountsOverview.find(item => item.accountId === targetAccountId)?.bot
+    : manageData?.bot;
+  const shouldStart = forceStart === undefined ? !currentBot?.running : !!forceStart;
+
+  setManageStatusBar((shouldStart ? 'Đang bật' : 'Đang dừng') + ' bot cho ' + targetAccountId + '...', 'text-cyan-400');
+  try {
+    const r = await fetch('/ui/accounts/manage/' + encodeURIComponent(targetAccountId) + '/bot/' + (shouldStart ? 'start' : 'stop'), {
+      method: 'POST',
+    });
+    const d = await r.json();
+    if (!r.ok || !d.ok) throw new Error(d.error || 'Không cập nhật được bot');
+    await refreshAccounts();
+    await refreshManageAccountsOverview();
+    if (document.getElementById('manageAccount').value === targetAccountId) {
+      await loadAccountManager();
+    }
+    setManageStatusBar((shouldStart ? 'Đã bật' : 'Đã dừng') + ' bot cho ' + targetAccountId + '.', 'text-emerald-400');
+  } catch (e) {
+    setManageStatusBar('Cập nhật bot thất bại: ' + e.message, 'text-red-400');
+  }
+}
+
+function seedManageProxySelect(proxies) {
+  const select = document.getElementById('manageProxySelect');
+  if (!select) return;
+  const current = select.value;
+  select.innerHTML = '<option value="">Không dùng proxy</option>' + proxies.map((p) =>
+    \`<option value="\${p.url}">\${escHtml(p.label)} (\${escHtml(p.url)})</option>\`
+  ).join('');
+  select.value = current;
+}
+
+function openManageProxyPanel(resetNew = false, accountId = '') {
+  const targetAccountId = accountId || document.getElementById('manageAccount').value;
+  if (!targetAccountId) { alert('Chọn tài khoản trước.'); return; }
+
+  manageProxyTargetAccountId = targetAccountId;
+  syncAccountSelectors(targetAccountId);
+  document.getElementById('manageProxyPanel').classList.remove('hidden');
+  document.getElementById('manageProxyHint').textContent = 'Đang cấu hình proxy cho ' + (getAccountPrimaryLabel(getAccountById(targetAccountId) || { accountId: targetAccountId }));
+  const select = document.getElementById('manageProxySelect');
+  const account = getAccountById(targetAccountId);
+  if (select) select.value = account?.proxyUrl || '';
+  if (resetNew) {
+    document.getElementById('manageNewProxyId').value = '';
+    document.getElementById('manageNewProxyUrl').value = '';
+    document.getElementById('manageNewProxyLabel').value = '';
+  }
+  document.getElementById('manageProxyError').classList.add('hidden');
+}
+
+function closeManageProxyPanel() {
+  document.getElementById('manageProxyPanel').classList.add('hidden');
+  manageProxyTargetAccountId = '';
+}
+
+async function saveManagedProxy() {
+  const id = document.getElementById('manageNewProxyId').value.trim();
+  const url = document.getElementById('manageNewProxyUrl').value.trim();
+  const label = document.getElementById('manageNewProxyLabel').value.trim();
+  const errEl = document.getElementById('manageProxyError');
+  errEl.classList.add('hidden');
+
+  if (!id || !url) {
+    errEl.textContent = 'ID và URL proxy là bắt buộc.';
+    errEl.classList.remove('hidden');
+    return;
+  }
+
+  const r = await fetch('/proxies', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ id, url, label: label || id }),
+  });
+  const d = await r.json();
+  if (!d.ok) {
+    errEl.textContent = typeof d.error === 'string' ? d.error : JSON.stringify(d.error);
+    errEl.classList.remove('hidden');
+    return;
+  }
+
+  document.getElementById('manageNewProxyId').value = '';
+  document.getElementById('manageNewProxyUrl').value = '';
+  document.getElementById('manageNewProxyLabel').value = '';
+  await refreshProxies();
+  await refreshManageAccountsOverview();
+  document.getElementById('manageProxySelect').value = d.data.url;
+}
+
+async function applyManagedProxy(proxyUrl = undefined) {
+  const accountId = manageProxyTargetAccountId || document.getElementById('manageAccount').value;
+  const errEl = document.getElementById('manageProxyError');
+  errEl.classList.add('hidden');
+  if (!accountId) { alert('Chọn tài khoản trước.'); return; }
+
+  const nextProxyUrl = proxyUrl !== undefined ? proxyUrl : (document.getElementById('manageProxySelect').value || undefined);
+  setManageStatusBar('Đang cập nhật proxy cho ' + accountId + '...', 'text-cyan-400');
+
+  try {
+    const r = await fetch('/ui/accounts/manage/' + encodeURIComponent(accountId) + '/proxy', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ proxyUrl: nextProxyUrl }),
+    });
+    const d = await r.json();
+    if (!r.ok || !d.ok) throw new Error(d.error || 'Đổi proxy thất bại');
+    await refreshAccounts();
+    await refreshManageAccountsOverview();
+    syncAccountSelectors(accountId);
+    await loadAccountManager();
+    setManageStatusBar('Đã cập nhật proxy cho ' + accountId + '.', 'text-emerald-400');
+  } catch (e) {
+    errEl.textContent = e.message;
+    errEl.classList.remove('hidden');
+    setManageStatusBar('Đổi proxy thất bại: ' + e.message, 'text-red-400');
+  }
+}
+
+function removeManagedProxy() {
+  applyManagedProxy('');
+}
+
+function startManageQrRelogin() {
+  const accountId = document.getElementById('manageAccount').value;
+  if (!accountId) { alert('Chọn tài khoản trước.'); return; }
+  openManageQrRelogin(accountId);
+}
+
+function openManageQrRelogin(accountId) {
+  qrReloginAccountId = accountId;
+  syncAccountSelectors(accountId);
+  openLoginModal({ mode: 'qr-relogin', accountId });
+  switchLoginTab('qr');
+  document.getElementById('qrContainer').classList.add('hidden');
+  document.getElementById('qrStatus').textContent = '';
+  document.getElementById('qrImage').src = '';
+}
+
+function renderManageOverview() {
+  const summaryEl = document.getElementById('manageSummary');
+  const profileEl = document.getElementById('manageProfileCard');
+  const credentialsEl = document.getElementById('manageCredentialsCard');
+  const friendsEl = document.getElementById('manageFriendsList');
+  const groupsEl = document.getElementById('manageGroupsList');
+  const friendsMeta = document.getElementById('manageFriendsMeta');
+  const groupsMeta = document.getElementById('manageGroupsMeta');
+  const botBtn = document.getElementById('manageBotBtn');
+
+  if (!manageData) {
+    summaryEl.innerHTML = '<div class="bg-gray-900 border border-dashed border-gray-800 rounded-xl p-4 text-sm text-gray-500 md:col-span-2 xl:col-span-4">Chọn tài khoản để xem dữ liệu quản lý.</div>';
+    profileEl.innerHTML = '';
+    credentialsEl.innerHTML = '';
+    friendsEl.innerHTML = '<div class="p-4 text-sm text-gray-500">Chưa có dữ liệu bạn bè.</div>';
+    groupsEl.innerHTML = '<div class="p-4 text-sm text-gray-500">Chưa có dữ liệu nhóm.</div>';
+    friendsMeta.textContent = 'Chưa có dữ liệu';
+    groupsMeta.textContent = 'Chưa có dữ liệu';
+    if (botBtn) {
+      botBtn.textContent = 'Bật bot';
+      botBtn.className = 'text-xs px-3 py-1.5 rounded border border-emerald-700 text-emerald-300 hover:text-white hover:border-emerald-500';
+    }
+    renderManageAccountsBoard();
+    return;
+  }
+
+  const session = manageData.session || {};
+  const snapshot = manageData.snapshot || {};
+  const credentials = manageData.credentials || {};
+  const lastStatus = snapshot.lastStatus;
+  const mcp = manageData.mcp || { connected: false, toolCount: 0 };
+  const bot = manageData.bot || null;
+  const profile = snapshot.profile;
+  const friends = snapshot.friends;
+  const groups = snapshot.groups;
+  const cookieText = JSON.stringify(credentials.cookie || [], null, 2);
+  const cookieCount = getCookieCount(credentials.cookie);
+  const currentIp = credentials.ip || session.ip || 'Chưa xác định';
+  const selectedAccountLabel = profile?.displayName || profile?.zaloName || session.displayName || session.ownId || session.accountId || '—';
+  const connectionLabel = mcp.connected ? 'Zalo + MCP' : 'Zalo';
+  const connectionMeta = mcp.connected ? ('MCP đã kết nối (' + mcp.toolCount + ' tools)') : 'MCP chưa kết nối';
+  const botLabel = bot?.running ? 'Đang chạy' : 'Đã tắt';
+  const botMeta = bot?.running
+    ? ('Đã trả lời ' + (bot.processedMessages || 0) + ' tin • ' + (bot.lastReplyAt ? formatDateTime(bot.lastReplyAt) : 'Chưa trả lời'))
+    : 'Bật bot để auto-reply tin nhắn mới';
+
+  if (botBtn) {
+    botBtn.textContent = bot?.running ? 'Dừng bot' : 'Bật bot';
+    botBtn.className = bot?.running
+      ? 'text-xs px-3 py-1.5 rounded border border-red-700 text-red-300 hover:text-white hover:border-red-500'
+      : 'text-xs px-3 py-1.5 rounded border border-emerald-700 text-emerald-300 hover:text-white hover:border-emerald-500';
+  }
+
+  summaryEl.innerHTML = [
+    {
+      title: 'Tài khoản',
+      value: selectedAccountLabel,
+      meta: 'UID: ' + (profile?.userId || snapshot.ownId || session.ownId || '—'),
+      cls: 'text-white',
+    },
+    {
+      title: 'Kết Nối',
+      value: connectionLabel,
+      meta: connectionMeta,
+      cls: 'text-cyan-300',
+    },
+    {
+      title: 'Bot',
+      value: botLabel,
+      meta: bot?.lastError ? ('Lỗi: ' + bot.lastError) : botMeta,
+      cls: bot?.running ? 'text-emerald-400' : 'text-gray-300',
+    },
+    {
+      title: 'Bạn bè',
+      value: friends?.total ?? '—',
+      meta: friends ? 'Lần cuối: ' + formatDateTime(friends.syncedAt) : 'Chưa cập nhật',
+      cls: 'text-indigo-300',
+    },
+    {
+      title: 'Nhóm',
+      value: groups?.total ?? '—',
+      meta: groups ? 'Lần cuối: ' + formatDateTime(groups.syncedAt) : 'Chưa cập nhật',
+      cls: 'text-amber-300',
+    },
+    {
+      title: 'Tình Trạng',
+      value: lastStatus ? (lastStatus.ok ? 'Sẵn sàng' : 'Lỗi') : 'Chưa kiểm tra',
+      meta: lastStatus ? (lastStatus.message + ' • ' + formatDateTime(lastStatus.checkedAt)) : 'Bấm "Kiểm tra trạng thái"',
+      cls: lastStatus ? (lastStatus.ok ? 'text-emerald-400' : 'text-red-400') : 'text-gray-400',
+    },
+  ].map(card => \`
+    <div class="bg-gray-900 border border-gray-800 rounded-xl p-4">
+      <div class="text-xs uppercase tracking-[0.12em] text-gray-500 mb-2">\${card.title}</div>
+      <div class="text-2xl font-semibold \${card.cls}">\${card.value}</div>
+      <div class="text-xs text-gray-500 mt-2">\${card.meta}</div>
+    </div>
+  \`).join('');
+
+  profileEl.innerHTML = \`
+    <div class="bg-gray-900 border border-gray-800 rounded-xl p-4">
+      <div class="flex items-start gap-4">
+        <div class="w-16 h-16 rounded-2xl bg-gray-800 border border-gray-700 overflow-hidden shrink-0">
+          \${profile?.avatar ? \`<img src="\${escHtml(profile.avatar)}" alt="" class="w-full h-full object-cover" />\` : '<div class="w-full h-full flex items-center justify-center text-gray-600 text-xl">👤</div>'}
+        </div>
+        <div class="min-w-0 flex-1">
+          <div class="flex items-center gap-2 flex-wrap">
+            <h3 class="text-lg font-semibold text-white">\${escHtml(profile?.displayName || profile?.zaloName || session.displayName || session.ownId || session.accountId || 'Chưa có tên')}</h3>
+            <span class="text-[11px] px-2 py-1 rounded-full border border-gray-700 text-gray-400">UID: \${escHtml(profile?.userId || snapshot.ownId || session.ownId || '—')}</span>
+          </div>
+          <p class="text-sm text-gray-400 mt-1">\${escHtml(profile?.status || 'Chưa lấy được trạng thái hồ sơ')}</p>
+          <div class="mt-3 grid gap-2 md:grid-cols-4">
+            <div class="bg-gray-950 border border-gray-800 rounded-lg px-3 py-2">
+              <div class="text-[11px] uppercase tracking-[0.1em] text-gray-500">Tên Zalo</div>
+              <div class="text-sm text-gray-200 mt-1 truncate">\${escHtml(profile?.zaloName || profile?.displayName || session.displayName || '—')}</div>
+            </div>
+            <div class="bg-gray-950 border border-gray-800 rounded-lg px-3 py-2">
+              <div class="text-[11px] uppercase tracking-[0.1em] text-gray-500">Proxy</div>
+              <div class="text-sm text-gray-200 mt-1 truncate">\${escHtml(credentials.proxyUrl || session.proxyUrl || snapshot.proxyUrl || 'Không dùng proxy')}</div>
+            </div>
+            <div class="bg-gray-950 border border-gray-800 rounded-lg px-3 py-2">
+              <div class="text-[11px] uppercase tracking-[0.1em] text-gray-500">IP Public</div>
+              <div class="text-sm text-gray-200 mt-1 truncate mono">\${escHtml(currentIp)}</div>
+            </div>
+            <div class="bg-gray-950 border border-gray-800 rounded-lg px-3 py-2">
+              <div class="text-[11px] uppercase tracking-[0.1em] text-gray-500">Đăng nhập lúc</div>
+              <div class="text-sm text-gray-200 mt-1 truncate">\${escHtml(formatDateTime(session.loginAt || snapshot.loginAt))}</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      \${lastStatus?.ok === false ? \`<div class="mt-4 text-sm text-red-300 bg-red-950/40 border border-red-900 rounded-lg px-3 py-2">\${escHtml(lastStatus.message)}</div>\` : ''}
+    </div>
+  \`;
+
+  credentialsEl.innerHTML = \`
+    <div class="bg-gray-900 border border-gray-800 rounded-xl p-4 space-y-4">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <h3 class="text-sm font-semibold text-white">Credentials & Network</h3>
+          <p class="text-xs text-gray-500">IMEI, cookie, IP public và proxy của tài khoản đăng nhập qua UI.</p>
+        </div>
+        <div class="text-xs text-gray-500">Cookie: \${cookieCount} mục</div>
+      </div>
+      <div class="grid gap-3 lg:grid-cols-2">
+        <div class="space-y-2">
+          <label class="block text-[11px] uppercase tracking-[0.1em] text-gray-500">IMEI</label>
+          <div class="flex gap-2">
+            <input id="manageImeiField" type="text" readonly value="\${escHtml(credentials.imei || '')}"
+              class="flex-1 bg-gray-950 border border-gray-800 rounded px-3 py-2 text-sm text-gray-200 mono" />
+            <button onclick="copyElementValue('manageImeiField', 'IMEI')" class="text-xs px-3 py-2 rounded border border-gray-700 text-gray-300 hover:text-white hover:border-gray-500">Copy</button>
+          </div>
+        </div>
+        <div class="space-y-2">
+          <label class="block text-[11px] uppercase tracking-[0.1em] text-gray-500">IP Public</label>
+          <div class="flex gap-2">
+            <input id="manageIpField" type="text" readonly value="\${escHtml(currentIp === 'Chưa xác định' ? '' : currentIp)}"
+              class="flex-1 bg-gray-950 border border-gray-800 rounded px-3 py-2 text-sm text-gray-200 mono" />
+            <button onclick="copyElementValue('manageIpField', 'IP')" class="text-xs px-3 py-2 rounded border border-gray-700 text-gray-300 hover:text-white hover:border-gray-500">Copy</button>
+          </div>
+        </div>
+        <div class="space-y-2">
+          <label class="block text-[11px] uppercase tracking-[0.1em] text-gray-500">Proxy</label>
+          <div class="flex gap-2">
+            <input id="manageProxyField" type="text" readonly value="\${escHtml(credentials.proxyUrl || session.proxyUrl || snapshot.proxyUrl || '')}"
+              class="flex-1 bg-gray-950 border border-gray-800 rounded px-3 py-2 text-sm text-gray-200 mono" />
+            <button onclick="copyElementValue('manageProxyField', 'proxy')" class="text-xs px-3 py-2 rounded border border-gray-700 text-gray-300 hover:text-white hover:border-gray-500">Copy</button>
+          </div>
+        </div>
+        <div class="space-y-2">
+          <label class="block text-[11px] uppercase tracking-[0.1em] text-gray-500">User Agent</label>
+          <div class="flex gap-2">
+            <input id="manageUserAgentField" type="text" readonly value="\${escHtml(credentials.userAgent || '')}"
+              class="flex-1 bg-gray-950 border border-gray-800 rounded px-3 py-2 text-sm text-gray-200" />
+            <button onclick="copyElementValue('manageUserAgentField', 'user agent')" class="text-xs px-3 py-2 rounded border border-gray-700 text-gray-300 hover:text-white hover:border-gray-500">Copy</button>
+          </div>
+        </div>
+      </div>
+      <div class="space-y-2">
+        <div class="flex items-center justify-between gap-3">
+          <label class="block text-[11px] uppercase tracking-[0.1em] text-gray-500">Cookie JSON</label>
+          <button onclick="copyElementValue('manageCookieField', 'cookie')" class="text-xs px-3 py-1.5 rounded border border-gray-700 text-gray-300 hover:text-white hover:border-gray-500">Copy cookie</button>
+        </div>
+        <textarea id="manageCookieField" readonly rows="8"
+          class="w-full bg-gray-950 border border-gray-800 rounded px-3 py-2 text-sm text-green-300 mono resize-y">\${escHtml(cookieText)}</textarea>
+      </div>
+    </div>
+  \`;
+
+  friendsMeta.textContent = friends ? friends.total + ' bạn bè • ' + friends.source.toUpperCase() + ' • ' + formatDateTime(friends.syncedAt) : 'Chưa có dữ liệu';
+  groupsMeta.textContent = groups ? groups.total + ' nhóm • ' + groups.source.toUpperCase() + ' • ' + formatDateTime(groups.syncedAt) : 'Chưa có dữ liệu';
+  renderManageLists();
+}
+
+function renderManageLists() {
+  const friendsEl = document.getElementById('manageFriendsList');
+  const groupsEl = document.getElementById('manageGroupsList');
+  if (!manageData) {
+    friendsEl.innerHTML = '<div class="p-4 text-sm text-gray-500">Chưa có dữ liệu bạn bè.</div>';
+    groupsEl.innerHTML = '<div class="p-4 text-sm text-gray-500">Chưa có dữ liệu nhóm.</div>';
+    return;
+  }
+
+  const friendsQuery = document.getElementById('manageFriendsSearch').value.trim().toLowerCase();
+  const groupsQuery = document.getElementById('manageGroupsSearch').value.trim().toLowerCase();
+  const friends = (manageData.snapshot?.friends?.items || []).filter(item => {
+    const text = [item.displayName, item.zaloName, item.username, item.userId].filter(Boolean).join(' ').toLowerCase();
+    return !friendsQuery || text.includes(friendsQuery);
+  });
+  const groups = (manageData.snapshot?.groups?.items || []).filter(item => {
+    const text = [item.name, item.groupId].filter(Boolean).join(' ').toLowerCase();
+    return !groupsQuery || text.includes(groupsQuery);
+  });
+
+  friendsEl.innerHTML = friends.length ? \`
+    <table class="w-full text-sm">
+      <thead class="bg-gray-950 sticky top-0">
+        <tr class="text-left text-gray-500">
+          <th class="px-4 py-3 font-medium">Tên</th>
+          <th class="px-4 py-3 font-medium">User ID</th>
+          <th class="px-4 py-3 font-medium">Username</th>
+          <th class="px-4 py-3 font-medium text-right">Thao tác</th>
+        </tr>
+      </thead>
+      <tbody>
+        \${friends.map(item => \`
+          <tr class="border-t border-gray-800">
+            <td class="px-4 py-3 text-gray-200">\${escHtml(item.displayName || item.zaloName || 'Không tên')}</td>
+            <td class="px-4 py-3 text-gray-400 mono">\${escHtml(item.userId || '—')}</td>
+            <td class="px-4 py-3 text-gray-500">\${escHtml(item.username || '—')}</td>
+            <td class="px-4 py-3 text-right">
+              <button
+                data-friend-id="\${escHtml(item.userId || '')}"
+                data-label="\${escHtml(item.displayName || item.zaloName || item.username || item.userId || 'Không tên')}"
+                onclick="removeManagedFriend(this.dataset.friendId, this.dataset.label)"
+                class="inline-flex items-center rounded-lg border border-red-900/70 bg-red-950/40 px-3 py-1.5 text-xs font-medium text-red-300 hover:bg-red-950/70 disabled:opacity-50"
+                \${item.userId ? '' : 'disabled'}
+              >Loại bỏ</button>
+            </td>
+          </tr>
+        \`).join('')}
+      </tbody>
+    </table>
+  \` : '<div class="p-4 text-sm text-gray-500">Không có bạn bè phù hợp.</div>';
+
+  groupsEl.innerHTML = groups.length ? \`
+    <table class="w-full text-sm">
+      <thead class="bg-gray-950 sticky top-0">
+        <tr class="text-left text-gray-500">
+          <th class="px-4 py-3 font-medium">Tên nhóm</th>
+          <th class="px-4 py-3 font-medium">Group ID</th>
+          <th class="px-4 py-3 font-medium">Thành viên</th>
+        </tr>
+      </thead>
+      <tbody>
+        \${groups.map(item => \`
+          <tr class="border-t border-gray-800">
+            <td class="px-4 py-3 text-gray-200">\${escHtml(item.name || 'Không tên')}</td>
+            <td class="px-4 py-3 text-gray-400 mono">\${escHtml(item.groupId || '—')}</td>
+            <td class="px-4 py-3 text-gray-500">\${item.totalMember ?? '—'}</td>
+          </tr>
+        \`).join('')}
+      </tbody>
+    </table>
+  \` : '<div class="p-4 text-sm text-gray-500">Không có nhóm phù hợp.</div>';
+}
+
+async function loadAccountManager() {
+  const accountId = document.getElementById('manageAccount').value;
+  if (!accountId) {
+    manageData = null;
+    setManageStatusBar('Chọn tài khoản để xem trạng thái và dữ liệu đồng bộ.', 'text-gray-500');
+    renderManageOverview();
+    renderManageAccountsBoard();
+    return;
+  }
+
+  setManageStatusBar('Đang tải dữ liệu quản lý...', 'text-cyan-400');
+  try {
+    const r = await fetch('/ui/accounts/manage/' + encodeURIComponent(accountId));
+    const d = await r.json();
+    if (!d.ok) throw new Error(d.error || 'Không tải được dữ liệu');
+    manageData = d.data;
+    setManageStatusBar('Đã tải thông tin tài khoản ' + getAccountPrimaryLabel(getAccountById(accountId) || { accountId }), 'text-emerald-400');
+    renderManageOverview();
+    renderManageAccountsBoard();
+  } catch (e) {
+    manageData = null;
+    setManageStatusBar('Lỗi tải quản lý tài khoản: ' + e.message, 'text-red-400');
+    renderManageOverview();
+    renderManageAccountsBoard();
+  }
+}
+
+async function syncAccountManager(targets) {
+  const accountId = document.getElementById('manageAccount').value;
+  const source = document.getElementById('manageSource').value;
+  if (!accountId) { alert('Chọn tài khoản trước.'); return; }
+
+  setManageButtonsDisabled(true);
+  setManageStatusBar('Đang đồng bộ ' + targets.join(', ') + ' qua ' + source.toUpperCase() + '...', 'text-cyan-400');
+  try {
+    const r = await fetch('/ui/accounts/manage/' + encodeURIComponent(accountId) + '/sync', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ source, targets }),
+    });
+    const d = await r.json();
+    if (!r.ok || !d.ok) {
+      if (d.data) {
+        manageData = {
+          ...(manageData || {}),
+          snapshot: d.data,
+        };
+        renderManageOverview();
+      }
+      throw new Error(d.error || 'Đồng bộ thất bại');
+    }
+    await refreshAccounts();
+    syncAccountSelectors(accountId);
+    await loadAccountManager();
+    setManageStatusBar('Đồng bộ thành công qua ' + source.toUpperCase() + '.', 'text-emerald-400');
+  } catch (e) {
+    setManageStatusBar('Đồng bộ thất bại: ' + e.message, 'text-red-400');
+  } finally {
+    setManageButtonsDisabled(false);
+  }
+}
+
+function syncAccountStatus() { syncAccountManager(['status']); }
+function syncAccountFriends() { syncAccountManager(['friends']); }
+function syncAccountGroups() { syncAccountManager(['groups']); }
+function syncAccountAll() { syncAccountManager(['status', 'friends', 'groups']); }
+
+async function removeManagedFriend(friendId, label) {
+  const accountId = document.getElementById('manageAccount').value;
+  if (!accountId) { alert('Chọn tài khoản trước.'); return; }
+  if (!friendId) { alert('Không tìm thấy userId của tài khoản cần loại bỏ.'); return; }
+  if (!confirm('Loại bỏ "' + label + '" khỏi danh sách bạn bè của tài khoản ' + accountId + '?')) return;
+
+  setManageStatusBar('Đang loại bỏ ' + label + '...', 'text-cyan-400');
+  try {
+    const r = await fetch('/ui/accounts/manage/' + encodeURIComponent(accountId) + '/friends/remove', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ friendId }),
+    });
+    const d = await r.json();
+    if (!r.ok || !d.ok) throw new Error(d.error || 'Loại bỏ thất bại');
+    await refreshAccounts();
+    syncAccountSelectors(accountId);
+    await loadAccountManager();
+    setManageStatusBar('Đã loại bỏ ' + label + ' khỏi danh sách bạn bè.', 'text-emerald-400');
+  } catch (e) {
+    setManageStatusBar('Loại bỏ thất bại: ' + e.message, 'text-red-400');
+  }
+}
+
+function exportManageData(target) {
+  const accountId = document.getElementById('manageAccount').value;
+  const format = document.getElementById('manageExportFormat').value;
+  if (!accountId) { alert('Chọn tài khoản trước.'); return; }
+
+  const expectedData = target === 'friends' ? manageData?.snapshot?.friends : manageData?.snapshot?.groups;
+  if (!expectedData) {
+    alert(target === 'friends' ? 'Chưa có dữ liệu bạn bè. Hãy bấm "Cập nhật bạn bè" trước.' : 'Chưa có dữ liệu nhóm. Hãy bấm "Cập nhật nhóm" trước.');
+    return;
+  }
+
+  window.location.href = '/ui/accounts/manage/' + encodeURIComponent(accountId) + '/export?target=' + encodeURIComponent(target) + '&format=' + encodeURIComponent(format);
 }
 
 // ── Method list ────────────────────────────────────────────
@@ -979,7 +1997,7 @@ function renderHistory() {
          onclick="loadHistory(\${i})">
       <div class="flex items-center justify-between">
         <span class="text-sm mono \${h.response.ok?'text-green-400':'text-red-400'}">\${h.method}</span>
-        <span class="text-xs text-gray-500">\${h.accountId} · \${h.ms}ms</span>
+        <span class="text-xs text-gray-500">\${escHtml(getAccountPrimaryLabel(getAccountById(h.accountId) || { accountId: h.accountId }))} · \${h.ms}ms</span>
       </div>
       <p class="text-xs text-gray-500 mt-1 truncate">\${JSON.stringify(h.body).substring(0,80)}</p>
     </div>
@@ -988,7 +2006,7 @@ function renderHistory() {
 
 function loadHistory(i) {
   const h = history[i];
-  document.getElementById('selectedAccount').value = h.accountId;
+  syncAccountSelectors(h.accountId);
   selectMethod(h.method);
   document.getElementById('argsInput').value = h.body.args ? JSON.stringify(h.body.args, null, 2) : '';
   switchTab('api');
@@ -1033,7 +2051,12 @@ function appendEvent(event, data) {
 }
 
 function escHtml(s) {
-  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  return String(s)
+    .replace(/&/g,'&amp;')
+    .replace(/</g,'&lt;')
+    .replace(/>/g,'&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
 }
 
 function clearEvents() {
@@ -1106,8 +2129,22 @@ function disconnectListener(manual = true) {
 }
 
 // ── Login modal ────────────────────────────────────────────
-function openLoginModal()  { document.getElementById('loginModal').classList.remove('hidden'); refreshProxies(); }
-function closeLoginModal() { document.getElementById('loginModal').classList.add('hidden'); }
+function openLoginModal(options = {})  {
+  document.getElementById('loginModal').classList.remove('hidden');
+  document.getElementById('loginModalTitle').textContent = options.mode === 'qr-relogin'
+    ? '🔄 Quét QR lại cho ' + (getAccountPrimaryLabel(getAccountById(options.accountId) || { accountId: options.accountId }))
+    : '🔑 Đăng nhập';
+  refreshProxies();
+}
+function closeLoginModal() {
+  document.getElementById('loginModal').classList.add('hidden');
+  document.getElementById('loginModalTitle').textContent = '🔑 Đăng nhập';
+  qrReloginAccountId = '';
+  if (qrES) {
+    qrES.close();
+    qrES = null;
+  }
+}
 
 document.getElementById('loginModal').addEventListener('click', e => {
   if (e.target === document.getElementById('loginModal')) closeLoginModal();
@@ -1164,9 +2201,9 @@ async function doLogin() {
     const d = await r.json();
     if (d.ok) {
       closeLoginModal();
-      chatAccountId = accountId;
+      chatAccountId = d.data.accountId;
       await refreshAccounts();
-      document.getElementById('selectedAccount').value = accountId;
+      syncAccountSelectors(d.data.accountId);
     } else {
       errEl.textContent = typeof d.error === 'string' ? d.error : JSON.stringify(d.error);
       errEl.classList.remove('hidden');
@@ -1182,62 +2219,74 @@ async function doLogin() {
 // ── QR Login ───────────────────────────────────────────────
 
 async function startQRLogin() {
-  const accountId = document.getElementById('li-qr-accountId').value.trim();
-  if (!accountId) { alert('Nhập Account ID trước.'); return; }
-
+  if (qrES) qrES.close();
   document.getElementById('qrContainer').classList.remove('hidden');
   document.getElementById('qrStatus').textContent = '⏳ Đang lấy QR code...';
   document.getElementById('qrImage').src = '';
   document.getElementById('qrBtn').disabled = true;
+  document.getElementById('qrReloadBtn').disabled = true;
 
   const qrProxyUrl = document.getElementById('li-qr-proxy').value;
-  const qrUrl = '/accounts/login/qr?accountId=' + encodeURIComponent(accountId) +
-    (qrProxyUrl ? '&proxyUrl=' + encodeURIComponent(qrProxyUrl) : '');
+  const qrBase = qrReloginAccountId
+    ? '/accounts/' + encodeURIComponent(qrReloginAccountId) + '/login/qr'
+    : '/accounts/login/qr';
+  const qrUrl = qrBase + (qrProxyUrl ? '?proxyUrl=' + encodeURIComponent(qrProxyUrl) : '');
 
-  if (qrES) qrES.close();
   qrES = new EventSource(qrUrl);
 
   qrES.addEventListener('qr', e => {
     const d = JSON.parse(e.data);
     document.getElementById('qrImage').src = 'data:image/png;base64,' + d.image;
     document.getElementById('qrStatus').textContent = '📱 Mở Zalo và quét QR này';
+    document.getElementById('qrReloadBtn').disabled = false;
   });
-  qrES.addEventListener('expired',  () => { document.getElementById('qrStatus').textContent = '⚠️ QR hết hạn, đang lấy mới...'; });
+  qrES.addEventListener('expired',  () => {
+    document.getElementById('qrStatus').textContent = '⚠️ QR hết hạn. Bấm Reload QR Code để lấy mã mới.';
+    document.getElementById('qrBtn').disabled = false;
+    document.getElementById('qrReloadBtn').disabled = false;
+  });
   qrES.addEventListener('scanned',  e => {
     const d = JSON.parse(e.data);
     document.getElementById('qrStatus').textContent = '✅ Đã quét! Xin chào ' + (d.displayName||'');
   });
   qrES.addEventListener('declined', () => {
     document.getElementById('qrStatus').textContent = '❌ Bị từ chối.';
-    qrES.close(); document.getElementById('qrBtn').disabled = false;
+    qrES.close();
+    qrES = null;
+    document.getElementById('qrBtn').disabled = false;
+    document.getElementById('qrReloadBtn').disabled = false;
   });
   qrES.addEventListener('done', async e => {
     const d = JSON.parse(e.data);
     document.getElementById('qrStatus').textContent = '\u{1F389} Th\u00E0nh c\u00F4ng! ownId: ' + d.ownId;
     qrES.close();
+    qrES = null;
     document.getElementById('qrBtn').disabled = false;
+    document.getElementById('qrReloadBtn').disabled = false;
     chatAccountId = d.accountId;
     await refreshAccounts();
-    document.getElementById('selectedAccount').value = d.accountId;
+    await refreshManageAccountsOverview();
+    syncAccountSelectors(d.accountId);
+    if (document.getElementById('manageAccount').value === d.accountId) await loadAccountManager();
     setTimeout(closeLoginModal, 1500);
   });
   qrES.addEventListener('error', e => {
     try { document.getElementById('qrStatus').textContent = '❌ Lỗi: ' + JSON.parse(e.data).error; }
     catch { document.getElementById('qrStatus').textContent = '❌ Lỗi không xác định.'; }
-    qrES.close(); document.getElementById('qrBtn').disabled = false;
+    qrES.close();
+    qrES = null;
+    document.getElementById('qrBtn').disabled = false;
+    document.getElementById('qrReloadBtn').disabled = false;
   });
 }
 
+function reloadQRLogin() {
+  startQRLogin();
+}
+
 function onQRProxyChange() {
-  if (!qrES) return;
-  qrES.close();
-  qrES = null;
-  document.getElementById('qrContainer').classList.add('hidden');
-  document.getElementById('qrImage').src = '';
-  document.getElementById('qrStatus').textContent = '';
-  document.getElementById('qrBtn').disabled = false;
-  const accountId = document.getElementById('li-qr-accountId').value.trim();
-  if (accountId) startQRLogin();
+  if (document.getElementById('qrContainer').classList.contains('hidden')) return;
+  reloadQRLogin();
 }
 
 // ── Keyboard shortcut ──────────────────────────────────────
@@ -1276,10 +2325,22 @@ async function refreshProxies() {
   // Update all proxy selectors in the login modal
   const proxyOptions = '<option value="">Không dùng proxy</option>' +
     items.map(p => \`<option value="\${p.url}">\${p.label} (\${p.url})</option>\`).join('');
-  ['li-proxy', 'li-qr-proxy'].forEach(id => {
+  ['li-proxy', 'li-qr-proxy', 'manageProxySelect'].forEach(id => {
     const sel = document.getElementById(id);
     if (sel) { const cur = sel.value; sel.innerHTML = proxyOptions; sel.value = cur; }
   });
+
+  if (qrReloginAccountId) {
+    const currentProxy = getAccountById(qrReloginAccountId)?.proxyUrl || '';
+    const qrProxySelect = document.getElementById('li-qr-proxy');
+    if (qrProxySelect) qrProxySelect.value = currentProxy;
+  }
+
+  if (manageProxyTargetAccountId) {
+    const currentProxy = getAccountById(manageProxyTargetAccountId)?.proxyUrl || '';
+    const manageProxySelect = document.getElementById('manageProxySelect');
+    if (manageProxySelect) manageProxySelect.value = currentProxy;
+  }
 }
 
 async function addProxyItem() {
@@ -1319,7 +2380,389 @@ let chatBusy = false;
 
 function clearChatMsgs() {
   chatHistory = [];
-  document.getElementById('chatMsgs').innerHTML = '';
+  persistActiveChatSession();
+  renderChatMessages();
+}
+
+function toggleChatHistoryPanel() {
+  chatHistoryPanelOpen = !chatHistoryPanelOpen;
+  document.getElementById('chatHistoryPanel').classList.toggle('hidden', !chatHistoryPanelOpen);
+  renderChatSessionList();
+}
+
+function renderChatSessionList() {
+  const el = document.getElementById('chatSessionList');
+  if (!el) return;
+  if (!chatAccountId) {
+    el.innerHTML = '<div class="text-xs text-gray-600">Chọn tài khoản chat trước.</div>';
+    return;
+  }
+
+  const sessions = getChatSessions(chatAccountId, true)
+    .slice()
+    .sort((a, b) => String(b.updatedAt).localeCompare(String(a.updatedAt)));
+
+  if (!sessions.length) {
+    el.innerHTML = '<div class="text-xs text-gray-600">Chưa có đoạn chat nào. Bấm "+ Chat mới" để tạo.</div>';
+    return;
+  }
+
+  el.innerHTML = sessions.map((session) => {
+    const active = session.id === activeChatSessionId;
+    const messageCount = Array.isArray(session.messages) ? session.messages.length : 0;
+    return '<div class="rounded-lg border ' + (active ? 'border-indigo-700 bg-indigo-950/20' : 'border-gray-800 bg-gray-950/40') + ' p-3">' +
+      '<div class="flex items-start gap-3">' +
+        '<button onclick="openChatSession(&quot;' + escHtml(session.id) + '&quot;)" class="flex-1 text-left min-w-0">' +
+          '<div class="text-sm ' + (active ? 'text-indigo-200' : 'text-white') + ' truncate">' + escHtml(session.title || 'Chat mới') + '</div>' +
+          '<div class="text-xs text-gray-500 mt-1">' + escHtml(formatDateTime(session.updatedAt)) + ' · ' + messageCount + ' tin</div>' +
+        '</button>' +
+        '<button onclick="event.stopPropagation();deleteChatSession(&quot;' + escHtml(session.id) + '&quot;)" class="text-xs px-2 py-1 rounded border border-red-900 text-red-300 hover:text-white hover:border-red-700">Xóa</button>' +
+      '</div>' +
+    '</div>';
+  }).join('');
+}
+
+function startNewChatSession() {
+  if (!chatAccountId) { alert('Chọn tài khoản chat trước.'); return; }
+  const sessions = getChatSessions(chatAccountId, true);
+  const session = createChatSession();
+  sessions.unshift(session);
+  activeChatSessionIds[chatAccountId] = session.id;
+  activeChatSessionId = session.id;
+  chatHistory = [];
+  saveChatSessionStore();
+  renderChatMessages();
+  renderChatSessionList();
+  updateChatAccountDisplay();
+}
+
+function openChatSession(sessionId) {
+  if (!chatAccountId) return;
+  const session = getChatSessionById(chatAccountId, sessionId);
+  if (!session) return;
+  activeChatSessionIds[chatAccountId] = session.id;
+  activeChatSessionId = session.id;
+  chatHistory = cloneChatMessages(session.messages || []);
+  saveChatSessionStore();
+  renderChatMessages();
+  renderChatSessionList();
+  updateChatAccountDisplay();
+}
+
+function deleteChatSession(sessionId) {
+  if (!chatAccountId) return;
+  const sessions = getChatSessions(chatAccountId, true);
+  const session = getChatSessionById(chatAccountId, sessionId);
+  if (!session) return;
+  if (!confirm('Xóa đoạn chat "' + session.title + '"?')) return;
+
+  const idx = sessions.findIndex((item) => item.id === sessionId);
+  if (idx >= 0) sessions.splice(idx, 1);
+
+  if (activeChatSessionId === sessionId || activeChatSessionIds[chatAccountId] === sessionId) {
+    const nextSession = sessions[0] || createChatSession();
+    if (!sessions.length) sessions.unshift(nextSession);
+    activeChatSessionIds[chatAccountId] = nextSession.id;
+    activeChatSessionId = nextSession.id;
+    chatHistory = cloneChatMessages(nextSession.messages || []);
+    renderChatMessages();
+  }
+
+  saveChatSessionStore();
+  renderChatSessionList();
+  updateChatAccountDisplay();
+}
+
+function deleteActiveChatSession() {
+  if (!activeChatSessionId) { alert('Chưa có đoạn chat nào để xóa.'); return; }
+  deleteChatSession(activeChatSessionId);
+}
+
+function decodeToolResultPayload(raw) {
+  let parsed = raw;
+  if (typeof parsed === 'string') {
+    try { parsed = JSON.parse(parsed); } catch { return parsed; }
+  }
+
+  if (Array.isArray(parsed) && parsed.length === 1 && parsed[0]?.type === 'text' && typeof parsed[0].text === 'string') {
+    const text = parsed[0].text;
+    try { return JSON.parse(text); } catch { return text; }
+  }
+
+  if (Array.isArray(parsed) && parsed.every((item) => item && item.type === 'text' && typeof item.text === 'string')) {
+    const text = parsed.map((item) => item.text).join('\\n');
+    try { return JSON.parse(text); } catch { return text; }
+  }
+
+  return parsed;
+}
+
+function normalizeUserRecord(item) {
+  if (!item || typeof item !== 'object') return null;
+  const obj = item;
+  const userId = obj.userId || obj.uid || obj.id || obj.user_id || '';
+  const displayName = obj.displayName || obj.display_name || obj.name || '';
+  const zaloName = obj.zaloName || obj.zalo_name || '';
+  const phoneNumber = obj.phoneNumber || obj.phone_number || obj.phone || '';
+  const gender = obj.gender ?? obj.sex ?? '';
+  const username = obj.username || '';
+  if (!userId && !displayName && !zaloName && !phoneNumber) return null;
+  return {
+    user_id: String(userId || ''),
+    display_name: String(displayName || ''),
+    zalo_name: String(zaloName || ''),
+    phone_number: String(phoneNumber || ''),
+    gender: String(gender || ''),
+    username: String(username || ''),
+  };
+}
+
+function normalizeGroupRecord(item) {
+  if (!item || typeof item !== 'object') return null;
+  const obj = item;
+  const groupId = obj.groupId || obj.group_id || obj.id || '';
+  const name = obj.name || obj.groupName || obj.group_name || '';
+  const totalMember = obj.totalMember ?? obj.total_member ?? obj.memVerList?.length ?? '';
+  if (!groupId && !name) return null;
+  return {
+    group_id: String(groupId || ''),
+    group_name: String(name || ''),
+    total_member: String(totalMember ?? ''),
+  };
+}
+
+function toObjectValuesArray(payload) {
+  if (!payload || typeof payload !== 'object' || Array.isArray(payload)) return null;
+  const values = Object.values(payload).filter(Boolean);
+  return values.length ? values : null;
+}
+
+function detectDatasetFromToolResult(toolName, raw) {
+  const payload = decodeToolResultPayload(raw);
+  const lowerTool = String(toolName || '').toLowerCase();
+
+  const asArray = (value) => Array.isArray(value) ? value : [];
+  const objectValues = toObjectValuesArray(payload);
+
+  const userTool = /(friend_get_all|getallfriends|friend_find_user|finduser|getuserinfo|friend_find_by_phones|getmultiusersbyphones|group_get_members_info|getgroupmembersinfo|account_fetch_info|fetchaccountinfo)/i.test(lowerTool);
+  const groupTool = /(group_get_all|getallgroups|group_get_info|getgroupinfo)/i.test(lowerTool);
+  const memberTool = /(group_get_members_info|getgroupmembersinfo)/i.test(lowerTool);
+
+  let users = [];
+  let groups = [];
+
+  if (userTool) {
+    users = asArray(payload).map(normalizeUserRecord).filter(Boolean);
+    if (!users.length && objectValues) users = objectValues.map(normalizeUserRecord).filter(Boolean);
+    if (!users.length && payload && typeof payload === 'object') {
+      if (payload.profile) {
+        const profileUser = normalizeUserRecord(payload.profile);
+        if (profileUser) users = [profileUser];
+      } else {
+        const singleUser = normalizeUserRecord(payload);
+        if (singleUser) users = [singleUser];
+      }
+    }
+    if (users.length) {
+      return {
+        type: memberTool ? 'members' : /(friend_get_all|getallfriends)/i.test(lowerTool) ? 'friends' : 'users',
+        rows: users,
+        columns: ['user_id', 'display_name', 'zalo_name', 'phone_number', 'gender', 'username'],
+      };
+    }
+  }
+
+  if (groupTool) {
+    groups = asArray(payload).map(normalizeGroupRecord).filter(Boolean);
+    if (!groups.length && objectValues) groups = objectValues.map(normalizeGroupRecord).filter(Boolean);
+    if (!groups.length && payload && typeof payload === 'object') {
+      if (payload.gridInfoMap) groups = Object.values(payload.gridInfoMap).map(normalizeGroupRecord).filter(Boolean);
+      else {
+        const singleGroup = normalizeGroupRecord(payload);
+        if (singleGroup) groups = [singleGroup];
+      }
+    }
+    if (groups.length) {
+      return {
+        type: 'groups',
+        rows: groups,
+        columns: ['group_id', 'group_name', 'total_member'],
+      };
+    }
+  }
+
+  return null;
+}
+
+function makeDatasetTitle(type, toolName, rowCount) {
+  const labelMap = {
+    friends: 'Danh sách bạn bè',
+    groups: 'Danh sách nhóm',
+    members: 'Danh sách thành viên nhóm',
+    users: 'Danh sách user',
+  };
+  const base = labelMap[type] || 'Dataset';
+  return base + ' · ' + toolLabel(toolName) + ' · ' + rowCount + ' dòng';
+}
+
+function createDataSetFromDetection(toolName, detection) {
+  return {
+    id: 'data_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+    accountId: chatAccountId || '',
+    sessionId: activeChatSessionId || '',
+    type: detection.type,
+    toolName,
+    title: makeDatasetTitle(detection.type, toolName, detection.rows.length),
+    createdAt: new Date().toISOString(),
+    columns: detection.columns,
+    rows: detection.rows,
+  };
+}
+
+function escapeCsvCell(value) {
+  const text = String(value ?? '');
+  if (text.includes('"') || text.includes(',') || text.includes('\\n')) return '"' + text.replace(/"/g, '""') + '"';
+  return text;
+}
+
+function buildCsvFromDataSet(dataSet) {
+  const header = dataSet.columns.join(',');
+  const rows = dataSet.rows.map((row) => dataSet.columns.map((col) => escapeCsvCell(row[col] ?? '')).join(','));
+  return [header, ...rows].join('\\n');
+}
+
+function triggerCsvDownload(filename, csvText) {
+  const blob = new Blob([csvText], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+}
+
+function saveDetectedDataSet(toolName, raw) {
+  const detection = detectDatasetFromToolResult(toolName, raw);
+  if (!detection) return null;
+  const dataSet = createDataSetFromDetection(toolName, detection);
+  dataSets.unshift(dataSet);
+  activeDataSetId = dataSet.id;
+  saveDataSets();
+  refreshDataTab();
+  return dataSet;
+}
+
+function getActiveDataSet() {
+  return dataSets.find((item) => item.id === activeDataSetId) || null;
+}
+
+function openDataSet(id) {
+  activeDataSetId = id;
+  refreshDataTab();
+}
+
+function downloadDataSetCsv(id) {
+  const dataSet = dataSets.find((item) => item.id === id);
+  if (!dataSet) return;
+  const safeType = String(dataSet.type || 'data').replace(/[^a-z0-9_-]+/gi, '-').toLowerCase();
+  const safeDate = String(dataSet.createdAt || '').replace(/[:.]/g, '-');
+  triggerCsvDownload(safeType + '-' + safeDate + '.csv', buildCsvFromDataSet(dataSet));
+}
+
+function downloadActiveDatasetCsv() {
+  const dataSet = getActiveDataSet();
+  if (!dataSet) return;
+  downloadDataSetCsv(dataSet.id);
+}
+
+function deleteDataSet(id) {
+  const idx = dataSets.findIndex((item) => item.id === id);
+  if (idx < 0) return;
+  const title = dataSets[idx].title;
+  if (!confirm('Xóa dataset "' + title + '"?')) return;
+  dataSets.splice(idx, 1);
+  if (activeDataSetId === id) activeDataSetId = dataSets[0]?.id || '';
+  saveDataSets();
+  refreshDataTab();
+}
+
+function deleteActiveDataset() {
+  if (!activeDataSetId) return;
+  deleteDataSet(activeDataSetId);
+}
+
+function renderDataPreview(dataSet) {
+  const wrap = document.getElementById('dataPreviewWrap');
+  if (!wrap) return;
+  if (!dataSet) {
+    wrap.innerHTML = '<div class="text-sm text-gray-500">Chọn dataset để xem preview.</div>';
+    return;
+  }
+  if (!dataSet.rows.length) {
+    wrap.innerHTML = '<div class="text-sm text-gray-500">Dataset này không có dòng dữ liệu.</div>';
+    return;
+  }
+
+  const head = dataSet.columns.map((col) => '<th class="px-4 py-3 font-medium whitespace-nowrap">' + escHtml(col) + '</th>').join('');
+  const body = dataSet.rows.slice(0, 200).map((row) =>
+    '<tr class="border-t border-gray-800">' +
+      dataSet.columns.map((col) => '<td class="px-4 py-3 text-sm text-gray-200 align-top whitespace-nowrap">' + escHtml(row[col] ?? '') + '</td>').join('') +
+    '</tr>'
+  ).join('');
+
+  wrap.innerHTML =
+    '<div class="text-xs text-gray-500 mb-3">Preview tối đa 200 dòng đầu tiên.</div>' +
+    '<div class="overflow-auto rounded-xl border border-gray-800 bg-gray-900">' +
+      '<table class="w-full text-left">' +
+        '<thead class="bg-gray-950 text-gray-500 sticky top-0"><tr>' + head + '</tr></thead>' +
+        '<tbody>' + body + '</tbody>' +
+      '</table>' +
+    '</div>';
+}
+
+function refreshDataTab() {
+  const listEl = document.getElementById('dataList');
+  const titleEl = document.getElementById('dataTitle');
+  const metaEl = document.getElementById('dataMeta');
+  const exportBtn = document.getElementById('dataExportBtn');
+  const deleteBtn = document.getElementById('dataDeleteBtn');
+  if (!listEl || !titleEl || !metaEl || !exportBtn || !deleteBtn) return;
+
+  if (!dataSets.length) {
+    listEl.innerHTML = '<p class="text-xs text-gray-500">Chưa có dataset nào.</p>';
+    titleEl.textContent = 'Chưa chọn dataset';
+    metaEl.textContent = 'Xuất CSV từ chat sẽ xuất hiện ở đây.';
+    exportBtn.classList.add('hidden');
+    deleteBtn.classList.add('hidden');
+    renderDataPreview(null);
+    return;
+  }
+
+  if (!activeDataSetId || !dataSets.some((item) => item.id === activeDataSetId)) {
+    activeDataSetId = dataSets[0].id;
+  }
+
+  listEl.innerHTML = dataSets.map((item) => {
+    const active = item.id === activeDataSetId;
+    return '<div class="rounded-lg border ' + (active ? 'border-indigo-700 bg-indigo-950/20' : 'border-gray-800 bg-gray-950/40') + ' p-3">' +
+      '<button onclick="openDataSet(&quot;' + escHtml(item.id) + '&quot;)" class="w-full text-left">' +
+        '<div class="text-sm ' + (active ? 'text-indigo-200' : 'text-white') + ' truncate">' + escHtml(item.title) + '</div>' +
+        '<div class="text-xs text-gray-500 mt-1">' + escHtml(item.accountId || '—') + ' · ' + escHtml(formatDateTime(item.createdAt)) + '</div>' +
+        '<div class="text-xs text-gray-600 mt-1">' + escHtml(item.type) + ' · ' + item.rows.length + ' dòng</div>' +
+      '</button>' +
+    '</div>';
+  }).join('');
+
+  const active = getActiveDataSet();
+  titleEl.textContent = active?.title || 'Chưa chọn dataset';
+  metaEl.textContent = active
+    ? ((active.accountId || '—') + ' · ' + active.type + ' · ' + active.rows.length + ' dòng · ' + formatDateTime(active.createdAt))
+    : 'Xuất CSV từ chat sẽ xuất hiện ở đây.';
+  exportBtn.classList.toggle('hidden', !active);
+  deleteBtn.classList.toggle('hidden', !active);
+  renderDataPreview(active);
 }
 
 function onChatKey(e) {
@@ -1333,12 +2776,13 @@ async function sendChat() {
   if (!text || chatBusy) return;
   if (!accountId) { alert('Chưa có tài khoản nào. Đăng nhập trước.'); return; }
 
-   inputEl.value = '';
+  inputEl.value = '';
   chatBusy = true;
   document.getElementById('chatSendBtn').disabled = true;
 
   appendChatBubble('user', text);
   chatHistory.push({ role: 'user', content: text });
+  persistActiveChatSession();
   const typingEl = appendChatTyping();
   setAgentStatus('thinking', '\u{1F914}', '\u0110ang suy ngh\u0129');
 
@@ -1396,6 +2840,7 @@ async function sendChat() {
             totalTokens.total = ev.tokens.total || (totalTokens.prompt + totalTokens.completion);
           }
           chatHistory.push({ role: 'assistant', content: lastContent });
+          persistActiveChatSession();
           const totalMs = ev.durationMs || (Date.now() - totalStart);
           const summary = document.createElement('div');
           summary.className = 'chat-total';
@@ -1447,15 +2892,42 @@ function appendMeta(toolEl, text) {
 
 function scrollChat() { const el = document.getElementById('chatMsgs'); el.scrollTop = el.scrollHeight; }
 
-function appendChatBubble(role, text) {
+function renderChatMessages() {
+  const msgs = document.getElementById('chatMsgs');
+  if (!msgs) return;
+  msgs.innerHTML = '';
+  if (!chatAccountId) {
+    msgs.innerHTML = '<p class="text-sm text-gray-600">Chọn tài khoản để bắt đầu chat.</p>';
+    return;
+  }
+  if (!chatHistory.length) {
+    msgs.innerHTML = '<p class="text-sm text-gray-600">Chưa có hội thoại nào cho tài khoản này.</p>';
+    return;
+  }
+
+  for (const msg of chatHistory) {
+    appendChatBubble(msg.role, msg.content, { markdown: msg.role === 'assistant' });
+  }
+}
+
+function appendChatBubble(role, text, options = {}) {
   const msgs = document.getElementById('chatMsgs');
   const wrap = document.createElement('div');
   wrap.className = 'flex ' + (role === 'user' ? 'justify-end' : 'justify-start');
   const b = document.createElement('div');
   b.className = role === 'user'
     ? 'bg-indigo-600 text-white rounded-2xl rounded-br-sm px-4 py-2 text-sm leading-relaxed max-w-[78%] whitespace-pre-wrap'
-    : 'bg-gray-800 border border-gray-700 rounded-2xl rounded-bl-sm px-4 py-2 text-sm text-gray-200 leading-relaxed max-w-[78%] whitespace-pre-wrap';
-  b.textContent = text; wrap.appendChild(b); msgs.appendChild(wrap); scrollChat();
+    : 'bg-gray-800 border border-gray-700 rounded-2xl rounded-bl-sm px-4 py-2 text-sm text-gray-200 leading-relaxed max-w-[78%]';
+  if (role === 'assistant' && options.markdown) {
+    b.classList.add('md-bubble');
+    b.innerHTML = renderMd(text);
+  } else {
+    if (role !== 'assistant') b.classList.add('whitespace-pre-wrap');
+    b.textContent = text;
+  }
+  wrap.appendChild(b);
+  msgs.appendChild(wrap);
+  scrollChat();
 }
 
 function appendChatAssistantBlock() {
@@ -1489,6 +2961,7 @@ function appendChatTool(cont, name, args) {
       '<pre class="text-blue-300 mono text-xs bg-gray-950 rounded p-2 overflow-auto max-h-36">' + escHtml(JSON.stringify(args, null, 2)) + '</pre>' +
       '<div class="res-lbl text-gray-500 text-xs uppercase tracking-wider hidden">K\u1EBFt qu\u1EA3</div>' +
       '<pre class="tres text-cyan-300 mono text-xs bg-gray-950 rounded p-2 overflow-auto max-h-36 hidden"></pre>' +
+      '<div class="tool-actions hidden flex gap-2 flex-wrap"></div>' +
       '<div class="tool-meta chat-meta hidden"></div>' +
     '</div>';
   cont.appendChild(block); scrollChat(); return block;
@@ -1500,26 +2973,34 @@ function fillChatToolResult(cont, name, raw) {
     if (b.dataset.tn !== name) continue;
     const tres = b.querySelector('.tres');
     if (tres && !tres.textContent) {
-      let p; try { p = JSON.stringify(JSON.parse(raw), null, 2); } catch { p = raw; }
+      const decoded = decodeToolResultPayload(raw);
+      const detection = detectDatasetFromToolResult(name, raw);
+      const actions = b.querySelector('.tool-actions');
+      let p;
+      if (typeof decoded === 'string') p = decoded;
+      else { try { p = JSON.stringify(decoded, null, 2); } catch { p = raw; } }
       tres.textContent = p; tres.classList.remove('hidden');
       b.querySelector('.res-lbl').classList.remove('hidden');
+      if (actions) {
+        actions.innerHTML = '';
+        if (detection) {
+          const btn = document.createElement('button');
+          btn.className = 'text-xs px-3 py-1.5 rounded border border-emerald-700 text-emerald-300 hover:text-white hover:border-emerald-500';
+          btn.textContent = 'Xuất CSV vào Data';
+          btn.onclick = () => {
+            const dataSet = saveDetectedDataSet(name, raw);
+            if (!dataSet) return;
+            downloadDataSetCsv(dataSet.id);
+            switchTab('data');
+          };
+          actions.appendChild(btn);
+        }
+        if (actions.children.length) actions.classList.remove('hidden');
+      }
       return b;
     }
   }
   return null;
-}
-
-function fillChatToolResult(cont, name, raw) {
-  const blocks = [...cont.querySelectorAll('[data-tn]')].reverse();
-  for (const b of blocks) {
-    if (b.dataset.tn !== name) continue;
-    const tres = b.querySelector('.tres');
-    if (tres && !tres.textContent) {
-      let p; try { p = JSON.stringify(JSON.parse(raw), null, 2); } catch { p = raw; }
-      tres.textContent = p; tres.classList.remove('hidden');
-      b.querySelector('.res-lbl').classList.remove('hidden'); break;
-    }
-  }
 }
 
 async function updateChatMcpStatus() {
@@ -1563,13 +3044,25 @@ async function toggleChatMcp() {
 
 function updateChatAccountDisplay() {
   const nameEl = document.getElementById('chatAccountName');
+  const sessionEl = document.getElementById('chatSessionName');
   if (!nameEl) return;
   if (chatAccountId) {
-    nameEl.textContent = chatAccountId;
-    nameEl.className = 'text-sm text-white font-medium';
+    const account = accountsCache.find(a => a.accountId === chatAccountId);
+    const primary = account ? getAccountPrimaryLabel(account) : chatAccountId;
+    const secondary = account ? (getAccountSecondaryLabel(account) || account.accountId) : chatAccountId;
+    nameEl.textContent = primary === secondary ? primary : (primary + ' • ' + secondary);
+    nameEl.className = 'text-xs text-gray-400';
+    if (sessionEl) {
+      const session = getChatSessionById(chatAccountId, activeChatSessionId);
+      sessionEl.textContent = session ? 'Đoạn chat: ' + session.title : '';
+      sessionEl.className = 'text-xs text-indigo-300';
+    }
   } else {
-    nameEl.textContent = 'Chưa đăng nhập';
-    nameEl.className = 'text-sm text-gray-500';
+    nameEl.textContent = 'Chưa chọn tài khoản chat';
+    nameEl.className = 'text-xs text-gray-500';
+    if (sessionEl) {
+      sessionEl.textContent = '';
+    }
   }
   updateChatMcpStatus();
 }
@@ -1592,11 +3085,13 @@ async function refreshMcpTab() {
     for (const s of sessions) {
       const connected = !!status[s.accountId];
       const toolCount = status[s.accountId]?.toolCount ?? 0;
+      const primary = getAccountPrimaryLabel(s);
+      const secondary = getAccountSecondaryLabel(s);
       let card = '<div class="bg-gray-900 border border-gray-800 rounded-xl overflow-hidden">' +
         '<div class="p-4 flex items-center gap-4">' +
           '<div class="flex-1 min-w-0">' +
-            '<div class="font-semibold text-white">' + escHtml(s.accountId) + '</div>' +
-            '<div class="text-xs text-gray-500 truncate">' + escHtml(s.ownId || '') + '</div>' +
+            '<div class="font-semibold text-white">' + escHtml(primary) + '</div>' +
+            (secondary ? '<div class="text-xs text-gray-500 truncate">' + escHtml(secondary) + '</div>' : '') +
             (connected
               ? '<div class="text-xs text-emerald-400 mt-1">\u25CF \u0110\u00E3 k\u1EBFt n\u1ED1i \u00B7 ' + toolCount + ' tools</div>'
               : '<div class="text-xs text-gray-500 mt-1">\u25CB Ch\u01B0a k\u1EBFt n\u1ED1i MCP</div>') +
@@ -1772,6 +3267,10 @@ function closeToolsPanel() {
 // ── Init ───────────────────────────────────────────────────
 renderMethodList();
 renderHistory();
+renderManageOverview();
+restoreChatHistories();
+restoreDataSets();
+refreshDataTab();
 loadMethodStatus();
 refreshAccounts();
 refreshProxies();

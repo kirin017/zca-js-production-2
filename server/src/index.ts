@@ -5,13 +5,14 @@ import accountsRouter from "./routes/accounts.ts";
 import proxyRouter, { API_METHODS } from "./routes/proxy.ts";
 import listenRouter from "./routes/listen.ts";
 import proxiesRouter from "./routes/proxies.ts";
+import accountManagerRouter from "./routes/account-manager.ts";
 import { UI_HTML } from "./ui.ts";
 import { getMcpStatus, getMcpTools, connectMcp, disconnectMcp, agentLoop, type ChatMessage } from "./chat.ts";
 import { streamSSE } from "hono/streaming";
 import { Zalo } from "../../dist/index.js";
-import { addSession, getStoredLogins, buildZaloOptions } from "./sessions.ts";
+import { addSession, getStoredLogins, buildZaloOptions, resolveSessionIdentity } from "./sessions.ts";
 import { restoreProxies } from "./proxies.ts";
-import { loadMethodStatus, saveMethodStatus, type MethodStatusMap } from "./store.ts";
+import { loadMethodStatus, removeStoredSession, saveMethodStatus, type MethodStatusMap } from "./store.ts";
 
 async function restoreSessions() {
     const stored = getStoredLogins();
@@ -28,11 +29,22 @@ async function restoreSessions() {
                 cookie,
                 language: s.language,
             });
-            const ownId = await api.getOwnId();
-            addSession(s.accountId, { api, accountId: s.accountId, ownId: String(ownId), loginAt: new Date(s.loginAt), proxyUrl: s.proxyUrl });
+            const { ownId, displayName } = await resolveSessionIdentity(api);
+            addSession(s.accountId, {
+                api,
+                accountId: s.accountId,
+                displayName: s.displayName || displayName,
+                ownId,
+                ip: s.ip,
+                loginAt: new Date(s.loginAt),
+                proxyUrl: s.proxyUrl,
+            });
             console.log(`  Restored session: ${s.accountId} (uid=${ownId})`);
         } catch (err) {
             console.warn(`  Failed to restore session "${s.accountId}": ${err instanceof Error ? err.message : String(err)}`);
+            if (removeStoredSession(s.accountId)) {
+                console.warn(`  Removed invalid stored session "${s.accountId}" from data store.`);
+            }
         }
     }
 }
@@ -43,6 +55,7 @@ app.route("/accounts", accountsRouter);
 app.route("/proxies", proxiesRouter);
 app.route("/api", proxyRouter);
 app.route("/api", listenRouter);
+app.route("/ui/accounts/manage", accountManagerRouter);
 
 app.get("/method-status", (c) => c.json({ ok: true, data: loadMethodStatus() }));
 app.post("/method-status", async (c) => {
@@ -140,7 +153,7 @@ Với method không cần args: body rỗng hoặc \`{}\`
                         description: "Array of active sessions",
                         content: {
                             "application/json": {
-                                example: { ok: true, data: [{ accountId: "bot1", ownId: "1234567890", loginAt: "2026-05-06T10:00:00Z" }] },
+                                example: { ok: true, data: [{ accountId: "1234567890", displayName: "Phương Anh", ownId: "1234567890", loginAt: "2026-05-06T10:00:00Z" }] },
                             },
                         },
                     },
@@ -184,7 +197,6 @@ Với method không cần args: body rỗng hoặc \`{}\`
                 summary: "Đăng nhập QR (Server-Sent Events)",
                 description: "Stream SSE. Events theo thứ tự: `qr` → `scanned` → `done` (hoặc `expired`/`declined`/`error`).\n\nQR image base64 nằm trong event `qr`, field `data`.",
                 parameters: [
-                    { name: "accountId", in: "query", required: true, schema: { type: "string" }, example: "bot1" },
                     { name: "proxyUrl", in: "query", required: false, schema: { type: "string" }, example: "http://user:pass@host:port" },
                 ],
                 responses: { "200": { description: "SSE stream — text/event-stream" } },
@@ -757,7 +769,7 @@ app.get("/", (c) =>
     }),
 );
 
-const port = parseInt(process.env.PORT ?? "3000", 10);
+const port = parseInt(process.env.PORT ?? "3324", 10);
 
 serve({ fetch: app.fetch, port }, async () => {
     console.log(`ZCA-JS server running at http://localhost:${port}`);

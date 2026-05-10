@@ -12,6 +12,7 @@ export type StoredSession = {
     imei: string;
     userAgent: string;
     cookie: unknown;
+    ip?: string;
     language?: string;
     proxyUrl?: string;
     displayName?: string;
@@ -26,17 +27,85 @@ export type StoredProxy = {
     addedAt: string;
 };
 
+export type StoredAccountProfile = {
+    userId: string;
+    displayName?: string;
+    zaloName?: string;
+    status?: string;
+    avatar?: string;
+    syncedAt: string;
+    source: "api" | "mcp";
+};
+
+export type StoredFriendSummary = {
+    userId: string;
+    displayName?: string;
+    zaloName?: string;
+    username?: string;
+    avatar?: string;
+    status?: string;
+};
+
+export type StoredGroupSummary = {
+    groupId: string;
+    name: string;
+    totalMember?: number;
+    avatar?: string;
+    type?: number;
+};
+
+export type StoredSyncList<T> = {
+    total: number;
+    syncedAt: string;
+    source: "api" | "mcp";
+    items: T[];
+};
+
+export type StoredAccountStatus = {
+    ok: boolean;
+    message: string;
+    checkedAt: string;
+    source: "api" | "mcp";
+};
+
+export type StoredAccountSnapshot = {
+    accountId: string;
+    ownId?: string;
+    displayName?: string;
+    proxyUrl?: string;
+    loginAt?: string;
+    lastStatus?: StoredAccountStatus;
+    profile?: StoredAccountProfile;
+    friends?: StoredSyncList<StoredFriendSummary>;
+    groups?: StoredSyncList<StoredGroupSummary>;
+};
+
 type StoreData = {
     sessions: StoredSession[];
     proxies: StoredProxy[];
+    accountSnapshots: StoredAccountSnapshot[];
 };
 
+function emptyStoreData(): StoreData {
+    return { sessions: [], proxies: [], accountSnapshots: [] };
+}
+
+function normalizeStoreData(raw: unknown): StoreData {
+    if (!raw || typeof raw !== "object") return emptyStoreData();
+    const data = raw as Partial<StoreData>;
+    return {
+        sessions: Array.isArray(data.sessions) ? data.sessions : [],
+        proxies: Array.isArray(data.proxies) ? data.proxies : [],
+        accountSnapshots: Array.isArray(data.accountSnapshots) ? data.accountSnapshots : [],
+    };
+}
+
 function read(): StoreData {
-    if (!existsSync(FILE)) return { sessions: [], proxies: [] };
+    if (!existsSync(FILE)) return emptyStoreData();
     try {
-        return JSON.parse(readFileSync(FILE, "utf-8"));
+        return normalizeStoreData(JSON.parse(readFileSync(FILE, "utf-8")));
     } catch {
-        return { sessions: [], proxies: [] };
+        return emptyStoreData();
     }
 }
 
@@ -99,6 +168,31 @@ export function removeStoredProxy(id: string): boolean {
 
 export function invalidateCache(): void {
     cache = null;
+}
+
+export function loadAccountSnapshots(): StoredAccountSnapshot[] {
+    return get().accountSnapshots;
+}
+
+export function getAccountSnapshot(accountId: string): StoredAccountSnapshot | undefined {
+    return get().accountSnapshots.find((x) => x.accountId === accountId);
+}
+
+export function saveAccountSnapshot(snapshot: StoredAccountSnapshot): void {
+    const d = get();
+    const idx = d.accountSnapshots.findIndex((x) => x.accountId === snapshot.accountId);
+    if (idx >= 0) d.accountSnapshots[idx] = snapshot;
+    else d.accountSnapshots.push(snapshot);
+    flush();
+}
+
+export function removeAccountSnapshot(accountId: string): boolean {
+    const d = get();
+    const before = d.accountSnapshots.length;
+    d.accountSnapshots = d.accountSnapshots.filter((x) => x.accountId !== accountId);
+    if (d.accountSnapshots.length === before) return false;
+    flush();
+    return true;
 }
 
 export type MethodStatusMap = Record<string, { status: string; error?: string }>;
