@@ -386,6 +386,55 @@ function buildSystemPrompt(): string {
     return extraPrompt ? `${basePrompt}\n\n${extraPrompt}` : basePrompt;
 }
 
+function isObjectRecord(value: unknown): value is Record<string, unknown> {
+    return !!value && typeof value === "object" && !Array.isArray(value);
+}
+
+function collectMessageContentParts(value: unknown, parts: Set<string>, depth: number = 0): void {
+    if (depth > 3 || value == null) return;
+
+    if (typeof value === "string") {
+        const trimmed = value.trim();
+        if (!trimmed) return;
+
+        parts.add(trimmed);
+        if ((trimmed.startsWith("{") && trimmed.endsWith("}")) || (trimmed.startsWith("[") && trimmed.endsWith("]"))) {
+            try {
+                collectMessageContentParts(JSON.parse(trimmed), parts, depth + 1);
+            } catch {
+                // keep raw string if it is not valid JSON
+            }
+        }
+        return;
+    }
+
+    if (Array.isArray(value)) {
+        for (const item of value) {
+            collectMessageContentParts(item, parts, depth + 1);
+        }
+        return;
+    }
+
+    if (!isObjectRecord(value)) return;
+
+    for (const key of ["msg", "text", "title", "description", "desc", "href", "link", "url", "content", "name"]) {
+        if (key in value) {
+            collectMessageContentParts(value[key], parts, depth + 1);
+        }
+    }
+
+    if ("params" in value) {
+        collectMessageContentParts(value.params, parts, depth + 1);
+    }
+}
+
+function extractMessageTextContent(message: Message): string {
+    const parts = new Set<string>();
+    collectMessageContentParts(message.data.content, parts);
+    collectMessageContentParts(message.data.notify, parts);
+    return Array.from(parts).join("\n").trim();
+}
+
 function formatUserPrompt(message: Message): string {
     const senderName = message.data.dName?.trim() || message.data.uidFrom;
     const location = message.type === ThreadType.Group ? "group" : "direct";
@@ -394,7 +443,7 @@ function formatUserPrompt(message: Message): string {
         `Sender: ${senderName}`,
         `Sender ID: ${message.data.uidFrom}`,
         "",
-        String(message.data.content),
+        extractMessageTextContent(message),
     ].join("\n");
 }
 

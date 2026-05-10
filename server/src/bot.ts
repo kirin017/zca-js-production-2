@@ -2,6 +2,9 @@ import type { Message } from "../../dist/models/index.js";
 import type { API } from "../../dist/apis.js";
 import type { AttachmentSource } from "../../dist/index.js";
 import type { ChatMessage } from "./chat.ts";
+import { mkdir, readdir, rm, stat, writeFile } from "node:fs/promises";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { agentLoop, connectMcp, connectPayosMcp, getMcpStatus, getPayosMcpStatus } from "./chat.ts";
 import { releaseListener, retainListener } from "./listener-manager.ts";
 import { getSession } from "./sessions.ts";
@@ -48,6 +51,7 @@ type BotRuntime = {
     handler: (message: Message) => void;
 };
 
+const __dirname = dirname(fileURLToPath(import.meta.url));
 const botRuntimes = new Map<string, BotRuntime>();
 const MAX_THREAD_TURNS = 12;
 const THREAD_TURNS_TO_KEEP_AFTER_SUMMARY = 6;
@@ -57,6 +61,7 @@ const MAX_RELEVANT_GROUPS = 8;
 const MAX_USER_MEMORY_SUMMARY_LINES = 10;
 const MAX_USER_MEMORY_ENTITIES = 12;
 const LONG_TASK_ACK_DELAY_MS = 1800;
+const BOT_EXPORT_DIR = join(__dirname, "..", "data", "bot-exports");
 const STOP_WORDS = new Set([
     "anh", "chi", "em", "toi", "tao", "mày", "may", "ban", "minh", "nhe", "nha", "voi", "va", "la", "co", "cho",
     "tren", "trong", "them", "vao", "nhom", "ket", "ban", "chua", "roi", "giup", "dum", "duoc", "gi", "nao", "do",
@@ -92,6 +97,69 @@ function getThreadKey(message: Message): string {
 function preview(text: string, limit: number = 160): string {
     const normalized = text.replace(/\s+/g, " ").trim();
     return normalized.length > limit ? `${normalized.slice(0, limit)}...` : normalized;
+}
+
+function isObjectRecord(value: unknown): value is Record<string, unknown> {
+    return !!value && typeof value === "object" && !Array.isArray(value);
+}
+
+function collectMessageContentParts(value: unknown, parts: Set<string>, depth: number = 0): void {
+    if (depth > 3 || value == null) return;
+
+    if (typeof value === "string") {
+        const trimmed = value.trim();
+        if (!trimmed) return;
+
+        parts.add(trimmed);
+        if ((trimmed.startsWith("{") && trimmed.endsWith("}")) || (trimmed.startsWith("[") && trimmed.endsWith("]"))) {
+            try {
+                collectMessageContentParts(JSON.parse(trimmed), parts, depth + 1);
+            } catch {
+                // keep the raw string when it is not valid JSON
+            }
+        }
+        return;
+    }
+
+    if (Array.isArray(value)) {
+        for (const item of value) {
+            collectMessageContentParts(item, parts, depth + 1);
+        }
+        return;
+    }
+
+    if (!isObjectRecord(value)) return;
+
+    for (const key of ["msg", "text", "title", "description", "desc", "href", "link", "url", "content", "name"]) {
+        if (key in value) {
+            collectMessageContentParts(value[key], parts, depth + 1);
+        }
+    }
+
+    if ("params" in value) {
+        collectMessageContentParts(value.params, parts, depth + 1);
+    }
+
+    if ("item" in value) {
+        collectMessageContentParts(value.item, parts, depth + 1);
+    }
+}
+
+function getMessageTextContent(message: Message): string {
+    const parts = new Set<string>();
+    collectMessageContentParts(message.data.content, parts);
+    collectMessageContentParts(message.data.notify, parts);
+    return Array.from(parts).join("\n").trim();
+}
+
+function extractUrls(text: string): string[] {
+    const matches = text.match(/https?:\/\/[^\s<>"')\]]+/g) ?? [];
+    return Array.from(new Set(matches.map((item) => item.replace(/[),.;!?]+$/g, ""))));
+}
+
+function extractLastGroupLink(text: string): string | undefined {
+    const groupLinks = extractUrls(text).filter((item) => /https?:\/\/zalo\.me\/g\/[A-Za-z0-9]+/i.test(item));
+    return groupLinks.at(-1);
 }
 
 function normalizeLookup(text: string | undefined): string {
@@ -216,6 +284,11 @@ type SnapshotContext = {
     }>;
 };
 
+type ExportIntent =
+    | { kind: "friends" }
+    | { kind: "groups" }
+    | { kind: "group_members"; groupId?: string; groupNameHint?: string; groupLink?: string };
+
 function resolveSnapshotContext(runtime: BotRuntime, message: Message, history: ConversationTurn[]): SnapshotContext {
     const snapshot = getAccountSnapshot(runtime.accountId);
     if (!snapshot) {
@@ -228,11 +301,7 @@ function resolveSnapshotContext(runtime: BotRuntime, message: Message, history: 
         };
     }
 
-    const textsForLookup = [
-        ...history.map((turn) => turn.content),
-        typeof message.data.content === "string" ? message.data.content : "",
-        message.data.dName || "",
-    ];
+    const textsForLookup = [...history.map((turn) => turn.content), getMessageTextContent(message), message.data.dName || ""];
     const terms = extractLookupTerms(textsForLookup);
 
     const relevantFriends = (snapshot.friends?.items ?? [])
@@ -274,6 +343,272 @@ function resolveSnapshotContext(runtime: BotRuntime, message: Message, history: 
         relevantFriends,
         relevantGroups,
     };
+}
+
+function escapeCsv(value: unknown): string {
+    const text = String(value ?? "");
+    if (text.includes("\"") || text.includes(",") || text.includes("\n")) {
+        return `"${text.replace(/"/g, "\"\"")}"`;
+    }
+    return text;
+}
+
+function makeSafeFilePart(value: string): string {
+    return value
+        .normalize("NFKD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/[^a-zA-Z0-9_-]+/g, "-")
+        .replace(/^-+|-+$/g, "")
+        .toLowerCase() || "export";
+}
+
+function parseExportIntent(
+    content: string,
+    message: Message,
+    snapshotContext: SnapshotContext,
+    history: ConversationTurn[],
+): ExportIntent | null {
+    const normalized = normalizeLookup(content);
+    const contextText = [...history.slice(-6).map((turn) => turn.content), content].join("\n");
+    const contextNormalized = normalizeLookup(contextText);
+    const groupLink = extractLastGroupLink(contextText);
+    const wantsExport = /(xuat|export|tai|loc).{0,12}(csv|danh sach|ds|thanh vien)/.test(normalized)
+        || /(file|csv)/.test(normalized)
+        || /(danh sach thanh vien|thanh vien nhom|member list|group member)/.test(normalized);
+    if (!wantsExport) return null;
+
+    if (/(ban be|friends?)/.test(normalized)) {
+        return { kind: "friends" };
+    }
+
+    if (/(thanh vien nhom|danh sach thanh vien|member(s)? group|group member|ds tv nhom)/.test(normalized)) {
+        if (message.type === 1) {
+            return {
+                kind: "group_members",
+                groupId: message.threadId,
+                groupNameHint: snapshotContext.currentGroupName,
+            };
+        }
+
+        const firstGroup = snapshotContext.relevantGroups[0];
+        return {
+            kind: "group_members",
+            groupId: firstGroup?.groupId,
+            groupNameHint: firstGroup?.name,
+            groupLink,
+        };
+    }
+
+    if (/(file|csv|xuat|export|tai)/.test(normalized)) {
+        if (
+            message.type === 1
+            || /((loc|xuat).{0,24}(thanh vien|member)|danh sach thanh vien|thanh vien nhom|group member)/.test(contextNormalized)
+            || !!groupLink
+        ) {
+            if (message.type === 1) {
+                return {
+                    kind: "group_members",
+                    groupId: message.threadId,
+                    groupNameHint: snapshotContext.currentGroupName,
+                    groupLink,
+                };
+            }
+
+            const firstGroup = snapshotContext.relevantGroups[0];
+            return {
+                kind: "group_members",
+                groupId: firstGroup?.groupId,
+                groupNameHint: firstGroup?.name,
+                groupLink,
+            };
+        }
+    }
+
+    if (/(danh sach nhom|ds nhom|cac nhom|list group|groups?)/.test(normalized)) {
+        return { kind: "groups" };
+    }
+
+    return null;
+}
+
+async function cleanupExportFiles(): Promise<void> {
+    await mkdir(BOT_EXPORT_DIR, { recursive: true });
+    const cutoff = Date.now() - 24 * 60 * 60 * 1000;
+    const entries = await readdir(BOT_EXPORT_DIR).catch(() => []);
+    await Promise.all(
+        entries.map(async (name) => {
+            const filePath = join(BOT_EXPORT_DIR, name);
+            try {
+                const info = await stat(filePath);
+                if (info.mtimeMs < cutoff) {
+                    await rm(filePath, { force: true });
+                }
+            } catch {
+                // ignore stale export cleanup failures
+            }
+        }),
+    );
+}
+
+async function writeExportFile(prefix: string, content: string): Promise<string> {
+    await cleanupExportFiles();
+    const filePath = join(BOT_EXPORT_DIR, `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.csv`);
+    await writeFile(filePath, content, "utf-8");
+    return filePath;
+}
+
+async function createFriendsCsv(runtime: BotRuntime): Promise<{ path: string; message: string }> {
+    const snapshot = getAccountSnapshot(runtime.accountId);
+    const items = snapshot?.friends?.items ?? [];
+    if (!items.length) {
+        throw new Error("Chua co du lieu ban be da sync. Hay dong bo ban be truoc.");
+    }
+
+    const rows = [
+        ["user_id", "display_name", "zalo_name", "username", "status", "avatar"],
+        ...items.map((item) => [
+            item.userId,
+            item.displayName ?? "",
+            item.zaloName ?? "",
+            item.username ?? "",
+            item.status ?? "",
+            item.avatar ?? "",
+        ]),
+    ];
+    const csv = rows.map((row) => row.map(escapeCsv).join(",")).join("\n");
+    const label = snapshot?.profile?.displayName || snapshot?.profile?.zaloName || runtime.accountId;
+    return {
+        path: await writeExportFile(`${makeSafeFilePart(label)}-friends`, csv),
+        message: `Minh gui file CSV danh sach ban be roi. Tong cong ${items.length} ban.`,
+    };
+}
+
+async function createGroupsCsv(runtime: BotRuntime): Promise<{ path: string; message: string }> {
+    const snapshot = getAccountSnapshot(runtime.accountId);
+    const items = snapshot?.groups?.items ?? [];
+    if (!items.length) {
+        throw new Error("Chua co du lieu nhom da sync. Hay dong bo nhom truoc.");
+    }
+
+    const rows = [
+        ["group_id", "name", "total_member", "type", "avatar"],
+        ...items.map((item) => [
+            item.groupId,
+            item.name,
+            item.totalMember ?? "",
+            item.type ?? "",
+            item.avatar ?? "",
+        ]),
+    ];
+    const csv = rows.map((row) => row.map(escapeCsv).join(",")).join("\n");
+    const label = snapshot?.profile?.displayName || snapshot?.profile?.zaloName || runtime.accountId;
+    return {
+        path: await writeExportFile(`${makeSafeFilePart(label)}-groups`, csv),
+        message: `Minh gui file CSV danh sach nhom roi. Tong cong ${items.length} nhom.`,
+    };
+}
+
+async function createGroupMembersCsv(
+    runtime: BotRuntime,
+    message: Message,
+    intent: Extract<ExportIntent, { kind: "group_members" }>,
+): Promise<{ path: string; message: string }> {
+    let groupId = intent.groupId;
+    let groupNameHint = intent.groupNameHint;
+    let linkPreviewMembers:
+        | Array<{
+            id: string;
+            dName: string;
+            zaloName: string;
+            avatar: string;
+            accountStatus: number;
+            type: number;
+        }>
+        | undefined;
+    let totalMemberFromLink: number | undefined;
+
+    if (!groupId && intent.groupLink) {
+        const linkInfo = await runtime.api.getGroupLinkInfo({ link: intent.groupLink });
+        groupId = linkInfo.groupId;
+        groupNameHint = linkInfo.name || groupNameHint;
+        linkPreviewMembers = linkInfo.currentMems;
+        totalMemberFromLink = linkInfo.totalMember;
+    }
+
+    if (!groupId) {
+        throw new Error("Chua xac dinh duoc nhom nao de xuat thanh vien. Ban gui them ten nhom hoac link nhom giup minh.");
+    }
+
+    try {
+        const groupInfo = await runtime.api.getGroupInfo(groupId);
+        const group = groupInfo.gridInfoMap?.[groupId];
+        const memberIds = Array.isArray(group?.memVerList)
+            ? group.memVerList.map((item) => String(item).replace(/_0$/, "")).filter(Boolean)
+            : [];
+        if (!memberIds.length) {
+            throw new Error("Khong lay duoc danh sach thanh vien cua nhom nay.");
+        }
+
+        const membersInfo = await runtime.api.getGroupMembersInfo(memberIds);
+        const profiles = Object.values(membersInfo.profiles ?? {});
+        const rows = [
+            ["member_id", "display_name", "zalo_name", "global_id", "account_status", "type", "avatar"],
+            ...profiles.map((item) => [
+                item.id,
+                item.displayName ?? "",
+                item.zaloName ?? "",
+                item.globalId ?? "",
+                item.accountStatus ?? "",
+                item.type ?? "",
+                item.avatar ?? "",
+            ]),
+        ];
+        const csv = rows.map((row) => row.map(escapeCsv).join(",")).join("\n");
+        const groupName = group?.name || groupNameHint || (message.type === 1 ? "nhom-hien-tai" : groupId);
+        return {
+            path: await writeExportFile(`${makeSafeFilePart(groupName)}-members`, csv),
+            message: `Minh gui file CSV thanh vien nhom ${groupName} roi. Tong cong ${profiles.length} thanh vien.`,
+        };
+    } catch (error) {
+        if (!linkPreviewMembers?.length) {
+            throw error;
+        }
+
+        const rows = [
+            ["member_id", "display_name", "zalo_name", "account_status", "type", "avatar"],
+            ...linkPreviewMembers.map((item) => [
+                item.id,
+                item.dName ?? "",
+                item.zaloName ?? "",
+                item.accountStatus ?? "",
+                item.type ?? "",
+                item.avatar ?? "",
+            ]),
+        ];
+        const csv = rows.map((row) => row.map(escapeCsv).join(",")).join("\n");
+        const groupName = groupNameHint || groupId;
+        return {
+            path: await writeExportFile(`${makeSafeFilePart(groupName)}-members-preview`, csv),
+            message:
+                `Minh gui file CSV preview thanh vien nhom ${groupName} roi. `
+                + `Hien lay duoc ${linkPreviewMembers.length}${totalMemberFromLink ? `/${totalMemberFromLink}` : ""} thanh vien tu link preview.`,
+        };
+    }
+}
+
+async function handleExportIntent(
+    runtime: BotRuntime,
+    message: Message,
+    intent: ExportIntent,
+): Promise<string> {
+    const result = intent.kind === "friends"
+        ? await createFriendsCsv(runtime)
+        : intent.kind === "groups"
+            ? await createGroupsCsv(runtime)
+            : await createGroupMembersCsv(runtime, message, intent);
+
+    await sendReply(runtime.api, message, result.message, result.path);
+    return result.message;
 }
 
 function ensureThreadMemoryLoaded(runtime: BotRuntime, message: Message): void {
@@ -556,13 +891,14 @@ async function sendReply(
 }
 
 async function sendInterimAck(runtime: BotRuntime, message: Message): Promise<void> {
-    const ackText = "Minh da nhan duoc thong tin roi, dang xu ly. Xong minh se bao lai ket qua ngay.";
+    const ackText = "Mình đã nhận được thông tin rồi, đang xử lý. Xong mình sẽ báo lại kết quả ngay.";
     await runtime.api.sendMessage({ msg: ackText, quote: message.data }, message.threadId, message.type);
+    const messageText = getMessageTextContent(message);
     writeBotLog(runtime, "info", "long_task_ack_sent", "Da gui thong bao dang xu ly", {
         threadId: message.threadId,
         threadType: message.type,
         meta: {
-            inputPreview: preview(message.data.content),
+            inputPreview: preview(messageText),
         },
     });
 }
@@ -604,7 +940,7 @@ async function buildReply(
     message: Message,
 ): Promise<{ text: string; qrAttachment?: Awaited<ReturnType<typeof buildPaymentQrAttachment>> }> {
     ensureThreadMemoryLoaded(runtime, message);
-    const content = typeof message.data.content === "string" ? message.data.content : "";
+    const content = getMessageTextContent(message);
     const threadKey = getThreadKey(message);
     const threadHistory = getThreadHistory(runtime, threadKey);
     const snapshotContext = resolveSnapshotContext(runtime, message, threadHistory);
@@ -761,7 +1097,10 @@ async function handlePaymentCommand(runtime: BotRuntime, message: Message, comma
 }
 
 async function processIncomingMessage(runtime: BotRuntime, message: Message): Promise<void> {
-    if (message.isSelf || typeof message.data.content !== "string") return;
+    if (message.isSelf) return;
+
+    const messageText = getMessageTextContent(message);
+    if (!messageText) return;
 
     ensureThreadMemoryLoaded(runtime, message);
     const threadKey = getThreadKey(message);
@@ -769,14 +1108,14 @@ async function processIncomingMessage(runtime: BotRuntime, message: Message): Pr
 
     runtime.pendingThreads.add(threadKey);
     runtime.lastMessageAt = new Date().toISOString();
-    runtime.lastInputPreview = preview(message.data.content);
+    runtime.lastInputPreview = preview(messageText);
     writeBotLog(runtime, "info", "message_received", "Nhan tin nhan moi", {
         threadId: message.threadId,
         threadType: message.type,
         meta: {
             senderId: message.data.uidFrom,
             senderName: message.data.dName || undefined,
-            preview: preview(message.data.content),
+            preview: preview(messageText),
         },
     });
 
@@ -786,7 +1125,43 @@ async function processIncomingMessage(runtime: BotRuntime, message: Message): Pr
             // ignore typing failures
         });
 
-        const paymentCommand = parsePaymentCommand(message.data.content);
+        const exportSnapshotContext = resolveSnapshotContext(runtime, message, getThreadHistory(runtime, threadKey));
+        const exportIntent = parseExportIntent(messageText, message, exportSnapshotContext);
+        if (exportIntent) {
+            const exportResult = await runWithInterimAck(runtime, message, async () => {
+                return await handleExportIntent(runtime, message, exportIntent);
+            });
+            const replyText = exportResult.result;
+            ackSent = exportResult.ackSent;
+            appendThreadTurn(runtime, threadKey, {
+                role: "user",
+                content: messageText,
+                createdAt: new Date().toISOString(),
+                senderId: message.data.uidFrom,
+                senderName: message.data.dName || undefined,
+            });
+            appendThreadTurn(runtime, threadKey, {
+                role: "assistant",
+                content: replyText,
+                createdAt: new Date().toISOString(),
+            });
+            persistThreadMemory(runtime, message);
+            updateUserMemory(runtime, message, messageText, replyText, exportSnapshotContext);
+            writeBotLog(runtime, "info", "csv_export_sent", "Da gui file CSV", {
+                threadId: message.threadId,
+                threadType: message.type,
+                meta: {
+                    exportKind: exportIntent.kind,
+                    replyPreview: preview(replyText),
+                },
+            });
+            runtime.processedMessages += 1;
+            runtime.lastReplyAt = new Date().toISOString();
+            runtime.lastError = undefined;
+            return;
+        }
+
+        const paymentCommand = parsePaymentCommand(messageText);
         if (paymentCommand) {
             const paymentResult = await runWithInterimAck(runtime, message, async () => {
                 return await handlePaymentCommand(runtime, message, paymentCommand);
@@ -795,7 +1170,7 @@ async function processIncomingMessage(runtime: BotRuntime, message: Message): Pr
             ackSent = paymentResult.ackSent;
             appendThreadTurn(runtime, threadKey, {
                 role: "user",
-                content: message.data.content,
+                content: messageText,
                 createdAt: new Date().toISOString(),
                 senderId: message.data.uidFrom,
                 senderName: message.data.dName || undefined,
@@ -807,7 +1182,7 @@ async function processIncomingMessage(runtime: BotRuntime, message: Message): Pr
             });
             const snapshotContext = resolveSnapshotContext(runtime, message, getThreadHistory(runtime, threadKey));
             persistThreadMemory(runtime, message);
-            updateUserMemory(runtime, message, message.data.content, replyText, snapshotContext);
+            updateUserMemory(runtime, message, messageText, replyText, snapshotContext);
             runtime.processedMessages += 1;
             writeBotLog(runtime, "info", "message_processed", "Da xu ly lenh thanh toan", {
                 threadId: message.threadId,
@@ -825,7 +1200,7 @@ async function processIncomingMessage(runtime: BotRuntime, message: Message): Pr
         ackSent = replyResult.ackSent;
         appendThreadTurn(runtime, threadKey, {
             role: "user",
-            content: message.data.content,
+            content: messageText,
             createdAt: new Date().toISOString(),
             senderId: message.data.uidFrom,
             senderName: message.data.dName || undefined,
@@ -837,12 +1212,12 @@ async function processIncomingMessage(runtime: BotRuntime, message: Message): Pr
         });
         const snapshotContext = resolveSnapshotContext(runtime, message, getThreadHistory(runtime, threadKey));
         persistThreadMemory(runtime, message);
-        updateUserMemory(runtime, message, message.data.content, reply.text, snapshotContext);
+        updateUserMemory(runtime, message, messageText, reply.text, snapshotContext);
         writeBotLog(runtime, "info", "reply_sent", "Da gui phan hoi", {
             threadId: message.threadId,
             threadType: message.type,
             meta: {
-                inputPreview: preview(message.data.content),
+                inputPreview: preview(messageText),
                 replyPreview: preview(reply.text),
                 hasQrAttachment: !!reply.qrAttachment,
             },
@@ -866,7 +1241,7 @@ async function processIncomingMessage(runtime: BotRuntime, message: Message): Pr
             threadId: message.threadId,
             threadType: message.type,
             meta: {
-                inputPreview: preview(message.data.content),
+                inputPreview: preview(messageText),
             },
         });
     } finally {

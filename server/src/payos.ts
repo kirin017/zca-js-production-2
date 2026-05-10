@@ -120,6 +120,27 @@ export type CreateManagedPaymentArgs = {
     buyerAddress?: string;
 };
 
+const PAYOS_BANK_BIN_MAP: Record<string, string> = {
+    "970403": "Sacombank",
+    "970407": "Techcombank",
+    "970415": "VietinBank",
+    "970416": "ACB",
+    "970418": "BIDV",
+    "970422": "MB Bank",
+    "970423": "TPBank",
+    "970432": "VPBank",
+    "970436": "Vietcombank",
+    "970437": "HDBank",
+    "970438": "Bảo Việt Bank",
+    "970441": "VIB",
+    "970443": "SHB",
+    "970448": "OCB",
+    "970452": "KienlongBank",
+    "970454": "VietCapitalBank",
+    "970455": "IBK HCM",
+    "970458": "KBank",
+};
+
 function getPublicBaseUrl(): string | undefined {
     return process.env.PAYOS_PUBLIC_BASE_URL?.trim().replace(/\/$/, "");
 }
@@ -555,7 +576,18 @@ export function formatCurrency(amount: number): string {
     return new Intl.NumberFormat("vi-VN").format(amount);
 }
 
+export function resolvePayOSBankName(bin?: string): string | undefined {
+    if (!bin) return undefined;
+    return PAYOS_BANK_BIN_MAP[bin] ?? undefined;
+}
+
+export function decoratePaymentRecord<T extends StoredPayment>(record: T): T & { bankName?: string } {
+    const bankName = resolvePayOSBankName(record.bin);
+    return bankName ? { ...record, bankName } : { ...record };
+}
+
 export function formatPaymentSummary(record: StoredPayment): string {
+    const bankName = resolvePayOSBankName(record.bin);
     const lines = [
         `Don hang: ${record.orderCode}`,
         `So tien: ${formatCurrency(record.amount)} VND`,
@@ -564,10 +596,11 @@ export function formatPaymentSummary(record: StoredPayment): string {
 
     if (record.amountPaid > 0) lines.push(`Da thanh toan: ${formatCurrency(record.amountPaid)} VND`);
     if (record.amountRemaining > 0) lines.push(`Con lai: ${formatCurrency(record.amountRemaining)} VND`);
+    if (bankName) lines.push(`Ngan hang: ${bankName}`);
+    else if (record.bin) lines.push(`Ma ngan hang: ${record.bin}`);
+    if (record.accountNumber) lines.push(`So tai khoan: ${record.accountNumber}`);
+    if (record.accountName) lines.push(`Chu tai khoan: ${record.accountName}`);
     if (record.checkoutUrl) lines.push(`Link thanh toan: ${record.checkoutUrl}`);
-    if (record.accountName || record.accountNumber) {
-        lines.push(`Tai khoan nhan: ${[record.accountName, record.accountNumber].filter(Boolean).join(" - ")}`);
-    }
 
     return lines.join("\n");
 }

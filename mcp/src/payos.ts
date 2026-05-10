@@ -5,6 +5,7 @@ import { CallToolRequestSchema, ListToolsRequestSchema } from "@modelcontextprot
 import {
     cancelManagedPayment,
     createManagedPaymentLink,
+    decoratePaymentRecord,
     getManagedPaymentRecord,
     getPayOSConfigSummary,
     listManagedPayments,
@@ -115,45 +116,45 @@ async function main() {
         const args = (request.params.arguments ?? {}) as Record<string, unknown>;
 
         switch (name) {
-            case "create_payment_link":
-                return textResult(
-                    await createManagedPaymentLink(
-                        {
-                            amount: Number(args.amount),
-                            description: String(args.description ?? ""),
-                            ttlMinutes: typeof args.ttl_minutes === "number" ? args.ttl_minutes : undefined,
-                            orderCode: typeof args.order_code === "number" ? Math.round(args.order_code) : undefined,
-                            buyerName: typeof args.buyer_name === "string" ? args.buyer_name : undefined,
-                            buyerEmail: typeof args.buyer_email === "string" ? args.buyer_email : undefined,
-                            buyerPhone: typeof args.buyer_phone === "string" ? args.buyer_phone : undefined,
-                            buyerAddress: typeof args.buyer_address === "string" ? args.buyer_address : undefined,
-                        },
-                        {
-                            accountId: typeof args.account_id === "string" ? args.account_id : undefined,
-                            threadId: typeof args.thread_id === "string" ? args.thread_id : undefined,
-                            threadType: toThreadType(args.thread_type),
-                            customerId: typeof args.customer_id === "string" ? args.customer_id : undefined,
-                            customerName: typeof args.customer_name === "string" ? args.customer_name : undefined,
-                        },
-                    ),
-                );
-            case "get_payment":
-                return textResult(
-                    await refreshManagedPayment(String(args.identifier ?? ""), {
+            case "create_payment_link": {
+                const result = await createManagedPaymentLink(
+                    {
+                        amount: Number(args.amount),
+                        description: String(args.description ?? ""),
+                        ttlMinutes: typeof args.ttl_minutes === "number" ? args.ttl_minutes : undefined,
+                        orderCode: typeof args.order_code === "number" ? Math.round(args.order_code) : undefined,
+                        buyerName: typeof args.buyer_name === "string" ? args.buyer_name : undefined,
+                        buyerEmail: typeof args.buyer_email === "string" ? args.buyer_email : undefined,
+                        buyerPhone: typeof args.buyer_phone === "string" ? args.buyer_phone : undefined,
+                        buyerAddress: typeof args.buyer_address === "string" ? args.buyer_address : undefined,
+                    },
+                    {
                         accountId: typeof args.account_id === "string" ? args.account_id : undefined,
                         threadId: typeof args.thread_id === "string" ? args.thread_id : undefined,
                         threadType: toThreadType(args.thread_type),
-                    }),
+                        customerId: typeof args.customer_id === "string" ? args.customer_id : undefined,
+                        customerName: typeof args.customer_name === "string" ? args.customer_name : undefined,
+                    },
                 );
-            case "cancel_payment":
-                return textResult(
-                    await cancelManagedPayment(
-                        String(args.identifier ?? ""),
-                        typeof args.cancellation_reason === "string" ? args.cancellation_reason : undefined,
-                    ),
+                return textResult({ ...result, record: decoratePaymentRecord(result.record) });
+            }
+            case "get_payment": {
+                const result = await refreshManagedPayment(String(args.identifier ?? ""), {
+                    accountId: typeof args.account_id === "string" ? args.account_id : undefined,
+                    threadId: typeof args.thread_id === "string" ? args.thread_id : undefined,
+                    threadType: toThreadType(args.thread_type),
+                });
+                return textResult({ ...result, record: decoratePaymentRecord(result.record) });
+            }
+            case "cancel_payment": {
+                const result = await cancelManagedPayment(
+                    String(args.identifier ?? ""),
+                    typeof args.cancellation_reason === "string" ? args.cancellation_reason : undefined,
                 );
+                return textResult({ ...result, record: decoratePaymentRecord(result.record) });
+            }
             case "list_managed_payments":
-                return textResult({ items: listManagedPayments() });
+                return textResult({ items: listManagedPayments().map((item) => decoratePaymentRecord(item)) });
             case "register_webhook_url":
                 return textResult(
                     await registerPayOSWebhookUrl(typeof args.webhook_url === "string" ? args.webhook_url : undefined),
@@ -164,7 +165,12 @@ async function main() {
                     managedPayments: listManagedPayments().length,
                 });
             default:
-                return textResult({ record: getManagedPaymentRecord(String(args.identifier ?? "")) ?? null });
+                return textResult({
+                    record: (() => {
+                        const record = getManagedPaymentRecord(String(args.identifier ?? ""));
+                        return record ? decoratePaymentRecord(record) : null;
+                    })(),
+                });
         }
     });
 
