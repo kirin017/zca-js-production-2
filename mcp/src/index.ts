@@ -5,7 +5,7 @@ import {
     CallToolRequestSchema,
     ListToolsRequestSchema,
 } from "@modelcontextprotocol/sdk/types.js";
-import { Zalo, ThreadType, type UpdateLangAvailableLanguages } from "zca-js";
+import { Zalo, ThreadType, type API, type UpdateLangAvailableLanguages } from "zca-js";
 
 function tt(type?: unknown): ThreadType {
     return type === "group" ? ThreadType.Group : ThreadType.User;
@@ -15,23 +15,37 @@ async function main() {
     const cookieStr = process.env.ZALO_COOKIE;
     const imei = process.env.ZALO_IMEI;
     const userAgent = process.env.ZALO_USER_AGENT;
+    let authenticatedApi: API | undefined;
 
-    if (!cookieStr || !imei || !userAgent) {
-        process.stderr.write("Required env vars: ZALO_COOKIE (JSON string), ZALO_IMEI, ZALO_USER_AGENT\n");
-        process.exit(1);
+    if (cookieStr && imei && userAgent) {
+        let cookie: unknown;
+        try {
+            cookie = JSON.parse(cookieStr);
+        } catch {
+            process.stderr.write("ZALO_COOKIE must be a valid JSON string\n");
+            process.exit(1);
+        }
+
+        const zalo = new Zalo({ selfListen: false, checkUpdate: false, logging: false });
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        authenticatedApi = await zalo.login({ cookie: cookie as any, imei, userAgent });
+    } else {
+        process.stderr.write("Zalo credentials not configured; starting MCP in Phase1 server-backed mode only.\n");
     }
 
-    let cookie: unknown;
-    try {
-        cookie = JSON.parse(cookieStr);
-    } catch {
-        process.stderr.write("ZALO_COOKIE must be a valid JSON string\n");
-        process.exit(1);
+    function requireApi(): API {
+        if (!authenticatedApi) {
+            throw new Error("Zalo credentials are required for direct Zalo MCP tools. Configure ZALO_COOKIE, ZALO_IMEI, and ZALO_USER_AGENT.");
+        }
+        return authenticatedApi;
     }
 
-    const zalo = new Zalo({ selfListen: false, checkUpdate: false, logging: false });
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const api = await zalo.login({ cookie: cookie as any, imei, userAgent });
+    const api = new Proxy({} as API, {
+        get(_target, prop) {
+            const value = requireApi()[prop as keyof API];
+            return typeof value === "function" ? value.bind(requireApi()) : value;
+        },
+    });
 
     const server = new Server(
         { name: "zca-js-mcp", version: "1.0.0" },
@@ -49,9 +63,159 @@ async function main() {
             description: "Member ID or array of member IDs",
         },
     };
+    const phase1BaseUrl = process.env.ZCA_PHASE1_BASE_URL ?? "http://localhost:3324";
+
+    async function phase1Request(path: string, init: RequestInit = {}) {
+        const response = await fetch(new URL(path, phase1BaseUrl), {
+            ...init,
+            headers: {
+                "Content-Type": "application/json",
+                ...(init.headers ?? {}),
+            },
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(JSON.stringify(data));
+        return data;
+    }
 
     server.setRequestHandler(ListToolsRequestSchema, async () => ({
         tools: [
+            // ═══════════════════════════════════════════════════════════════════
+            // 📈 ZALO PHASE 1 (server-backed, action_queue enforced)
+            // ═══════════════════════════════════════════════════════════════════
+            {
+                name: "phase1_import_phone_leads",
+                description: "[Phase1] Import, normalize, and dedupe phone leads into the server store",
+                inputSchema: {
+                    type: "object",
+                    properties: {
+                        phones: { oneOf: [{ type: "string" }, { type: "array", items: { type: "string" } }] },
+                        source_id: { type: "string" },
+                        source_type: { type: "string" },
+                        campaign_id: { type: "string" },
+                        segment: { type: "string" },
+                    },
+                    required: ["phones"],
+                },
+            },
+            {
+                name: "phase1_resolve_phone_leads",
+                description: "[Phase1] Enqueue phone resolve actions; set run=true to execute queued read actions",
+                inputSchema: {
+                    type: "object",
+                    properties: {
+                        account_id: { type: "string" },
+                        phones: { oneOf: [{ type: "string" }, { type: "array", items: { type: "string" } }] },
+                        limit: { type: "number" },
+                        run: { type: "boolean" },
+                    },
+                    required: ["account_id"],
+                },
+            },
+            {
+                name: "phase1_import_group_links",
+                description: "[Phase1] Import and dedupe Zalo group links into group_candidates",
+                inputSchema: {
+                    type: "object",
+                    properties: {
+                        links: { oneOf: [{ type: "string" }, { type: "array", items: { type: "string" } }] },
+                        source_id: { type: "string" },
+                        campaign_id: { type: "string" },
+                        keywords: { oneOf: [{ type: "string" }, { type: "array", items: { type: "string" } }] },
+                    },
+                    required: ["links"],
+                },
+            },
+            {
+                name: "phase1_inspect_group_links",
+                description: "[Phase1] Enqueue group link inspect actions; set run=true to execute queued read actions",
+                inputSchema: {
+                    type: "object",
+                    properties: {
+                        account_id: { type: "string" },
+                        links: { oneOf: [{ type: "string" }, { type: "array", items: { type: "string" } }] },
+                        limit: { type: "number" },
+                        run: { type: "boolean" },
+                    },
+                    required: ["account_id"],
+                },
+            },
+            {
+                name: "phase1_scan_group_members",
+                description: "[Phase1] Enqueue a group member scan action for an inspected/joined group",
+                inputSchema: {
+                    type: "object",
+                    properties: {
+                        account_id: { type: "string" },
+                        group_id: { type: "string" },
+                        max_members: { type: "number" },
+                        run: { type: "boolean" },
+                    },
+                    required: ["account_id", "group_id"],
+                },
+            },
+            {
+                name: "phase1_enqueue_action",
+                description: "[Phase1] Enqueue a Zalo action. Mutating outbound actions still require approval before run-next",
+                inputSchema: {
+                    type: "object",
+                    properties: {
+                        type: { type: "string" },
+                        account_id: { type: "string" },
+                        target_type: { type: "string" },
+                        target_id: { type: "string" },
+                        campaign_id: { type: "string" },
+                        template_id: { type: "string" },
+                        payload: { type: "object" },
+                    },
+                    required: ["type", "account_id", "target_type", "target_id"],
+                },
+            },
+            {
+                name: "phase1_run_next_action",
+                description: "[Phase1] Run the next queued/approved action through server guardrails",
+                inputSchema: {
+                    type: "object",
+                    properties: {
+                        account_id: { type: "string" },
+                        action_id: { type: "string" },
+                    },
+                },
+            },
+            {
+                name: "phase1_get_dashboard",
+                description: "[Phase1] Get the account, queue, phone, group, inbox, notification, and funnel dashboard",
+                inputSchema: { type: "object", properties: {} },
+            },
+            {
+                name: "phase1_update_customer_stage",
+                description: "[Phase1] Update customer stage and append customer_stage_history",
+                inputSchema: {
+                    type: "object",
+                    properties: {
+                        customer_id: { type: "string" },
+                        stage: { type: "string" },
+                        reason: { type: "string" },
+                        operator: { type: "string" },
+                    },
+                    required: ["customer_id", "stage"],
+                },
+            },
+            {
+                name: "phase1_send_test_notification",
+                description: "[Phase1] Create a test notification in the server store",
+                inputSchema: {
+                    type: "object",
+                    properties: {
+                        type: { type: "string" },
+                        owner: { type: "string" },
+                        account_id: { type: "string" },
+                        thread_id: { type: "string" },
+                        message: { type: "string" },
+                    },
+                },
+            },
+
             // ═══════════════════════════════════════════════════════════════════
             // 🏠 TÀI KHOẢN (Account)
             // ═══════════════════════════════════════════════════════════════════
@@ -789,6 +953,45 @@ async function main() {
     // ─── Tool dispatch ──────────────────────────────────────────────────────────
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const dispatch: Record<string, (a: Record<string, any>) => Promise<unknown> | unknown> = {
+        // ── Zalo Phase 1 (server-backed) ────────────────────────────────
+        phase1_import_phone_leads: (a) => phase1Request("/phase1/phone-leads/import", {
+            method: "POST",
+            body: JSON.stringify(a),
+        }),
+        phase1_resolve_phone_leads: (a) => phase1Request("/phase1/phone-leads/resolve", {
+            method: "POST",
+            body: JSON.stringify(a),
+        }),
+        phase1_import_group_links: (a) => phase1Request("/phase1/group-candidates/import", {
+            method: "POST",
+            body: JSON.stringify(a),
+        }),
+        phase1_inspect_group_links: (a) => phase1Request("/phase1/group-candidates/inspect", {
+            method: "POST",
+            body: JSON.stringify(a),
+        }),
+        phase1_scan_group_members: (a) => phase1Request(`/phase1/group-candidates/${encodeURIComponent(String(a.group_id))}/scan-members`, {
+            method: "POST",
+            body: JSON.stringify(a),
+        }),
+        phase1_enqueue_action: (a) => phase1Request("/phase1/action-queue", {
+            method: "POST",
+            body: JSON.stringify(a),
+        }),
+        phase1_run_next_action: (a) => phase1Request("/phase1/action-queue/run-next", {
+            method: "POST",
+            body: JSON.stringify(a),
+        }),
+        phase1_get_dashboard: () => phase1Request("/phase1/dashboard"),
+        phase1_update_customer_stage: (a) => phase1Request(`/phase1/customers/${encodeURIComponent(String(a.customer_id))}/stage`, {
+            method: "PATCH",
+            body: JSON.stringify(a),
+        }),
+        phase1_send_test_notification: (a) => phase1Request("/phase1/notifications/test", {
+            method: "POST",
+            body: JSON.stringify(a),
+        }),
+
         // ── Tài khoản ────────────────────────────────────────────────────
         account_get_own_id: () => api.getOwnId(),
         account_fetch_info: () => api.fetchAccountInfo(),

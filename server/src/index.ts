@@ -8,6 +8,7 @@ import listenRouter from "./routes/listen.ts";
 import proxiesRouter from "./routes/proxies.ts";
 import accountManagerRouter from "./routes/account-manager.ts";
 import payosRouter from "./routes/payos.ts";
+import phase1Router from "./routes/zalo-phase1.ts";
 import { UI_HTML } from "./ui.ts";
 import {
     getChatToolStatus,
@@ -72,6 +73,7 @@ app.route("/api", proxyRouter);
 app.route("/api", listenRouter);
 app.route("/ui/accounts/manage", accountManagerRouter);
 app.route("/payos", payosRouter);
+app.route("/phase1", phase1Router);
 
 app.get("/method-status", (c) => c.json({ ok: true, data: loadMethodStatus() }));
 app.post("/method-status", async (c) => {
@@ -838,6 +840,7 @@ app.get("/", (c) =>
         ui: "/ui",
         docs: "/docs",
         accounts: "/accounts",
+        phase1: "/phase1/dashboard",
     }),
 );
 

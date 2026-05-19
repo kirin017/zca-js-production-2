@@ -838,9 +838,12 @@ let manageData = null;
 let manageAccountsOverview = [];
 let manageProxyTargetAccountId = '';
 let qrReloginAccountId = '';
+let manageBotLogsPollTimer = null;
+let manageBotLogsRequestSeq = 0;
 const CHAT_HISTORY_KEY = 'zca_chat_histories_v1';
 const CHAT_SESSION_STORE_KEY = 'zca_chat_session_store_v1';
 const CHAT_DATASET_KEY = 'zca_chat_datasets_v1';
+const MANAGE_BOT_LOGS_POLL_MS = 3000;
 
 // ── Server status ──────────────────────────────────────────
 async function checkStatus() {
@@ -871,9 +874,11 @@ function switchTab(name) {
   if (name === 'mcp') refreshMcpTab();
   if (name === 'chat') updateChatMcpStatus();
   if (name === 'data') refreshDataTab();
+  if (name !== 'manage') stopManageBotLogsPolling();
   if (name === 'manage') {
     refreshManageAccountsOverview();
     loadAccountManager();
+    startManageBotLogsPolling();
   }
 }
 
@@ -1441,6 +1446,90 @@ function openManageQrRelogin(accountId) {
   document.getElementById('qrImage').src = '';
 }
 
+function renderManageBotLogsCard() {
+  const botLogsEl = document.getElementById('manageBotLogsCard');
+  if (!botLogsEl) return;
+
+  const botLogs = Array.isArray(manageData?.botLogs) ? manageData.botLogs : [];
+  botLogsEl.innerHTML = \`
+    <div class="bg-gray-900 border border-gray-800 rounded-xl overflow-hidden">
+      <div class="px-4 py-3 border-b border-gray-800 flex items-center gap-3">
+        <div>
+          <h3 class="text-sm font-semibold text-white">Bot Logs</h3>
+          <p class="text-xs text-gray-500">Log runtime cua bot theo tung account de quan sat va debug.</p>
+        </div>
+        <div class="ml-auto flex items-center gap-2">
+          <span class="text-xs text-gray-500">\${botLogs.length} dòng</span>
+          <button onclick="clearManageBotLogs()" class="text-xs px-3 py-1.5 rounded border border-red-900 text-red-300 hover:text-white hover:border-red-700">Xóa log</button>
+        </div>
+      </div>
+      <div class="max-h-[28rem] overflow-auto divide-y divide-gray-800">
+        \${botLogs.length
+          ? botLogs.map((log) => {
+              const levelCls = log.level === 'error'
+                ? 'text-red-300 border-red-900 bg-red-950/30'
+                : log.level === 'warn'
+                  ? 'text-amber-300 border-amber-900 bg-amber-950/30'
+                  : 'text-cyan-300 border-cyan-900 bg-cyan-950/30';
+              const meta = log.meta ? JSON.stringify(log.meta, null, 2) : '';
+              const location = log.threadId ? ('Thread: ' + log.threadId + (log.threadType === 1 ? ' • group' : log.threadType === 0 ? ' • user' : '')) : '';
+              return \`
+                <div class="px-4 py-3">
+                  <div class="flex items-start gap-3">
+                    <span class="shrink-0 rounded-full border px-2 py-1 text-[11px] \${levelCls}">\${escHtml((log.level || 'info').toUpperCase())}</span>
+                    <div class="min-w-0 flex-1">
+                      <div class="flex items-center gap-2 flex-wrap">
+                        <span class="text-sm font-medium text-white">\${escHtml(log.event || 'event')}</span>
+                        <span class="text-xs text-gray-500">\${escHtml(formatDateTime(log.createdAt))}</span>
+                      </div>
+                      <div class="text-sm text-gray-300 mt-1 whitespace-pre-wrap break-words">\${escHtml(log.message || '')}</div>
+                      \${location ? '<div class="text-xs text-gray-500 mt-1 mono">' + escHtml(location) + '</div>' : ''}
+                      \${meta ? '<pre class="mt-2 text-xs text-blue-300 bg-gray-950 border border-gray-800 rounded p-2 overflow-auto">' + escHtml(meta) + '</pre>' : ''}
+                    </div>
+                  </div>
+                </div>
+              \`;
+            }).join('')
+          : '<div class="px-4 py-6 text-sm text-gray-500">Chưa có log bot cho tài khoản này.</div>'}
+      </div>
+    </div>
+  \`;
+}
+
+function stopManageBotLogsPolling() {
+  if (manageBotLogsPollTimer) {
+    clearInterval(manageBotLogsPollTimer);
+    manageBotLogsPollTimer = null;
+  }
+}
+
+function startManageBotLogsPolling() {
+  stopManageBotLogsPolling();
+  manageBotLogsPollTimer = setInterval(refreshManageBotLogs, MANAGE_BOT_LOGS_POLL_MS);
+}
+
+async function refreshManageBotLogs() {
+  const managePanel = document.getElementById('panel-manage');
+  const accountSelect = document.getElementById('manageAccount');
+  const accountId = accountSelect?.value;
+  if (!managePanel || managePanel.classList.contains('hidden') || !accountId) return;
+  if (manageData?.session?.accountId && manageData.session.accountId !== accountId) return;
+
+  const requestSeq = ++manageBotLogsRequestSeq;
+  try {
+    const r = await fetch('/ui/accounts/manage/' + encodeURIComponent(accountId) + '/bot/logs');
+    const d = await r.json();
+    if (requestSeq !== manageBotLogsRequestSeq) return;
+    if (!r.ok || !d.ok || !manageData || manageData?.session?.accountId !== accountId) return;
+
+    manageData.botLogs = Array.isArray(d.data?.botLogs) ? d.data.botLogs : [];
+    if (d.data?.bot) manageData.bot = d.data.bot;
+    renderManageBotLogsCard();
+  } catch {
+    // ignore background polling failures
+  }
+}
+
 function renderManageOverview() {
   const summaryEl = document.getElementById('manageSummary');
   const botLogsEl = document.getElementById('manageBotLogsCard');
@@ -1561,50 +1650,7 @@ function renderManageOverview() {
       <div class="text-xs text-gray-500 mt-2">\${card.meta}</div>
     </div>
   \`).join('');
-
-  botLogsEl.innerHTML = \`
-    <div class="bg-gray-900 border border-gray-800 rounded-xl overflow-hidden">
-      <div class="px-4 py-3 border-b border-gray-800 flex items-center gap-3">
-        <div>
-          <h3 class="text-sm font-semibold text-white">Bot Logs</h3>
-          <p class="text-xs text-gray-500">Log runtime cua bot theo tung account de quan sat va debug.</p>
-        </div>
-        <div class="ml-auto flex items-center gap-2">
-          <span class="text-xs text-gray-500">\${botLogs.length} dòng</span>
-          <button onclick="clearManageBotLogs()" class="text-xs px-3 py-1.5 rounded border border-red-900 text-red-300 hover:text-white hover:border-red-700">Xóa log</button>
-        </div>
-      </div>
-      <div class="max-h-[28rem] overflow-auto divide-y divide-gray-800">
-        \${botLogs.length
-          ? botLogs.map((log) => {
-              const levelCls = log.level === 'error'
-                ? 'text-red-300 border-red-900 bg-red-950/30'
-                : log.level === 'warn'
-                  ? 'text-amber-300 border-amber-900 bg-amber-950/30'
-                  : 'text-cyan-300 border-cyan-900 bg-cyan-950/30';
-              const meta = log.meta ? JSON.stringify(log.meta, null, 2) : '';
-              const location = log.threadId ? ('Thread: ' + log.threadId + (log.threadType === 1 ? ' • group' : log.threadType === 0 ? ' • user' : '')) : '';
-              return \`
-                <div class="px-4 py-3">
-                  <div class="flex items-start gap-3">
-                    <span class="shrink-0 rounded-full border px-2 py-1 text-[11px] \${levelCls}">\${escHtml((log.level || 'info').toUpperCase())}</span>
-                    <div class="min-w-0 flex-1">
-                      <div class="flex items-center gap-2 flex-wrap">
-                        <span class="text-sm font-medium text-white">\${escHtml(log.event || 'event')}</span>
-                        <span class="text-xs text-gray-500">\${escHtml(formatDateTime(log.createdAt))}</span>
-                      </div>
-                      <div class="text-sm text-gray-300 mt-1 whitespace-pre-wrap break-words">\${escHtml(log.message || '')}</div>
-                      \${location ? \`<div class="text-xs text-gray-500 mt-1 mono">\${escHtml(location)}</div>\` : ''}
-                      \${meta ? \`<pre class="mt-2 text-xs text-blue-300 bg-gray-950 border border-gray-800 rounded p-2 overflow-auto">\${escHtml(meta)}</pre>\` : ''}
-                    </div>
-                  </div>
-                </div>
-              \`;
-            }).join('')
-          : '<div class="px-4 py-6 text-sm text-gray-500">Chưa có log bot cho tài khoản này.</div>'}
-      </div>
-    </div>
-  \`;
+  renderManageBotLogsCard();
 
   profileEl.innerHTML = \`
     <div class="bg-gray-900 border border-gray-800 rounded-xl p-4">

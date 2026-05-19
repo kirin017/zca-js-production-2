@@ -588,6 +588,17 @@ app.post("/:accountId/bot/stop", async (c) => {
     return c.json({ ok: true, data: null });
 });
 
+app.get("/:accountId/bot/logs", (c) => {
+    const accountId = c.req.param("accountId");
+    return c.json({
+        ok: true,
+        data: {
+            bot: getBotStatus(accountId),
+            botLogs: getBotLogs(accountId),
+        },
+    });
+});
+
 app.delete("/:accountId/bot/logs", (c) => {
     const accountId = c.req.param("accountId");
     clearBotLogs(accountId);

@@ -366,10 +366,11 @@ function parseExportIntent(
     content: string,
     message: Message,
     snapshotContext: SnapshotContext,
-    history: ConversationTurn[],
+    history: ConversationTurn[] = [],
 ): ExportIntent | null {
     const normalized = normalizeLookup(content);
-    const contextText = [...history.slice(-6).map((turn) => turn.content), content].join("\n");
+    const safeHistory = Array.isArray(history) ? history : [];
+    const contextText = [...safeHistory.slice(-6).map((turn) => turn.content), content].join("\n");
     const contextNormalized = normalizeLookup(contextText);
     const groupLink = extractLastGroupLink(contextText);
     const wantsExport = /(xuat|export|tai|loc).{0,12}(csv|danh sach|ds|thanh vien)/.test(normalized)
@@ -393,8 +394,8 @@ function parseExportIntent(
         const firstGroup = snapshotContext.relevantGroups[0];
         return {
             kind: "group_members",
-            groupId: firstGroup?.groupId,
-            groupNameHint: firstGroup?.name,
+            groupId: groupLink ? undefined : firstGroup?.groupId,
+            groupNameHint: groupLink ? undefined : firstGroup?.name,
             groupLink,
         };
     }
@@ -417,10 +418,10 @@ function parseExportIntent(
             const firstGroup = snapshotContext.relevantGroups[0];
             return {
                 kind: "group_members",
-                groupId: firstGroup?.groupId,
-                groupNameHint: firstGroup?.name,
-                groupLink,
-            };
+            groupId: groupLink ? undefined : firstGroup?.groupId,
+            groupNameHint: groupLink ? undefined : firstGroup?.name,
+            groupLink,
+        };
         }
     }
 
@@ -527,7 +528,7 @@ async function createGroupMembersCsv(
         | undefined;
     let totalMemberFromLink: number | undefined;
 
-    if (!groupId && intent.groupLink) {
+    if (intent.groupLink) {
         const linkInfo = await runtime.api.getGroupLinkInfo({ link: intent.groupLink });
         groupId = linkInfo.groupId;
         groupNameHint = linkInfo.name || groupNameHint;
@@ -1125,8 +1126,9 @@ async function processIncomingMessage(runtime: BotRuntime, message: Message): Pr
             // ignore typing failures
         });
 
-        const exportSnapshotContext = resolveSnapshotContext(runtime, message, getThreadHistory(runtime, threadKey));
-        const exportIntent = parseExportIntent(messageText, message, exportSnapshotContext);
+        const threadHistory = getThreadHistory(runtime, threadKey);
+        const exportSnapshotContext = resolveSnapshotContext(runtime, message, threadHistory);
+        const exportIntent = parseExportIntent(messageText, message, exportSnapshotContext, threadHistory);
         if (exportIntent) {
             const exportResult = await runWithInterimAck(runtime, message, async () => {
                 return await handleExportIntent(runtime, message, exportIntent);

@@ -3,6 +3,14 @@ import { streamSSE } from "hono/streaming";
 import { sessionMiddleware } from "../middleware/session.ts";
 import type { API } from "../../../dist/apis.js";
 import { releaseListener, retainListener } from "../listener-manager.ts";
+import { getSession } from "../sessions.ts";
+import {
+    getZaloAccount,
+    makePhase1Id,
+    saveConversationEvent,
+    saveNotification,
+    type Phase1ThreadType,
+} from "../store.ts";
 
 const LISTENER_EVENTS = [
     "message", "reaction", "undo", "typing",
@@ -16,6 +24,83 @@ type ListenEnv = { Variables: { api: API } };
 
 const app = new Hono<ListenEnv>();
 let listenerClientSeq = 0;
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+    return !!value && typeof value === "object" && !Array.isArray(value);
+}
+
+function asString(value: unknown): string | undefined {
+    return value === undefined || value === null ? undefined : String(value);
+}
+
+function getNested(record: Record<string, unknown>, key: string): unknown {
+    const data = isRecord(record.data) ? record.data : {};
+    const content = isRecord(record.content) ? record.content : {};
+    return record[key] ?? data[key] ?? content[key];
+}
+
+function detectThreadType(payload: Record<string, unknown>, fallback: Phase1ThreadType): Phase1ThreadType {
+    const value = getNested(payload, "type") ?? getNested(payload, "threadType");
+    if (value === "group" || value === 1) return "group";
+    if (value === "user" || value === 0) return "user";
+    return fallback;
+}
+
+function getMessageText(payload: Record<string, unknown>): string | undefined {
+    const direct = getNested(payload, "message_text") ?? getNested(payload, "text") ?? getNested(payload, "msg");
+    if (typeof direct === "string") return direct;
+    const content = getNested(payload, "content");
+    if (typeof content === "string") return content;
+    if (isRecord(content)) {
+        const msg = content.msg ?? content.title ?? content.href;
+        return typeof msg === "string" ? msg : undefined;
+    }
+    return undefined;
+}
+
+function recordPhase1ListenerEvent(accountId: string, event: string, payload: unknown): void {
+    if (!isRecord(payload)) return;
+    if (event !== "message" && event !== "group_event" && event !== "friend_event") return;
+
+    const session = getSession(accountId);
+    const threadId = asString(
+        getNested(payload, "threadId")
+            ?? getNested(payload, "thread_id")
+            ?? getNested(payload, "groupId")
+            ?? getNested(payload, "uidFrom")
+            ?? getNested(payload, "senderId"),
+    );
+    if (!threadId) return;
+
+    const senderId = asString(getNested(payload, "uidFrom") ?? getNested(payload, "senderId"));
+    const threadType = detectThreadType(payload, event === "group_event" ? "group" : "user");
+    const direction = senderId && session?.ownId && senderId === session.ownId ? "outbound" : "inbound";
+    const saved = saveConversationEvent({
+        event_id: makePhase1Id("evt"),
+        account_id: accountId,
+        thread_id: threadId,
+        thread_type: threadType,
+        direction,
+        message_text: getMessageText(payload),
+        attachments: Array.isArray(payload.attachments) ? payload.attachments : undefined,
+        raw: { event, payload },
+        created_at: new Date().toISOString(),
+    });
+
+    if (event === "message" && direction === "inbound") {
+        saveNotification({
+            notification_id: makePhase1Id("noti"),
+            type: "new_inbox",
+            owner: getZaloAccount(accountId)?.owner,
+            account_id: accountId,
+            thread_id: threadId,
+            message: `New Zalo inbox on ${accountId}/${threadId}`,
+            status: "sent",
+            created_at: new Date().toISOString(),
+            metadata: { event_id: saved.event_id, source: "listener" },
+        });
+    }
+}
 
 app.use("/:accountId/listen", sessionMiddleware);
 
@@ -42,6 +127,7 @@ app.get("/:accountId/listen", async (c) => {
 
         for (const event of LISTENER_EVENTS) {
             const fn = (...args: unknown[]) => {
+                recordPhase1ListenerEvent(accountId, event, args.length === 1 ? args[0] : args);
                 send(event, args.length === 1 ? args[0] : args);
             };
             handlers.push({ event, fn });

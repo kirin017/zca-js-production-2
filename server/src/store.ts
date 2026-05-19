@@ -164,6 +164,176 @@ export type StoredBotUserMemory = {
     updatedAt: string;
 };
 
+export type Phase1AccountKind = "new_sim" | "clone_hard" | "brand" | "test";
+export type Phase1AccountRole = "scan" | "friend" | "invite" | "group_care" | "inbox_sale" | "cskh";
+export type Phase1AccountStatus = "warming" | "active" | "limited" | "reported" | "locked";
+export type Phase1CustomerStage =
+    | "new_lead"
+    | "engaged"
+    | "sales_ready"
+    | "ordered"
+    | "paid"
+    | "cskh"
+    | "repeat"
+    | "lost"
+    | "opt_out";
+export type Phase1ActionType =
+    | "resolve_phone"
+    | "inspect_group"
+    | "scan_group_member"
+    | "send_message"
+    | "send_friend_request"
+    | "invite_group"
+    | "post_group"
+    | "update_profile";
+export type Phase1ActionStatus = "queued" | "approved" | "running" | "success" | "failed" | "skipped" | "blocked";
+export type Phase1TargetType = "user" | "group" | "phone" | "group_link";
+export type Phase1ThreadType = "user" | "group";
+export type Phase1NotificationType = "new_inbox" | "sla_overdue" | "account_risk" | "queue_failed";
+export type Phase1NotificationStatus = "sent" | "read" | "failed";
+
+export type StoredZaloAccount = {
+    account_id: string;
+    phone?: string;
+    kind?: Phase1AccountKind;
+    role: Phase1AccountRole;
+    status: Phase1AccountStatus;
+    owner?: string;
+    campaign_id?: string;
+    profile_set_id?: string;
+    daily_limits?: Partial<Record<Phase1ActionType, number>>;
+    risk_flags: string[];
+    last_health_check_at?: string;
+    own_id?: string;
+    display_name?: string;
+    created_at: string;
+    updated_at: string;
+};
+
+export type StoredProfileSet = {
+    profile_set_id: string;
+    campaign_id?: string;
+    avatar_path?: string;
+    display_name?: string;
+    bio?: string;
+    target_segment?: string;
+    opening_script_id?: string;
+    created_at: string;
+    updated_at: string;
+};
+
+export type StoredLeadSource = {
+    source_id: string;
+    type: string;
+    campaign_id?: string;
+    raw_ref?: string;
+    quality_score?: number;
+    created_at: string;
+    updated_at: string;
+};
+
+export type StoredPhoneLead = {
+    phone: string;
+    source_id?: string;
+    zalo_uid?: string;
+    profile_name?: string;
+    friend_status?: string;
+    segment?: string;
+    stage: Phase1CustomerStage;
+    last_touch_at?: string;
+    next_follow_up_at?: string;
+    raw?: unknown;
+    created_at: string;
+    updated_at: string;
+};
+
+export type StoredGroupCandidate = {
+    group_link: string;
+    group_id?: string;
+    name?: string;
+    member_count?: number;
+    keywords: string[];
+    score?: number;
+    score_breakdown?: Record<string, number>;
+    status: "new" | "inspected" | "priority" | "joined" | "rejected" | "error";
+    source_id?: string;
+    recommended_action?: string;
+    raw?: unknown;
+    created_at: string;
+    updated_at: string;
+};
+
+export type StoredGroupMember = {
+    group_id: string;
+    zalo_uid: string;
+    name?: string;
+    source_id?: string;
+    stage: Phase1CustomerStage;
+    tags: string[];
+    raw?: unknown;
+    created_at: string;
+    updated_at: string;
+};
+
+export type StoredActionQueueItem = {
+    action_id: string;
+    type: Phase1ActionType;
+    account_id: string;
+    target_type: Phase1TargetType;
+    target_id: string;
+    campaign_id?: string;
+    template_id?: string;
+    payload?: Record<string, unknown>;
+    status: Phase1ActionStatus;
+    reason?: string;
+    result?: unknown;
+    error?: string;
+    content_hash?: string;
+    created_at: string;
+    updated_at: string;
+    approved_at?: string;
+    executed_at?: string;
+};
+
+export type StoredConversationEvent = {
+    event_id: string;
+    account_id: string;
+    thread_id: string;
+    thread_type: Phase1ThreadType;
+    direction: "inbound" | "outbound";
+    message_text?: string;
+    attachments?: unknown[];
+    campaign_id?: string;
+    source_id?: string;
+    zalo_crm_thread_url?: string;
+    raw?: unknown;
+    created_at: string;
+};
+
+export type StoredCustomerStageHistory = {
+    history_id: string;
+    customer_id: string;
+    old_stage?: Phase1CustomerStage;
+    new_stage: Phase1CustomerStage;
+    reason?: string;
+    operator?: string;
+    created_at: string;
+};
+
+export type StoredNotification = {
+    notification_id: string;
+    type: Phase1NotificationType;
+    owner?: string;
+    account_id?: string;
+    thread_id?: string;
+    message: string;
+    status: Phase1NotificationStatus;
+    created_at: string;
+    read_at?: string;
+    error?: string;
+    metadata?: Record<string, unknown>;
+};
+
 type StoreData = {
     sessions: StoredSession[];
     proxies: StoredProxy[];
@@ -172,10 +342,38 @@ type StoreData = {
     botLogs: StoredBotLog[];
     botThreadMemories: StoredBotThreadMemory[];
     botUserMemories: StoredBotUserMemory[];
+    zaloAccounts: StoredZaloAccount[];
+    profileSets: StoredProfileSet[];
+    leadSources: StoredLeadSource[];
+    phoneLeads: StoredPhoneLead[];
+    groupCandidates: StoredGroupCandidate[];
+    groupMembers: StoredGroupMember[];
+    actionQueue: StoredActionQueueItem[];
+    conversationEvents: StoredConversationEvent[];
+    customerStageHistory: StoredCustomerStageHistory[];
+    notifications: StoredNotification[];
 };
 
 function emptyStoreData(): StoreData {
-    return { sessions: [], proxies: [], accountSnapshots: [], payments: [], botLogs: [], botThreadMemories: [], botUserMemories: [] };
+    return {
+        sessions: [],
+        proxies: [],
+        accountSnapshots: [],
+        payments: [],
+        botLogs: [],
+        botThreadMemories: [],
+        botUserMemories: [],
+        zaloAccounts: [],
+        profileSets: [],
+        leadSources: [],
+        phoneLeads: [],
+        groupCandidates: [],
+        groupMembers: [],
+        actionQueue: [],
+        conversationEvents: [],
+        customerStageHistory: [],
+        notifications: [],
+    };
 }
 
 function normalizeStoreData(raw: unknown): StoreData {
@@ -189,6 +387,16 @@ function normalizeStoreData(raw: unknown): StoreData {
         botLogs: Array.isArray(data.botLogs) ? data.botLogs : [],
         botThreadMemories: Array.isArray(data.botThreadMemories) ? data.botThreadMemories : [],
         botUserMemories: Array.isArray(data.botUserMemories) ? data.botUserMemories : [],
+        zaloAccounts: Array.isArray(data.zaloAccounts) ? data.zaloAccounts : [],
+        profileSets: Array.isArray(data.profileSets) ? data.profileSets : [],
+        leadSources: Array.isArray(data.leadSources) ? data.leadSources : [],
+        phoneLeads: Array.isArray(data.phoneLeads) ? data.phoneLeads : [],
+        groupCandidates: Array.isArray(data.groupCandidates) ? data.groupCandidates : [],
+        groupMembers: Array.isArray(data.groupMembers) ? data.groupMembers : [],
+        actionQueue: Array.isArray(data.actionQueue) ? data.actionQueue : [],
+        conversationEvents: Array.isArray(data.conversationEvents) ? data.conversationEvents : [],
+        customerStageHistory: Array.isArray(data.customerStageHistory) ? data.customerStageHistory : [],
+        notifications: Array.isArray(data.notifications) ? data.notifications : [],
     };
 }
 
@@ -406,6 +614,189 @@ export function clearBotUserMemories(accountId: string): void {
     const d = get();
     d.botUserMemories = d.botUserMemories.filter((item) => item.accountId !== accountId);
     flush();
+}
+
+function phase1Id(prefix: string): string {
+    return `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+}
+
+function upsertBy<T>(items: T[], item: T, matches: (existing: T) => boolean): T[] {
+    const idx = items.findIndex(matches);
+    if (idx >= 0) items[idx] = item;
+    else items.push(item);
+    return items;
+}
+
+export function makePhase1Id(prefix: string): string {
+    return phase1Id(prefix);
+}
+
+export function loadZaloAccounts(): StoredZaloAccount[] {
+    return get().zaloAccounts;
+}
+
+export function getZaloAccount(accountId: string): StoredZaloAccount | undefined {
+    return get().zaloAccounts.find((item) => item.account_id === accountId);
+}
+
+export function saveZaloAccount(account: StoredZaloAccount): StoredZaloAccount {
+    const d = get();
+    d.zaloAccounts = upsertBy(d.zaloAccounts, account, (item) => item.account_id === account.account_id);
+    flush();
+    return account;
+}
+
+export function loadProfileSets(): StoredProfileSet[] {
+    return get().profileSets;
+}
+
+export function getProfileSet(profileSetId: string): StoredProfileSet | undefined {
+    return get().profileSets.find((item) => item.profile_set_id === profileSetId);
+}
+
+export function saveProfileSet(profileSet: StoredProfileSet): StoredProfileSet {
+    const d = get();
+    d.profileSets = upsertBy(d.profileSets, profileSet, (item) => item.profile_set_id === profileSet.profile_set_id);
+    flush();
+    return profileSet;
+}
+
+export function loadLeadSources(): StoredLeadSource[] {
+    return get().leadSources;
+}
+
+export function saveLeadSource(source: StoredLeadSource): StoredLeadSource {
+    const d = get();
+    d.leadSources = upsertBy(d.leadSources, source, (item) => item.source_id === source.source_id);
+    flush();
+    return source;
+}
+
+export function loadPhoneLeads(): StoredPhoneLead[] {
+    return get().phoneLeads;
+}
+
+export function getPhoneLead(phone: string): StoredPhoneLead | undefined {
+    return get().phoneLeads.find((item) => item.phone === phone);
+}
+
+export function savePhoneLead(lead: StoredPhoneLead): StoredPhoneLead {
+    const d = get();
+    d.phoneLeads = upsertBy(d.phoneLeads, lead, (item) => item.phone === lead.phone);
+    flush();
+    return lead;
+}
+
+export function savePhoneLeads(leads: StoredPhoneLead[]): StoredPhoneLead[] {
+    const d = get();
+    for (const lead of leads) {
+        d.phoneLeads = upsertBy(d.phoneLeads, lead, (item) => item.phone === lead.phone);
+    }
+    flush();
+    return leads;
+}
+
+export function loadGroupCandidates(): StoredGroupCandidate[] {
+    return get().groupCandidates;
+}
+
+export function getGroupCandidate(identifier: string): StoredGroupCandidate | undefined {
+    return get().groupCandidates.find((item) => item.group_id === identifier || item.group_link === identifier);
+}
+
+export function saveGroupCandidate(candidate: StoredGroupCandidate): StoredGroupCandidate {
+    const d = get();
+    d.groupCandidates = upsertBy(
+        d.groupCandidates,
+        candidate,
+        (item) => item.group_link === candidate.group_link || (!!candidate.group_id && item.group_id === candidate.group_id),
+    );
+    flush();
+    return candidate;
+}
+
+export function saveGroupCandidates(candidates: StoredGroupCandidate[]): StoredGroupCandidate[] {
+    const d = get();
+    for (const candidate of candidates) {
+        d.groupCandidates = upsertBy(
+            d.groupCandidates,
+            candidate,
+            (item) => item.group_link === candidate.group_link || (!!candidate.group_id && item.group_id === candidate.group_id),
+        );
+    }
+    flush();
+    return candidates;
+}
+
+export function loadGroupMembers(groupId?: string): StoredGroupMember[] {
+    const members = get().groupMembers;
+    return groupId ? members.filter((item) => item.group_id === groupId) : members;
+}
+
+export function saveGroupMembers(members: StoredGroupMember[]): StoredGroupMember[] {
+    const d = get();
+    for (const member of members) {
+        d.groupMembers = upsertBy(
+            d.groupMembers,
+            member,
+            (item) => item.group_id === member.group_id && item.zalo_uid === member.zalo_uid,
+        );
+    }
+    flush();
+    return members;
+}
+
+export function loadActionQueue(): StoredActionQueueItem[] {
+    return get().actionQueue;
+}
+
+export function getActionQueueItem(actionId: string): StoredActionQueueItem | undefined {
+    return get().actionQueue.find((item) => item.action_id === actionId);
+}
+
+export function saveActionQueueItem(action: StoredActionQueueItem): StoredActionQueueItem {
+    const d = get();
+    d.actionQueue = upsertBy(d.actionQueue, action, (item) => item.action_id === action.action_id);
+    flush();
+    return action;
+}
+
+export function loadConversationEvents(): StoredConversationEvent[] {
+    return get().conversationEvents;
+}
+
+export function saveConversationEvent(event: StoredConversationEvent): StoredConversationEvent {
+    const d = get();
+    d.conversationEvents = upsertBy(d.conversationEvents, event, (item) => item.event_id === event.event_id);
+    flush();
+    return event;
+}
+
+export function loadCustomerStageHistory(customerId?: string): StoredCustomerStageHistory[] {
+    const history = get().customerStageHistory;
+    return customerId ? history.filter((item) => item.customer_id === customerId) : history;
+}
+
+export function saveCustomerStageHistory(history: StoredCustomerStageHistory): StoredCustomerStageHistory {
+    const d = get();
+    d.customerStageHistory = upsertBy(
+        d.customerStageHistory,
+        history,
+        (item) => item.history_id === history.history_id,
+    );
+    flush();
+    return history;
+}
+
+export function loadNotifications(): StoredNotification[] {
+    return get().notifications;
+}
+
+export function saveNotification(notification: StoredNotification): StoredNotification {
+    const d = get();
+    d.notifications = upsertBy(d.notifications, notification, (item) => item.notification_id === notification.notification_id);
+    flush();
+    return notification;
 }
 
 export type MethodStatusMap = Record<string, { status: string; error?: string }>;
