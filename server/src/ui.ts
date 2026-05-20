@@ -1352,6 +1352,7 @@ let history = [];
 let listenerES = null;
 let listenerConnected = false;
 let qrES = null;
+let qrHasImage = false;
 let manageData = null;
 let manageAccountsOverview = [];
 let manageProxyTargetAccountId = '';
@@ -3985,6 +3986,7 @@ function closeLoginModal() {
     qrES.close();
     qrES = null;
   }
+  qrHasImage = false;
 }
 
 document.getElementById('loginModal').addEventListener('click', e => {
@@ -4061,6 +4063,7 @@ async function doLogin() {
 
 async function startQRLogin() {
   if (qrES) qrES.close();
+  qrHasImage = false;
   document.getElementById('qrContainer').classList.remove('hidden');
   document.getElementById('qrStatus').textContent = '⏳ Đang lấy QR code...';
   document.getElementById('qrImage').src = '';
@@ -4077,7 +4080,11 @@ async function startQRLogin() {
 
   qrES.addEventListener('qr', e => {
     const d = JSON.parse(e.data);
-    document.getElementById('qrImage').src = 'data:image/png;base64,' + d.image;
+    const image = String(d.image || '');
+    document.getElementById('qrImage').src = image.startsWith('data:image/')
+      ? image
+      : 'data:image/png;base64,' + image;
+    qrHasImage = true;
     document.getElementById('qrStatus').textContent = '📱 Mở Zalo và quét QR này';
     document.getElementById('qrReloadBtn').disabled = false;
   });
@@ -4111,14 +4118,28 @@ async function startQRLogin() {
     if (document.getElementById('manageAccount').value === d.accountId) await loadAccountManager();
     setTimeout(closeLoginModal, 1500);
   });
-  qrES.addEventListener('error', e => {
-    try { document.getElementById('qrStatus').textContent = '❌ Lỗi: ' + JSON.parse(e.data).error; }
-    catch { document.getElementById('qrStatus').textContent = '❌ Lỗi không xác định.'; }
+  qrES.addEventListener('qr_error', e => {
+    let message = 'Lỗi QR login.';
+    try {
+      const d = JSON.parse(e.data || '{}');
+      message = d.error || message;
+    } catch {}
+    document.getElementById('qrStatus').textContent = '❌ Lỗi: ' + message;
     qrES.close();
     qrES = null;
     document.getElementById('qrBtn').disabled = false;
     document.getElementById('qrReloadBtn').disabled = false;
   });
+  qrES.onerror = () => {
+    if (!qrES) return;
+    document.getElementById('qrStatus').textContent = qrHasImage
+      ? '⚠️ Kết nối QR bị ngắt trong lúc chờ quét. Bấm Reload QR Code để lấy mã mới.'
+      : '❌ Không kết nối được luồng QR. Kiểm tra server log hoặc proxy rồi thử lại.';
+    qrES.close();
+    qrES = null;
+    document.getElementById('qrBtn').disabled = false;
+    document.getElementById('qrReloadBtn').disabled = false;
+  };
 }
 
 function reloadQRLogin() {

@@ -31,6 +31,12 @@ const LoginSchema = z.object({
 
 type LoginRequest = z.infer<typeof LoginSchema>;
 
+function streamQrLoginError(c: Parameters<typeof streamSSE>[0], message: string) {
+    return streamSSE(c, async (stream) => {
+        await stream.writeSSE({ event: "qr_error", data: JSON.stringify({ error: message }) });
+    });
+}
+
 async function streamQrLogin(
     c: Parameters<typeof streamSSE>[0],
     options: {
@@ -82,7 +88,7 @@ async function streamQrLogin(
 
             if (options.expectedOwnId && options.expectedOwnId !== ownId) {
                 await stream.writeSSE({
-                    event: "error",
+                    event: "qr_error",
                     data: JSON.stringify({ error: `QR này đăng nhập vào UID ${ownId}, không khớp tài khoản hiện tại ${options.expectedOwnId}.` }),
                 });
                 return;
@@ -90,7 +96,7 @@ async function streamQrLogin(
 
             if (!options.accountId && getSession(sessionId)) {
                 await stream.writeSSE({
-                    event: "error",
+                    event: "qr_error",
                     data: JSON.stringify({ error: `Account "${sessionId}" already logged in.` }),
                 });
                 return;
@@ -122,7 +128,8 @@ async function streamQrLogin(
             await stream.writeSSE({ event: "done", data: JSON.stringify({ accountId: sessionId, ownId, displayName }) });
         } catch (err) {
             const message = err instanceof ZaloApiError ? err.message : String(err);
-            await stream.writeSSE({ event: "error", data: JSON.stringify({ error: message }) });
+            console.error(`QR login failed: ${message}`);
+            await stream.writeSSE({ event: "qr_error", data: JSON.stringify({ error: message }) });
         }
     });
 }
@@ -172,7 +179,7 @@ app.get("/:id/login/qr", async (c) => {
     const expectedOwnId = getSession(accountId)?.ownId || stored?.ownId;
 
     if (!getSession(accountId) && !stored) {
-        return c.json({ ok: false, error: `Account "${accountId}" not found` }, 404);
+        return streamQrLoginError(c, `Account "${accountId}" not found`);
     }
 
     return streamQrLogin(c, { proxyUrl, accountId, expectedOwnId });
