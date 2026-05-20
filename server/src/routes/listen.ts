@@ -30,32 +30,74 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 function asString(value: unknown): string | undefined {
-    return value === undefined || value === null ? undefined : String(value);
+    if (value === undefined || value === null) return undefined;
+    const text = String(value).trim();
+    return text ? text : undefined;
+}
+
+function candidateRecords(record: Record<string, unknown>): Array<Record<string, unknown>> {
+    const records: Array<Record<string, unknown>> = [record];
+    const queue: unknown[] = [record];
+    const seen = new Set<Record<string, unknown>>([record]);
+
+    while (queue.length) {
+        const current = queue.shift();
+        if (!isRecord(current) || seen.has(current)) continue;
+        records.push(current);
+        seen.add(current);
+        for (const value of Object.values(current)) {
+            if (isRecord(value)) queue.push(value);
+            else if (Array.isArray(value)) {
+                for (const item of value) {
+                    if (isRecord(item)) queue.push(item);
+                }
+            }
+        }
+    }
+
+    return records;
 }
 
 function getNested(record: Record<string, unknown>, key: string): unknown {
-    const data = isRecord(record.data) ? record.data : {};
-    const content = isRecord(record.content) ? record.content : {};
-    return record[key] ?? data[key] ?? content[key];
+    for (const candidate of candidateRecords(record)) {
+        if (candidate[key] !== undefined) return candidate[key];
+    }
+    return undefined;
+}
+
+function getFirst(record: Record<string, unknown>, keys: string[]): unknown {
+    for (const key of keys) {
+        const value = getNested(record, key);
+        if (value !== undefined && value !== null && value !== "") return value;
+    }
+    return undefined;
 }
 
 function detectThreadType(payload: Record<string, unknown>, fallback: Phase1ThreadType): Phase1ThreadType {
-    const value = getNested(payload, "type") ?? getNested(payload, "threadType");
-    if (value === "group" || value === 1) return "group";
-    if (value === "user" || value === 0) return "user";
+    const value = getFirst(payload, ["thread_type", "threadType", "type", "chatType"]);
+    const text = typeof value === "string" ? value.toLowerCase() : value;
+    if (text === "group" || text === "group_event" || text === "room" || value === 1) return "group";
+    if (text === "user" || text === "friend" || text === "private" || value === 0) return "user";
+    if (getFirst(payload, ["groupId", "group_id", "grid", "gridId"])) return "group";
     return fallback;
 }
 
 function getMessageText(payload: Record<string, unknown>): string | undefined {
-    const direct = getNested(payload, "message_text") ?? getNested(payload, "text") ?? getNested(payload, "msg");
+    const direct = getFirst(payload, ["message_text", "messageText", "text", "msg", "body", "message"]);
     if (typeof direct === "string") return direct;
     const content = getNested(payload, "content");
     if (typeof content === "string") return content;
     if (isRecord(content)) {
-        const msg = content.msg ?? content.title ?? content.href;
+        const msg = content.msg ?? content.text ?? content.title ?? content.href;
         return typeof msg === "string" ? msg : undefined;
     }
     return undefined;
+}
+
+function getAttachments(payload: Record<string, unknown>): unknown[] | undefined {
+    const value = getFirst(payload, ["attachments", "attachment", "files", "photos", "images"]);
+    if (Array.isArray(value)) return value;
+    return value === undefined ? undefined : [value];
 }
 
 function recordPhase1ListenerEvent(accountId: string, event: string, payload: unknown): void {
@@ -64,17 +106,29 @@ function recordPhase1ListenerEvent(accountId: string, event: string, payload: un
 
     const session = getSession(accountId);
     const threadId = asString(
-        getNested(payload, "threadId")
-            ?? getNested(payload, "thread_id")
-            ?? getNested(payload, "groupId")
-            ?? getNested(payload, "uidFrom")
-            ?? getNested(payload, "senderId"),
+        getFirst(payload, [
+            "threadId",
+            "thread_id",
+            "groupId",
+            "group_id",
+            "grid",
+            "gridId",
+            "idTo",
+            "uidTo",
+            "uidFrom",
+            "senderId",
+            "fromId",
+        ]),
     );
     if (!threadId) return;
 
-    const senderId = asString(getNested(payload, "uidFrom") ?? getNested(payload, "senderId"));
+    const senderId = asString(getFirst(payload, ["uidFrom", "senderId", "fromId", "fromUid", "srcUid"]));
     const threadType = detectThreadType(payload, event === "group_event" ? "group" : "user");
     const direction = senderId && session?.ownId && senderId === session.ownId ? "outbound" : "inbound";
+    const campaignId = asString(getFirst(payload, ["campaign_id", "campaignId"]));
+    const sourceId = asString(getFirst(payload, ["source_id", "sourceId"]));
+    const templateId = asString(getFirst(payload, ["template_id", "templateId"]));
+    const scriptId = asString(getFirst(payload, ["script_id", "scriptId"]));
     const saved = saveConversationEvent({
         event_id: makePhase1Id("evt"),
         account_id: accountId,
@@ -82,8 +136,10 @@ function recordPhase1ListenerEvent(accountId: string, event: string, payload: un
         thread_type: threadType,
         direction,
         message_text: getMessageText(payload),
-        attachments: Array.isArray(payload.attachments) ? payload.attachments : undefined,
-        raw: { event, payload },
+        attachments: getAttachments(payload),
+        campaign_id: campaignId,
+        source_id: sourceId,
+        raw: { event, payload, template_id: templateId, script_id: scriptId },
         created_at: new Date().toISOString(),
     });
 
