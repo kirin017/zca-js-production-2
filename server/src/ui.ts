@@ -824,6 +824,7 @@ export const UI_HTML = /* html */ `<!DOCTYPE html>
                 <div class="flex flex-wrap items-center gap-2">
                   <button onclick="importPhase1Phones()" class="phase1-btn">Import</button>
                   <button onclick="queuePhase1PhoneResolve()" class="phase1-btn secondary">Queue resolve</button>
+                  <button onclick="convertPhase1Phones()" class="phase1-btn secondary">Convert SĐT → Zalo</button>
                   <label class="text-xs text-gray-400 flex items-center gap-2 px-2 py-1 rounded border border-gray-800">
                     <input id="phase1ResolveRunNow" type="checkbox" class="accent-indigo-500" /> Run now
                   </label>
@@ -899,9 +900,11 @@ export const UI_HTML = /* html */ `<!DOCTYPE html>
                   <div class="flex flex-wrap items-center gap-2">
                     <button onclick="importPhase1Groups()" class="phase1-btn">Import group links</button>
                     <button onclick="queuePhase1GroupInspect()" class="phase1-btn secondary">Queue inspect</button>
+                    <button onclick="convertPhase1GroupLinksToMembers()" class="phase1-btn secondary">Convert link → member CSV</button>
                     <label class="text-xs text-gray-400 flex items-center gap-2 px-2 py-1 rounded border border-gray-800">
                       <input id="phase1InspectRunNow" type="checkbox" class="accent-indigo-500" /> Run now
                     </label>
+                    <input id="phase1GroupMaxMembers" type="number" class="phase1-field w-32 py-1.5" value="1000" min="1" placeholder="max members" />
                   </div>
                   <div id="phase1GroupResult" class="text-xs text-gray-500"></div>
                 </div>
@@ -966,6 +969,32 @@ export const UI_HTML = /* html */ `<!DOCTYPE html>
                     </tr>
                   </thead>
                   <tbody id="phase1GroupsTbody"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="phase1-card">
+              <div class="phase1-card-hd flex-wrap">
+                <h3 class="text-sm font-semibold text-white">Group members</h3>
+                <input id="phase1MemberGroupFilter" oninput="renderPhase1GroupMembers()" class="phase1-field w-64 py-1.5 ml-auto mono" placeholder="lọc group_id" />
+                <button onclick="refreshPhase1GroupMembers()" class="phase1-btn secondary">Refresh</button>
+                <button onclick="exportPhase1GroupMembersCsv()" class="phase1-btn secondary">CSV</button>
+                <button onclick="savePhase1GroupMembersCsv()" class="phase1-btn secondary">Save server CSV</button>
+              </div>
+              <div id="phase1MembersResult" class="px-4 py-2 text-xs text-gray-500 border-b border-gray-800"></div>
+              <div class="overflow-auto max-h-[28rem]">
+                <table class="phase1-table">
+                  <thead>
+                    <tr>
+                      <th>Group ID</th>
+                      <th>Zalo UID</th>
+                      <th>Name</th>
+                      <th>Stage</th>
+                      <th>Source</th>
+                      <th>Updated</th>
+                    </tr>
+                  </thead>
+                  <tbody id="phase1MembersTbody"></tbody>
                 </table>
               </div>
             </div>
@@ -1167,6 +1196,7 @@ export const UI_HTML = /* html */ `<!DOCTYPE html>
         <div class="px-3 py-3 border-b border-gray-800 grid grid-cols-2 gap-2">
           <button onclick="loadPhase1DataSet('phoneLeads')" class="text-xs px-2 py-1.5 rounded border border-gray-700 text-gray-300 hover:text-white hover:border-gray-500">phoneLeads</button>
           <button onclick="loadPhase1DataSet('groupCandidates')" class="text-xs px-2 py-1.5 rounded border border-gray-700 text-gray-300 hover:text-white hover:border-gray-500">groups</button>
+          <button onclick="loadPhase1DataSet('groupMembers')" class="text-xs px-2 py-1.5 rounded border border-gray-700 text-gray-300 hover:text-white hover:border-gray-500">members</button>
           <button onclick="loadPhase1DataSet('actionQueue')" class="text-xs px-2 py-1.5 rounded border border-gray-700 text-gray-300 hover:text-white hover:border-gray-500">queue</button>
           <button onclick="loadPhase1DataSet('conversationEvents')" class="text-xs px-2 py-1.5 rounded border border-gray-700 text-gray-300 hover:text-white hover:border-gray-500">events</button>
         </div>
@@ -1424,6 +1454,7 @@ let phase1Data = {
   profileSets: [],
   phoneLeads: [],
   groups: [],
+  groupMembers: [],
   queue: [],
   queueStats: null,
   notifications: [],
@@ -2996,6 +3027,7 @@ async function refreshPhase1All() {
     ['profileSets', phase1Request('/profile-sets')],
     ['phoneLeads', phase1Request('/phone-leads')],
     ['groups', phase1Request('/group-candidates')],
+    ['groupMembers', phase1Request('/group-members')],
     ['queue', phase1Request('/action-queue')],
     ['queueStats', phase1Request('/action-queue/stats')],
     ['notifications', phase1Request('/notifications')],
@@ -3014,6 +3046,7 @@ async function refreshPhase1All() {
   renderPhase1ProfileSets();
   renderPhase1Leads();
   renderPhase1Groups();
+  renderPhase1GroupMembers();
   renderPhase1Queue();
   renderPhase1Notifications();
   renderPhase1CrmConfig();
@@ -3273,6 +3306,33 @@ async function queuePhase1PhoneResolve() {
   }
 }
 
+async function convertPhase1Phones() {
+  const accountId = document.getElementById('phase1LeadAccount').value || document.getElementById('selectedAccount').value;
+  if (!accountId) {
+    alert('Chọn account chạy convert SĐT.');
+    return;
+  }
+  const body = {
+    account_id: accountId,
+    text: document.getElementById('phase1PhonesText').value,
+    source_id: document.getElementById('phase1PhoneSource').value.trim() || undefined,
+    campaign_id: document.getElementById('phase1PhoneCampaign').value.trim() || undefined,
+    segment: document.getElementById('phase1PhoneSegment').value.trim() || undefined,
+  };
+  try {
+    document.getElementById('phase1PhoneResult').textContent = 'Đang convert SĐT sang Zalo...';
+    const data = await phase1Post('/phone-leads/convert', body);
+    phase1Data.phoneLeads = data.phone_leads || await phase1Request('/phone-leads');
+    renderPhase1Leads();
+    await refreshPhase1Queue();
+    await refreshPhase1DashboardOnly();
+    const resolved = (phase1Data.phoneLeads || []).filter((lead) => lead.zalo_uid).length;
+    document.getElementById('phase1PhoneResult').textContent = 'Converted ' + phase1Num(data.imported) + ' SĐT, resolved hiện có ' + phase1Num(resolved) + ' Zalo.';
+  } catch (e) {
+    document.getElementById('phase1PhoneResult').textContent = 'Convert SĐT lỗi: ' + e.message;
+  }
+}
+
 function renderPhase1Leads() {
   const tbody = document.getElementById('phase1LeadsTbody');
   if (!tbody) return;
@@ -3308,7 +3368,9 @@ function renderPhase1Leads() {
 async function refreshPhase1Groups() {
   try {
     phase1Data.groups = await phase1Request('/group-candidates');
+    phase1Data.groupMembers = await phase1Request('/group-members');
     renderPhase1Groups();
+    renderPhase1GroupMembers();
   } catch (e) {
     setPhase1Status('Tải group candidates lỗi: ' + e.message, 'text-red-400');
   }
@@ -3353,6 +3415,39 @@ async function queuePhase1GroupInspect() {
     await refreshPhase1DashboardOnly();
   } catch (e) {
     document.getElementById('phase1GroupResult').textContent = 'Lỗi: ' + e.message;
+  }
+}
+
+async function convertPhase1GroupLinksToMembers() {
+  const accountId = document.getElementById('phase1GroupAccount').value || document.getElementById('selectedAccount').value;
+  if (!accountId) {
+    alert('Chọn account convert link nhóm.');
+    return;
+  }
+  const body = {
+    account_id: accountId,
+    text: document.getElementById('phase1GroupLinksText').value,
+    source_id: document.getElementById('phase1GroupSource').value.trim() || undefined,
+    campaign_id: document.getElementById('phase1GroupCampaign').value.trim() || undefined,
+    keywords: phase1ParseCsvKeywords(document.getElementById('phase1GroupKeywords').value),
+    pain_signals: phase1ParseCsvKeywords(document.getElementById('phase1GroupPainText').value),
+    max_members: Number(document.getElementById('phase1GroupMaxMembers')?.value || 1000),
+  };
+  try {
+    document.getElementById('phase1GroupResult').textContent = 'Đang inspect link và scan member...';
+    const data = await phase1Post('/group-candidates/convert-members', body);
+    phase1Data.groups = await phase1Request('/group-candidates');
+    phase1Data.groupMembers = data.group_members || await phase1Request('/group-members');
+    renderPhase1Groups();
+    renderPhase1GroupMembers();
+    await refreshPhase1Queue();
+    await refreshPhase1DashboardOnly();
+    const groupIds = Array.from(new Set((phase1Data.groupMembers || []).map((member) => member.group_id).filter(Boolean)));
+    if (groupIds.length === 1) document.getElementById('phase1MemberGroupFilter').value = groupIds[0];
+    document.getElementById('phase1GroupResult').textContent = 'Converted ' + phase1Num(data.imported) + ' nhóm, lấy được ' + phase1Num((data.group_members || []).length) + ' members.';
+    await savePhase1GroupMembersCsv();
+  } catch (e) {
+    document.getElementById('phase1GroupResult').textContent = 'Convert link nhóm lỗi: ' + e.message;
   }
 }
 
@@ -3431,10 +3526,50 @@ async function scanPhase1GroupMembers(identifier) {
       campaign_id: document.getElementById('phase1GroupCampaign').value.trim() || undefined,
     });
     setPhase1Status('Đã queue scan members: ' + data.action.action_id, 'text-emerald-400');
+    if (data.executed?.status === 'success') {
+      setPhase1Status('Đã scan members: ' + phase1Num(data.executed.result?.scanned) + '/' + phase1Num(data.executed.result?.total_candidates), 'text-emerald-400');
+    }
     await refreshPhase1Queue();
+    await refreshPhase1Groups();
   } catch (e) {
     setPhase1Status('Queue scan members lỗi: ' + e.message, 'text-red-400');
   }
+}
+
+async function refreshPhase1GroupMembers() {
+  try {
+    const groupId = document.getElementById('phase1MemberGroupFilter')?.value.trim();
+    phase1Data.groupMembers = await phase1Request('/group-members' + (groupId ? ('?group_id=' + encodeURIComponent(groupId)) : ''));
+    renderPhase1GroupMembers();
+    document.getElementById('phase1MembersResult').textContent = 'Loaded ' + phase1Num(phase1Data.groupMembers.length) + ' members.';
+  } catch (e) {
+    document.getElementById('phase1MembersResult').textContent = 'Tải members lỗi: ' + e.message;
+  }
+}
+
+function renderPhase1GroupMembers() {
+  const tbody = document.getElementById('phase1MembersTbody');
+  if (!tbody) return;
+  const groupFilter = (document.getElementById('phase1MemberGroupFilter')?.value || '').trim().toLowerCase();
+  let rows = Array.isArray(phase1Data.groupMembers) ? phase1Data.groupMembers.slice() : [];
+  if (groupFilter) rows = rows.filter((member) => String(member.group_id || '').toLowerCase().includes(groupFilter));
+  rows.sort((a, b) => String(b.updated_at || '').localeCompare(String(a.updated_at || '')));
+  const result = document.getElementById('phase1MembersResult');
+  if (result) result.textContent = 'Hiển thị ' + phase1Num(rows.length) + ' members' + (groupFilter ? (' cho group filter "' + groupFilter + '"') : '') + '.';
+  if (!rows.length) {
+    tbody.innerHTML = phase1EmptyRow(6, 'Chưa có member đã scan.');
+    return;
+  }
+  tbody.innerHTML = rows.slice(0, 2000).map((member) =>
+    '<tr>' +
+      '<td class="mono text-gray-400">' + escHtml(member.group_id || '—') + '</td>' +
+      '<td class="mono text-cyan-300">' + escHtml(member.zalo_uid || '—') + '</td>' +
+      '<td>' + escHtml(member.name || '—') + '</td>' +
+      '<td><button onclick="prefillPhase1Stage(&quot;' + escHtml(member.zalo_uid || '') + '&quot;, &quot;' + escHtml(member.stage || 'new_lead') + '&quot;)" class="hover:underline">' + phase1StatusBadge(member.stage || 'new_lead') + '</button></td>' +
+      '<td class="text-gray-500">' + escHtml(member.source_id || '—') + '</td>' +
+      '<td class="text-gray-500 whitespace-nowrap">' + escHtml(formatDateTime(member.updated_at)) + '</td>' +
+    '</tr>'
+  ).join('');
 }
 
 async function refreshPhase1Queue() {
@@ -3810,10 +3945,52 @@ function exportPhase1GroupsCsv() {
   triggerCsvDownload('phase1-group-candidates.csv', phase1RowsToCsv(rows));
 }
 
+function exportPhase1GroupMembersCsv() {
+  const groupFilter = (document.getElementById('phase1MemberGroupFilter')?.value || '').trim().toLowerCase();
+  let rows = Array.isArray(phase1Data.groupMembers) ? phase1Data.groupMembers : [];
+  if (groupFilter) rows = rows.filter((member) => String(member.group_id || '').toLowerCase().includes(groupFilter));
+  triggerCsvDownload('phase1-group-members.csv', phase1RowsToCsv(rows));
+}
+
+async function savePhase1GroupMembersCsv() {
+  const groupId = (document.getElementById('phase1MemberGroupFilter')?.value || '').trim();
+  try {
+    const response = await fetch('/phase1/group-members.csv' + (groupId ? ('?group_id=' + encodeURIComponent(groupId)) : ''));
+    const csv = await response.text();
+    if (!response.ok) throw new Error(csv || ('HTTP ' + response.status));
+    const dataset = {
+      id: 'phase1_group_members_' + Date.now().toString(36),
+      type: 'phase1_group_members',
+      title: 'Phase1 group members' + (groupId ? (' · ' + groupId) : ''),
+      accountId: '',
+      columns: csv.split('\\n')[0]?.split(',').map((item) => item.replace(/^"|"$/g, '').replace(/""/g, '"')) || [],
+      rows: (Array.isArray(phase1Data.groupMembers) ? phase1Data.groupMembers : []).map((row) => ({
+        group_id: row.group_id || '',
+        zalo_uid: row.zalo_uid || '',
+        name: row.name || '',
+        source_id: row.source_id || '',
+        stage: row.stage || '',
+        tags: Array.isArray(row.tags) ? row.tags.join('|') : '',
+        created_at: row.created_at || '',
+        updated_at: row.updated_at || '',
+      })),
+      createdAt: new Date().toISOString(),
+    };
+    dataSets.unshift(dataset);
+    activeDataSetId = dataset.id;
+    saveDataSets();
+    document.getElementById('phase1MembersResult').textContent = 'Đã lưu CSV vào Data tab: ' + dataset.title;
+    refreshDataTab();
+  } catch (e) {
+    document.getElementById('phase1MembersResult').textContent = 'Lưu CSV lỗi: ' + e.message;
+  }
+}
+
 async function loadPhase1DataSet(type) {
   const endpoints = {
     phoneLeads: '/phone-leads',
     groupCandidates: '/group-candidates',
+    groupMembers: '/group-members',
     actionQueue: '/action-queue',
     conversationEvents: '/conversation-events',
   };

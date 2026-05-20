@@ -126,6 +126,7 @@ function toStringArray(value: unknown): string[] {
 
 function normalizePhone(phone: string): string {
     const digits = phone.replace(/[^\d]/g, "");
+    if (/^[1-9]\d{8}$/.test(digits)) return `84${digits}`;
     if (digits.startsWith("0")) return `84${digits.slice(1)}`;
     return digits;
 }
@@ -173,6 +174,23 @@ function contentHash(value: unknown): string | undefined {
     const text = typeof value === "string" ? value : JSON.stringify(value);
     if (!text.trim()) return undefined;
     return createHash("sha256").update(text.trim().toLowerCase()).digest("hex");
+}
+
+function csvEscape(value: unknown): string {
+    const text = value === undefined || value === null
+        ? ""
+        : typeof value === "object" ? JSON.stringify(value) : String(value);
+    return `"${text.replace(/"/g, "\"\"")}"`;
+}
+
+function rowsToCsv(rows: JsonRecord[]): string {
+    const columns = Array.from(rows.reduce<Set<string>>((set, row) => {
+        Object.keys(row).forEach((key) => set.add(key));
+        return set;
+    }, new Set()));
+    return `${columns.map(csvEscape).join(",")}\n${rows.map((row) =>
+        columns.map((column) => csvEscape(row[column])).join(",")
+    ).join("\n")}`;
 }
 
 function actionContent(action: StoredActionQueueItem): unknown {
@@ -264,6 +282,31 @@ function extractFriendStatus(raw: unknown): string | undefined {
     if (!isRecord(raw)) return undefined;
     const value = raw.isFriend ?? raw.is_friend ?? raw.friend_status;
     return value === undefined || value === null ? undefined : String(value);
+}
+
+function extractGroupMembersFromRaw(raw: unknown, groupId: string, sourceId?: string): StoredGroupMember[] {
+    if (!isRecord(raw)) return [];
+    const currentMems = Array.isArray(raw.currentMems) ? raw.currentMems : [];
+    const timestamp = nowIso();
+    return currentMems
+        .filter(isRecord)
+        .map((member) => {
+            const uid = member.id ?? member.uid ?? member.userId ?? member.zalo_uid;
+            if (uid === undefined || uid === null) return undefined;
+            const name = member.dName ?? member.zaloName ?? member.displayName ?? member.name;
+            return {
+                group_id: groupId,
+                zalo_uid: String(uid).split("_")[0],
+                name: typeof name === "string" ? name : undefined,
+                source_id: sourceId,
+                stage: "new_lead" as const,
+                tags: [],
+                raw: member,
+                created_at: timestamp,
+                updated_at: timestamp,
+            };
+        })
+        .filter((member): member is StoredGroupMember => !!member);
 }
 
 function canonicalCustomerIds(customerId: string): Set<string> {
@@ -498,30 +541,55 @@ async function executeAction(action: StoredActionQueueItem): Promise<StoredActio
             }
             case "scan_group_member": {
                 const groupId = running.target_id;
-                const info = await api.getGroupInfo(groupId);
-                const infoMap = isRecord(info) && isRecord(info.gridInfoMap) ? info.gridInfoMap : {};
-                const group = isRecord(infoMap[groupId]) ? infoMap[groupId] : {};
-                const memberIds = Array.isArray(group.memVerList)
-                    ? group.memVerList.map((item) => String(item).split("_")[0]).filter(Boolean)
-                    : [];
-                const maxMembers = Number(running.payload?.max_members ?? memberIds.length);
-                const selected = memberIds.slice(0, maxMembers);
-                const membersRaw = selected.length ? await api.getGroupMembersInfo(selected) : { profiles: {} };
-                const profiles = isRecord(membersRaw) && isRecord(membersRaw.profiles) ? membersRaw.profiles : {};
+                const sourceId = typeof running.payload?.source_id === "string" ? running.payload.source_id : undefined;
+                const candidate = getGroupCandidate(groupId);
+                let members: StoredGroupMember[] = [];
+                let totalCandidates = 0;
+                let fallbackReason: string | undefined;
+
+                try {
+                    const info = await api.getGroupInfo(groupId);
+                    const infoMap = isRecord(info) && isRecord(info.gridInfoMap) ? info.gridInfoMap : {};
+                    const group = isRecord(infoMap[groupId]) ? infoMap[groupId] : {};
+                    const memberIds = Array.isArray(group.memVerList)
+                        ? group.memVerList.map((item) => String(item).split("_")[0]).filter(Boolean)
+                        : [];
+                    const maxMembers = Number(running.payload?.max_members ?? memberIds.length);
+                    const selected = memberIds.slice(0, maxMembers);
+                    const membersRaw = selected.length ? await api.getGroupMembersInfo(selected) : { profiles: {} };
+                    const profiles = isRecord(membersRaw) && isRecord(membersRaw.profiles) ? membersRaw.profiles : {};
+                    const timestamp = nowIso();
+                    members = Object.entries(profiles).map(([uid, profile]) => ({
+                        group_id: groupId,
+                        zalo_uid: uid.split("_")[0],
+                        name: extractDisplayName(profile),
+                        source_id: sourceId,
+                        stage: "new_lead",
+                        tags: [],
+                        raw: profile,
+                        created_at: timestamp,
+                        updated_at: timestamp,
+                    }));
+                    totalCandidates = memberIds.length;
+                    if (!members.length) {
+                        const fallbackMembers = extractGroupMembersFromRaw(candidate?.raw, groupId, sourceId);
+                        if (fallbackMembers.length) {
+                            fallbackReason = "getGroupInfo returned no member profiles; used group link currentMems fallback";
+                            members = fallbackMembers.slice(0, Number(running.payload?.max_members ?? fallbackMembers.length));
+                            totalCandidates = fallbackMembers.length;
+                        }
+                    }
+                } catch (error) {
+                    fallbackReason = error instanceof Error ? error.message : String(error);
+                    members = extractGroupMembersFromRaw(candidate?.raw, groupId, sourceId);
+                    const maxMembers = Number(running.payload?.max_members ?? members.length);
+                    members = members.slice(0, maxMembers);
+                    totalCandidates = members.length;
+                }
+
                 const timestamp = nowIso();
-                const members: StoredGroupMember[] = Object.entries(profiles).map(([uid, profile]) => ({
-                    group_id: groupId,
-                    zalo_uid: uid.split("_")[0],
-                    name: extractDisplayName(profile),
-                    source_id: typeof running.payload?.source_id === "string" ? running.payload.source_id : undefined,
-                    stage: "new_lead",
-                    tags: [],
-                    raw: profile,
-                    created_at: timestamp,
-                    updated_at: timestamp,
-                }));
-                saveGroupMembers(members);
-                result = { group_id: groupId, scanned: members.length, total_candidates: memberIds.length };
+                saveGroupMembers(members.map((member) => ({ ...member, updated_at: timestamp })));
+                result = { group_id: groupId, scanned: members.length, total_candidates: totalCandidates, fallback_reason: fallbackReason };
                 break;
             }
             case "send_message": {
@@ -624,7 +692,15 @@ function createAction(input: {
 async function executeActionsSequential(actions: StoredActionQueueItem[]): Promise<StoredActionQueueItem[]> {
     const executed: StoredActionQueueItem[] = [];
     for (const action of actions) {
-        executed.push(await executeAction(action));
+        const result = await executeAction(action);
+        executed.push(result);
+        if (
+            result.status === "failed"
+            && typeof result.error === "string"
+            && /thử lại vào|retry|rate|too many|quá nhiều/i.test(result.error)
+        ) {
+            break;
+        }
     }
     return executed;
 }
@@ -871,6 +947,58 @@ app.post("/phone-leads/resolve", async (c) => {
     return c.json({ ok: true, data: { enqueued: actions.length, actions, executed } });
 });
 
+app.post("/phone-leads/convert", async (c) => {
+    const body = await readJson(c);
+    const accountId = getString(body, "account_id") ?? getString(body, "accountId");
+    if (!accountId) return c.json({ ok: false, error: "account_id required" }, 400);
+
+    const sourceId = buildLeadSource(body, "phone_list");
+    const phones = normalizePhoneList(body.phones ?? body.text);
+    const timestamp = nowIso();
+    const segment = getString(body, "segment");
+    const imported = savePhoneLeads(
+        phones.map((phone) => {
+            const existing = getPhoneLead(phone);
+            return {
+                phone,
+                source_id: sourceId ?? existing?.source_id,
+                zalo_uid: existing?.zalo_uid,
+                profile_name: existing?.profile_name,
+                friend_status: existing?.friend_status,
+                segment: segment ?? existing?.segment,
+                stage: existing?.stage ?? "new_lead",
+                last_touch_at: existing?.last_touch_at,
+                next_follow_up_at: existing?.next_follow_up_at,
+                raw: existing?.raw,
+                created_at: existing?.created_at ?? timestamp,
+                updated_at: timestamp,
+            };
+        }),
+    );
+    const limit = Number(body.limit ?? phones.length);
+    const actions = imported.slice(0, limit).map((lead) =>
+        createAction({
+            type: "resolve_phone",
+            account_id: accountId,
+            target_type: "phone",
+            target_id: normalizePhone(lead.phone),
+            campaign_id: getString(body, "campaign_id"),
+            payload: { use_bulk: body.use_bulk !== false },
+        }),
+    );
+    const executed = await executeActionsSequential(actions);
+    const phone_leads = phones.map((phone) => getPhoneLead(phone)).filter(Boolean);
+    return c.json({
+        ok: true,
+        data: {
+            imported: imported.length,
+            enqueued: actions.length,
+            executed,
+            phone_leads,
+        },
+    });
+});
+
 app.get("/phone-leads", (c) => c.json({ ok: true, data: loadPhoneLeads() }));
 
 app.get("/phone-leads/:phone", (c) => {
@@ -932,6 +1060,79 @@ app.post("/group-candidates/inspect", async (c) => {
     return c.json({ ok: true, data: { enqueued: actions.length, actions, executed } });
 });
 
+app.post("/group-candidates/convert-members", async (c) => {
+    const body = await readJson(c);
+    const accountId = getString(body, "account_id") ?? getString(body, "accountId");
+    if (!accountId) return c.json({ ok: false, error: "account_id required" }, 400);
+
+    const sourceId = buildLeadSource(body, "zalo_group");
+    const links = Array.from(new Set(toStringArray(body.links ?? body.group_links ?? body.text)));
+    const timestamp = nowIso();
+    const keywords = toStringArray(body.keywords);
+    const campaignId = getString(body, "campaign_id");
+    const maxMembers = Number(body.max_members ?? 1000);
+
+    const candidates = saveGroupCandidates(
+        links.map((link) => {
+            const existing = getGroupCandidate(link);
+            return {
+                group_link: link,
+                group_id: existing?.group_id,
+                name: existing?.name,
+                member_count: existing?.member_count,
+                keywords: keywords.length ? keywords : existing?.keywords ?? [],
+                score: existing?.score,
+                score_breakdown: existing?.score_breakdown,
+                status: existing?.status ?? "new",
+                source_id: sourceId ?? existing?.source_id,
+                recommended_action: existing?.recommended_action,
+                raw: existing?.raw,
+                created_at: existing?.created_at ?? timestamp,
+                updated_at: timestamp,
+            };
+        }),
+    );
+
+    const inspectActions = candidates.map((candidate) =>
+        createAction({
+            type: "inspect_group",
+            account_id: accountId,
+            target_type: "group_link",
+            target_id: candidate.group_link,
+            campaign_id: campaignId,
+            payload: { group_link: candidate.group_link, member_page: body.member_page ?? 1 },
+        }),
+    );
+    const inspected = await executeActionsSequential(inspectActions);
+
+    const scanActions = inspected
+        .map((action) => getGroupCandidate(String(action.payload?.group_link ?? action.target_id)))
+        .filter((candidate): candidate is StoredGroupCandidate => !!candidate?.group_id)
+        .map((candidate) =>
+            createAction({
+                type: "scan_group_member",
+                account_id: accountId,
+                target_type: "group",
+                target_id: String(candidate.group_id),
+                campaign_id: campaignId,
+                payload: { source_id: candidate.source_id, max_members: maxMembers },
+            }),
+        );
+    const scanned = await executeActionsSequential(scanActions);
+    const groupIds = new Set(scanActions.map((action) => action.target_id));
+    const group_members = loadGroupMembers().filter((member) => groupIds.has(member.group_id));
+
+    return c.json({
+        ok: true,
+        data: {
+            imported: candidates.length,
+            inspected,
+            scanned,
+            group_members,
+        },
+    });
+});
+
 app.post("/group-candidates/:groupId/score", async (c) => {
     const body = await readJson(c);
     const identifier = c.req.param("groupId");
@@ -983,6 +1184,32 @@ app.post("/group-candidates/:groupId/scan-members", async (c) => {
 });
 
 app.get("/group-candidates", (c) => c.json({ ok: true, data: loadGroupCandidates() }));
+
+app.get("/group-members", (c) => {
+    const groupId = c.req.query("group_id") ?? c.req.query("groupId");
+    return c.json({ ok: true, data: loadGroupMembers(groupId) });
+});
+
+app.get("/group-members.csv", (c) => {
+    const groupId = c.req.query("group_id") ?? c.req.query("groupId");
+    const rows = loadGroupMembers(groupId).map((member) => ({
+        group_id: member.group_id,
+        zalo_uid: member.zalo_uid,
+        name: member.name,
+        source_id: member.source_id,
+        stage: member.stage,
+        tags: member.tags.join("|"),
+        created_at: member.created_at,
+        updated_at: member.updated_at,
+    }));
+    const filename = groupId ? `phase1-group-members-${groupId}.csv` : "phase1-group-members.csv";
+    return new Response(rowsToCsv(rows), {
+        headers: {
+            "Content-Type": "text/csv; charset=utf-8",
+            "Content-Disposition": `attachment; filename="${filename.replace(/[^a-zA-Z0-9_.-]/g, "_")}"`,
+        },
+    });
+});
 
 app.post("/action-queue", async (c) => {
     const body = await readJson(c);
