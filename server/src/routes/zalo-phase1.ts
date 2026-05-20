@@ -48,6 +48,7 @@ import {
 
 type JsonRecord = Record<string, unknown>;
 type SessionApi = API & Record<string, (...args: unknown[]) => Promise<unknown> | unknown>;
+type GenderCode = "male" | "female" | "unknown";
 
 const THREAD_TYPE_USER = 0;
 const THREAD_TYPE_GROUP = 1;
@@ -72,6 +73,7 @@ const CUSTOMER_STAGES: Phase1CustomerStage[] = [
 const ACTION_TYPES: Phase1ActionType[] = [
     "resolve_phone",
     "inspect_group",
+    "join_group",
     "scan_group_member",
     "send_message",
     "send_friend_request",
@@ -81,6 +83,7 @@ const ACTION_TYPES: Phase1ActionType[] = [
 ];
 const TARGET_TYPES: Phase1TargetType[] = ["user", "group", "phone", "group_link"];
 const OUTBOUND_ACTIONS = new Set<Phase1ActionType>([
+    "join_group",
     "send_message",
     "send_friend_request",
     "invite_group",
@@ -88,9 +91,11 @@ const OUTBOUND_ACTIONS = new Set<Phase1ActionType>([
     "update_profile",
 ]);
 const ACTIVE_SEND_STATUSES = new Set<Phase1ActionStatus>(["approved", "running", "success"]);
+const CAMPAIGN_RESERVED_STATUSES = new Set<Phase1ActionStatus>(["queued", "approved", "running", "success"]);
 const DEFAULT_DAILY_LIMITS: Record<Phase1ActionType, number> = {
     resolve_phone: 300,
     inspect_group: 200,
+    join_group: 10,
     scan_group_member: 20,
     send_message: 50,
     send_friend_request: 20,
@@ -98,6 +103,13 @@ const DEFAULT_DAILY_LIMITS: Record<Phase1ActionType, number> = {
     post_group: 3,
     update_profile: 3,
 };
+const DEFAULT_GROUP_LINK_SCAN_PAGE_LIMIT = Number(process.env.ZALO_PHASE1_GROUP_LINK_SCAN_PAGE_LIMIT ?? 50);
+const MIN_FRIEND_REQUEST_DELAY_MS = Number(process.env.ZALO_PHASE1_MIN_FRIEND_REQUEST_DELAY_MS ?? 30_000);
+const DEFAULT_FRIEND_REQUEST_DELAY_MS = Number(process.env.ZALO_PHASE1_FRIEND_REQUEST_DELAY_MS ?? 60_000);
+const DEFAULT_FRIEND_REQUEST_JITTER_MS = Number(process.env.ZALO_PHASE1_FRIEND_REQUEST_JITTER_MS ?? 15_000);
+const MIN_DIRECT_MESSAGE_DELAY_MS = Number(process.env.ZALO_PHASE1_MIN_DIRECT_MESSAGE_DELAY_MS ?? 10_000);
+const DEFAULT_DIRECT_MESSAGE_DELAY_MS = Number(process.env.ZALO_PHASE1_DIRECT_MESSAGE_DELAY_MS ?? 15_000);
+const DEFAULT_DIRECT_MESSAGE_JITTER_MS = Number(process.env.ZALO_PHASE1_DIRECT_MESSAGE_JITTER_MS ?? 5_000);
 
 const app = new Hono();
 
@@ -156,6 +168,62 @@ function getAnyValue(body: JsonRecord, keys: string[]): unknown {
     return undefined;
 }
 
+function positiveNumber(value: unknown, fallback: number): number {
+    const number = Number(value);
+    return Number.isFinite(number) && number > 0 ? number : fallback;
+}
+
+function sleep(ms: number): Promise<void> {
+    return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+function normalizeUidList(value: unknown): string[] {
+    return Array.from(new Set(
+        toStringArray(value)
+            .map((item) => item.replace(/[^\d]/g, ""))
+            .filter((item) => /^\d{5,}$/.test(item)),
+    ));
+}
+
+function normalizeAccountIdList(value: unknown): string[] {
+    return Array.from(new Set(toStringArray(value)));
+}
+
+function getBoolean(body: JsonRecord, key: string, fallback = false): boolean {
+    const value = body[key];
+    if (typeof value === "boolean") return value;
+    if (typeof value === "string") {
+        const normalized = value.trim().toLowerCase();
+        if (["true", "1", "yes", "y", "on"].includes(normalized)) return true;
+        if (["false", "0", "no", "n", "off"].includes(normalized)) return false;
+    }
+    return fallback;
+}
+
+function normalizeAttachmentPaths(value: unknown): string[] {
+    return Array.from(new Set(toStringArray(value).filter(Boolean)));
+}
+
+function resolveFriendRequestDelayMs(value: unknown): number {
+    const requested = positiveNumber(value, DEFAULT_FRIEND_REQUEST_DELAY_MS);
+    return Math.max(requested, MIN_FRIEND_REQUEST_DELAY_MS);
+}
+
+function resolveFriendRequestJitterMs(value: unknown): number {
+    const requested = Number(value ?? DEFAULT_FRIEND_REQUEST_JITTER_MS);
+    return Number.isFinite(requested) && requested > 0 ? requested : 0;
+}
+
+function resolveDirectMessageDelayMs(value: unknown): number {
+    const requested = positiveNumber(value, DEFAULT_DIRECT_MESSAGE_DELAY_MS);
+    return Math.max(requested, MIN_DIRECT_MESSAGE_DELAY_MS);
+}
+
+function resolveDirectMessageJitterMs(value: unknown): number {
+    const requested = Number(value ?? DEFAULT_DIRECT_MESSAGE_JITTER_MS);
+    return Number.isFinite(requested) && requested > 0 ? requested : 0;
+}
+
 function parseThreadType(body: JsonRecord): "user" | "group" {
     const value = getAnyValue(body, ["thread_type", "threadType", "type", "chatType"]);
     const text = typeof value === "string" ? value.toLowerCase() : value;
@@ -195,7 +263,10 @@ function rowsToCsv(rows: JsonRecord[]): string {
 
 function actionContent(action: StoredActionQueueItem): unknown {
     if (action.type === "send_message" || action.type === "post_group") {
-        return action.payload?.message ?? action.payload?.msg ?? action.payload?.content;
+        return {
+            message: action.payload?.message ?? action.payload?.msg ?? action.payload?.content,
+            attachments: action.payload?.attachments ?? action.payload?.attachment_paths,
+        };
     }
     if (action.type === "send_friend_request") return action.payload?.message ?? action.payload?.msg;
     if (action.type === "invite_group") return action.payload?.message ?? action.payload?.group_id ?? action.payload?.group_ids;
@@ -284,29 +355,173 @@ function extractFriendStatus(raw: unknown): string | undefined {
     return value === undefined || value === null ? undefined : String(value);
 }
 
+function normalizeGenderCode(value: unknown): GenderCode | undefined {
+    if (value === undefined || value === null || value === "") return undefined;
+    if (value === 0 || value === "0") return "male";
+    if (value === 1 || value === "1") return "female";
+
+    const text = String(value).trim().toLowerCase();
+    if (["male", "m", "man", "nam"].includes(text)) return "male";
+    if (["female", "f", "woman", "nu", "nữ"].includes(text)) return "female";
+    if (["unknown", "other", "-1", "2"].includes(text)) return "unknown";
+    return undefined;
+}
+
+function extractGenderCode(raw: unknown): GenderCode | undefined {
+    if (!isRecord(raw)) return undefined;
+    return normalizeGenderCode(raw.gender ?? raw.sex ?? raw.gender_code ?? raw.genderCode);
+}
+
+function genderLabel(gender?: GenderCode): string {
+    if (gender === "male") return "nam";
+    if (gender === "female") return "nữ";
+    return "không rõ";
+}
+
+function genderSalutation(gender?: GenderCode): string {
+    if (gender === "male") return "anh";
+    if (gender === "female") return "chị";
+    return "bạn";
+}
+
+function extractProfileMap(raw: unknown): Record<string, unknown> {
+    if (!isRecord(raw)) return {};
+    const changedProfiles = isRecord(raw.changed_profiles) ? raw.changed_profiles : undefined;
+    const profiles = isRecord(raw.profiles) ? raw.profiles : undefined;
+    if (changedProfiles) return changedProfiles;
+    if (profiles) return profiles;
+    return {};
+}
+
+function pickProfileForUid(raw: unknown, uid: string): unknown {
+    const profiles = extractProfileMap(raw);
+    return profiles[uid] ?? profiles[`${uid}_0`] ?? Object.entries(profiles).find(([key]) => key.split("_")[0] === uid)?.[1];
+}
+
+function chunkItems<T>(items: T[], size: number): T[][] {
+    const chunks: T[][] = [];
+    for (let index = 0; index < items.length; index += size) {
+        chunks.push(items.slice(index, index + size));
+    }
+    return chunks;
+}
+
+function updateStoredGroupMemberProfiles(
+    uids: string[],
+    profileByUid: Map<string, unknown>,
+    sourceGroupId?: string,
+): StoredGroupMember[] {
+    const timestamp = nowIso();
+    const uidSet = new Set(uids);
+    const updates = loadGroupMembers()
+        .filter((member) => uidSet.has(member.zalo_uid) && (!sourceGroupId || member.group_id === sourceGroupId))
+        .map((member) => {
+            const profile = profileByUid.get(member.zalo_uid);
+            const gender = extractGenderCode(profile) ?? member.gender ?? "unknown";
+            return {
+                ...member,
+                name: member.name ?? extractDisplayName(profile),
+                gender,
+                gender_raw: isRecord(profile) ? profile.gender ?? profile.sex ?? profile.gender_code ?? profile.genderCode : undefined,
+                gender_updated_at: timestamp,
+                raw: isRecord(member.raw) ? { ...member.raw, profile_enriched: profile } : profile ?? member.raw,
+                updated_at: timestamp,
+            };
+        });
+
+    if (updates.length) saveGroupMembers(updates);
+    return updates;
+}
+
 function extractGroupMembersFromRaw(raw: unknown, groupId: string, sourceId?: string): StoredGroupMember[] {
     if (!isRecord(raw)) return [];
     const currentMems = Array.isArray(raw.currentMems) ? raw.currentMems : [];
     const timestamp = nowIso();
-    return currentMems
-        .filter(isRecord)
-        .map((member) => {
-            const uid = member.id ?? member.uid ?? member.userId ?? member.zalo_uid;
-            if (uid === undefined || uid === null) return undefined;
-            const name = member.dName ?? member.zaloName ?? member.displayName ?? member.name;
-            return {
-                group_id: groupId,
-                zalo_uid: String(uid).split("_")[0],
-                name: typeof name === "string" ? name : undefined,
-                source_id: sourceId,
-                stage: "new_lead" as const,
-                tags: [],
-                raw: member,
-                created_at: timestamp,
-                updated_at: timestamp,
-            };
-        })
-        .filter((member): member is StoredGroupMember => !!member);
+    const members: StoredGroupMember[] = [];
+    for (const item of currentMems) {
+        if (!isRecord(item)) continue;
+        const uid = item.id ?? item.uid ?? item.userId ?? item.zalo_uid;
+        if (uid === undefined || uid === null) continue;
+        const name = item.dName ?? item.zaloName ?? item.displayName ?? item.name;
+        members.push({
+            group_id: groupId,
+            zalo_uid: String(uid).split("_")[0],
+            name: typeof name === "string" ? name : undefined,
+            source_id: sourceId,
+            stage: "new_lead",
+            tags: [],
+            raw: item,
+            created_at: timestamp,
+            updated_at: timestamp,
+        });
+    }
+    return members;
+}
+
+function isGroupLink(value: string): boolean {
+    return /^https?:\/\/zalo\.me\/g\/[A-Za-z0-9]+/i.test(value.trim());
+}
+
+function buildGroupCandidateFromLinkInfo(
+    link: string,
+    raw: unknown,
+    existing: StoredGroupCandidate | undefined,
+    sourceId?: string,
+): StoredGroupCandidate {
+    const data: JsonRecord = isRecord(raw) ? raw : {};
+    const timestamp = nowIso();
+    return {
+        group_link: existing?.group_link ?? link,
+        group_id: data.groupId === undefined ? existing?.group_id : String(data.groupId),
+        name: typeof data.name === "string" ? data.name : existing?.name,
+        member_count: typeof data.totalMember === "number" ? data.totalMember : existing?.member_count,
+        keywords: existing?.keywords ?? [],
+        score: existing?.score,
+        score_breakdown: existing?.score_breakdown,
+        status: "inspected",
+        source_id: sourceId ?? existing?.source_id,
+        recommended_action: existing?.recommended_action,
+        raw,
+        created_at: existing?.created_at ?? timestamp,
+        updated_at: timestamp,
+    };
+}
+
+async function inspectGroupLink(api: SessionApi, link: string, sourceId?: string): Promise<StoredGroupCandidate> {
+    const raw = await api.getGroupLinkInfo({ link, memberPage: 1 });
+    return saveGroupCandidate(buildGroupCandidateFromLinkInfo(link, raw, getGroupCandidate(link), sourceId));
+}
+
+async function scanMembersFromGroupLink(
+    api: SessionApi,
+    link: string,
+    groupId: string,
+    sourceId: string | undefined,
+    maxMembers: number,
+): Promise<{ members: StoredGroupMember[]; totalCandidates: number; pageCount: number }> {
+    const members = new Map<string, StoredGroupMember>();
+    let totalCandidates = 0;
+    let page = 1;
+
+    while (page <= DEFAULT_GROUP_LINK_SCAN_PAGE_LIMIT && members.size < maxMembers) {
+        const raw = await api.getGroupLinkInfo({ link, memberPage: page });
+        const data: JsonRecord = isRecord(raw) ? raw : {};
+        const resolvedGroupId = data.groupId === undefined ? groupId : String(data.groupId);
+        const pageMembers = extractGroupMembersFromRaw(raw, resolvedGroupId, sourceId);
+        for (const member of pageMembers) {
+            if (members.size >= maxMembers) break;
+            members.set(member.zalo_uid, member);
+        }
+        if (typeof data.totalMember === "number") totalCandidates = data.totalMember;
+        if (Number(data.hasMoreMember) !== 1 || !pageMembers.length) break;
+        page += 1;
+    }
+
+    return {
+        members: Array.from(members.values()),
+        totalCandidates: totalCandidates || members.size,
+        pageCount: page,
+    };
 }
 
 function canonicalCustomerIds(customerId: string): Set<string> {
@@ -409,7 +624,10 @@ function canRunAction(action: StoredActionQueueItem): { ok: true } | { ok: false
             loadActionQueue()
                 .filter(
                     (item) =>
-                        ACTIVE_SEND_STATUSES.has(item.status)
+                        (
+                            item.status === "success"
+                            || (item.status === "running" && !isStaleRunningAction(item))
+                        )
                         && item.content_hash === action.content_hash
                         && item.campaign_id === action.campaign_id
                         && !!(item.executed_at ?? item.started_at ?? item.updated_at)?.startsWith(today),
@@ -517,44 +735,53 @@ async function executeAction(action: StoredActionQueueItem): Promise<StoredActio
             }
             case "inspect_group": {
                 const link = String(running.payload?.group_link ?? running.target_id);
-                const raw = await api.getGroupLinkInfo({ link, memberPage: Number(running.payload?.member_page ?? 1) });
-                const data = isRecord(raw) ? raw : {};
+                const sourceId = typeof running.payload?.source_id === "string" ? running.payload.source_id : undefined;
+                const candidate = await inspectGroupLink(api, link, sourceId);
+                result = candidate.raw;
+                break;
+            }
+            case "join_group": {
+                const link = String(running.payload?.group_link ?? running.target_id);
+                result = await api.joinGroupLink(link);
                 const existing = getGroupCandidate(link);
-                const timestamp = nowIso();
-                saveGroupCandidate({
-                    group_link: existing?.group_link ?? link,
-                    group_id: data.groupId === undefined ? existing?.group_id : String(data.groupId),
-                    name: typeof data.name === "string" ? data.name : existing?.name,
-                    member_count: typeof data.totalMember === "number" ? data.totalMember : existing?.member_count,
-                    keywords: existing?.keywords ?? [],
-                    score: existing?.score,
-                    score_breakdown: existing?.score_breakdown,
-                    status: "inspected",
-                    source_id: existing?.source_id,
-                    recommended_action: existing?.recommended_action,
-                    raw,
-                    created_at: existing?.created_at ?? timestamp,
-                    updated_at: timestamp,
-                });
-                result = raw;
+                if (existing) {
+                    saveGroupCandidate({
+                        ...existing,
+                        status: "joined",
+                        raw: { inspected: existing.raw, join_result: result },
+                        updated_at: nowIso(),
+                    });
+                }
                 break;
             }
             case "scan_group_member": {
-                const groupId = running.target_id;
-                const sourceId = typeof running.payload?.source_id === "string" ? running.payload.source_id : undefined;
-                const candidate = getGroupCandidate(groupId);
+                const identifier = running.target_id;
+                let candidate = getGroupCandidate(identifier);
+                const payloadGroupLink = typeof running.payload?.group_link === "string" ? running.payload.group_link : undefined;
+                const groupLink = payloadGroupLink ?? candidate?.group_link ?? (isGroupLink(identifier) ? identifier : undefined);
+                if (!candidate && groupLink) candidate = getGroupCandidate(groupLink);
+                let groupId = candidate?.group_id ?? (isGroupLink(identifier) ? "" : identifier);
+                const sourceId = typeof running.payload?.source_id === "string"
+                    ? running.payload.source_id
+                    : candidate?.source_id;
                 let members: StoredGroupMember[] = [];
                 let totalCandidates = 0;
                 let fallbackReason: string | undefined;
 
+                if (groupLink && !groupId) {
+                    candidate = await inspectGroupLink(api, groupLink, sourceId);
+                    groupId = candidate.group_id ?? "";
+                }
+
                 try {
+                    if (!groupId) throw new Error("Cannot resolve group_id from group link");
                     const info = await api.getGroupInfo(groupId);
                     const infoMap = isRecord(info) && isRecord(info.gridInfoMap) ? info.gridInfoMap : {};
-                    const group = isRecord(infoMap[groupId]) ? infoMap[groupId] : {};
+                    const group: JsonRecord = isRecord(infoMap[groupId]) ? infoMap[groupId] : {};
                     const memberIds = Array.isArray(group.memVerList)
-                        ? group.memVerList.map((item) => String(item).split("_")[0]).filter(Boolean)
+                        ? group.memVerList.map((item: unknown) => String(item).split("_")[0]).filter(Boolean)
                         : [];
-                    const maxMembers = Number(running.payload?.max_members ?? memberIds.length);
+                    const maxMembers = positiveNumber(running.payload?.max_members, memberIds.length);
                     const selected = memberIds.slice(0, maxMembers);
                     const membersRaw = selected.length ? await api.getGroupMembersInfo(selected) : { profiles: {} };
                     const profiles = isRecord(membersRaw) && isRecord(membersRaw.profiles) ? membersRaw.profiles : {};
@@ -572,19 +799,37 @@ async function executeAction(action: StoredActionQueueItem): Promise<StoredActio
                     }));
                     totalCandidates = memberIds.length;
                     if (!members.length) {
-                        const fallbackMembers = extractGroupMembersFromRaw(candidate?.raw, groupId, sourceId);
-                        if (fallbackMembers.length) {
-                            fallbackReason = "getGroupInfo returned no member profiles; used group link currentMems fallback";
-                            members = fallbackMembers.slice(0, Number(running.payload?.max_members ?? fallbackMembers.length));
-                            totalCandidates = fallbackMembers.length;
+                        const maxMembers = positiveNumber(running.payload?.max_members, 1000);
+                        if (groupLink) {
+                            const fallback = await scanMembersFromGroupLink(api, groupLink, groupId, sourceId, maxMembers);
+                            if (fallback.members.length) {
+                                fallbackReason = `getGroupInfo returned no member profiles; used group link currentMems fallback (${fallback.pageCount} pages)`;
+                                members = fallback.members;
+                                totalCandidates = fallback.totalCandidates;
+                            }
+                        } else {
+                            const fallbackMembers = extractGroupMembersFromRaw(candidate?.raw, groupId, sourceId);
+                            if (fallbackMembers.length) {
+                                fallbackReason = "getGroupInfo returned no member profiles; used group link currentMems fallback";
+                                members = fallbackMembers.slice(0, maxMembers);
+                                totalCandidates = fallbackMembers.length;
+                            }
                         }
                     }
                 } catch (error) {
                     fallbackReason = error instanceof Error ? error.message : String(error);
-                    members = extractGroupMembersFromRaw(candidate?.raw, groupId, sourceId);
-                    const maxMembers = Number(running.payload?.max_members ?? members.length);
-                    members = members.slice(0, maxMembers);
-                    totalCandidates = members.length;
+                    const maxMembers = positiveNumber(running.payload?.max_members, 1000);
+                    if (groupLink && groupId) {
+                        const fallback = await scanMembersFromGroupLink(api, groupLink, groupId, sourceId, maxMembers);
+                        members = fallback.members;
+                        totalCandidates = fallback.totalCandidates;
+                        if (members.length) {
+                            fallbackReason = `${fallbackReason}; used group link currentMems fallback (${fallback.pageCount} pages)`;
+                        }
+                    } else {
+                        members = extractGroupMembersFromRaw(candidate?.raw, groupId || identifier, sourceId).slice(0, maxMembers);
+                        totalCandidates = members.length;
+                    }
                 }
 
                 const timestamp = nowIso();
@@ -593,8 +838,15 @@ async function executeAction(action: StoredActionQueueItem): Promise<StoredActio
                 break;
             }
             case "send_message": {
-                const message = String(running.payload?.message ?? running.payload?.msg ?? "");
-                result = await api.sendMessage(message, running.target_id, THREAD_TYPE_USER);
+                const messageTemplate = String(running.payload?.message ?? running.payload?.msg ?? "");
+                const rendered = await renderMessageForAction(api, running, messageTemplate);
+                const message = rendered.message;
+                const attachments = normalizeAttachmentPaths(running.payload?.attachments ?? running.payload?.attachment_paths);
+                result = await api.sendMessage(
+                    attachments.length ? { msg: message, attachments } : message,
+                    running.target_id,
+                    THREAD_TYPE_USER,
+                );
                 saveConversationEvent({
                     event_id: makePhase1Id("evt"),
                     account_id: running.account_id,
@@ -602,15 +854,21 @@ async function executeAction(action: StoredActionQueueItem): Promise<StoredActio
                     thread_type: "user",
                     direction: "outbound",
                     message_text: message,
+                    attachments: attachments.length ? attachments : undefined,
                     campaign_id: running.campaign_id,
-                    raw: { action_id: running.action_id, result },
+                    raw: { action_id: running.action_id, result, message_template: messageTemplate, variables: rendered.variables },
                     created_at: nowIso(),
                 });
                 break;
             }
             case "post_group": {
                 const message = String(running.payload?.message ?? running.payload?.msg ?? "");
-                result = await api.sendMessage(message, running.target_id, THREAD_TYPE_GROUP);
+                const attachments = normalizeAttachmentPaths(running.payload?.attachments ?? running.payload?.attachment_paths);
+                result = await api.sendMessage(
+                    attachments.length ? { msg: message, attachments } : message,
+                    running.target_id,
+                    THREAD_TYPE_GROUP,
+                );
                 saveConversationEvent({
                     event_id: makePhase1Id("evt"),
                     account_id: running.account_id,
@@ -618,6 +876,7 @@ async function executeAction(action: StoredActionQueueItem): Promise<StoredActio
                     thread_type: "group",
                     direction: "outbound",
                     message_text: message,
+                    attachments: attachments.length ? attachments : undefined,
                     campaign_id: running.campaign_id,
                     raw: { action_id: running.action_id, result },
                     created_at: nowIso(),
@@ -705,6 +964,30 @@ async function executeActionsSequential(actions: StoredActionQueueItem[]): Promi
     return executed;
 }
 
+async function executeActionsSequentialWithDelay(
+    actions: StoredActionQueueItem[],
+    delayMs: number,
+    jitterMs: number,
+): Promise<StoredActionQueueItem[]> {
+    const executed: StoredActionQueueItem[] = [];
+    for (const [index, action] of actions.entries()) {
+        const result = await executeAction(action);
+        executed.push(result);
+        if (
+            result.status === "failed"
+            && typeof result.error === "string"
+            && /retry|rate|too many|spam|limit/i.test(result.error)
+        ) {
+            break;
+        }
+        if (index < actions.length - 1) {
+            const jitter = jitterMs ? Math.floor(Math.random() * jitterMs) : 0;
+            await sleep(delayMs + jitter);
+        }
+    }
+    return executed;
+}
+
 function nextRunnableAction(accountId?: string): StoredActionQueueItem | undefined {
     recoverStaleRunningActions();
     return loadActionQueue()
@@ -762,6 +1045,312 @@ function refreshSlaNotifications(): StoredNotification[] {
     return created;
 }
 
+function buildGroupScanProgress() {
+    const groups = loadGroupCandidates();
+    const members = loadGroupMembers();
+    const actions = loadActionQueue().filter((action) =>
+        action.type === "inspect_group" || action.type === "join_group" || action.type === "scan_group_member"
+    );
+    const scannedGroupIds = new Set(members.map((member) => member.group_id));
+    const inspected = groups.filter((group) => group.status !== "new" || !!group.group_id).length;
+    const joined = groups.filter((group) => group.status === "joined").length;
+    const scannedGroups = groups.filter((group) => group.group_id && scannedGroupIds.has(group.group_id)).length;
+    const total = groups.length;
+
+    return {
+        total_groups: total,
+        inspected_groups: inspected,
+        joined_groups: joined,
+        scanned_groups: scannedGroups,
+        scanned_members: members.length,
+        inspect_percent: total ? Math.round((inspected / total) * 100) : 0,
+        scan_percent: total ? Math.round((scannedGroups / total) * 100) : 0,
+        pending_actions: actions.filter((action) => action.status === "queued" || action.status === "approved").length,
+        running_actions: actions.filter((action) => action.status === "running").length,
+        by_status: countBy(groups.map((group) => group.status)),
+        by_action_status: countBy(actions.map((action) => action.status)),
+    };
+}
+
+function buildFriendRequestStats(accountId?: string) {
+    const today = todayPrefix();
+    const actions = loadActionQueue().filter((action) =>
+        action.type === "send_friend_request" && (!accountId || action.account_id === accountId)
+    );
+    const accounts = listMergedAccounts()
+        .filter((account) => !accountId || account.account_id === accountId)
+        .map((account) => {
+            const accountActions = actions.filter((action) => action.account_id === account.account_id);
+            const sentToday = accountActions.filter((action) =>
+                action.status === "success" && !!action.executed_at?.startsWith(today)
+            ).length;
+            const limit = getDailyLimit(account, "send_friend_request");
+            return {
+                account_id: account.account_id,
+                display_name: account.display_name,
+                status: account.status,
+                daily_limit: limit,
+                sent_today: sentToday,
+                remaining_today: Math.max(0, limit - sentToday),
+                queued: accountActions.filter((action) => action.status === "queued").length,
+                approved: accountActions.filter((action) => action.status === "approved").length,
+                running: accountActions.filter((action) => action.status === "running").length,
+                success: accountActions.filter((action) => action.status === "success").length,
+                failed: accountActions.filter((action) => action.status === "failed" || action.status === "blocked").length,
+            };
+        });
+
+    return {
+        total: actions.length,
+        by_status: countBy(actions.map((action) => action.status)),
+        pending: actions.filter((action) => action.status === "queued" || action.status === "approved").length,
+        running: actions.filter((action) => action.status === "running").length,
+        success: actions.filter((action) => action.status === "success").length,
+        failed: actions.filter((action) => action.status === "failed" || action.status === "blocked").length,
+        today: {
+            sent: actions.filter((action) => action.status === "success" && !!action.executed_at?.startsWith(today)).length,
+            failed: actions.filter((action) =>
+                (action.status === "failed" || action.status === "blocked") && !!action.executed_at?.startsWith(today)
+            ).length,
+        },
+        accounts,
+    };
+}
+
+function messageCampaignContentHash(message: string, attachments: string[]): string | undefined {
+    return contentHash({ message, attachments });
+}
+
+function messageCampaignDeliveryKey(
+    campaignId: string,
+    targetId: string,
+    templateId?: string,
+    messageHash?: string,
+): string {
+    return `${campaignId}:${templateId ? `tpl:${templateId}` : `hash:${messageHash ?? ""}`}:${targetId}`;
+}
+
+function actionMessageCampaignDeliveryKey(action: StoredActionQueueItem): string | undefined {
+    if (action.type !== "send_message" || !action.campaign_id) return undefined;
+    return messageCampaignDeliveryKey(action.campaign_id, action.target_id, action.template_id, action.content_hash);
+}
+
+function messageTemplateKeys(template: string): string[] {
+    return Array.from(new Set(
+        Array.from(template.matchAll(/\{\{\s*([a-zA-Z0-9_.-]+)\s*\}\}/g)).map((match) => match[1]),
+    ));
+}
+
+function renderMessageTemplate(template: string, variables: Record<string, string>): string {
+    return template.replace(/\{\{\s*([a-zA-Z0-9_.-]+)\s*\}\}/g, (_match, key: string) => variables[key] ?? "");
+}
+
+function findGroupMemberForTarget(uid: string, sourceGroupId?: string): StoredGroupMember | undefined {
+    const members = loadGroupMembers()
+        .filter((member) => member.zalo_uid === uid && (!sourceGroupId || member.group_id === sourceGroupId))
+        .sort((left, right) => String(right.updated_at ?? "").localeCompare(String(left.updated_at ?? "")));
+    return members[0];
+}
+
+function firstNameOf(name?: string): string {
+    const parts = String(name ?? "").trim().split(/\s+/).filter(Boolean);
+    return parts.length ? parts[parts.length - 1] : "";
+}
+
+async function renderMessageForAction(
+    api: SessionApi,
+    action: StoredActionQueueItem,
+    template: string,
+): Promise<{ message: string; variables: Record<string, string> }> {
+    const keys = messageTemplateKeys(template);
+    if (!keys.length) return { message: template, variables: {} };
+
+    const sourceGroupId = typeof action.payload?.source_group_id === "string" ? action.payload.source_group_id : undefined;
+    const member = findGroupMemberForTarget(action.target_id, sourceGroupId);
+    let profile: unknown = member?.raw;
+    let name = member?.name ?? extractDisplayName(profile) ?? "";
+    let gender = member?.gender ?? extractGenderCode(profile);
+    const needsProfile = keys.some((key) =>
+        ["name", "display_name", "first_name", "gender", "gender_code", "salutation", "pronoun", "anh_chi"].includes(key)
+    );
+
+    if (needsProfile && (!gender || !name) && typeof api.getUserInfo === "function") {
+        try {
+            const raw = await api.getUserInfo(action.target_id);
+            const fetchedProfile = pickProfileForUid(raw, action.target_id);
+            if (fetchedProfile) {
+                profile = fetchedProfile;
+                name = name || extractDisplayName(fetchedProfile) || "";
+                gender = gender ?? extractGenderCode(fetchedProfile);
+                updateStoredGroupMemberProfiles([action.target_id], new Map([[action.target_id, fetchedProfile]]), sourceGroupId);
+            }
+        } catch {
+            // Message rendering should not block sending when profile enrichment is unavailable.
+        }
+    }
+
+    const resolvedGender = gender ?? "unknown";
+    const displayName = name || extractDisplayName(profile) || "";
+    const variables: Record<string, string> = {
+        zalo_uid: action.target_id,
+        uid: action.target_id,
+        group_id: sourceGroupId ?? "",
+        name: displayName,
+        display_name: displayName,
+        first_name: firstNameOf(displayName),
+        gender: genderLabel(resolvedGender),
+        gender_code: resolvedGender,
+        salutation: genderSalutation(resolvedGender),
+        pronoun: genderSalutation(resolvedGender),
+        anh_chi: genderSalutation(resolvedGender),
+    };
+
+    return { message: renderMessageTemplate(template, variables), variables };
+}
+
+function resolveMessageCampaignAccounts(body: JsonRecord): {
+    accounts: StoredZaloAccount[];
+    rejected: JsonRecord[];
+} {
+    const requestedIds = normalizeAccountIdList(
+        body.account_ids ?? body.accountIds ?? body.accounts ?? body.account_id ?? body.accountId,
+    );
+    const ids = requestedIds.length
+        ? requestedIds
+        : listMergedAccounts()
+            .filter((account) => account.status === "active")
+            .map((account) => account.account_id);
+    const accounts: StoredZaloAccount[] = [];
+    const rejected: JsonRecord[] = [];
+
+    for (const accountId of ids) {
+        const session = getSession(accountId);
+        const account = getOrCreateAccount(accountId) ?? getZaloAccount(accountId);
+        if (!account) {
+            rejected.push({ account_id: accountId, reason: "not_configured" });
+            continue;
+        }
+        if (account.status !== "active") {
+            rejected.push({ account_id: accountId, status: account.status, reason: "not_active" });
+            continue;
+        }
+
+        accounts.push({
+            ...account,
+            own_id: account.own_id ?? session?.ownId,
+            display_name: account.display_name ?? session?.displayName,
+        });
+    }
+
+    return { accounts, rejected };
+}
+
+function accountMessageCapacity(account: StoredZaloAccount, perAccountLimit: number): JsonRecord {
+    recoverStaleRunningActions();
+
+    const today = todayPrefix();
+    const accountActions = loadActionQueue().filter((action) =>
+        action.account_id === account.account_id && action.type === "send_message"
+    );
+    const sentToday = accountActions.filter((action) =>
+        action.status === "success" && !!action.executed_at?.startsWith(today)
+    ).length;
+    const pendingReserved = accountActions.filter((action) =>
+        action.status === "queued"
+        || action.status === "approved"
+        || (action.status === "running" && !isStaleRunningAction(action))
+    ).length;
+    const dailyLimit = getDailyLimit(account, "send_message");
+    const remainingDaily = Math.max(0, dailyLimit - sentToday - pendingReserved);
+    return {
+        account_id: account.account_id,
+        display_name: account.display_name,
+        status: account.status,
+        daily_limit: dailyLimit,
+        sent_today: sentToday,
+        pending_reserved: pendingReserved,
+        remaining_today: Math.max(0, dailyLimit - sentToday),
+        campaign_capacity: Math.max(0, Math.min(perAccountLimit, remainingDaily)),
+        session_active: !!getSession(account.account_id),
+    };
+}
+
+function buildMessageCampaignStats(campaignId?: string) {
+    const actions = loadActionQueue().filter((action) =>
+        action.type === "send_message"
+        && !!action.campaign_id
+        && (!campaignId || action.campaign_id === campaignId)
+    );
+    const byCampaign = new Map<string, StoredActionQueueItem[]>();
+
+    for (const action of actions) {
+        const id = action.campaign_id ?? "";
+        byCampaign.set(id, [...(byCampaign.get(id) ?? []), action]);
+    }
+
+    const campaigns = Array.from(byCampaign.entries())
+        .map(([id, campaignActions]) => {
+            const targetIds = new Set(campaignActions.map((action) => action.target_id));
+            const sorted = campaignActions.slice().sort((left, right) =>
+                String(left.created_at).localeCompare(String(right.created_at))
+            );
+            const byAccount = Array.from(
+                campaignActions.reduce<Map<string, StoredActionQueueItem[]>>((map, action) => {
+                    map.set(action.account_id, [...(map.get(action.account_id) ?? []), action]);
+                    return map;
+                }, new Map()),
+            ).map(([accountId, accountActions]) => ({
+                account_id: accountId,
+                display_name: getZaloAccount(accountId)?.display_name,
+                total: accountActions.length,
+                by_status: countBy(accountActions.map((action) => action.status)),
+                pending: accountActions.filter((action) =>
+                    action.status === "queued" || action.status === "approved" || action.status === "running"
+                ).length,
+                sent: accountActions.filter((action) => action.status === "success").length,
+                failed: accountActions.filter((action) => action.status === "failed" || action.status === "blocked").length,
+            }));
+
+            return {
+                campaign_id: id,
+                total: campaignActions.length,
+                unique_targets: targetIds.size,
+                by_status: countBy(campaignActions.map((action) => action.status)),
+                by_account: byAccount,
+                templates: countBy(campaignActions.map((action) => action.template_id ?? "default")),
+                pending: campaignActions.filter((action) =>
+                    action.status === "queued" || action.status === "approved" || action.status === "running"
+                ).length,
+                sent: campaignActions.filter((action) => action.status === "success").length,
+                failed: campaignActions.filter((action) => action.status === "failed" || action.status === "blocked").length,
+                skipped: campaignActions.filter((action) => action.status === "skipped").length,
+                created_at: sorted[0]?.created_at,
+                updated_at: campaignActions
+                    .map((action) => action.updated_at)
+                    .sort((left, right) => String(right).localeCompare(String(left)))[0],
+            };
+        })
+        .sort((left, right) => String(right.updated_at ?? "").localeCompare(String(left.updated_at ?? "")));
+
+    return campaignId
+        ? campaigns[0] ?? {
+            campaign_id: campaignId,
+            total: 0,
+            unique_targets: 0,
+            by_status: {},
+            by_account: [],
+            templates: {},
+            pending: 0,
+            sent: 0,
+            failed: 0,
+            skipped: 0,
+        }
+        : {
+            total_campaigns: campaigns.length,
+            campaigns,
+        };
+}
+
 function buildDashboard() {
     refreshSlaNotifications();
     const accounts = listMergedAccounts();
@@ -770,6 +1359,9 @@ function buildDashboard() {
     const actions = loadActionQueue();
     const events = loadConversationEvents();
     const notifications = loadNotifications();
+    const groupScanProgress = buildGroupScanProgress();
+    const friendRequestStats = buildFriendRequestStats();
+    const messageCampaignStats = buildMessageCampaignStats();
 
     const stageItems: Phase1CustomerStage[] = [
         ...phoneLeads.map((lead) => lead.stage),
@@ -794,12 +1386,15 @@ function buildDashboard() {
             priority: groups.filter((group) => group.status === "priority").length,
             scanned_members: loadGroupMembers().length,
             by_status: countBy(groups.map((group) => group.status)),
+            progress: groupScanProgress,
         },
         action_queue: {
             total: actions.length,
             by_status: countBy(actions.map((action) => action.status)),
             by_type: countBy(actions.map((action) => action.type)),
         },
+        friend_requests: friendRequestStats,
+        message_campaigns: messageCampaignStats,
         inbox: {
             inbound_total: events.filter((event) => event.direction === "inbound").length,
             new_notifications: notifications.filter((item) => item.type === "new_inbox" && item.status === "sent").length,
@@ -1071,6 +1666,8 @@ app.post("/group-candidates/convert-members", async (c) => {
     const keywords = toStringArray(body.keywords);
     const campaignId = getString(body, "campaign_id");
     const maxMembers = Number(body.max_members ?? 1000);
+    const shouldJoinGroup = body.join_group === true || body.joinBeforeScan === true || body.join_before_scan === true;
+    const joinDelayMs = Math.max(positiveNumber(body.join_delay_ms ?? body.joinDelayMs, 30_000), 10_000);
 
     const candidates = saveGroupCandidates(
         links.map((link) => {
@@ -1105,6 +1702,36 @@ app.post("/group-candidates/convert-members", async (c) => {
     );
     const inspected = await executeActionsSequential(inspectActions);
 
+    const joinActions = shouldJoinGroup
+        ? inspected
+            .map((action) => getGroupCandidate(String(action.payload?.group_link ?? action.target_id)))
+            .filter((candidate): candidate is StoredGroupCandidate => !!candidate?.group_link)
+            .map((candidate) =>
+                createAction({
+                    type: "join_group",
+                    account_id: accountId,
+                    target_type: "group_link",
+                    target_id: candidate.group_link,
+                    campaign_id: campaignId,
+                    payload: { group_link: candidate.group_link, source_id: candidate.source_id },
+                }),
+            )
+        : [];
+    const joined = shouldJoinGroup
+        ? await executeActionsSequentialWithDelay(
+            joinActions.map((action) =>
+                saveActionQueueItem({
+                    ...action,
+                    status: "approved",
+                    approved_at: nowIso(),
+                    updated_at: nowIso(),
+                }),
+            ),
+            joinDelayMs,
+            0,
+        )
+        : [];
+
     const scanActions = inspected
         .map((action) => getGroupCandidate(String(action.payload?.group_link ?? action.target_id)))
         .filter((candidate): candidate is StoredGroupCandidate => !!candidate?.group_id)
@@ -1115,7 +1742,7 @@ app.post("/group-candidates/convert-members", async (c) => {
                 target_type: "group",
                 target_id: String(candidate.group_id),
                 campaign_id: campaignId,
-                payload: { source_id: candidate.source_id, max_members: maxMembers },
+                payload: { source_id: candidate.source_id, max_members: maxMembers, group_link: candidate.group_link },
             }),
         );
     const scanned = await executeActionsSequential(scanActions);
@@ -1127,6 +1754,7 @@ app.post("/group-candidates/convert-members", async (c) => {
         data: {
             imported: candidates.length,
             inspected,
+            joined,
             scanned,
             group_members,
         },
@@ -1170,24 +1798,126 @@ app.post("/group-candidates/:groupId/scan-members", async (c) => {
     if (!accountId) return c.json({ ok: false, error: "account_id required" }, 400);
     const identifier = c.req.param("groupId");
     const candidate = getGroupCandidate(identifier);
+    const groupLink = candidate?.group_link ?? (isGroupLink(identifier) ? identifier : undefined);
     const groupId = candidate?.group_id ?? identifier;
+    const shouldJoinGroup = body.join_group === true || body.joinBeforeScan === true || body.join_before_scan === true;
+    const joinDelayMs = Math.max(positiveNumber(body.join_delay_ms ?? body.joinDelayMs, 30_000), 10_000);
+    const joined = shouldJoinGroup && groupLink && body.run === true
+        ? await executeActionsSequentialWithDelay(
+            [
+                saveActionQueueItem({
+                    ...createAction({
+                        type: "join_group",
+                        account_id: accountId,
+                        target_type: "group_link",
+                        target_id: groupLink,
+                        campaign_id: getString(body, "campaign_id"),
+                        payload: { source_id: candidate?.source_id, group_link: groupLink },
+                    }),
+                    status: "approved",
+                    approved_at: nowIso(),
+                    updated_at: nowIso(),
+                }),
+            ],
+            joinDelayMs,
+            0,
+        )
+        : [];
     const action = createAction({
         type: "scan_group_member",
         account_id: accountId,
-        target_type: "group",
+        target_type: groupLink && !candidate?.group_id ? "group_link" : "group",
         target_id: groupId,
         campaign_id: getString(body, "campaign_id"),
-        payload: { source_id: candidate?.source_id, max_members: body.max_members },
+        payload: { source_id: candidate?.source_id, max_members: body.max_members, group_link: groupLink },
     });
     const executed = body.run === true ? await executeAction(action) : undefined;
-    return c.json({ ok: true, data: { action, executed } });
+    return c.json({ ok: true, data: { action, joined, executed } });
 });
 
 app.get("/group-candidates", (c) => c.json({ ok: true, data: loadGroupCandidates() }));
 
+app.get("/group-candidates/progress", (c) => c.json({ ok: true, data: buildGroupScanProgress() }));
+
 app.get("/group-members", (c) => {
     const groupId = c.req.query("group_id") ?? c.req.query("groupId");
     return c.json({ ok: true, data: loadGroupMembers(groupId) });
+});
+
+app.post("/group-members/enrich-gender", async (c) => {
+    const body = await readJson(c);
+    const accountId = getAnyString(body, ["account_id", "accountId"]);
+    if (!accountId) return c.json({ ok: false, error: "account_id required" }, 400);
+
+    const groupId = getAnyString(body, ["group_id", "groupId"]);
+    const inputUids = normalizeUidList(body.uids ?? body.user_ids ?? body.userIds ?? body.target_ids ?? body.targetIds);
+    const sourceMembers = groupId ? loadGroupMembers(groupId) : loadGroupMembers();
+    const rawUids = inputUids.length ? inputUids : sourceMembers.map((member) => member.zalo_uid);
+    const session = getSession(accountId);
+    const sessionOwnId = session?.ownId;
+    const limit = Math.floor(positiveNumber(body.limit, rawUids.length));
+    const uids = Array.from(new Set(rawUids)).filter((uid) => uid && uid !== sessionOwnId).slice(0, limit);
+    if (!uids.length) return c.json({ ok: false, error: "No UID to enrich" }, 400);
+
+    const existingGender = new Set(
+        sourceMembers
+            .filter((member) => uids.includes(member.zalo_uid) && member.gender && member.gender !== "unknown")
+            .map((member) => member.zalo_uid),
+    );
+    if (getBoolean(body, "dry_run", getBoolean(body, "dryRun", false))) {
+        return c.json({
+            ok: true,
+            data: {
+                mode: "dry_run",
+                account_id: accountId,
+                group_id: groupId,
+                requested: rawUids.length,
+                selected: uids.length,
+                known_gender: existingGender.size,
+                uids: uids.slice(0, 100),
+                variables: ["{{salutation}}", "{{gender}}", "{{gender_code}}", "{{name}}", "{{first_name}}", "{{zalo_uid}}"],
+            },
+        });
+    }
+
+    const api = session?.api as SessionApi | undefined;
+    if (!api) return c.json({ ok: false, error: `No active session for account "${accountId}"` }, 404);
+    if (typeof api.getUserInfo !== "function") return c.json({ ok: false, error: "getUserInfo is not available" }, 400);
+
+    const batchSize = Math.min(Math.floor(positiveNumber(body.batch_size ?? body.batchSize, 50)), 100);
+    const profileByUid = new Map<string, unknown>();
+    const failed: JsonRecord[] = [];
+
+    for (const chunk of chunkItems(uids, batchSize)) {
+        try {
+            const raw = await api.getUserInfo(chunk);
+            for (const uid of chunk) {
+                const profile = pickProfileForUid(raw, uid);
+                if (profile) profileByUid.set(uid, profile);
+            }
+        } catch (error) {
+            failed.push({ uids: chunk, error: error instanceof Error ? error.message : String(error) });
+        }
+    }
+
+    const updated = updateStoredGroupMemberProfiles(uids, profileByUid, groupId);
+    const enriched = updated.filter((member) => member.gender && member.gender !== "unknown").length;
+
+    return c.json({
+        ok: true,
+        data: {
+            account_id: accountId,
+            group_id: groupId,
+            requested: rawUids.length,
+            selected: uids.length,
+            fetched_profiles: profileByUid.size,
+            updated: updated.length,
+            enriched_gender: enriched,
+            unknown_gender: updated.filter((member) => member.gender === "unknown").length,
+            failed,
+            variables: ["{{salutation}}", "{{gender}}", "{{gender_code}}", "{{name}}", "{{first_name}}", "{{zalo_uid}}"],
+        },
+    });
 });
 
 app.get("/group-members.csv", (c) => {
@@ -1196,6 +1926,8 @@ app.get("/group-members.csv", (c) => {
         group_id: member.group_id,
         zalo_uid: member.zalo_uid,
         name: member.name,
+        gender: member.gender,
+        gender_updated_at: member.gender_updated_at,
         source_id: member.source_id,
         stage: member.stage,
         tags: member.tags.join("|"),
@@ -1207,6 +1939,502 @@ app.get("/group-members.csv", (c) => {
         headers: {
             "Content-Type": "text/csv; charset=utf-8",
             "Content-Disposition": `attachment; filename="${filename.replace(/[^a-zA-Z0-9_.-]/g, "_")}"`,
+        },
+    });
+});
+
+app.get("/friend-requests/stats", (c) => {
+    const accountId = c.req.query("account_id") ?? c.req.query("accountId");
+    return c.json({ ok: true, data: buildFriendRequestStats(accountId) });
+});
+
+app.get("/message-campaigns", (c) => c.json({ ok: true, data: buildMessageCampaignStats() }));
+
+app.get("/message-campaigns/:campaignId", (c) =>
+    c.json({ ok: true, data: buildMessageCampaignStats(c.req.param("campaignId")) })
+);
+
+app.post("/message-campaigns", async (c) => {
+    const body = await readJson(c);
+    const campaignId = getAnyString(body, ["campaign_id", "campaignId"]);
+    if (!campaignId) return c.json({ ok: false, error: "campaign_id required" }, 400);
+
+    const message = getAnyString(body, ["message", "msg", "text"]);
+    if (!message) return c.json({ ok: false, error: "message required" }, 400);
+
+    const attachmentPaths = normalizeAttachmentPaths(
+        body.attachment_paths
+            ?? body.attachmentPaths
+            ?? body.image_paths
+            ?? body.imagePaths
+            ?? body.attachments
+            ?? body.images,
+    );
+    const groupId = getAnyString(body, ["group_id", "groupId"]);
+    const inputUids = normalizeUidList(body.uids ?? body.user_ids ?? body.userIds ?? body.target_ids ?? body.targetIds ?? body.text_uids);
+    const rawUids = inputUids.length
+        ? inputUids
+        : groupId
+            ? normalizeUidList(loadGroupMembers(groupId).map((member) => member.zalo_uid))
+            : [];
+    if (!rawUids.length) {
+        return c.json({ ok: false, error: "uids, user_ids, target_ids, or group_id must provide at least one UID" }, 400);
+    }
+
+    const { accounts, rejected } = resolveMessageCampaignAccounts(body);
+    if (!accounts.length) {
+        return c.json({ ok: false, error: "No active sending accounts available", data: { rejected_accounts: rejected } }, 400);
+    }
+
+    const requestedLimit = Math.floor(positiveNumber(body.limit, rawUids.length));
+    const perAccountLimit = Math.floor(positiveNumber(body.per_account_limit ?? body.perAccountLimit, Number.MAX_SAFE_INTEGER));
+    const delayMs = resolveDirectMessageDelayMs(body.delay_ms ?? body.delayMs);
+    const jitterMs = resolveDirectMessageJitterMs(body.jitter_ms ?? body.jitterMs);
+    const templateId = getAnyString(body, ["template_id", "templateId"]);
+    const maxSameContentPerDay = positiveNumber(
+        body.max_same_content_per_day ?? body.maxSameContentPerDay,
+        Math.max(1, requestedLimit),
+    );
+    const autoApprove = getBoolean(body, "auto_approve", getBoolean(body, "autoApprove", true));
+    const dryRun = getBoolean(body, "dry_run", getBoolean(body, "dryRun", false));
+    const messageHash = messageCampaignContentHash(message, attachmentPaths);
+
+    const existingKeys = new Set(
+        loadActionQueue()
+            .filter((action) =>
+                action.type === "send_message"
+                && action.campaign_id === campaignId
+                && CAMPAIGN_RESERVED_STATUSES.has(action.status)
+            )
+            .map(actionMessageCampaignDeliveryKey)
+            .filter((key): key is string => !!key),
+    );
+    const seenKeys = new Set(existingKeys);
+    const ownIds = new Set(accounts.map((account) => account.own_id).filter((id): id is string => !!id));
+    const uniqueUids = Array.from(new Set(rawUids));
+    const capacityRows = accounts.map((account) => accountMessageCapacity(account, perAccountLimit));
+    const capacityByAccount = new Map(capacityRows.map((row) => [String(row.account_id), Number(row.campaign_capacity ?? 0)]));
+    const assignments: Array<{ uid: string; account_id: string }> = [];
+    const skippedDuplicate: string[] = [];
+    const skippedOwnId: string[] = [];
+    const notAssigned: string[] = [];
+    let accountIndex = 0;
+
+    for (const uid of uniqueUids) {
+        if (assignments.length >= requestedLimit) break;
+        if (ownIds.has(uid)) {
+            skippedOwnId.push(uid);
+            continue;
+        }
+
+        const key = messageCampaignDeliveryKey(campaignId, uid, templateId, messageHash);
+        if (seenKeys.has(key)) {
+            skippedDuplicate.push(uid);
+            continue;
+        }
+
+        let assigned: StoredZaloAccount | undefined;
+        for (let offset = 0; offset < accounts.length; offset += 1) {
+            const index = (accountIndex + offset) % accounts.length;
+            const account = accounts[index];
+            const capacity = capacityByAccount.get(account.account_id) ?? 0;
+            if (capacity <= 0) continue;
+            assigned = account;
+            capacityByAccount.set(account.account_id, capacity - 1);
+            accountIndex = (index + 1) % accounts.length;
+            break;
+        }
+
+        if (!assigned) {
+            notAssigned.push(uid);
+            continue;
+        }
+
+        seenKeys.add(key);
+        assignments.push({ uid, account_id: assigned.account_id });
+    }
+
+    const plan = {
+        campaign_id: campaignId,
+        template_id: templateId,
+        source: inputUids.length ? "uids" : "group_members",
+        group_id: groupId,
+        requested: rawUids.length,
+        unique_targets: uniqueUids.length,
+        selected: assignments.length,
+        skipped_duplicate: skippedDuplicate.length,
+        skipped_own_id: skippedOwnId.length,
+        not_assigned: notAssigned.length,
+        rejected_accounts: rejected,
+        accounts: capacityRows.map((row) => ({
+            ...row,
+            assigned: assignments.filter((assignment) => assignment.account_id === row.account_id).length,
+        })),
+        preview: {
+            assignments: assignments.slice(0, 100),
+            duplicate_uids: skippedDuplicate.slice(0, 100),
+            not_assigned_uids: notAssigned.slice(0, 100),
+        },
+        rate_limit: {
+            delay_ms: delayMs,
+            jitter_ms: jitterMs,
+            min_delay_ms: MIN_DIRECT_MESSAGE_DELAY_MS,
+            per_account_limit: perAccountLimit,
+            max_same_content_per_day: maxSameContentPerDay,
+        },
+        message,
+        template_variables: messageTemplateKeys(message),
+        supported_variables: ["{{salutation}}", "{{gender}}", "{{gender_code}}", "{{name}}", "{{first_name}}", "{{zalo_uid}}"],
+        attachments: attachmentPaths,
+        auto_approve: autoApprove,
+    };
+
+    if (dryRun) return c.json({ ok: true, data: { mode: "dry_run", ...plan } });
+
+    const actions = assignments.map((assignment) =>
+        createAction({
+            type: "send_message",
+            account_id: assignment.account_id,
+            target_type: "user",
+            target_id: assignment.uid,
+            campaign_id: campaignId,
+            template_id: templateId,
+            payload: {
+                message,
+                max_same_content_per_day: maxSameContentPerDay,
+                batch_delay_ms: delayMs,
+                batch_jitter_ms: jitterMs,
+                source_group_id: groupId,
+                attachments: attachmentPaths,
+                queue_source: "message_campaign",
+            },
+        }),
+    );
+    const savedActions = autoApprove
+        ? actions.map((action) =>
+            saveActionQueueItem({
+                ...action,
+                status: "approved",
+                approved_at: nowIso(),
+                updated_at: nowIso(),
+            }),
+        )
+        : actions;
+
+    return c.json({
+        ok: true,
+        data: {
+            ...plan,
+            enqueued: savedActions.length,
+            actions: savedActions,
+            stats: buildMessageCampaignStats(campaignId),
+        },
+    });
+});
+
+app.post("/message-campaigns/:campaignId/approve", async (c) => {
+    const body = await readJson(c);
+    const campaignId = c.req.param("campaignId");
+    const accountId = getAnyString(body, ["account_id", "accountId"]);
+    const limit = Math.floor(positiveNumber(body.limit, Number.MAX_SAFE_INTEGER));
+    const actions = loadActionQueue()
+        .filter((action) =>
+            action.type === "send_message"
+            && action.campaign_id === campaignId
+            && action.status === "queued"
+            && (!accountId || action.account_id === accountId)
+        )
+        .sort((left, right) => left.created_at.localeCompare(right.created_at))
+        .slice(0, limit);
+    const approved = actions.map((action) =>
+        saveActionQueueItem({ ...action, status: "approved", approved_at: nowIso(), updated_at: nowIso() })
+    );
+    return c.json({ ok: true, data: { campaign_id: campaignId, approved: approved.length, actions: approved, stats: buildMessageCampaignStats(campaignId) } });
+});
+
+app.post("/message-campaigns/:campaignId/run-next", async (c) => {
+    const body = await readJson(c);
+    const campaignId = c.req.param("campaignId");
+    const accountId = getAnyString(body, ["account_id", "accountId"]);
+    const count = Math.min(Math.floor(positiveNumber(body.count ?? body.limit, 1)), 100);
+    const actions = loadActionQueue()
+        .filter((action) =>
+            action.type === "send_message"
+            && action.campaign_id === campaignId
+            && action.status === "approved"
+            && (!accountId || action.account_id === accountId)
+        )
+        .sort((left, right) => left.created_at.localeCompare(right.created_at))
+        .slice(0, count);
+
+    if (!actions.length) return c.json({ ok: false, error: "No approved campaign action found" }, 404);
+
+    const delayMs = resolveDirectMessageDelayMs(body.delay_ms ?? body.delayMs ?? actions[0]?.payload?.batch_delay_ms);
+    const jitterMs = resolveDirectMessageJitterMs(body.jitter_ms ?? body.jitterMs ?? actions[0]?.payload?.batch_jitter_ms);
+    const executed = await executeActionsSequentialWithDelay(actions, delayMs, jitterMs);
+    return c.json({
+        ok: true,
+        data: {
+            campaign_id: campaignId,
+            requested: count,
+            executed,
+            stats: buildMessageCampaignStats(campaignId),
+            rate_limit: {
+                delay_ms: delayMs,
+                jitter_ms: jitterMs,
+                min_delay_ms: MIN_DIRECT_MESSAGE_DELAY_MS,
+            },
+        },
+    });
+});
+
+app.post("/messages/batch", async (c) => {
+    const body = await readJson(c);
+    const accountId = getString(body, "account_id") ?? getString(body, "accountId");
+    if (!accountId) return c.json({ ok: false, error: "account_id required" }, 400);
+    if (!getSession(accountId)) return c.json({ ok: false, error: `No active session for account "${accountId}"` }, 404);
+
+    const message = getString(body, "message") ?? getString(body, "msg") ?? getString(body, "text");
+    if (!message) return c.json({ ok: false, error: "message required" }, 400);
+    const attachmentPaths = normalizeAttachmentPaths(
+        body.attachment_paths
+            ?? body.attachmentPaths
+            ?? body.image_paths
+            ?? body.imagePaths
+            ?? body.attachments
+            ?? body.images,
+    );
+
+    const groupId = getString(body, "group_id") ?? getString(body, "groupId");
+    const inputUids = normalizeUidList(body.uids ?? body.user_ids ?? body.userIds ?? body.target_ids ?? body.targetIds);
+    const rawUids = inputUids.length
+        ? inputUids
+        : groupId
+            ? normalizeUidList(loadGroupMembers(groupId).map((member) => member.zalo_uid))
+            : [];
+    if (!rawUids.length) {
+        return c.json({ ok: false, error: "uids, user_ids, userIds, target_ids, targetIds, or group_id must provide at least one UID" }, 400);
+    }
+
+    const account = getOrCreateAccount(accountId);
+    const dailyLimit = account ? getDailyLimit(account, "send_message") : DEFAULT_DAILY_LIMITS.send_message;
+    const today = todayPrefix();
+    const sentToday = loadActionQueue().filter(
+        (item) =>
+            item.account_id === accountId
+            && item.type === "send_message"
+            && item.status === "success"
+            && !!item.executed_at?.startsWith(today),
+    ).length;
+    const remainingToday = Math.max(0, dailyLimit - sentToday);
+    if (remainingToday <= 0) {
+        return c.json({ ok: false, error: "Daily message limit reached", data: { daily_limit: dailyLimit, sent_today: sentToday } }, 429);
+    }
+
+    const requestedLimit = positiveNumber(body.limit, dailyLimit);
+    const limit = Math.min(requestedLimit, remainingToday, rawUids.length);
+    const sessionOwnId = getSession(accountId)?.ownId;
+    const uids = rawUids.filter((uid) => uid !== sessionOwnId).slice(0, limit);
+    if (!uids.length) return c.json({ ok: false, error: "No valid target UID after filtering" }, 400);
+
+    const delayMs = resolveDirectMessageDelayMs(body.delay_ms ?? body.delayMs);
+    const jitterMs = resolveDirectMessageJitterMs(body.jitter_ms ?? body.jitterMs);
+    const campaignId = getString(body, "campaign_id") ?? getString(body, "campaignId");
+    const templateId = getString(body, "template_id") ?? getString(body, "templateId");
+    const maxSameContentPerDay = positiveNumber(body.max_same_content_per_day ?? body.maxSameContentPerDay, Math.min(20, dailyLimit));
+
+    if (body.dry_run === true || body.dryRun === true) {
+        return c.json({
+            ok: true,
+            data: {
+                mode: "dry_run",
+                requested: rawUids.length,
+                selected: uids.length,
+                source: inputUids.length ? "uids" : "group_members",
+                group_id: groupId,
+                uids,
+                rate_limit: {
+                    delay_ms: delayMs,
+                    jitter_ms: jitterMs,
+                    min_delay_ms: MIN_DIRECT_MESSAGE_DELAY_MS,
+                    daily_limit: dailyLimit,
+                    remaining_today: remainingToday,
+                    max_same_content_per_day: maxSameContentPerDay,
+                },
+                message,
+                template_variables: messageTemplateKeys(message),
+                supported_variables: ["{{salutation}}", "{{gender}}", "{{gender_code}}", "{{name}}", "{{first_name}}", "{{zalo_uid}}"],
+                attachments: attachmentPaths,
+            },
+        });
+    }
+
+    const actions = uids.map((uid) =>
+        createAction({
+            type: "send_message",
+            account_id: accountId,
+            target_type: "user",
+            target_id: uid,
+            campaign_id: campaignId,
+            template_id: templateId,
+            payload: {
+                message,
+                max_same_content_per_day: maxSameContentPerDay,
+                batch_delay_ms: delayMs,
+                batch_jitter_ms: jitterMs,
+                source_group_id: groupId,
+                attachments: attachmentPaths,
+            },
+        }),
+    );
+
+    const approvedActions = actions.map((action) =>
+        saveActionQueueItem({
+            ...action,
+            status: "approved",
+            approved_at: nowIso(),
+            updated_at: nowIso(),
+        }),
+    );
+    const executed = body.run === true
+        ? await executeActionsSequentialWithDelay(approvedActions, delayMs, jitterMs)
+        : [];
+
+    return c.json({
+        ok: true,
+        data: {
+            requested: rawUids.length,
+            enqueued: approvedActions.length,
+            source: inputUids.length ? "uids" : "group_members",
+            group_id: groupId,
+            actions: approvedActions,
+            executed,
+            rate_limit: {
+                delay_ms: delayMs,
+                jitter_ms: jitterMs,
+                min_delay_ms: MIN_DIRECT_MESSAGE_DELAY_MS,
+                daily_limit: dailyLimit,
+                remaining_today: remainingToday,
+                max_same_content_per_day: maxSameContentPerDay,
+            },
+            attachments: attachmentPaths,
+        },
+    });
+});
+
+app.post("/friend-requests/batch", async (c) => {
+    const body = await readJson(c);
+    const accountId = getString(body, "account_id") ?? getString(body, "accountId");
+    if (!accountId) return c.json({ ok: false, error: "account_id required" }, 400);
+    if (!getSession(accountId)) return c.json({ ok: false, error: `No active session for account "${accountId}"` }, 404);
+
+    const groupId = getString(body, "group_id") ?? getString(body, "groupId");
+    const inputUids = normalizeUidList(body.uids ?? body.user_ids ?? body.userIds ?? body.text);
+    const rawUids = inputUids.length
+        ? inputUids
+        : groupId
+            ? normalizeUidList(loadGroupMembers(groupId).map((member) => member.zalo_uid))
+            : [];
+    if (!rawUids.length) {
+        return c.json({ ok: false, error: "uids, user_ids, userIds, text, or group_id must provide at least one UID" }, 400);
+    }
+
+    const account = getOrCreateAccount(accountId);
+    const dailyLimit = account ? getDailyLimit(account, "send_friend_request") : DEFAULT_DAILY_LIMITS.send_friend_request;
+    const today = todayPrefix();
+    const sentToday = loadActionQueue().filter(
+        (item) =>
+            item.account_id === accountId
+            && item.type === "send_friend_request"
+            && item.status === "success"
+            && !!item.executed_at?.startsWith(today),
+    ).length;
+    const remainingToday = Math.max(0, dailyLimit - sentToday);
+    if (remainingToday <= 0) {
+        return c.json({ ok: false, error: "Daily friend request limit reached", data: { daily_limit: dailyLimit, sent_today: sentToday } }, 429);
+    }
+    const requestedLimit = positiveNumber(body.limit, dailyLimit);
+    const limit = Math.min(requestedLimit, remainingToday, rawUids.length);
+    const sessionOwnId = getSession(accountId)?.ownId;
+    const uids = rawUids.filter((uid) => uid !== sessionOwnId).slice(0, limit);
+    if (!uids.length) return c.json({ ok: false, error: "No valid target UID after filtering" }, 400);
+
+    const message = getString(body, "message")
+        ?? getString(body, "msg")
+        ?? "Xin chao, minh muon ket ban voi ban.";
+    const delayMs = resolveFriendRequestDelayMs(body.delay_ms ?? body.delayMs);
+    const jitterMs = resolveFriendRequestJitterMs(body.jitter_ms ?? body.jitterMs);
+    const campaignId = getString(body, "campaign_id") ?? getString(body, "campaignId");
+    const templateId = getString(body, "template_id") ?? getString(body, "templateId");
+    const maxSameContentPerDay = positiveNumber(body.max_same_content_per_day ?? body.maxSameContentPerDay, dailyLimit);
+
+    if (body.dry_run === true || body.dryRun === true) {
+        return c.json({
+            ok: true,
+            data: {
+                mode: "dry_run",
+                requested: rawUids.length,
+                selected: uids.length,
+                source: inputUids.length ? "uids" : "group_members",
+                group_id: groupId,
+                uids,
+                rate_limit: {
+                    delay_ms: delayMs,
+                    jitter_ms: jitterMs,
+                    min_delay_ms: MIN_FRIEND_REQUEST_DELAY_MS,
+                    daily_limit: dailyLimit,
+                    remaining_today: remainingToday,
+                },
+                message,
+            },
+        });
+    }
+
+    const actions = uids.map((uid) =>
+        createAction({
+            type: "send_friend_request",
+            account_id: accountId,
+            target_type: "user",
+            target_id: uid,
+            campaign_id: campaignId,
+            template_id: templateId,
+            payload: {
+                message,
+                max_same_content_per_day: maxSameContentPerDay,
+                batch_delay_ms: delayMs,
+                batch_jitter_ms: jitterMs,
+            },
+        }),
+    );
+
+    const approvedActions = actions.map((action) =>
+        saveActionQueueItem({
+            ...action,
+            status: "approved",
+            approved_at: nowIso(),
+            updated_at: nowIso(),
+        }),
+    );
+    const executed = body.run === true
+        ? await executeActionsSequentialWithDelay(approvedActions, delayMs, jitterMs)
+        : [];
+
+    return c.json({
+        ok: true,
+        data: {
+            requested: rawUids.length,
+            enqueued: approvedActions.length,
+            source: inputUids.length ? "uids" : "group_members",
+            group_id: groupId,
+            actions: approvedActions,
+            executed,
+            rate_limit: {
+                delay_ms: delayMs,
+                jitter_ms: jitterMs,
+                min_delay_ms: MIN_FRIEND_REQUEST_DELAY_MS,
+                daily_limit: dailyLimit,
+                remaining_today: remainingToday,
+            },
         },
     });
 });

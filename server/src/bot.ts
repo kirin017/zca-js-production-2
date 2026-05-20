@@ -1006,6 +1006,11 @@ type PaymentCommand =
     | { kind: "create"; amount: number; description: string }
     | { kind: "status"; identifier: string };
 
+type FriendRequestCommand = {
+    userId: string;
+    message: string;
+};
+
 function parsePaymentCommand(content: string): PaymentCommand | null {
     const trimmed = content.trim();
     const createMatch = trimmed.match(/^\/?(pay|payment|qr|thanhtoan|thanh-toan)\s+([\d.,]+)(?:\s+(.+))?$/i);
@@ -1029,6 +1034,44 @@ function parsePaymentCommand(content: string): PaymentCommand | null {
     }
 
     return null;
+}
+
+function parseFriendRequestCommand(content: string): FriendRequestCommand | null {
+    const trimmed = content.trim();
+    const directMatch = trimmed.match(/^\/?(ketban|ket-ban|addfriend|add-friend|friend)\s+(\d{5,})(?:\s+([\s\S]+))?$/i);
+    if (directMatch) {
+        return {
+            userId: directMatch[2],
+            message: directMatch[3]?.trim() || "Xin chao, minh muon ket ban voi ban.",
+        };
+    }
+
+    const normalized = normalizeLookup(trimmed);
+    if (/^\/?ket\s+ban\s+\d/.test(normalized)) {
+        const uidMatch = trimmed.match(/\b(\d{8,})\b/);
+        const userId = uidMatch?.[1];
+        if (userId) {
+            const trailing = trimmed.slice(trimmed.indexOf(userId) + userId.length).trim();
+            return {
+                userId,
+                message: trailing || "Xin chao, minh muon ket ban voi ban.",
+            };
+        }
+    }
+
+    if (!/(ket ban|add friend|gui loi moi ket ban|send friend request)/.test(normalized)) return null;
+    if (!/(uid|user id|userid|zalo id)/.test(normalized)) return null;
+
+    const uidMatch = trimmed.match(/(?:uid|user\s*id|userid|zalo\s*id)\D{0,12}(\d{5,})/i)
+        ?? trimmed.match(/\b(\d{8,})\b/);
+    const userId = uidMatch?.[1];
+    if (!userId) return null;
+
+    const messageMatch = trimmed.match(/(?:loi nhan|lời nhắn|message|msg|noi dung|nội dung)\s*[:：-]?\s*([\s\S]+)$/i);
+    return {
+        userId,
+        message: messageMatch?.[1]?.trim() || "Xin chao, minh muon ket ban voi ban.",
+    };
 }
 
 async function handlePaymentCommand(runtime: BotRuntime, message: Message, command: PaymentCommand): Promise<string> {
@@ -1090,6 +1133,41 @@ async function handlePaymentCommand(runtime: BotRuntime, message: Message, comma
         meta: {
             orderCode: record.orderCode,
             status: record.status,
+        },
+    });
+    runtime.lastReplyAt = new Date().toISOString();
+    runtime.lastError = undefined;
+    return replyText;
+}
+
+async function handleFriendRequestCommand(
+    runtime: BotRuntime,
+    message: Message,
+    command: FriendRequestCommand,
+): Promise<string> {
+    writeBotLog(runtime, "info", "friend_request_requested", `Gui loi moi ket ban toi UID ${command.userId}`, {
+        threadId: message.threadId,
+        threadType: message.type,
+        meta: {
+            targetUserId: command.userId,
+            requestMessage: command.message,
+            senderId: message.data.uidFrom,
+            senderName: message.data.dName || undefined,
+        },
+    });
+
+    await runtime.api.sendFriendRequest(command.message, command.userId);
+    const replyText = [
+        "Da gui loi moi ket ban Zalo.",
+        `UID: ${command.userId}`,
+        `Loi nhan: ${command.message}`,
+    ].join("\n");
+    await sendReply(runtime.api, message, replyText);
+    writeBotLog(runtime, "info", "friend_request_sent", `Da gui loi moi ket ban toi UID ${command.userId}`, {
+        threadId: message.threadId,
+        threadType: message.type,
+        meta: {
+            targetUserId: command.userId,
         },
     });
     runtime.lastReplyAt = new Date().toISOString();
@@ -1189,6 +1267,39 @@ async function processIncomingMessage(runtime: BotRuntime, message: Message): Pr
             writeBotLog(runtime, "info", "message_processed", "Da xu ly lenh thanh toan", {
                 threadId: message.threadId,
                 threadType: message.type,
+            });
+            return;
+        }
+
+        const friendRequestCommand = parseFriendRequestCommand(messageText);
+        if (friendRequestCommand) {
+            const friendResult = await runWithInterimAck(runtime, message, async () => {
+                return await handleFriendRequestCommand(runtime, message, friendRequestCommand);
+            });
+            const replyText = friendResult.result;
+            ackSent = friendResult.ackSent;
+            appendThreadTurn(runtime, threadKey, {
+                role: "user",
+                content: messageText,
+                createdAt: new Date().toISOString(),
+                senderId: message.data.uidFrom,
+                senderName: message.data.dName || undefined,
+            });
+            appendThreadTurn(runtime, threadKey, {
+                role: "assistant",
+                content: replyText,
+                createdAt: new Date().toISOString(),
+            });
+            const snapshotContext = resolveSnapshotContext(runtime, message, getThreadHistory(runtime, threadKey));
+            persistThreadMemory(runtime, message);
+            updateUserMemory(runtime, message, messageText, replyText, snapshotContext);
+            runtime.processedMessages += 1;
+            writeBotLog(runtime, "info", "message_processed", "Da xu ly lenh ket ban bang UID", {
+                threadId: message.threadId,
+                threadType: message.type,
+                meta: {
+                    targetUserId: friendRequestCommand.userId,
+                },
             });
             return;
         }
