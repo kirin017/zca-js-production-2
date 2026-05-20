@@ -11,6 +11,7 @@ import {
     getZaloAccount,
     loadActionQueue,
     loadConversationEvents,
+    loadCustomerStageHistory,
     loadGroupCandidates,
     loadGroupMembers,
     loadNotifications,
@@ -1075,6 +1076,22 @@ app.post("/webhooks/zalo-event", async (c) => {
     return c.json({ ok: true, data: { event: saved, notification } });
 });
 
+app.get("/zalo-crm/config", (c) =>
+    c.json({
+        ok: true,
+        data: {
+            base_url_configured: !!process.env.ZALOCRM_BASE_URL,
+            base_url: process.env.ZALOCRM_BASE_URL ? "[configured]" : "",
+            sync_path: process.env.ZALOCRM_SYNC_PATH ?? "/api/zca-js/conversations/sync",
+            mock_allowed: process.env.ZALOCRM_SYNC_ALLOW_MOCK === "true",
+            has_secret: !!process.env.ZALOCRM_SYNC_SECRET,
+            has_org_id: !!process.env.ZALOCRM_ORG_ID,
+            has_api_key: !!process.env.ZALOCRM_API_KEY,
+            timeout_ms: ZALOCRM_SYNC_TIMEOUT_MS,
+        },
+    }),
+);
+
 app.post("/zalo-crm/sync-conversation", async (c) => {
     const body = await readJson(c);
     const eventId = getAnyString(body, ["event_id", "eventId"]);
@@ -1160,6 +1177,10 @@ app.get("/notifications", (c) => {
     refreshSlaNotifications();
     return c.json({ ok: true, data: loadNotifications() });
 });
+
+app.get("/conversation-events", (c) => c.json({ ok: true, data: loadConversationEvents() }));
+
+app.get("/customer-stage-history", (c) => c.json({ ok: true, data: loadCustomerStageHistory() }));
 
 app.patch("/customers/:customerId/stage", async (c) => {
     const body = await readJson(c);

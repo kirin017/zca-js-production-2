@@ -297,6 +297,32 @@ export const UI_HTML = /* html */ `<!DOCTYPE html>
   .chat-meta { display:flex; gap:12px; flex-wrap:wrap; padding:4px 0 0; font-size:11px; color:#64748b; }
   .chat-meta span { display:flex; align-items:center; gap:3px; }
   .chat-total { margin-top:4px; padding:6px 12px; background:#111827; border:1px solid #1e293b; border-radius:8px; font-size:12px; color:#94a3b8; display:flex; gap:16px; flex-wrap:wrap; }
+
+  /* Phase 1 operations UI */
+  .phase1-subtab { padding:8px 12px; border-radius:8px; color:#94a3b8; font-size:13px; border:1px solid transparent; }
+  .phase1-subtab:hover { color:#fff; background:#1f2937; }
+  .phase1-subtab.active { color:#fff; background:#3730a3; border-color:#4f46e5; }
+  .phase1-card { background:#111827; border:1px solid #1f2937; border-radius:12px; }
+  .phase1-card-hd { padding:12px 16px; border-bottom:1px solid #1f2937; display:flex; align-items:center; gap:12px; }
+  .phase1-card-bd { padding:16px; }
+  .phase1-field { width:100%; background:#1f2937; border:1px solid #374151; border-radius:8px; padding:8px 10px; color:#e5e7eb; font-size:13px; outline:none; }
+  .phase1-field:focus { border-color:#6366f1; }
+  .phase1-label { display:block; font-size:11px; color:#94a3b8; margin-bottom:5px; }
+  .phase1-btn { padding:8px 12px; border-radius:8px; font-size:12px; font-weight:600; background:#4f46e5; color:white; }
+  .phase1-btn:hover { background:#6366f1; }
+  .phase1-btn.secondary { background:#1f2937; color:#d1d5db; border:1px solid #374151; }
+  .phase1-btn.secondary:hover { background:#374151; color:#fff; }
+  .phase1-btn.danger { background:#7f1d1d; color:#fecaca; border:1px solid #991b1b; }
+  .phase1-btn:disabled { opacity:.5; cursor:not-allowed; }
+  .phase1-table { width:100%; text-align:left; font-size:13px; }
+  .phase1-table th { color:#94a3b8; font-weight:500; padding:10px 12px; background:#030712; position:sticky; top:0; z-index:1; white-space:nowrap; }
+  .phase1-table td { padding:10px 12px; border-top:1px solid #1f2937; vertical-align:top; color:#d1d5db; }
+  .phase1-badge { display:inline-flex; align-items:center; border:1px solid #374151; border-radius:999px; padding:2px 8px; font-size:11px; color:#d1d5db; background:#111827; white-space:nowrap; }
+  .phase1-drawer { position:fixed; top:53px; right:0; bottom:0; width:min(560px,92vw); background:#020617; border-left:1px solid #1f2937; z-index:70; transform:translateX(100%); transition:transform .2s ease; display:flex; flex-direction:column; }
+  .phase1-drawer.open { transform:translateX(0); }
+  .phase1-kv { display:grid; grid-template-columns:150px minmax(0,1fr); gap:8px 12px; font-size:13px; }
+  .phase1-kv dt { color:#64748b; }
+  .phase1-kv dd { color:#e5e7eb; min-width:0; overflow:hidden; text-overflow:ellipsis; }
 </style>
 </head>
 <body class="bg-gray-950 text-gray-100 min-h-screen">
@@ -366,6 +392,7 @@ export const UI_HTML = /* html */ `<!DOCTYPE html>
       <button onclick="switchTab('listener')" id="tab-listener" class="px-4 py-3 text-sm text-gray-400 hover:text-white">📡 Listener</button>
       <button onclick="switchTab('chat')"     id="tab-chat"     class="px-4 py-3 text-sm text-gray-400 hover:text-white">🤖 Chat AI</button>
       <button onclick="switchTab('manage')"   id="tab-manage"   class="px-4 py-3 text-sm text-gray-400 hover:text-white">🗂️ Quản lý TK</button>
+      <button onclick="switchTab('phase1')"   id="tab-phase1"   class="px-4 py-3 text-sm text-gray-400 hover:text-white">Phase 1</button>
       <button onclick="switchTab('mcp')"      id="tab-mcp"      class="px-4 py-3 text-sm text-gray-400 hover:text-white">🔌 MCP</button>
       <button onclick="switchTab('data')"     id="tab-data"     class="px-4 py-3 text-sm text-gray-400 hover:text-white">📦 Data</button>
       <button onclick="switchTab('history')"  id="tab-history"  class="px-4 py-3 text-sm text-gray-400 hover:text-white">🕓 Lịch sử</button>
@@ -631,6 +658,480 @@ export const UI_HTML = /* html */ `<!DOCTYPE html>
       </div>
     </div>
 
+    <!-- ── PHASE 1 TAB ── -->
+    <div id="panel-phase1" class="hidden flex-1 flex-col overflow-hidden">
+      <div class="shrink-0 border-b border-gray-800 bg-gray-900 px-4 py-2.5 flex items-center gap-3 flex-wrap">
+        <div class="flex gap-1 flex-wrap">
+          <button id="phase1-sub-dashboard" onclick="switchPhase1View('dashboard')" class="phase1-subtab active">Dashboard</button>
+          <button id="phase1-sub-accounts" onclick="switchPhase1View('accounts')" class="phase1-subtab">Accounts</button>
+          <button id="phase1-sub-leads" onclick="switchPhase1View('leads')" class="phase1-subtab">Leads</button>
+          <button id="phase1-sub-groups" onclick="switchPhase1View('groups')" class="phase1-subtab">Groups</button>
+          <button id="phase1-sub-queue" onclick="switchPhase1View('queue')" class="phase1-subtab">Queue</button>
+          <button id="phase1-sub-crm" onclick="switchPhase1View('crm')" class="phase1-subtab">CRM Sync</button>
+        </div>
+        <div class="ml-auto flex items-center gap-2">
+          <button onclick="refreshPhase1All()" class="phase1-btn secondary">Refresh</button>
+          <select id="phase1AutoRefresh" onchange="setPhase1AutoRefresh()" class="phase1-field w-auto py-1.5">
+            <option value="0">Auto refresh: off</option>
+            <option value="10000">10s</option>
+            <option value="30000">30s</option>
+          </select>
+          <button onclick="openPhase1Notifications()" class="phase1-btn secondary">Notifications</button>
+        </div>
+      </div>
+      <div id="phase1StatusBar" class="shrink-0 px-4 py-2 text-xs border-b border-gray-800 text-gray-500 bg-gray-950">
+        Phase 1 chưa tải dữ liệu.
+      </div>
+      <div class="flex-1 overflow-y-auto bg-gray-950 p-4">
+        <section id="phase1-view-dashboard" class="phase1-view space-y-4">
+          <div id="phase1DashboardCards" class="grid gap-3 md:grid-cols-2 xl:grid-cols-4"></div>
+          <div class="grid gap-4 xl:grid-cols-2">
+            <div class="phase1-card">
+              <div class="phase1-card-hd">
+                <div>
+                  <h3 class="text-sm font-semibold text-white">Queue Status</h3>
+                  <p class="text-xs text-gray-500">Theo queued, approved, running, success, failed, blocked.</p>
+                </div>
+              </div>
+              <div id="phase1QueueStatusBoard" class="phase1-card-bd grid gap-2 sm:grid-cols-3"></div>
+            </div>
+            <div class="phase1-card">
+              <div class="phase1-card-hd">
+                <div>
+                  <h3 class="text-sm font-semibold text-white">Stage Funnel</h3>
+                  <p class="text-xs text-gray-500">new lead tới repeat/lost.</p>
+                </div>
+              </div>
+              <div id="phase1FunnelBoard" class="phase1-card-bd grid gap-2 sm:grid-cols-2"></div>
+            </div>
+          </div>
+          <div class="phase1-card">
+            <div class="phase1-card-hd">
+              <h3 class="text-sm font-semibold text-white">Notifications mới</h3>
+              <button onclick="switchPhase1View('crm')" class="phase1-btn secondary ml-auto">Mở list</button>
+            </div>
+            <div id="phase1DashboardNotifications" class="max-h-80 overflow-auto"></div>
+          </div>
+        </section>
+
+        <section id="phase1-view-accounts" class="phase1-view hidden space-y-4">
+          <div class="phase1-card">
+            <div class="phase1-card-hd">
+              <h3 class="text-sm font-semibold text-white">Accounts</h3>
+              <button onclick="refreshPhase1Accounts()" class="phase1-btn secondary ml-auto">Refresh</button>
+            </div>
+            <div class="overflow-auto max-h-[34rem]">
+              <table class="phase1-table">
+                <thead>
+                  <tr>
+                    <th>Account</th>
+                    <th>Role</th>
+                    <th>Status</th>
+                    <th>Daily limit</th>
+                    <th>Risk flags</th>
+                    <th>Owner</th>
+                    <th>Shortcut</th>
+                  </tr>
+                </thead>
+                <tbody id="phase1AccountsTbody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="grid gap-4 xl:grid-cols-2">
+            <div class="phase1-card">
+              <div class="phase1-card-hd">
+                <h3 class="text-sm font-semibold text-white">Tạo profile set</h3>
+              </div>
+              <div class="phase1-card-bd grid gap-3 md:grid-cols-2">
+                <div>
+                  <label class="phase1-label">Campaign</label>
+                  <input id="phase1ProfileCampaign" class="phase1-field" placeholder="campaign_id" />
+                </div>
+                <div>
+                  <label class="phase1-label">Target segment</label>
+                  <input id="phase1ProfileSegment" class="phase1-field" placeholder="segment" />
+                </div>
+                <div>
+                  <label class="phase1-label">Display name</label>
+                  <input id="phase1ProfileName" class="phase1-field" placeholder="Tên hiển thị" />
+                </div>
+                <div>
+                  <label class="phase1-label">Avatar path</label>
+                  <input id="phase1ProfileAvatar" class="phase1-field mono" placeholder="./assets/avatar.png" />
+                </div>
+                <div>
+                  <label class="phase1-label">Opening script/template</label>
+                  <input id="phase1ProfileScript" class="phase1-field" placeholder="template_id" />
+                </div>
+                <div>
+                  <label class="phase1-label">Bio</label>
+                  <input id="phase1ProfileBio" class="phase1-field" placeholder="Bio ngắn" />
+                </div>
+                <div class="md:col-span-2 flex items-center gap-2">
+                  <button onclick="createPhase1ProfileSet()" class="phase1-btn">Tạo profile set</button>
+                  <span id="phase1ProfileResult" class="text-xs text-gray-500"></span>
+                </div>
+              </div>
+            </div>
+
+            <div class="phase1-card">
+              <div class="phase1-card-hd">
+                <h3 class="text-sm font-semibold text-white">Apply profile set</h3>
+              </div>
+              <div class="phase1-card-bd space-y-3">
+                <div>
+                  <label class="phase1-label">Account</label>
+                  <select id="phase1ApplyAccount" class="phase1-field"></select>
+                </div>
+                <div>
+                  <label class="phase1-label">Profile set</label>
+                  <select id="phase1ProfileSetSelect" class="phase1-field"></select>
+                </div>
+                <button onclick="applyPhase1ProfileSet()" class="phase1-btn">Queue update_profile</button>
+                <div id="phase1ProfileSetsList" class="text-xs text-gray-500 space-y-2"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section id="phase1-view-leads" class="phase1-view hidden space-y-4">
+          <div class="grid gap-4 xl:grid-cols-[minmax(360px,0.75fr)_minmax(0,1.25fr)]">
+            <div class="phase1-card">
+              <div class="phase1-card-hd">
+                <h3 class="text-sm font-semibold text-white">Import số điện thoại</h3>
+              </div>
+              <div class="phase1-card-bd space-y-3">
+                <textarea id="phase1PhonesText" rows="9" class="phase1-field resize-y mono" placeholder="0901234567&#10;0912345678"></textarea>
+                <div class="grid gap-3 md:grid-cols-3">
+                  <div>
+                    <label class="phase1-label">Account chạy resolve</label>
+                    <select id="phase1LeadAccount" class="phase1-field"></select>
+                  </div>
+                  <div>
+                    <label class="phase1-label">source_id</label>
+                    <input id="phase1PhoneSource" class="phase1-field" placeholder="source_phone_may" />
+                  </div>
+                  <div>
+                    <label class="phase1-label">campaign_id</label>
+                    <input id="phase1PhoneCampaign" class="phase1-field" placeholder="campaign_may" />
+                  </div>
+                  <div>
+                    <label class="phase1-label">segment</label>
+                    <input id="phase1PhoneSegment" class="phase1-field" placeholder="mẹ bỉm" />
+                  </div>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                  <button onclick="importPhase1Phones()" class="phase1-btn">Import</button>
+                  <button onclick="queuePhase1PhoneResolve()" class="phase1-btn secondary">Queue resolve</button>
+                  <label class="text-xs text-gray-400 flex items-center gap-2 px-2 py-1 rounded border border-gray-800">
+                    <input id="phase1ResolveRunNow" type="checkbox" class="accent-indigo-500" /> Run now
+                  </label>
+                  <span id="phase1PhoneResult" class="text-xs text-gray-500"></span>
+                </div>
+              </div>
+            </div>
+
+            <div class="phase1-card">
+              <div class="phase1-card-hd flex-wrap">
+                <h3 class="text-sm font-semibold text-white">Phone leads</h3>
+                <select id="phase1LeadResolvedFilter" onchange="renderPhase1Leads()" class="phase1-field w-auto ml-auto py-1.5">
+                  <option value="all">Tất cả</option>
+                  <option value="unresolved">Unresolved</option>
+                  <option value="resolved">Resolved</option>
+                </select>
+                <select id="phase1LeadStageFilter" onchange="renderPhase1Leads()" class="phase1-field w-auto py-1.5"></select>
+                <input id="phase1LeadSourceFilter" oninput="renderPhase1Leads()" class="phase1-field w-44 py-1.5" placeholder="source filter" />
+                <button onclick="exportPhase1LeadsCsv()" class="phase1-btn secondary">CSV</button>
+              </div>
+              <div class="overflow-auto max-h-[34rem]">
+                <table class="phase1-table">
+                  <thead>
+                    <tr>
+                      <th>Phone</th>
+                      <th>Zalo UID</th>
+                      <th>Name</th>
+                      <th>Friend</th>
+                      <th>Segment</th>
+                      <th>Stage</th>
+                      <th>Source</th>
+                      <th>Updated</th>
+                    </tr>
+                  </thead>
+                  <tbody id="phase1LeadsTbody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section id="phase1-view-groups" class="phase1-view hidden space-y-4">
+          <div class="grid gap-4 xl:grid-cols-[minmax(360px,0.75fr)_minmax(0,1.25fr)]">
+            <div class="space-y-4">
+              <div class="phase1-card">
+                <div class="phase1-card-hd">
+                  <h3 class="text-sm font-semibold text-white">Import link nhóm</h3>
+                </div>
+                <div class="phase1-card-bd space-y-3">
+                  <textarea id="phase1GroupLinksText" rows="7" class="phase1-field resize-y mono" placeholder="https://zalo.me/g/xxxxxx"></textarea>
+                  <div class="grid gap-3 md:grid-cols-2">
+                    <div>
+                      <label class="phase1-label">Account inspect/scan</label>
+                      <select id="phase1GroupAccount" class="phase1-field"></select>
+                    </div>
+                    <div>
+                      <label class="phase1-label">Keywords/ngách</label>
+                      <input id="phase1GroupKeywords" class="phase1-field" placeholder="mẹ bỉm, dinh dưỡng" />
+                    </div>
+                    <div>
+                      <label class="phase1-label">source_id</label>
+                      <input id="phase1GroupSource" class="phase1-field" placeholder="source_group_may" />
+                    </div>
+                    <div>
+                      <label class="phase1-label">Pain signal</label>
+                      <input id="phase1GroupPainText" class="phase1-field" placeholder="đau họng, bé biếng ăn" />
+                    </div>
+                    <div>
+                      <label class="phase1-label">campaign_id</label>
+                      <input id="phase1GroupCampaign" class="phase1-field" placeholder="campaign_may" />
+                    </div>
+                  </div>
+                  <div class="flex flex-wrap items-center gap-2">
+                    <button onclick="importPhase1Groups()" class="phase1-btn">Import group links</button>
+                    <button onclick="queuePhase1GroupInspect()" class="phase1-btn secondary">Queue inspect</button>
+                    <label class="text-xs text-gray-400 flex items-center gap-2 px-2 py-1 rounded border border-gray-800">
+                      <input id="phase1InspectRunNow" type="checkbox" class="accent-indigo-500" /> Run now
+                    </label>
+                  </div>
+                  <div id="phase1GroupResult" class="text-xs text-gray-500"></div>
+                </div>
+              </div>
+
+              <div class="phase1-card">
+                <div class="phase1-card-hd">
+                  <h3 class="text-sm font-semibold text-white">Score group</h3>
+                </div>
+                <div class="phase1-card-bd space-y-3">
+                  <input id="phase1ScoreGroupId" class="phase1-field mono" placeholder="group id hoặc group link" />
+                  <div class="grid grid-cols-2 gap-3">
+                    <div>
+                      <label class="phase1-label">Activity</label>
+                      <input id="phase1ScoreActivity" type="number" class="phase1-field" value="0" />
+                    </div>
+                    <div>
+                      <label class="phase1-label">Leader fit</label>
+                      <input id="phase1ScoreLeader" type="number" class="phase1-field" value="0" />
+                    </div>
+                    <div>
+                      <label class="phase1-label">Pain signal</label>
+                      <input id="phase1ScorePain" type="number" class="phase1-field" value="0" />
+                    </div>
+                    <div>
+                      <label class="phase1-label">Duplicate penalty</label>
+                      <input id="phase1ScoreDuplicate" type="number" class="phase1-field" value="0" />
+                    </div>
+                  </div>
+                  <input id="phase1RecommendedAction" class="phase1-field" placeholder="recommended action" />
+                  <button onclick="scorePhase1Group()" class="phase1-btn">Score group</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="phase1-card">
+              <div class="phase1-card-hd flex-wrap">
+                <h3 class="text-sm font-semibold text-white">Group candidates</h3>
+                <select id="phase1GroupStatusFilter" onchange="renderPhase1Groups()" class="phase1-field w-auto ml-auto py-1.5">
+                  <option value="all">Tất cả</option>
+                  <option value="new">new</option>
+                  <option value="inspected">inspected</option>
+                  <option value="priority">priority</option>
+                  <option value="joined">joined</option>
+                  <option value="rejected">rejected</option>
+                  <option value="error">error</option>
+                </select>
+                <button onclick="exportPhase1GroupsCsv()" class="phase1-btn secondary">CSV</button>
+              </div>
+              <div class="overflow-auto max-h-[42rem]">
+                <table class="phase1-table">
+                  <thead>
+                    <tr>
+                      <th>Link</th>
+                      <th>Group ID</th>
+                      <th>Name</th>
+                      <th>Members</th>
+                      <th>Score</th>
+                      <th>Status</th>
+                      <th>Recommended</th>
+                      <th>Action</th>
+                    </tr>
+                  </thead>
+                  <tbody id="phase1GroupsTbody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section id="phase1-view-queue" class="phase1-view hidden space-y-4">
+          <div class="phase1-card">
+            <div class="phase1-card-hd flex-wrap">
+              <h3 class="text-sm font-semibold text-white">Action Queue</h3>
+              <select id="phase1QueueStatusFilter" onchange="renderPhase1Queue()" class="phase1-field w-auto ml-auto py-1.5">
+                <option value="all">Status: all</option>
+                <option value="queued">queued</option>
+                <option value="approved">approved</option>
+                <option value="running">running</option>
+                <option value="success">success</option>
+                <option value="failed">failed</option>
+                <option value="blocked">blocked</option>
+                <option value="skipped">skipped</option>
+              </select>
+              <select id="phase1QueueTypeFilter" onchange="renderPhase1Queue()" class="phase1-field w-auto py-1.5"></select>
+              <select id="phase1QueueAccountFilter" onchange="renderPhase1Queue()" class="phase1-field w-auto py-1.5"></select>
+              <button onclick="runPhase1Next()" class="phase1-btn">Run next</button>
+              <button onclick="runPhase1NextForAccount()" class="phase1-btn secondary">Run next theo account</button>
+            </div>
+            <div class="overflow-auto max-h-[34rem]">
+              <table class="phase1-table">
+                <thead>
+                  <tr>
+                    <th>Action ID</th>
+                    <th>Type</th>
+                    <th>Account</th>
+                    <th>Target</th>
+                    <th>Status</th>
+                    <th>Created</th>
+                    <th>Updated</th>
+                    <th>Thao tác</th>
+                  </tr>
+                </thead>
+                <tbody id="phase1QueueTbody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="phase1-card">
+            <div class="phase1-card-hd">
+              <h3 class="text-sm font-semibold text-white">Tạo queue action</h3>
+            </div>
+            <div class="phase1-card-bd grid gap-3 md:grid-cols-2 xl:grid-cols-4">
+              <div>
+                <label class="phase1-label">Type</label>
+                <select id="phase1NewActionType" class="phase1-field"></select>
+              </div>
+              <div>
+                <label class="phase1-label">Account</label>
+                <select id="phase1NewActionAccount" class="phase1-field"></select>
+              </div>
+              <div>
+                <label class="phase1-label">Target type</label>
+                <select id="phase1NewActionTargetType" class="phase1-field"></select>
+              </div>
+              <div>
+                <label class="phase1-label">Target id</label>
+                <input id="phase1NewActionTargetId" class="phase1-field mono" placeholder="uid/group/phone" />
+              </div>
+              <div>
+                <label class="phase1-label">Campaign</label>
+                <input id="phase1NewActionCampaign" class="phase1-field" placeholder="campaign_id" />
+              </div>
+              <div>
+                <label class="phase1-label">Template</label>
+                <input id="phase1NewActionTemplate" class="phase1-field" placeholder="template_id" />
+              </div>
+              <div class="md:col-span-2 xl:col-span-4">
+                <label class="phase1-label">Payload JSON</label>
+                <textarea id="phase1NewActionPayload" rows="5" class="phase1-field resize-y mono" placeholder='{"message":"Xin chào"}'></textarea>
+              </div>
+              <div class="md:col-span-2 xl:col-span-4 flex items-center gap-2">
+                <button onclick="createPhase1Action()" class="phase1-btn">Tạo action queued</button>
+                <span id="phase1ActionResult" class="text-xs text-gray-500"></span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section id="phase1-view-crm" class="phase1-view hidden space-y-4">
+          <div class="grid gap-4 xl:grid-cols-2">
+            <div class="phase1-card">
+              <div class="phase1-card-hd">
+                <h3 class="text-sm font-semibold text-white">ZaloCRM env</h3>
+                <button onclick="refreshPhase1CrmConfig()" class="phase1-btn secondary ml-auto">Refresh</button>
+              </div>
+              <div class="phase1-card-bd">
+                <dl id="phase1CrmEnv" class="phase1-kv"></dl>
+              </div>
+            </div>
+            <div class="phase1-card">
+              <div class="phase1-card-hd">
+                <h3 class="text-sm font-semibold text-white">Update stage khách</h3>
+              </div>
+              <div class="phase1-card-bd space-y-3">
+                <div class="grid gap-3 md:grid-cols-2">
+                  <div>
+                    <label class="phase1-label">Phone hoặc Zalo UID</label>
+                    <input id="phase1StageCustomerId" class="phase1-field mono" placeholder="84901234567 hoặc uid" />
+                  </div>
+                  <div>
+                    <label class="phase1-label">Stage</label>
+                    <select id="phase1StageSelect" class="phase1-field"></select>
+                  </div>
+                  <div>
+                    <label class="phase1-label">Reason</label>
+                    <input id="phase1StageReason" class="phase1-field" placeholder="ghi chú" />
+                  </div>
+                  <div>
+                    <label class="phase1-label">Operator</label>
+                    <input id="phase1StageOperator" class="phase1-field" placeholder="tên người thao tác" />
+                  </div>
+                </div>
+                <label class="text-xs text-gray-400 flex items-center gap-2">
+                  <input id="phase1StageStrict" type="checkbox" class="accent-indigo-500" /> strict=true nếu không match khách
+                </label>
+                <button onclick="updatePhase1CustomerStage()" class="phase1-btn">Update stage</button>
+                <div id="phase1StageResult" class="text-xs text-gray-500"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid gap-4 xl:grid-cols-2">
+            <div class="phase1-card">
+              <div class="phase1-card-hd flex-wrap">
+                <h3 class="text-sm font-semibold text-white">Notifications</h3>
+                <button onclick="refreshPhase1Notifications()" class="phase1-btn secondary ml-auto">Refresh</button>
+                <button onclick="sendPhase1TestNotification()" class="phase1-btn secondary">Test notification</button>
+              </div>
+              <div id="phase1NotificationsList" class="max-h-[36rem] overflow-auto"></div>
+            </div>
+            <div class="phase1-card">
+              <div class="phase1-card-hd">
+                <h3 class="text-sm font-semibold text-white">Manual event/sync</h3>
+              </div>
+              <div class="phase1-card-bd space-y-3">
+                <div class="grid gap-3 md:grid-cols-2">
+                  <div>
+                    <label class="phase1-label">event_id để sync</label>
+                    <input id="phase1SyncEventId" class="phase1-field mono" placeholder="evt_xxx" />
+                  </div>
+                  <div>
+                    <label class="phase1-label">account_id</label>
+                    <input id="phase1SyncAccountId" class="phase1-field mono" placeholder="bot1" />
+                  </div>
+                </div>
+                <button onclick="syncPhase1EventToCrm()" class="phase1-btn">Sync event sang ZaloCRM</button>
+                <div>
+                  <label class="phase1-label">Webhook event JSON</label>
+                  <textarea id="phase1WebhookJson" rows="8" class="phase1-field resize-y mono" placeholder='{"account_id":"bot1","thread_id":"uid","thread_type":"user","direction":"inbound","message_text":"Xin chào"}'></textarea>
+                </div>
+                <button onclick="savePhase1WebhookEvent()" class="phase1-btn secondary">Save/sync to Phase1</button>
+                <pre id="phase1CrmResult" class="text-xs text-cyan-300 bg-gray-950 border border-gray-800 rounded p-3 overflow-auto max-h-72"></pre>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+
     <!-- ── MCP TAB ── -->
     <div id="panel-mcp" class="hidden flex-1 flex-col overflow-hidden">
       <div class="shrink-0 border-b border-gray-800 bg-gray-900 px-4 py-2.5 flex items-center gap-3">
@@ -663,6 +1164,12 @@ export const UI_HTML = /* html */ `<!DOCTYPE html>
           <span class="text-sm font-semibold text-gray-300">Dataset đã lưu</span>
           <button onclick="refreshDataTab()" class="ml-auto text-xs text-gray-400 hover:text-white px-2 py-1 border border-gray-700 rounded">↻ Làm mới</button>
         </div>
+        <div class="px-3 py-3 border-b border-gray-800 grid grid-cols-2 gap-2">
+          <button onclick="loadPhase1DataSet('phoneLeads')" class="text-xs px-2 py-1.5 rounded border border-gray-700 text-gray-300 hover:text-white hover:border-gray-500">phoneLeads</button>
+          <button onclick="loadPhase1DataSet('groupCandidates')" class="text-xs px-2 py-1.5 rounded border border-gray-700 text-gray-300 hover:text-white hover:border-gray-500">groups</button>
+          <button onclick="loadPhase1DataSet('actionQueue')" class="text-xs px-2 py-1.5 rounded border border-gray-700 text-gray-300 hover:text-white hover:border-gray-500">queue</button>
+          <button onclick="loadPhase1DataSet('conversationEvents')" class="text-xs px-2 py-1.5 rounded border border-gray-700 text-gray-300 hover:text-white hover:border-gray-500">events</button>
+        </div>
         <div id="dataList" class="flex-1 overflow-y-auto p-3 space-y-2">
           <p class="text-xs text-gray-500">Chưa có dataset nào.</p>
         </div>
@@ -692,6 +1199,17 @@ export const UI_HTML = /* html */ `<!DOCTYPE html>
     </div>
 
   </main>
+</div>
+
+<div id="phase1JsonDrawer" class="phase1-drawer">
+  <div class="px-4 py-3 border-b border-gray-800 flex items-center gap-3">
+    <div class="min-w-0">
+      <div id="phase1DrawerTitle" class="text-sm font-semibold text-white truncate">Raw JSON</div>
+      <div id="phase1DrawerMeta" class="text-xs text-gray-500 mt-1 truncate"></div>
+    </div>
+    <button onclick="closePhase1Drawer()" class="phase1-btn secondary ml-auto">Đóng</button>
+  </div>
+  <pre id="phase1DrawerBody" class="flex-1 overflow-auto p-4 text-xs text-cyan-300 mono"></pre>
 </div>
 
 <!-- Login Modal -->
@@ -862,15 +1380,16 @@ setInterval(checkStatus, 10000);
 
 // ── Tabs ───────────────────────────────────────────────────
 function switchTab(name) {
-  ['api','listener','history','chat','manage','mcp','data'].forEach(t => {
+  ['api','listener','history','chat','manage','phase1','mcp','data'].forEach(t => {
     const panel = document.getElementById('panel-' + t);
     if (!panel) return;
     panel.classList.toggle('hidden', t !== name);
-    if (['api','listener','chat','manage','mcp','data'].includes(t)) panel.classList.toggle('flex', t === name);
+    if (['api','listener','chat','manage','phase1','mcp','data'].includes(t)) panel.classList.toggle('flex', t === name);
     document.getElementById('tab-' + t).className = t === name
       ? 'tab-active px-4 py-3 text-sm'
       : 'px-4 py-3 text-sm text-gray-400 hover:text-white';
   });
+  if (name === 'phase1') initPhase1();
   if (name === 'mcp') refreshMcpTab();
   if (name === 'chat') updateChatMcpStatus();
   if (name === 'data') refreshDataTab();
@@ -891,6 +1410,27 @@ let activeChatSessionId = '';
 let chatHistoryPanelOpen = false;
 let dataSets = [];
 let activeDataSetId = '';
+let phase1Initialized = false;
+let phase1ActiveView = 'dashboard';
+let phase1AutoRefreshTimer = null;
+let phase1Data = {
+  dashboard: null,
+  accounts: [],
+  profileSets: [],
+  phoneLeads: [],
+  groups: [],
+  queue: [],
+  queueStats: null,
+  notifications: [],
+  crmConfig: null,
+};
+const phase1ListenerEvents = {};
+const PHASE1_STAGES = ['new_lead','engaged','sales_ready','ordered','paid','cskh','repeat','lost'];
+const PHASE1_ROLES = ['scan','friend','invite','group_care','inbox_sale','cskh'];
+const PHASE1_ACCOUNT_STATUSES = ['warming','active','limited','reported','locked'];
+const PHASE1_ACTION_TYPES = ['resolve_phone','inspect_group','scan_group_member','send_message','send_friend_request','invite_group','post_group','update_profile'];
+const PHASE1_TARGET_TYPES = ['phone','user','group','group_link','thread'];
+const PHASE1_QUEUE_STATUSES = ['queued','approved','running','success','failed','blocked','skipped'];
 
 function getAccountById(accountId) {
   return accountsCache.find(a => a.accountId === accountId) || null;
@@ -905,12 +1445,13 @@ function getAccountSecondaryLabel(account) {
 }
 
 function syncAccountSelectors(accountId) {
-  ['selectedAccount', 'listenerAccount', 'manageAccount', 'chatAccount'].forEach(id => {
+  ['selectedAccount', 'listenerAccount', 'manageAccount', 'chatAccount', 'phase1ApplyAccount', 'phase1LeadAccount', 'phase1GroupAccount', 'phase1NewActionAccount', 'phase1QueueAccountFilter'].forEach(id => {
     const el = document.getElementById(id);
     if (el) el.value = accountId || '';
   });
   setChatAccount(accountId || '');
   renderManageAccountsBoard();
+  renderPhase1Queue();
 }
 
 function cloneChatMessages(messages) {
@@ -1098,7 +1639,12 @@ async function refreshAccounts() {
   const sels  = [document.getElementById('selectedAccount'),
                  document.getElementById('listenerAccount'),
                  document.getElementById('manageAccount'),
-                 document.getElementById('chatAccount')];
+                 document.getElementById('chatAccount'),
+                 document.getElementById('phase1ApplyAccount'),
+                 document.getElementById('phase1LeadAccount'),
+                 document.getElementById('phase1GroupAccount'),
+                 document.getElementById('phase1NewActionAccount'),
+                 document.getElementById('phase1QueueAccountFilter')];
 
   sels.forEach(sel => {
     const cur = sel.value;
@@ -1125,6 +1671,7 @@ async function refreshAccounts() {
   renderHistory();
   if (manageData) renderManageOverview();
   renderManageAccountsBoard();
+  renderPhase1AccountOptions();
 
   if (!accountsCache.length) {
     list.innerHTML = '<p class="text-xs text-gray-500 p-2">Chưa có tài khoản nào.</p>';
@@ -2189,6 +2736,15 @@ function appendEvent(event, data) {
   const color = EVENT_COLORS[event] || 'text-gray-300';
   const time = new Date().toLocaleTimeString('vi-VN');
   const text = typeof data === 'string' ? data : JSON.stringify(data, null, 2);
+  const cacheId = 'listener_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+  phase1ListenerEvents[cacheId] = { event, data };
+  const canSave = !['connected','disconnected','error','ready','ping'].includes(event);
+  const actions = canSave
+    ? '<div class="mt-2 flex gap-2">' +
+        '<button onclick="saveListenerEventToPhase1(&quot;' + escHtml(cacheId) + '&quot;)" class="text-xs px-2 py-1 rounded border border-gray-700 text-gray-300 hover:text-white">save/sync Phase1</button>' +
+        '<button onclick="syncListenerEventToCrm(&quot;' + escHtml(cacheId) + '&quot;)" class="text-xs px-2 py-1 rounded border border-indigo-800 text-indigo-300 hover:text-white">sync ZaloCRM</button>' +
+      '</div>'
+    : '';
 
   const div = document.createElement('div');
   div.className = 'bg-gray-900 rounded p-2 border border-gray-800';
@@ -2198,6 +2754,7 @@ function appendEvent(event, data) {
       <span class="text-xs text-gray-600">\${time}</span>
     </div>
     <pre class="text-xs \${color} overflow-x-auto">\${escHtml(text.substring(0, 2000))}\${text.length>2000?'\\n…':''}</pre>
+    \${actions}
   \`;
   log.prepend(div);
 
@@ -2212,6 +2769,1135 @@ function escHtml(s) {
     .replace(/>/g,'&gt;')
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&#39;');
+}
+
+// ── Phase 1 UI ────────────────────────────────────────────
+function setPhase1Status(msg, cls = 'text-gray-500') {
+  const el = document.getElementById('phase1StatusBar');
+  if (!el) return;
+  el.textContent = msg;
+  el.className = 'shrink-0 px-4 py-2 text-xs border-b border-gray-800 bg-gray-950 ' + cls;
+}
+
+function phase1Label(value, fallback = '—') {
+  return value === undefined || value === null || value === '' ? fallback : String(value);
+}
+
+function phase1Num(value) {
+  const n = Number(value || 0);
+  return Number.isFinite(n) ? n.toLocaleString('vi-VN') : '0';
+}
+
+function phase1Short(value, max = 26) {
+  const text = phase1Label(value, '');
+  return text.length > max ? text.slice(0, max - 1) + '…' : text;
+}
+
+function phase1EmptyRow(cols, text) {
+  return '<tr><td colspan="' + cols + '" class="px-4 py-6 text-sm text-gray-500">' + escHtml(text) + '</td></tr>';
+}
+
+function phase1Badge(text, cls = 'text-gray-300 border-gray-700 bg-gray-950') {
+  return '<span class="phase1-badge ' + cls + '">' + escHtml(text) + '</span>';
+}
+
+function phase1StatusBadge(status) {
+  const s = phase1Label(status, 'unknown');
+  const cls = {
+    active: 'text-emerald-300 border-emerald-900 bg-emerald-950/30',
+    warming: 'text-cyan-300 border-cyan-900 bg-cyan-950/30',
+    limited: 'text-amber-300 border-amber-900 bg-amber-950/30',
+    reported: 'text-red-300 border-red-900 bg-red-950/30',
+    locked: 'text-red-200 border-red-800 bg-red-950/50',
+    queued: 'text-gray-300 border-gray-700 bg-gray-950',
+    approved: 'text-indigo-300 border-indigo-900 bg-indigo-950/30',
+    running: 'text-cyan-300 border-cyan-900 bg-cyan-950/30',
+    success: 'text-emerald-300 border-emerald-900 bg-emerald-950/30',
+    failed: 'text-red-300 border-red-900 bg-red-950/30',
+    blocked: 'text-orange-300 border-orange-900 bg-orange-950/30',
+    skipped: 'text-gray-400 border-gray-800 bg-gray-950/50',
+    priority: 'text-emerald-300 border-emerald-900 bg-emerald-950/30',
+    inspected: 'text-cyan-300 border-cyan-900 bg-cyan-950/30',
+    joined: 'text-indigo-300 border-indigo-900 bg-indigo-950/30',
+    rejected: 'text-gray-400 border-gray-800 bg-gray-950/50',
+    error: 'text-red-300 border-red-900 bg-red-950/30',
+  }[s] || 'text-gray-300 border-gray-700 bg-gray-950';
+  return phase1Badge(s, cls);
+}
+
+function phase1AccountId(account) {
+  return account?.account_id || account?.accountId || '';
+}
+
+function phase1AccountLabel(accountId) {
+  const account = phase1Data.accounts.find((item) => phase1AccountId(item) === accountId) || getAccountById(accountId);
+  if (!account) return accountId || '—';
+  return account.display_name || account.displayName || account.own_id || account.ownId || accountId;
+}
+
+function phase1SelectOptions(values, selected, blankLabel = '') {
+  const first = blankLabel ? '<option value="">' + escHtml(blankLabel) + '</option>' : '';
+  return first + values.map((value) =>
+    '<option value="' + escHtml(value) + '"' + (value === selected ? ' selected' : '') + '>' + escHtml(value) + '</option>'
+  ).join('');
+}
+
+function phase1ParseLines(text) {
+  return String(text || '')
+    .split(/[\\n,;\\t ]+/)
+    .map((item) => item.trim())
+    .filter(Boolean);
+}
+
+function phase1ParseCsvKeywords(text) {
+  return String(text || '')
+    .split(/[\\n,;]+/)
+    .map((item) => item.trim())
+    .filter(Boolean);
+}
+
+function phase1JsonBody(id, fallback = {}) {
+  const raw = document.getElementById(id)?.value.trim();
+  if (!raw) return fallback;
+  return JSON.parse(raw);
+}
+
+async function phase1Request(path, options = {}) {
+  const r = await fetch('/phase1' + path, options);
+  const d = await r.json();
+  if (!r.ok || d.ok === false) {
+    throw new Error(d.error || ('HTTP ' + r.status));
+  }
+  return d.data;
+}
+
+function phase1Post(path, body, method = 'POST') {
+  return phase1Request(path, {
+    method,
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body || {}),
+  });
+}
+
+function initPhase1() {
+  seedPhase1StaticSelects();
+  renderPhase1AccountOptions();
+  if (!phase1Initialized) {
+    phase1Initialized = true;
+    refreshPhase1All();
+  }
+}
+
+function seedPhase1StaticSelects() {
+  const stageFilter = document.getElementById('phase1LeadStageFilter');
+  if (stageFilter && !stageFilter.dataset.seeded) {
+    stageFilter.innerHTML = phase1SelectOptions(PHASE1_STAGES, '', 'Stage: all');
+    stageFilter.dataset.seeded = '1';
+  }
+  const stageSelect = document.getElementById('phase1StageSelect');
+  if (stageSelect && !stageSelect.dataset.seeded) {
+    stageSelect.innerHTML = phase1SelectOptions(PHASE1_STAGES, 'engaged');
+    stageSelect.dataset.seeded = '1';
+  }
+  const actionType = document.getElementById('phase1NewActionType');
+  if (actionType && !actionType.dataset.seeded) {
+    actionType.innerHTML = phase1SelectOptions(PHASE1_ACTION_TYPES, 'send_message');
+    actionType.dataset.seeded = '1';
+  }
+  const targetType = document.getElementById('phase1NewActionTargetType');
+  if (targetType && !targetType.dataset.seeded) {
+    targetType.innerHTML = phase1SelectOptions(PHASE1_TARGET_TYPES, 'user');
+    targetType.dataset.seeded = '1';
+  }
+  const queueType = document.getElementById('phase1QueueTypeFilter');
+  if (queueType && !queueType.dataset.seeded) {
+    queueType.innerHTML = phase1SelectOptions(PHASE1_ACTION_TYPES, '', 'Type: all');
+    queueType.dataset.seeded = '1';
+  }
+  const payload = document.getElementById('phase1NewActionPayload');
+  if (payload && !payload.value.trim()) payload.value = '{\\n  "message": "Xin chào"\\n}';
+}
+
+function renderPhase1AccountOptions() {
+  const byId = new Map();
+  accountsCache.forEach((account) => byId.set(account.accountId, {
+    id: account.accountId,
+    label: getAccountPrimaryLabel(account) + (getAccountSecondaryLabel(account) ? ' (' + getAccountSecondaryLabel(account) + ')' : ''),
+  }));
+  phase1Data.accounts.forEach((account) => {
+    const id = phase1AccountId(account);
+    if (!id) return;
+    byId.set(id, {
+      id,
+      label: phase1AccountLabel(id) + (account.own_id ? ' (' + account.own_id + ')' : ''),
+    });
+  });
+  const accounts = Array.from(byId.values()).sort((a, b) => a.id.localeCompare(b.id));
+  const regular = '<option value="">-- Chọn tài khoản --</option>' + accounts.map((item) =>
+    '<option value="' + escHtml(item.id) + '">' + escHtml(item.label || item.id) + '</option>'
+  ).join('');
+  const filter = '<option value="">Account: all</option>' + accounts.map((item) =>
+    '<option value="' + escHtml(item.id) + '">' + escHtml(item.label || item.id) + '</option>'
+  ).join('');
+
+  ['phase1ApplyAccount','phase1LeadAccount','phase1GroupAccount','phase1NewActionAccount'].forEach((id) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    const cur = el.value;
+    el.innerHTML = regular;
+    if (accounts.some((item) => item.id === cur)) el.value = cur;
+  });
+  const queueAccount = document.getElementById('phase1QueueAccountFilter');
+  if (queueAccount) {
+    const cur = queueAccount.value;
+    queueAccount.innerHTML = filter;
+    if (accounts.some((item) => item.id === cur)) queueAccount.value = cur;
+  }
+}
+
+function switchPhase1View(name) {
+  phase1ActiveView = name;
+  ['dashboard','accounts','leads','groups','queue','crm'].forEach((view) => {
+    const panel = document.getElementById('phase1-view-' + view);
+    const btn = document.getElementById('phase1-sub-' + view);
+    if (panel) panel.classList.toggle('hidden', view !== name);
+    if (btn) btn.classList.toggle('active', view === name);
+  });
+  if (name === 'accounts') refreshPhase1Accounts();
+  if (name === 'leads') refreshPhase1Leads();
+  if (name === 'groups') refreshPhase1Groups();
+  if (name === 'queue') refreshPhase1Queue();
+  if (name === 'crm') {
+    refreshPhase1Notifications();
+    refreshPhase1CrmConfig();
+  }
+}
+
+function setPhase1AutoRefresh() {
+  if (phase1AutoRefreshTimer) {
+    clearInterval(phase1AutoRefreshTimer);
+    phase1AutoRefreshTimer = null;
+  }
+  const ms = Number(document.getElementById('phase1AutoRefresh')?.value || 0);
+  if (ms > 0) phase1AutoRefreshTimer = setInterval(refreshPhase1All, ms);
+}
+
+async function refreshPhase1All() {
+  seedPhase1StaticSelects();
+  setPhase1Status('Đang tải Phase 1...', 'text-cyan-400');
+  const jobs = [
+    ['dashboard', phase1Request('/dashboard')],
+    ['accounts', phase1Request('/accounts')],
+    ['profileSets', phase1Request('/profile-sets')],
+    ['phoneLeads', phase1Request('/phone-leads')],
+    ['groups', phase1Request('/group-candidates')],
+    ['queue', phase1Request('/action-queue')],
+    ['queueStats', phase1Request('/action-queue/stats')],
+    ['notifications', phase1Request('/notifications')],
+    ['crmConfig', phase1Request('/zalo-crm/config')],
+  ];
+  const results = await Promise.allSettled(jobs.map((job) => job[1]));
+  let failed = 0;
+  results.forEach((result, index) => {
+    const key = jobs[index][0];
+    if (result.status === 'fulfilled') phase1Data[key] = result.value;
+    else failed++;
+  });
+  renderPhase1AccountOptions();
+  renderPhase1Dashboard();
+  renderPhase1Accounts();
+  renderPhase1ProfileSets();
+  renderPhase1Leads();
+  renderPhase1Groups();
+  renderPhase1Queue();
+  renderPhase1Notifications();
+  renderPhase1CrmConfig();
+  setPhase1Status(failed ? ('Phase 1 tải xong, ' + failed + ' request lỗi.') : ('Phase 1 cập nhật lúc ' + new Date().toLocaleTimeString('vi-VN')), failed ? 'text-amber-400' : 'text-emerald-400');
+}
+
+function renderPhase1Dashboard() {
+  const d = phase1Data.dashboard || {};
+  const accounts = d.accounts || {};
+  const statuses = accounts.by_status || {};
+  const phone = d.phone_leads || {};
+  const groups = d.group_candidates || {};
+  const queue = d.action_queue || {};
+  const inbox = d.inbox || {};
+  const cards = [
+    {
+      title: 'Tổng account',
+      value: phase1Num(accounts.total),
+      meta: 'Active ' + phase1Num(statuses.active) + ' · limited ' + phase1Num(statuses.limited) + ' · reported ' + phase1Num(statuses.reported) + ' · locked ' + phase1Num(statuses.locked),
+      cls: 'text-white',
+    },
+    {
+      title: 'Phone leads',
+      value: phase1Num(phone.total),
+      meta: 'Resolved ' + phase1Num(phone.resolved),
+      cls: 'text-cyan-300',
+    },
+    {
+      title: 'Group candidates',
+      value: phase1Num(groups.total),
+      meta: 'Priority ' + phase1Num(groups.priority) + ' · scanned members ' + phase1Num(groups.scanned_members),
+      cls: 'text-emerald-300',
+    },
+    {
+      title: 'Inbox/SLA',
+      value: phase1Num(inbox.new_notifications),
+      meta: 'SLA overdue ' + phase1Num(inbox.sla_overdue) + ' · inbound ' + phase1Num(inbox.inbound_total),
+      cls: inbox.sla_overdue ? 'text-red-300' : 'text-indigo-300',
+    },
+  ];
+  const cardsEl = document.getElementById('phase1DashboardCards');
+  if (cardsEl) {
+    cardsEl.innerHTML = cards.map((card) =>
+      '<div class="phase1-card p-4">' +
+        '<div class="text-xs uppercase tracking-[0.12em] text-gray-500">' + escHtml(card.title) + '</div>' +
+        '<div class="mt-2 text-3xl font-semibold ' + card.cls + '">' + escHtml(card.value) + '</div>' +
+        '<div class="mt-2 text-xs text-gray-500">' + escHtml(card.meta) + '</div>' +
+      '</div>'
+    ).join('');
+  }
+
+  const queueStatus = queue.by_status || {};
+  const queueEl = document.getElementById('phase1QueueStatusBoard');
+  if (queueEl) {
+    queueEl.innerHTML = PHASE1_QUEUE_STATUSES.map((status) =>
+      '<button onclick="switchPhase1View(&quot;queue&quot;); document.getElementById(&quot;phase1QueueStatusFilter&quot;).value=&quot;' + escHtml(status) + '&quot;; renderPhase1Queue();" class="rounded-lg border border-gray-800 bg-gray-950 px-3 py-2 text-left hover:border-indigo-700">' +
+        '<div class="text-xs text-gray-500">' + escHtml(status) + '</div>' +
+        '<div class="mt-1 text-lg font-semibold text-white">' + phase1Num(queueStatus[status]) + '</div>' +
+      '</button>'
+    ).join('');
+  }
+
+  const funnel = d.stage_funnel || {};
+  const funnelEl = document.getElementById('phase1FunnelBoard');
+  if (funnelEl) {
+    funnelEl.innerHTML = PHASE1_STAGES.map((stage) =>
+      '<button onclick="switchPhase1View(&quot;leads&quot;); document.getElementById(&quot;phase1LeadStageFilter&quot;).value=&quot;' + escHtml(stage) + '&quot;; renderPhase1Leads();" class="rounded-lg border border-gray-800 bg-gray-950 px-3 py-2 text-left hover:border-indigo-700">' +
+        '<div class="text-xs text-gray-500">' + escHtml(stage) + '</div>' +
+        '<div class="mt-1 text-lg font-semibold text-white">' + phase1Num(funnel[stage]) + '</div>' +
+      '</button>'
+    ).join('');
+  }
+  renderPhase1NotificationList('phase1DashboardNotifications', 8);
+}
+
+async function refreshPhase1Accounts() {
+  try {
+    const data = await phase1Request('/accounts');
+    phase1Data.accounts = Array.isArray(data) ? data : [];
+    phase1Data.profileSets = await phase1Request('/profile-sets');
+    renderPhase1AccountOptions();
+    renderPhase1Accounts();
+    renderPhase1ProfileSets();
+  } catch (e) {
+    setPhase1Status('Tải accounts lỗi: ' + e.message, 'text-red-400');
+  }
+}
+
+function renderPhase1Accounts() {
+  const tbody = document.getElementById('phase1AccountsTbody');
+  if (!tbody) return;
+  const accounts = Array.isArray(phase1Data.accounts) ? phase1Data.accounts : [];
+  if (!accounts.length) {
+    tbody.innerHTML = phase1EmptyRow(7, 'Chưa có account Phase 1. Đăng nhập tài khoản hoặc refresh accounts.');
+    return;
+  }
+  tbody.innerHTML = accounts.map((account) => {
+    const id = phase1AccountId(account);
+    const limits = account.daily_limits || {};
+    const daily = Object.keys(limits).length
+      ? Object.keys(limits).map((key) => key + ': ' + limits[key]).join(' · ')
+      : '—';
+    return '<tr>' +
+      '<td class="min-w-[220px]"><div class="font-medium text-white">' + escHtml(phase1AccountLabel(id)) + '</div><div class="text-xs text-gray-500 mono mt-1">' + escHtml(id) + '</div><div class="text-xs text-gray-600 mono mt-1">' + escHtml(account.own_id || '') + '</div></td>' +
+      '<td><select data-account-id="' + escHtml(id) + '" onchange="updatePhase1AccountRole(this)" class="phase1-field min-w-[150px] py-1.5">' + phase1SelectOptions(PHASE1_ROLES, account.role || 'scan') + '</select></td>' +
+      '<td><select data-account-id="' + escHtml(id) + '" onchange="updatePhase1AccountStatus(this)" class="phase1-field min-w-[150px] py-1.5">' + phase1SelectOptions(PHASE1_ACCOUNT_STATUSES, account.status || 'active') + '</select></td>' +
+      '<td class="text-xs text-gray-400 max-w-xs">' + escHtml(daily) + '</td>' +
+      '<td>' + ((account.risk_flags || []).length ? (account.risk_flags || []).map((item) => phase1Badge(item, 'text-amber-300 border-amber-900 bg-amber-950/30')).join(' ') : '<span class="text-xs text-gray-600">—</span>') + '</td>' +
+      '<td class="text-gray-400">' + escHtml(account.owner || '—') + '</td>' +
+      '<td><button onclick="focusPhase1ManageAccount(&quot;' + escHtml(id) + '&quot;)" class="phase1-btn secondary">Quản lý TK</button></td>' +
+    '</tr>';
+  }).join('');
+}
+
+async function updatePhase1AccountRole(select) {
+  const accountId = select.dataset.accountId;
+  if (!accountId) return;
+  try {
+    await phase1Post('/accounts/' + encodeURIComponent(accountId) + '/role', { role: select.value }, 'PATCH');
+    setPhase1Status('Đã cập nhật role cho ' + accountId + '.', 'text-emerald-400');
+    await refreshPhase1Accounts();
+  } catch (e) {
+    setPhase1Status('Cập nhật role lỗi: ' + e.message, 'text-red-400');
+  }
+}
+
+async function updatePhase1AccountStatus(select) {
+  const accountId = select.dataset.accountId;
+  if (!accountId) return;
+  try {
+    await phase1Post('/accounts/' + encodeURIComponent(accountId) + '/status', { status: select.value }, 'PATCH');
+    setPhase1Status('Đã cập nhật status cho ' + accountId + '.', 'text-emerald-400');
+    await refreshPhase1Accounts();
+    await refreshPhase1DashboardOnly();
+  } catch (e) {
+    setPhase1Status('Cập nhật status lỗi: ' + e.message, 'text-red-400');
+  }
+}
+
+function focusPhase1ManageAccount(accountId) {
+  switchTab('manage');
+  syncAccountSelectors(accountId);
+  loadAccountManager();
+}
+
+async function createPhase1ProfileSet() {
+  const body = {
+    campaign_id: document.getElementById('phase1ProfileCampaign').value.trim() || undefined,
+    avatar_path: document.getElementById('phase1ProfileAvatar').value.trim() || undefined,
+    display_name: document.getElementById('phase1ProfileName').value.trim() || undefined,
+    bio: document.getElementById('phase1ProfileBio').value.trim() || undefined,
+    target_segment: document.getElementById('phase1ProfileSegment').value.trim() || undefined,
+    opening_script_id: document.getElementById('phase1ProfileScript').value.trim() || undefined,
+  };
+  try {
+    const data = await phase1Post('/profile-sets', body);
+    document.getElementById('phase1ProfileResult').textContent = 'Đã tạo ' + data.profile_set_id;
+    phase1Data.profileSets = await phase1Request('/profile-sets');
+    renderPhase1ProfileSets();
+  } catch (e) {
+    document.getElementById('phase1ProfileResult').textContent = 'Lỗi: ' + e.message;
+  }
+}
+
+function renderPhase1ProfileSets() {
+  const select = document.getElementById('phase1ProfileSetSelect');
+  const list = document.getElementById('phase1ProfileSetsList');
+  const sets = Array.isArray(phase1Data.profileSets) ? phase1Data.profileSets : [];
+  if (select) {
+    const cur = select.value;
+    select.innerHTML = '<option value="">-- Chọn profile set --</option>' + sets.map((item) =>
+      '<option value="' + escHtml(item.profile_set_id) + '">' + escHtml((item.display_name || item.profile_set_id) + (item.campaign_id ? ' · ' + item.campaign_id : '')) + '</option>'
+    ).join('');
+    if (sets.some((item) => item.profile_set_id === cur)) select.value = cur;
+  }
+  if (list) {
+    list.innerHTML = sets.length ? sets.slice(0, 8).map((item) =>
+      '<div class="rounded-lg border border-gray-800 bg-gray-950 px-3 py-2">' +
+        '<div class="text-white">' + escHtml(item.display_name || item.profile_set_id) + '</div>' +
+        '<div class="text-gray-500 mono mt-1">' + escHtml(item.profile_set_id) + '</div>' +
+      '</div>'
+    ).join('') : '<div class="text-gray-500">Chưa có profile set.</div>';
+  }
+}
+
+async function applyPhase1ProfileSet() {
+  const accountId = document.getElementById('phase1ApplyAccount').value;
+  const profileSetId = document.getElementById('phase1ProfileSetSelect').value;
+  if (!accountId || !profileSetId) {
+    alert('Chọn account và profile set.');
+    return;
+  }
+  try {
+    const data = await phase1Post('/accounts/' + encodeURIComponent(accountId) + '/apply-profile-set', { profile_set_id: profileSetId });
+    setPhase1Status('Đã queue update_profile: ' + data.action.action_id, 'text-emerald-400');
+    await refreshPhase1Queue();
+  } catch (e) {
+    setPhase1Status('Apply profile set lỗi: ' + e.message, 'text-red-400');
+  }
+}
+
+async function refreshPhase1DashboardOnly() {
+  try {
+    phase1Data.dashboard = await phase1Request('/dashboard');
+    renderPhase1Dashboard();
+  } catch {}
+}
+
+async function refreshPhase1Leads() {
+  try {
+    phase1Data.phoneLeads = await phase1Request('/phone-leads');
+    renderPhase1Leads();
+  } catch (e) {
+    setPhase1Status('Tải phone leads lỗi: ' + e.message, 'text-red-400');
+  }
+}
+
+async function importPhase1Phones() {
+  const body = {
+    text: document.getElementById('phase1PhonesText').value,
+    source_id: document.getElementById('phase1PhoneSource').value.trim() || undefined,
+    campaign_id: document.getElementById('phase1PhoneCampaign').value.trim() || undefined,
+    segment: document.getElementById('phase1PhoneSegment').value.trim() || undefined,
+  };
+  try {
+    const data = await phase1Post('/phone-leads/import', body);
+    document.getElementById('phase1PhoneResult').textContent = 'Imported ' + phase1Num(data.imported) + ' số.';
+    phase1Data.phoneLeads = data.phone_leads || await phase1Request('/phone-leads');
+    renderPhase1Leads();
+    await refreshPhase1DashboardOnly();
+  } catch (e) {
+    document.getElementById('phase1PhoneResult').textContent = 'Lỗi: ' + e.message;
+  }
+}
+
+async function queuePhase1PhoneResolve() {
+  const accountId = document.getElementById('phase1LeadAccount').value || document.getElementById('selectedAccount').value;
+  if (!accountId) {
+    alert('Chọn account chạy resolve.');
+    return;
+  }
+  const phones = phase1ParseLines(document.getElementById('phase1PhonesText').value);
+  const body = {
+    account_id: accountId,
+    phones,
+    campaign_id: document.getElementById('phase1PhoneCampaign').value.trim() || undefined,
+    run: document.getElementById('phase1ResolveRunNow').checked,
+  };
+  try {
+    const data = await phase1Post('/phone-leads/resolve', body);
+    document.getElementById('phase1PhoneResult').textContent = 'Queued ' + phase1Num(data.enqueued) + ' resolve action.';
+    await refreshPhase1Queue();
+    await refreshPhase1Leads();
+    await refreshPhase1DashboardOnly();
+  } catch (e) {
+    document.getElementById('phase1PhoneResult').textContent = 'Lỗi: ' + e.message;
+  }
+}
+
+function renderPhase1Leads() {
+  const tbody = document.getElementById('phase1LeadsTbody');
+  if (!tbody) return;
+  const resolvedFilter = document.getElementById('phase1LeadResolvedFilter')?.value || 'all';
+  const stageFilter = document.getElementById('phase1LeadStageFilter')?.value || '';
+  const sourceFilter = (document.getElementById('phase1LeadSourceFilter')?.value || '').trim().toLowerCase();
+  let rows = Array.isArray(phase1Data.phoneLeads) ? phase1Data.phoneLeads.slice() : [];
+  rows = rows.filter((lead) => {
+    if (resolvedFilter === 'resolved' && !lead.zalo_uid) return false;
+    if (resolvedFilter === 'unresolved' && lead.zalo_uid) return false;
+    if (stageFilter && lead.stage !== stageFilter) return false;
+    if (sourceFilter && !String(lead.source_id || '').toLowerCase().includes(sourceFilter)) return false;
+    return true;
+  }).sort((a, b) => String(b.updated_at || '').localeCompare(String(a.updated_at || '')));
+  if (!rows.length) {
+    tbody.innerHTML = phase1EmptyRow(8, 'Không có phone lead phù hợp.');
+    return;
+  }
+  tbody.innerHTML = rows.slice(0, 1000).map((lead) =>
+    '<tr>' +
+      '<td class="mono text-cyan-300">' + escHtml(lead.phone || '—') + '</td>' +
+      '<td class="mono text-gray-400">' + escHtml(lead.zalo_uid || '—') + '</td>' +
+      '<td>' + escHtml(lead.profile_name || '—') + '</td>' +
+      '<td>' + escHtml(lead.friend_status || '—') + '</td>' +
+      '<td>' + escHtml(lead.segment || '—') + '</td>' +
+      '<td><button onclick="prefillPhase1Stage(&quot;' + escHtml(lead.zalo_uid || lead.phone || '') + '&quot;, &quot;' + escHtml(lead.stage || 'new_lead') + '&quot;)" class="hover:underline">' + phase1StatusBadge(lead.stage || 'new_lead') + '</button></td>' +
+      '<td class="text-gray-500">' + escHtml(lead.source_id || '—') + '</td>' +
+      '<td class="text-gray-500 whitespace-nowrap">' + escHtml(formatDateTime(lead.updated_at)) + '</td>' +
+    '</tr>'
+  ).join('');
+}
+
+async function refreshPhase1Groups() {
+  try {
+    phase1Data.groups = await phase1Request('/group-candidates');
+    renderPhase1Groups();
+  } catch (e) {
+    setPhase1Status('Tải group candidates lỗi: ' + e.message, 'text-red-400');
+  }
+}
+
+async function importPhase1Groups() {
+  const body = {
+    text: document.getElementById('phase1GroupLinksText').value,
+    source_id: document.getElementById('phase1GroupSource').value.trim() || undefined,
+    campaign_id: document.getElementById('phase1GroupCampaign').value.trim() || undefined,
+    keywords: phase1ParseCsvKeywords(document.getElementById('phase1GroupKeywords').value),
+    pain_signals: phase1ParseCsvKeywords(document.getElementById('phase1GroupPainText').value),
+  };
+  try {
+    const data = await phase1Post('/group-candidates/import', body);
+    document.getElementById('phase1GroupResult').textContent = 'Imported ' + phase1Num(data.imported) + ' nhóm.';
+    phase1Data.groups = data.group_candidates || await phase1Request('/group-candidates');
+    renderPhase1Groups();
+    await refreshPhase1DashboardOnly();
+  } catch (e) {
+    document.getElementById('phase1GroupResult').textContent = 'Lỗi: ' + e.message;
+  }
+}
+
+async function queuePhase1GroupInspect() {
+  const accountId = document.getElementById('phase1GroupAccount').value || document.getElementById('selectedAccount').value;
+  if (!accountId) {
+    alert('Chọn account inspect.');
+    return;
+  }
+  const body = {
+    account_id: accountId,
+    links: phase1ParseLines(document.getElementById('phase1GroupLinksText').value),
+    campaign_id: document.getElementById('phase1GroupCampaign').value.trim() || undefined,
+    run: document.getElementById('phase1InspectRunNow').checked,
+  };
+  try {
+    const data = await phase1Post('/group-candidates/inspect', body);
+    document.getElementById('phase1GroupResult').textContent = 'Queued ' + phase1Num(data.enqueued) + ' inspect action.';
+    await refreshPhase1Queue();
+    await refreshPhase1Groups();
+    await refreshPhase1DashboardOnly();
+  } catch (e) {
+    document.getElementById('phase1GroupResult').textContent = 'Lỗi: ' + e.message;
+  }
+}
+
+function renderPhase1Groups() {
+  const tbody = document.getElementById('phase1GroupsTbody');
+  if (!tbody) return;
+  const statusFilter = document.getElementById('phase1GroupStatusFilter')?.value || 'all';
+  let rows = Array.isArray(phase1Data.groups) ? phase1Data.groups.slice() : [];
+  if (statusFilter !== 'all') rows = rows.filter((group) => group.status === statusFilter);
+  rows.sort((a, b) => Number(b.score || 0) - Number(a.score || 0) || String(b.updated_at || '').localeCompare(String(a.updated_at || '')));
+  if (!rows.length) {
+    tbody.innerHTML = phase1EmptyRow(8, 'Không có group candidate phù hợp.');
+    return;
+  }
+  tbody.innerHTML = rows.slice(0, 1000).map((group) => {
+    const identifier = group.group_id || group.group_link || '';
+    return '<tr>' +
+      '<td class="min-w-[220px]"><div class="text-cyan-300 truncate max-w-xs">' + escHtml(group.group_link || '—') + '</div><button onclick="openPhase1Drawer(&quot;Group raw&quot;, &quot;' + escHtml(identifier) + '&quot;, phase1FindGroup(&quot;' + escHtml(identifier) + '&quot;))" class="text-xs text-gray-500 hover:text-white mt-1">raw JSON</button></td>' +
+      '<td class="mono text-gray-400">' + escHtml(group.group_id || '—') + '</td>' +
+      '<td>' + escHtml(group.name || '—') + '</td>' +
+      '<td>' + phase1Num(group.member_count) + '</td>' +
+      '<td class="font-semibold text-white">' + phase1Num(group.score) + '</td>' +
+      '<td>' + phase1StatusBadge(group.status || 'new') + '</td>' +
+      '<td class="max-w-xs text-gray-400">' + escHtml(group.recommended_action || '—') + '</td>' +
+      '<td class="space-x-2 whitespace-nowrap">' +
+        '<button onclick="prefillPhase1GroupScore(&quot;' + escHtml(identifier) + '&quot;)" class="phase1-btn secondary">Score</button>' +
+        '<button onclick="scanPhase1GroupMembers(&quot;' + escHtml(identifier) + '&quot;)" class="phase1-btn secondary">Scan members</button>' +
+      '</td>' +
+    '</tr>';
+  }).join('');
+}
+
+function phase1FindGroup(identifier) {
+  return (phase1Data.groups || []).find((group) =>
+    group.group_id === identifier || group.group_link === identifier
+  ) || null;
+}
+
+function prefillPhase1GroupScore(identifier) {
+  document.getElementById('phase1ScoreGroupId').value = identifier || '';
+  switchPhase1View('groups');
+}
+
+async function scorePhase1Group() {
+  const identifier = document.getElementById('phase1ScoreGroupId').value.trim();
+  if (!identifier) {
+    alert('Nhập group id hoặc group link.');
+    return;
+  }
+  const body = {
+    activity_score: Number(document.getElementById('phase1ScoreActivity').value || 0),
+    leader_score: Number(document.getElementById('phase1ScoreLeader').value || 0),
+    pain_score: Number(document.getElementById('phase1ScorePain').value || 0),
+    duplicate_penalty: Number(document.getElementById('phase1ScoreDuplicate').value || 0),
+    recommended_action: document.getElementById('phase1RecommendedAction').value.trim() || undefined,
+  };
+  try {
+    const data = await phase1Post('/group-candidates/' + encodeURIComponent(identifier) + '/score', body);
+    document.getElementById('phase1GroupResult').textContent = 'Score group ' + (data.group_id || data.group_link) + ': ' + data.score;
+    await refreshPhase1Groups();
+    await refreshPhase1DashboardOnly();
+  } catch (e) {
+    document.getElementById('phase1GroupResult').textContent = 'Lỗi score: ' + e.message;
+  }
+}
+
+async function scanPhase1GroupMembers(identifier) {
+  const accountId = document.getElementById('phase1GroupAccount').value || document.getElementById('selectedAccount').value;
+  if (!accountId) {
+    alert('Chọn account scan.');
+    return;
+  }
+  try {
+    const data = await phase1Post('/group-candidates/' + encodeURIComponent(identifier) + '/scan-members', {
+      account_id: accountId,
+      campaign_id: document.getElementById('phase1GroupCampaign').value.trim() || undefined,
+    });
+    setPhase1Status('Đã queue scan members: ' + data.action.action_id, 'text-emerald-400');
+    await refreshPhase1Queue();
+  } catch (e) {
+    setPhase1Status('Queue scan members lỗi: ' + e.message, 'text-red-400');
+  }
+}
+
+async function refreshPhase1Queue() {
+  try {
+    phase1Data.queue = await phase1Request('/action-queue');
+    phase1Data.queueStats = await phase1Request('/action-queue/stats');
+    renderPhase1Queue();
+    await refreshPhase1DashboardOnly();
+  } catch (e) {
+    setPhase1Status('Tải action queue lỗi: ' + e.message, 'text-red-400');
+  }
+}
+
+function renderPhase1Queue() {
+  const tbody = document.getElementById('phase1QueueTbody');
+  if (!tbody) return;
+  const statusFilter = document.getElementById('phase1QueueStatusFilter')?.value || 'all';
+  const typeFilter = document.getElementById('phase1QueueTypeFilter')?.value || '';
+  const accountFilter = document.getElementById('phase1QueueAccountFilter')?.value || '';
+  let rows = Array.isArray(phase1Data.queue) ? phase1Data.queue.slice() : [];
+  rows = rows.filter((action) => {
+    if (statusFilter !== 'all' && action.status !== statusFilter) return false;
+    if (typeFilter && action.type !== typeFilter) return false;
+    if (accountFilter && action.account_id !== accountFilter) return false;
+    return true;
+  }).sort((a, b) => String(b.created_at || '').localeCompare(String(a.created_at || '')));
+  if (!rows.length) {
+    tbody.innerHTML = phase1EmptyRow(8, 'Không có action phù hợp.');
+    return;
+  }
+  tbody.innerHTML = rows.slice(0, 1000).map((action) => {
+    const stale = action.status === 'running' && action.started_at && (Date.now() - new Date(action.started_at).getTime()) > 15 * 60 * 1000;
+    const noisy = String(action.reason || action.error || '').toLowerCase();
+    const duplicate = noisy.includes('duplicate') || noisy.includes('trùng');
+    const trCls = action.status === 'failed' || action.status === 'blocked'
+      ? ' class="bg-red-950/20"'
+      : stale
+        ? ' class="bg-amber-950/20"'
+        : duplicate
+          ? ' class="bg-gray-900/70"'
+          : '';
+    return '<tr' + trCls + '>' +
+      '<td class="mono text-cyan-300 min-w-[190px]">' + escHtml(action.action_id || '—') + '</td>' +
+      '<td><button onclick="openPhase1ActionApi(&quot;' + escHtml(action.action_id) + '&quot;)" class="text-indigo-300 hover:underline">' + escHtml(action.type || '—') + '</button></td>' +
+      '<td>' + escHtml(phase1AccountLabel(action.account_id)) + '<div class="text-xs text-gray-600 mono">' + escHtml(action.account_id || '') + '</div></td>' +
+      '<td><div>' + escHtml(action.target_type || '—') + '</div><div class="text-xs text-gray-500 mono max-w-[220px] truncate">' + escHtml(action.target_id || '—') + '</div></td>' +
+      '<td>' + phase1StatusBadge(action.status || 'queued') + (stale ? '<div class="mt-1 text-xs text-amber-300">running quá lâu</div>' : '') + (duplicate ? '<div class="mt-1 text-xs text-gray-500">duplicate/skipped</div>' : '') + '</td>' +
+      '<td class="text-gray-500 whitespace-nowrap">' + escHtml(formatDateTime(action.created_at)) + '</td>' +
+      '<td class="text-gray-500 whitespace-nowrap">' + escHtml(formatDateTime(action.updated_at)) + '</td>' +
+      '<td class="space-x-2 whitespace-nowrap">' +
+        (action.status === 'queued' ? '<button onclick="approvePhase1Action(&quot;' + escHtml(action.action_id) + '&quot;)" class="phase1-btn secondary">Approve</button>' : '') +
+        '<button onclick="runPhase1Action(&quot;' + escHtml(action.action_id) + '&quot;)" class="phase1-btn secondary">Run</button>' +
+        '<button onclick="openPhase1Drawer(&quot;Action JSON&quot;, &quot;' + escHtml(action.action_id) + '&quot;, phase1FindAction(&quot;' + escHtml(action.action_id) + '&quot;))" class="phase1-btn secondary">JSON</button>' +
+      '</td>' +
+    '</tr>';
+  }).join('');
+}
+
+function phase1FindAction(actionId) {
+  return (phase1Data.queue || []).find((action) => action.action_id === actionId) || null;
+}
+
+async function createPhase1Action() {
+  const accountId = document.getElementById('phase1NewActionAccount').value;
+  const targetId = document.getElementById('phase1NewActionTargetId').value.trim();
+  if (!accountId || !targetId) {
+    alert('Chọn account và target id.');
+    return;
+  }
+  let payload = {};
+  try {
+    payload = phase1JsonBody('phase1NewActionPayload', {});
+  } catch (e) {
+    document.getElementById('phase1ActionResult').textContent = 'Payload JSON lỗi: ' + e.message;
+    return;
+  }
+  const body = {
+    type: document.getElementById('phase1NewActionType').value,
+    account_id: accountId,
+    target_type: document.getElementById('phase1NewActionTargetType').value,
+    target_id: targetId,
+    campaign_id: document.getElementById('phase1NewActionCampaign').value.trim() || undefined,
+    template_id: document.getElementById('phase1NewActionTemplate').value.trim() || undefined,
+    payload,
+  };
+  try {
+    const data = await phase1Post('/action-queue', body);
+    document.getElementById('phase1ActionResult').textContent = 'Đã tạo queued action ' + data.action_id;
+    await refreshPhase1Queue();
+  } catch (e) {
+    document.getElementById('phase1ActionResult').textContent = 'Lỗi: ' + e.message;
+  }
+}
+
+async function approvePhase1Action(actionId) {
+  try {
+    await phase1Post('/action-queue/' + encodeURIComponent(actionId) + '/approve', {});
+    setPhase1Status('Đã approve ' + actionId + '.', 'text-emerald-400');
+    await refreshPhase1Queue();
+  } catch (e) {
+    setPhase1Status('Approve lỗi: ' + e.message, 'text-red-400');
+  }
+}
+
+async function runPhase1Action(actionId) {
+  try {
+    const data = await phase1Post('/action-queue/run-next', { action_id: actionId });
+    openPhase1Drawer('Run result', actionId, data);
+    await refreshPhase1Queue();
+    await refreshPhase1Leads();
+    await refreshPhase1Groups();
+  } catch (e) {
+    setPhase1Status('Run action lỗi: ' + e.message, 'text-red-400');
+  }
+}
+
+async function runPhase1Next() {
+  try {
+    const data = await phase1Post('/action-queue/run-next', {});
+    openPhase1Drawer('Run next result', data.action_id || '', data);
+    await refreshPhase1Queue();
+    await refreshPhase1Leads();
+    await refreshPhase1Groups();
+  } catch (e) {
+    setPhase1Status('Run next lỗi: ' + e.message, 'text-red-400');
+  }
+}
+
+async function runPhase1NextForAccount() {
+  const accountId = document.getElementById('phase1QueueAccountFilter').value || document.getElementById('phase1NewActionAccount').value;
+  if (!accountId) {
+    alert('Chọn account filter hoặc account tạo action.');
+    return;
+  }
+  try {
+    const data = await phase1Post('/action-queue/run-next', { account_id: accountId });
+    openPhase1Drawer('Run next account result', accountId, data);
+    await refreshPhase1Queue();
+    await refreshPhase1Leads();
+    await refreshPhase1Groups();
+  } catch (e) {
+    setPhase1Status('Run next theo account lỗi: ' + e.message, 'text-red-400');
+  }
+}
+
+function openPhase1ActionApi(actionId) {
+  const action = phase1FindAction(actionId);
+  if (!action) return;
+  const map = {
+    resolve_phone: 'findUser',
+    inspect_group: 'getGroupLinkInfo',
+    scan_group_member: 'getGroupInfo',
+    send_message: 'sendMessage',
+    send_friend_request: 'sendFriendRequest',
+    invite_group: 'inviteUserToGroups',
+    post_group: 'sendMessage',
+    update_profile: 'updateProfile',
+  };
+  const method = map[action.type] || '';
+  if (!method) return;
+  switchTab('api');
+  syncAccountSelectors(action.account_id || '');
+  selectMethod(method);
+  const payload = action.payload || {};
+  let args = [];
+  if (action.type === 'resolve_phone') args = [action.target_id];
+  else if (action.type === 'inspect_group') args = [{ link: action.target_id }];
+  else if (action.type === 'scan_group_member') args = [action.target_id];
+  else if (action.type === 'send_message' || action.type === 'post_group') args = [{ msg: payload.message || payload.msg || '' }, action.target_id, action.target_type === 'group' ? 1 : 0];
+  else if (action.type === 'send_friend_request') args = [payload.message || payload.msg || '', action.target_id];
+  else if (action.type === 'invite_group') args = [payload.user_id || action.target_id, payload.group_ids || payload.group_id || []];
+  else if (action.type === 'update_profile') args = [payload];
+  document.getElementById('argsInput').value = JSON.stringify(args, null, 2);
+}
+
+function openPhase1Drawer(title, meta, data) {
+  document.getElementById('phase1DrawerTitle').textContent = title || 'Raw JSON';
+  document.getElementById('phase1DrawerMeta').textContent = meta || '';
+  document.getElementById('phase1DrawerBody').textContent = JSON.stringify(data || {}, null, 2);
+  document.getElementById('phase1JsonDrawer').classList.add('open');
+}
+
+function closePhase1Drawer() {
+  document.getElementById('phase1JsonDrawer').classList.remove('open');
+}
+
+async function refreshPhase1Notifications() {
+  try {
+    phase1Data.notifications = await phase1Request('/notifications');
+    renderPhase1Notifications();
+    renderPhase1Dashboard();
+  } catch (e) {
+    setPhase1Status('Tải notifications lỗi: ' + e.message, 'text-red-400');
+  }
+}
+
+function renderPhase1NotificationList(targetId, limit = 100) {
+  const el = document.getElementById(targetId);
+  if (!el) return;
+  const items = (Array.isArray(phase1Data.notifications) ? phase1Data.notifications.slice() : [])
+    .sort((a, b) => String(b.created_at || '').localeCompare(String(a.created_at || '')))
+    .slice(0, limit);
+  if (!items.length) {
+    el.innerHTML = '<div class="px-4 py-6 text-sm text-gray-500">Chưa có notification.</div>';
+    return;
+  }
+  el.innerHTML = '<div class="divide-y divide-gray-800">' + items.map((item) => {
+    const eventId = item.metadata?.event_id || '';
+    return '<div class="px-4 py-3">' +
+      '<div class="flex items-start gap-3">' +
+        '<div class="shrink-0">' + phase1StatusBadge(item.type || 'notification') + '</div>' +
+        '<div class="min-w-0 flex-1">' +
+          '<div class="text-sm text-white">' + escHtml(item.message || '—') + '</div>' +
+          '<div class="text-xs text-gray-500 mt-1">' + escHtml(item.account_id || '—') + ' · ' + escHtml(item.thread_id || '—') + ' · ' + escHtml(formatDateTime(item.created_at)) + '</div>' +
+          (eventId ? '<div class="text-xs text-gray-600 mono mt-1">event: ' + escHtml(eventId) + '</div>' : '') +
+        '</div>' +
+        '<div class="flex gap-2 shrink-0">' +
+          (eventId ? '<button onclick="prefillPhase1SyncEvent(&quot;' + escHtml(eventId) + '&quot;, &quot;' + escHtml(item.account_id || '') + '&quot;)" class="phase1-btn secondary">Sync</button>' : '') +
+          '<button onclick="openPhase1Drawer(&quot;Notification JSON&quot;, &quot;' + escHtml(item.notification_id || '') + '&quot;, phase1FindNotification(&quot;' + escHtml(item.notification_id || '') + '&quot;))" class="phase1-btn secondary">JSON</button>' +
+        '</div>' +
+      '</div>' +
+    '</div>';
+  }).join('') + '</div>';
+}
+
+function renderPhase1Notifications() {
+  renderPhase1NotificationList('phase1NotificationsList', 200);
+}
+
+function phase1FindNotification(notificationId) {
+  return (phase1Data.notifications || []).find((item) => item.notification_id === notificationId) || null;
+}
+
+function prefillPhase1SyncEvent(eventId, accountId) {
+  switchPhase1View('crm');
+  document.getElementById('phase1SyncEventId').value = eventId || '';
+  document.getElementById('phase1SyncAccountId').value = accountId || '';
+}
+
+async function refreshPhase1CrmConfig() {
+  try {
+    phase1Data.crmConfig = await phase1Request('/zalo-crm/config');
+    renderPhase1CrmConfig();
+  } catch (e) {
+    setPhase1Status('Tải CRM config lỗi: ' + e.message, 'text-red-400');
+  }
+}
+
+function renderPhase1CrmConfig() {
+  const el = document.getElementById('phase1CrmEnv');
+  if (!el) return;
+  const cfg = phase1Data.crmConfig || {};
+  const rows = [
+    ['ZALOCRM_BASE_URL', cfg.base_url_configured ? 'configured' : 'not configured'],
+    ['Sync path', cfg.sync_path || '/api/zca-js/conversations/sync'],
+    ['Mock allowed', cfg.mock_allowed ? 'true' : 'false'],
+    ['Secret', cfg.has_secret ? 'configured' : 'not configured'],
+    ['Org ID', cfg.has_org_id ? 'configured' : 'not configured'],
+    ['API key', cfg.has_api_key ? 'configured' : 'not configured'],
+    ['Timeout', phase1Num(cfg.timeout_ms) + 'ms'],
+  ];
+  el.innerHTML = rows.map((row) => '<dt>' + escHtml(row[0]) + '</dt><dd>' + escHtml(row[1]) + '</dd>').join('');
+}
+
+async function updatePhase1CustomerStage() {
+  const customerId = document.getElementById('phase1StageCustomerId').value.trim();
+  if (!customerId) {
+    alert('Nhập phone hoặc Zalo UID.');
+    return;
+  }
+  const strict = document.getElementById('phase1StageStrict').checked;
+  const body = {
+    stage: document.getElementById('phase1StageSelect').value,
+    reason: document.getElementById('phase1StageReason').value.trim() || undefined,
+    operator: document.getElementById('phase1StageOperator').value.trim() || undefined,
+    strict,
+  };
+  try {
+    const data = await phase1Post('/customers/' + encodeURIComponent(customerId) + '/stage' + (strict ? '?strict=true' : ''), body, 'PATCH');
+    document.getElementById('phase1StageResult').textContent = 'Updated phone_lead=' + data.updated.phone_lead + ', group_members=' + data.updated.group_members;
+    await refreshPhase1Leads();
+    await refreshPhase1Groups();
+    await refreshPhase1DashboardOnly();
+  } catch (e) {
+    document.getElementById('phase1StageResult').textContent = 'Lỗi: ' + e.message;
+  }
+}
+
+function prefillPhase1Stage(customerId, stage) {
+  switchPhase1View('crm');
+  document.getElementById('phase1StageCustomerId').value = customerId || '';
+  document.getElementById('phase1StageSelect').value = stage || 'engaged';
+}
+
+async function syncPhase1EventToCrm() {
+  const body = {
+    event_id: document.getElementById('phase1SyncEventId').value.trim() || undefined,
+    account_id: document.getElementById('phase1SyncAccountId').value.trim() || undefined,
+  };
+  try {
+    const data = await phase1Post('/zalo-crm/sync-conversation', body);
+    document.getElementById('phase1CrmResult').textContent = JSON.stringify(data, null, 2);
+    setPhase1Status('Đã gọi sync ZaloCRM.', 'text-emerald-400');
+  } catch (e) {
+    document.getElementById('phase1CrmResult').textContent = 'Lỗi sync: ' + e.message;
+    setPhase1Status('Sync ZaloCRM lỗi: ' + e.message, 'text-red-400');
+  }
+}
+
+async function savePhase1WebhookEvent() {
+  let body;
+  try {
+    body = phase1JsonBody('phase1WebhookJson', {});
+  } catch (e) {
+    document.getElementById('phase1CrmResult').textContent = 'Webhook JSON lỗi: ' + e.message;
+    return;
+  }
+  try {
+    const data = await phase1Post('/webhooks/zalo-event', body);
+    document.getElementById('phase1CrmResult').textContent = JSON.stringify(data, null, 2);
+    if (data.event?.event_id) document.getElementById('phase1SyncEventId').value = data.event.event_id;
+    if (data.event?.account_id) document.getElementById('phase1SyncAccountId').value = data.event.account_id;
+    await refreshPhase1Notifications();
+    setPhase1Status('Đã lưu event vào Phase 1.', 'text-emerald-400');
+  } catch (e) {
+    document.getElementById('phase1CrmResult').textContent = 'Lỗi save event: ' + e.message;
+  }
+}
+
+async function sendPhase1TestNotification() {
+  try {
+    const accountId = document.getElementById('phase1SyncAccountId').value.trim() || document.getElementById('phase1NewActionAccount').value || undefined;
+    const data = await phase1Post('/notifications/test', {
+      type: 'new_inbox',
+      account_id: accountId,
+      thread_id: document.getElementById('phase1StageCustomerId').value.trim() || 'test-thread',
+      message: 'Phase1 UI test notification',
+    });
+    openPhase1Drawer('Test notification', data.notification_id, data);
+    await refreshPhase1Notifications();
+  } catch (e) {
+    setPhase1Status('Test notification lỗi: ' + e.message, 'text-red-400');
+  }
+}
+
+function openPhase1Notifications() {
+  switchTab('phase1');
+  switchPhase1View('crm');
+}
+
+function phase1CsvEscape(value) {
+  const text = value === undefined || value === null ? '' : String(value);
+  return '"' + text.replace(/"/g, '""') + '"';
+}
+
+function phase1RowsToCsv(rows) {
+  const columns = Array.from(rows.reduce((set, row) => {
+    Object.keys(row || {}).forEach((key) => set.add(key));
+    return set;
+  }, new Set()));
+  return columns.map(phase1CsvEscape).join(',') + '\\n' + rows.map((row) =>
+    columns.map((col) => phase1CsvEscape(typeof row[col] === 'object' ? JSON.stringify(row[col]) : row[col])).join(',')
+  ).join('\\n');
+}
+
+function exportPhase1LeadsCsv() {
+  const rows = Array.isArray(phase1Data.phoneLeads) ? phase1Data.phoneLeads : [];
+  triggerCsvDownload('phase1-phone-leads.csv', phase1RowsToCsv(rows));
+}
+
+function exportPhase1GroupsCsv() {
+  const rows = Array.isArray(phase1Data.groups) ? phase1Data.groups : [];
+  triggerCsvDownload('phase1-group-candidates.csv', phase1RowsToCsv(rows));
+}
+
+async function loadPhase1DataSet(type) {
+  const endpoints = {
+    phoneLeads: '/phone-leads',
+    groupCandidates: '/group-candidates',
+    actionQueue: '/action-queue',
+    conversationEvents: '/conversation-events',
+  };
+  const path = endpoints[type];
+  if (!path) return;
+  try {
+    const data = await phase1Request(path);
+    const rows = Array.isArray(data) ? data : [];
+    const columns = Array.from(rows.reduce((set, row) => {
+      Object.keys(row || {}).forEach((key) => set.add(key));
+      return set;
+    }, new Set()));
+    const now = new Date().toISOString();
+    const dataSet = {
+      id: 'phase1_' + type + '_' + Date.now().toString(36),
+      type: 'phase1_' + type,
+      title: 'Phase1 ' + type,
+      accountId: '',
+      columns,
+      rows: rows.map((row) => {
+        const flat = {};
+        columns.forEach((col) => {
+          flat[col] = typeof row[col] === 'object' ? JSON.stringify(row[col]) : row[col];
+        });
+        return flat;
+      }),
+      createdAt: now,
+    };
+    dataSets.unshift(dataSet);
+    activeDataSetId = dataSet.id;
+    saveDataSets();
+    refreshDataTab();
+  } catch (e) {
+    alert('Tải dataset lỗi: ' + e.message);
+  }
+}
+
+function normalizeListenerPayloadForPhase1(cacheId) {
+  const item = phase1ListenerEvents[cacheId];
+  if (!item) throw new Error('Không tìm thấy listener event.');
+  const data = item.data && typeof item.data === 'object' ? item.data : { message_text: String(item.data || '') };
+  const accountId = document.getElementById('listenerAccount')?.value || data.account_id || data.accountId || 'unknown';
+  const threadId = data.thread_id || data.threadId || data.group_id || data.groupId || data.grid || data.uidFrom || data.senderId || data.fromId || 'unknown';
+  const eventId = data.event_id || data.eventId || data.msgId || data.msg_id || undefined;
+  const messageText = data.message_text || data.messageText || data.text || data.message || data.msg || data.content;
+  const threadType = data.thread_type || data.threadType || (data.group_id || data.groupId || data.grid ? 'group' : 'user');
+  return {
+    ...data,
+    event_id: eventId,
+    event_type: item.event,
+    account_id: accountId,
+    thread_id: String(threadId),
+    thread_type: threadType,
+    direction: data.direction || 'inbound',
+    message_text: messageText,
+  };
+}
+
+async function saveListenerEventToPhase1(cacheId) {
+  try {
+    const payload = normalizeListenerPayloadForPhase1(cacheId);
+    const data = await phase1Post('/webhooks/zalo-event', payload);
+    setPhase1Status('Đã lưu listener event vào Phase 1: ' + data.event.event_id, 'text-emerald-400');
+    await refreshPhase1Notifications();
+    return data;
+  } catch (e) {
+    setPhase1Status('Lưu listener event lỗi: ' + e.message, 'text-red-400');
+    throw e;
+  }
+}
+
+async function syncListenerEventToCrm(cacheId) {
+  try {
+    const saved = await saveListenerEventToPhase1(cacheId);
+    const event = saved.event || {};
+    const data = await phase1Post('/zalo-crm/sync-conversation', {
+      event_id: event.event_id,
+      account_id: event.account_id,
+    });
+    switchTab('phase1');
+    switchPhase1View('crm');
+    document.getElementById('phase1SyncEventId').value = event.event_id || '';
+    document.getElementById('phase1SyncAccountId').value = event.account_id || '';
+    document.getElementById('phase1CrmResult').textContent = JSON.stringify(data, null, 2);
+  } catch (e) {
+    switchTab('phase1');
+    switchPhase1View('crm');
+    document.getElementById('phase1CrmResult').textContent = 'Lỗi sync listener event: ' + e.message;
+  }
 }
 
 function clearEvents() {
