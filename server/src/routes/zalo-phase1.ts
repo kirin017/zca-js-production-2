@@ -51,6 +51,9 @@ type SessionApi = API & Record<string, (...args: unknown[]) => Promise<unknown> 
 const THREAD_TYPE_USER = 0;
 const THREAD_TYPE_GROUP = 1;
 const SLA_MINUTES = Number(process.env.ZALO_PHASE1_SLA_MINUTES ?? 10);
+const ACTION_RUNNING_TIMEOUT_MS = Number(process.env.ZALO_PHASE1_ACTION_RUNNING_TIMEOUT_MS ?? 15 * 60 * 1000);
+const ZALOCRM_SYNC_TIMEOUT_MS = Number(process.env.ZALOCRM_SYNC_TIMEOUT_MS ?? 10_000);
+const WORKER_ID = `phase1_${process.pid}_${Math.random().toString(36).slice(2, 8)}`;
 
 const ACCOUNT_ROLES: Phase1AccountRole[] = ["scan", "friend", "invite", "group_care", "inbox_sale", "cskh"];
 const ACCOUNT_STATUSES: Phase1AccountStatus[] = ["warming", "active", "limited", "reported", "locked"];
@@ -83,6 +86,7 @@ const OUTBOUND_ACTIONS = new Set<Phase1ActionType>([
     "post_group",
     "update_profile",
 ]);
+const ACTIVE_SEND_STATUSES = new Set<Phase1ActionStatus>(["approved", "running", "success"]);
 const DEFAULT_DAILY_LIMITS: Record<Phase1ActionType, number> = {
     resolve_phone: 300,
     inspect_group: 200,
@@ -132,6 +136,30 @@ function normalizePhoneList(value: unknown): string[] {
 function getString(body: JsonRecord, key: string): string | undefined {
     const value = body[key];
     return typeof value === "string" && value.trim() ? value.trim() : undefined;
+}
+
+function getAnyString(body: JsonRecord, keys: string[]): string | undefined {
+    for (const key of keys) {
+        const value = getString(body, key);
+        if (value) return value;
+    }
+    return undefined;
+}
+
+function getAnyValue(body: JsonRecord, keys: string[]): unknown {
+    for (const key of keys) {
+        const value = body[key];
+        if (value !== undefined && value !== null && value !== "") return value;
+    }
+    return undefined;
+}
+
+function parseThreadType(body: JsonRecord): "user" | "group" {
+    const value = getAnyValue(body, ["thread_type", "threadType", "type", "chatType"]);
+    const text = typeof value === "string" ? value.toLowerCase() : value;
+    if (text === "group" || text === "group_event" || text === "room" || value === 1) return "group";
+    if (body.group_id || body.groupId || body.grid || body.gridId) return "group";
+    return "user";
 }
 
 function getNumber(body: JsonRecord, key: string): number | undefined {
@@ -254,11 +282,40 @@ function todayPrefix(): string {
     return new Date().toISOString().slice(0, 10);
 }
 
+function parseTimeMs(value?: string): number | undefined {
+    if (!value) return undefined;
+    const parsed = Date.parse(value);
+    return Number.isFinite(parsed) ? parsed : undefined;
+}
+
+function isStaleRunningAction(action: StoredActionQueueItem, nowMs = Date.now()): boolean {
+    if (action.status !== "running") return false;
+    const startedMs = parseTimeMs(action.started_at ?? action.updated_at);
+    return startedMs !== undefined && nowMs - startedMs > ACTION_RUNNING_TIMEOUT_MS;
+}
+
+function recoverStaleRunningActions(): StoredActionQueueItem[] {
+    const recovered: StoredActionQueueItem[] = [];
+    for (const action of loadActionQueue()) {
+        if (!isStaleRunningAction(action)) continue;
+        recovered.push(
+            updateActionFailure(
+                action,
+                "failed",
+                `Running action timed out after ${ACTION_RUNNING_TIMEOUT_MS}ms`,
+            ),
+        );
+    }
+    return recovered;
+}
+
 function getDailyLimit(account: StoredZaloAccount, type: Phase1ActionType): number {
     return account.daily_limits?.[type] ?? DEFAULT_DAILY_LIMITS[type];
 }
 
 function canRunAction(action: StoredActionQueueItem): { ok: true } | { ok: false; status: Phase1ActionStatus; reason: string } {
+    recoverStaleRunningActions();
+
     const account = getOrCreateAccount(action.account_id);
     if (!account) return { ok: false, status: "blocked", reason: `Account "${action.account_id}" is not logged in or configured` };
 
@@ -279,8 +336,14 @@ function canRunAction(action: StoredActionQueueItem): { ok: true } | { ok: false
         (item) =>
             item.account_id === action.account_id
             && item.type === action.type
-            && !!item.executed_at?.startsWith(today)
-            && (item.status === "success" || item.status === "running"),
+            && (
+                (item.status === "success" && !!item.executed_at?.startsWith(today))
+                || (
+                    item.status === "running"
+                    && !isStaleRunningAction(item)
+                    && !!(item.started_at ?? item.updated_at)?.startsWith(today)
+                )
+            ),
     ).length;
     if (executedToday >= getDailyLimit(account, action.type)) {
         return { ok: false, status: "blocked", reason: `Daily limit reached for ${action.type}` };
@@ -290,7 +353,7 @@ function canRunAction(action: StoredActionQueueItem): { ok: true } | { ok: false
         const duplicateTarget = loadActionQueue().find(
             (item) =>
                 item.action_id !== action.action_id
-                && item.status === "success"
+                && ACTIVE_SEND_STATUSES.has(item.status)
                 && item.target_id === action.target_id
                 && item.content_hash === action.content_hash,
         );
@@ -302,10 +365,10 @@ function canRunAction(action: StoredActionQueueItem): { ok: true } | { ok: false
             loadActionQueue()
                 .filter(
                     (item) =>
-                        item.status === "success"
+                        ACTIVE_SEND_STATUSES.has(item.status)
                         && item.content_hash === action.content_hash
                         && item.campaign_id === action.campaign_id
-                        && !!item.executed_at?.startsWith(today),
+                        && !!(item.executed_at ?? item.started_at ?? item.updated_at)?.startsWith(today),
                 )
                 .map((item) => item.target_id),
         );
@@ -316,6 +379,25 @@ function canRunAction(action: StoredActionQueueItem): { ok: true } | { ok: false
     }
 
     return { ok: true };
+}
+
+function claimActionForRun(action: StoredActionQueueItem): StoredActionQueueItem | undefined {
+    const latest = getActionQueueItem(action.action_id) ?? action;
+    if (latest.status === "running" && !isStaleRunningAction(latest)) return undefined;
+    if (latest.status === "running" && isStaleRunningAction(latest)) {
+        updateActionFailure(latest, "failed", `Running action timed out after ${ACTION_RUNNING_TIMEOUT_MS}ms`);
+        return undefined;
+    }
+
+    const timestamp = nowIso();
+    return saveActionQueueItem({
+        ...latest,
+        status: "running",
+        started_at: timestamp,
+        updated_at: timestamp,
+        claimed_by: WORKER_ID,
+        attempt_count: (latest.attempt_count ?? 0) + 1,
+    });
 }
 
 function updateActionFailure(
@@ -350,13 +432,17 @@ function updateActionFailure(
 }
 
 async function executeAction(action: StoredActionQueueItem): Promise<StoredActionQueueItem> {
-    const guard = canRunAction(action);
-    if (!guard.ok) return updateActionFailure(action, guard.status, guard.reason);
+    const latest = getActionQueueItem(action.action_id) ?? action;
+    const guard = canRunAction(latest);
+    if (!guard.ok) return updateActionFailure(latest, guard.status, guard.reason);
 
-    const api = getApiForAction(action);
-    if (!api) return updateActionFailure(action, "blocked", `No active session for account "${action.account_id}"`);
+    const running = claimActionForRun(latest);
+    if (!running) {
+        return updateActionFailure(latest, "blocked", "Action is already claimed by another worker");
+    }
 
-    const running = saveActionQueueItem({ ...action, status: "running", updated_at: nowIso() });
+    const api = getApiForAction(running);
+    if (!api) return updateActionFailure(running, "blocked", `No active session for account "${running.account_id}"`);
 
     try {
         let result: unknown;
@@ -543,6 +629,7 @@ async function executeActionsSequential(actions: StoredActionQueueItem[]): Promi
 }
 
 function nextRunnableAction(accountId?: string): StoredActionQueueItem | undefined {
+    recoverStaleRunningActions();
     return loadActionQueue()
         .filter((action) => !accountId || action.account_id === accountId)
         .filter((action) => action.status === "approved" || (!OUTBOUND_ACTIONS.has(action.type) && action.status === "queued"))
@@ -952,23 +1039,23 @@ app.get("/action-queue/stats", (c) => {
 
 app.post("/webhooks/zalo-event", async (c) => {
     const body = await readJson(c);
-    const accountId = getString(body, "account_id") ?? getString(body, "accountId") ?? "unknown";
-    const threadId = getString(body, "thread_id") ?? getString(body, "threadId") ?? getString(body, "senderId") ?? "unknown";
-    const threadType = body.thread_type === "group" || body.type === "group" ? "group" : "user";
+    const accountId = getAnyString(body, ["account_id", "accountId"]) ?? "unknown";
+    const threadId = getAnyString(body, ["thread_id", "threadId", "group_id", "groupId", "grid", "gridId", "uidFrom", "senderId"]) ?? "unknown";
+    const threadType = parseThreadType(body);
     const direction = body.direction === "outbound" ? "outbound" : "inbound";
     const event: StoredConversationEvent = {
-        event_id: getString(body, "event_id") ?? makePhase1Id("evt"),
+        event_id: getAnyString(body, ["event_id", "eventId"]) ?? makePhase1Id("evt"),
         account_id: accountId,
         thread_id: threadId,
         thread_type: threadType,
         direction,
-        message_text: getString(body, "message_text") ?? getString(body, "text") ?? getString(body, "message"),
+        message_text: getAnyString(body, ["message_text", "messageText", "text", "message", "msg", "body"]),
         attachments: Array.isArray(body.attachments) ? body.attachments : undefined,
-        campaign_id: getString(body, "campaign_id"),
-        source_id: getString(body, "source_id"),
-        zalo_crm_thread_url: getString(body, "zalo_crm_thread_url"),
+        campaign_id: getAnyString(body, ["campaign_id", "campaignId"]),
+        source_id: getAnyString(body, ["source_id", "sourceId"]),
+        zalo_crm_thread_url: getAnyString(body, ["zalo_crm_thread_url", "zaloCrmThreadUrl"]),
         raw: body,
-        created_at: getString(body, "created_at") ?? nowIso(),
+        created_at: getAnyString(body, ["created_at", "createdAt"]) ?? nowIso(),
     };
     const saved = saveConversationEvent(event);
     let notification: StoredNotification | undefined;
@@ -990,22 +1077,67 @@ app.post("/webhooks/zalo-event", async (c) => {
 
 app.post("/zalo-crm/sync-conversation", async (c) => {
     const body = await readJson(c);
-    const eventId = getString(body, "event_id");
+    const eventId = getAnyString(body, ["event_id", "eventId"]);
+    const accountId = getAnyString(body, ["account_id", "accountId"]);
     const event = eventId ? loadConversationEvents().find((item) => item.event_id === eventId) : undefined;
+    if (event && accountId && event.account_id !== accountId) {
+        return c.json(
+            { ok: false, error: `event_id ${eventId} belongs to account ${event.account_id}` },
+            400,
+        );
+    }
     const payload = event ?? body;
     const baseUrl = process.env.ZALOCRM_BASE_URL;
     if (!baseUrl) {
-        return c.json({ ok: true, data: { mode: "mock", payload, message: "ZALOCRM_BASE_URL not configured" } });
+        const data = { mode: "mock", payload, warning: "ZALOCRM_BASE_URL not configured; conversation was not synced" };
+        if (process.env.ZALOCRM_SYNC_ALLOW_MOCK === "true") {
+            return c.json({ ok: true, data });
+        }
+        return c.json({ ok: false, error: data.warning, data }, 424);
     }
 
     const path = process.env.ZALOCRM_SYNC_PATH ?? "/api/zca-js/conversations/sync";
-    const response = await fetch(new URL(path, baseUrl), {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-    });
-    const data = await response.json().catch(() => ({}));
-    return c.json({ ok: response.ok, data, status: response.status }, response.ok ? 200 : 502);
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), ZALOCRM_SYNC_TIMEOUT_MS);
+    try {
+        const headers: Record<string, string> = { "Content-Type": "application/json" };
+        if (process.env.ZALOCRM_SYNC_SECRET) headers["x-zalocrm-sync-secret"] = process.env.ZALOCRM_SYNC_SECRET;
+        if (process.env.ZALOCRM_ORG_ID) headers["x-zalocrm-org-id"] = process.env.ZALOCRM_ORG_ID;
+        if (process.env.ZALOCRM_API_KEY) headers["x-api-key"] = process.env.ZALOCRM_API_KEY;
+
+        const response = await fetch(new URL(path, baseUrl), {
+            method: "POST",
+            headers,
+            body: JSON.stringify(payload),
+            signal: controller.signal,
+        });
+        const text = await response.text();
+        let data: unknown = {};
+        if (text.trim()) {
+            try {
+                data = JSON.parse(text);
+            } catch {
+                data = { raw: text.slice(0, 2000) };
+            }
+        }
+        return c.json(
+            { ok: response.ok, data, status: response.status, status_text: response.statusText },
+            response.ok ? 200 : 502,
+        );
+    } catch (error) {
+        const aborted = error instanceof Error && error.name === "AbortError";
+        return c.json(
+            {
+                ok: false,
+                error: aborted
+                    ? `ZaloCRM sync timed out after ${ZALOCRM_SYNC_TIMEOUT_MS}ms`
+                    : error instanceof Error ? error.message : String(error),
+            },
+            aborted ? 504 : 502,
+        );
+    } finally {
+        clearTimeout(timeout);
+    }
 });
 
 app.post("/notifications/test", async (c) => {

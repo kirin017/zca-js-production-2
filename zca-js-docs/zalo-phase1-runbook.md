@@ -26,9 +26,13 @@ Optional ZaloCRM sync:
 ```bash
 ZALOCRM_BASE_URL=http://localhost:3000
 ZALOCRM_SYNC_PATH=/api/zca-js/conversations/sync
+ZALOCRM_SYNC_TIMEOUT_MS=10000
+ZALOCRM_SYNC_SECRET=change-me
+ZALOCRM_ORG_ID=org_...
+ZALOCRM_API_KEY=...
 ```
 
-If `ZALOCRM_BASE_URL` is not set, `/phase1/zalo-crm/sync-conversation` runs in mock mode and returns the payload without sending it.
+If `ZALOCRM_BASE_URL` is not set, `/phase1/zalo-crm/sync-conversation` returns `424` to make the missing CRM sync explicit. For local smoke tests only, set `ZALOCRM_SYNC_ALLOW_MOCK=true` to return the unsent payload in mock mode.
 The current default sync path is a placeholder adapter contract:
 
 ```json
@@ -94,6 +98,8 @@ Dashboard:
 
 - `GET /phase1/dashboard`
 
+Listener/webhook ingestion accepts common flat and nested payload shapes, including `data.*`, `data.data.*`, `content.*`, `message.*`, `payload.*`, and `metadata.*`. It maps common aliases for `thread_id`, `sender_id`, `campaign_id`, `source_id`, `template_id`, and `script_id`; unknown fields are retained in `raw`.
+
 ## Queue Rule
 
 All mutating outbound actions must go through `action_queue`:
@@ -119,6 +125,13 @@ Outbound actions require:
 5. same-content broadcast guardrail not exceeded
 
 `POST /phase1/action-queue` always creates actions as `queued`; client-supplied `status` is ignored. `run=true` helpers execute queued read actions sequentially so per-account guardrails observe each action before the next one runs.
+
+Execution uses a lightweight claim step before calling Zalo APIs:
+
+- A runnable item is re-read from the store and changed to `running` with `started_at`, `claimed_by`, and `attempt_count`.
+- Duplicate/same-content checks include `approved`, `running`, and `success`, so two workers cannot intentionally send the same approved content to the same target in the same window.
+- Stale `running` actions are marked `failed` before quota checks. Default timeout is 15 minutes and can be changed with `ZALO_PHASE1_ACTION_RUNNING_TIMEOUT_MS`.
+- Daily quota counts successful actions and non-stale running actions only.
 
 ## Stage Key
 

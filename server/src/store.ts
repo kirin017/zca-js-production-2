@@ -292,7 +292,10 @@ export type StoredActionQueueItem = {
     created_at: string;
     updated_at: string;
     approved_at?: string;
+    started_at?: string;
     executed_at?: string;
+    claimed_by?: string;
+    attempt_count?: number;
 };
 
 export type StoredConversationEvent = {
