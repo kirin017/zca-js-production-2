@@ -54,6 +54,11 @@ type ChatCompletionMessage = {
     }>;
 };
 
+type FriendRequestCommand = {
+    userId: string;
+    message: string;
+};
+
 class McpBridge {
     client: Client | null;
     tools: ChatTool[];
@@ -213,6 +218,30 @@ class ZaloBot {
 
         if (this.activeThreads.has(threadKey)) {
             await this.sendText(message, "Dang xu ly tin nhan truoc. Hay cho mot chut.");
+            return;
+        }
+
+        const friendRequestCommand = parseFriendRequestCommand(message.data.content);
+        if (friendRequestCommand) {
+            try {
+                await this.api.sendTypingEvent(message.threadId, message.type).catch(() => {
+                    // ignore
+                });
+                await this.api.sendFriendRequest(friendRequestCommand.message, friendRequestCommand.userId);
+                await this.sendText(
+                    message,
+                    [
+                        "Da gui loi moi ket ban Zalo.",
+                        `UID: ${friendRequestCommand.userId}`,
+                        `Loi nhan: ${friendRequestCommand.message}`,
+                    ].join("\n"),
+                );
+            } catch (error) {
+                await this.sendText(
+                    message,
+                    `Khong gui duoc loi moi ket ban: ${error instanceof Error ? error.message : String(error)}`,
+                );
+            }
             return;
         }
 
@@ -388,6 +417,51 @@ function buildSystemPrompt(): string {
 
 function isObjectRecord(value: unknown): value is Record<string, unknown> {
     return !!value && typeof value === "object" && !Array.isArray(value);
+}
+
+function normalizeCommandText(text: string): string {
+    return text
+        .normalize("NFD")
+        .replace(/\p{Diacritic}/gu, "")
+        .toLowerCase();
+}
+
+function parseFriendRequestCommand(content: string): FriendRequestCommand | null {
+    const trimmed = content.trim();
+    const directMatch = trimmed.match(/^\/?(ketban|ket-ban|addfriend|add-friend|friend)\s+(\d{5,})(?:\s+([\s\S]+))?$/i);
+    if (directMatch) {
+        return {
+            userId: directMatch[2],
+            message: directMatch[3]?.trim() || "Xin chao, minh muon ket ban voi ban.",
+        };
+    }
+
+    const normalized = normalizeCommandText(trimmed);
+    if (/^\/?ket\s+ban\s+\d/.test(normalized)) {
+        const uidMatch = trimmed.match(/\b(\d{8,})\b/);
+        const userId = uidMatch?.[1];
+        if (userId) {
+            const trailing = trimmed.slice(trimmed.indexOf(userId) + userId.length).trim();
+            return {
+                userId,
+                message: trailing || "Xin chao, minh muon ket ban voi ban.",
+            };
+        }
+    }
+
+    if (!/(ket ban|add friend|gui loi moi ket ban|send friend request)/.test(normalized)) return null;
+    if (!/(uid|user id|userid|zalo id)/.test(normalized)) return null;
+
+    const uidMatch = trimmed.match(/(?:uid|user\s*id|userid|zalo\s*id)\D{0,12}(\d{5,})/i)
+        ?? trimmed.match(/\b(\d{8,})\b/);
+    const userId = uidMatch?.[1];
+    if (!userId) return null;
+
+    const messageMatch = trimmed.match(/(?:loi nhan|lời nhắn|message|msg|noi dung|nội dung)\s*[:：-]?\s*([\s\S]+)$/i);
+    return {
+        userId,
+        message: messageMatch?.[1]?.trim() || "Xin chao, minh muon ket ban voi ban.",
+    };
 }
 
 function collectMessageContentParts(value: unknown, parts: Set<string>, depth: number = 0): void {

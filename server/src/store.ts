@@ -180,6 +180,7 @@ export type Phase1CustomerStage =
 export type Phase1ActionType =
     | "resolve_phone"
     | "inspect_group"
+    | "join_group"
     | "scan_group_member"
     | "send_message"
     | "send_friend_request"
@@ -267,6 +268,9 @@ export type StoredGroupMember = {
     group_id: string;
     zalo_uid: string;
     name?: string;
+    gender?: "male" | "female" | "unknown";
+    gender_raw?: unknown;
+    gender_updated_at?: string;
     source_id?: string;
     stage: Phase1CustomerStage;
     tags: string[];

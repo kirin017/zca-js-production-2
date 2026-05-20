@@ -204,7 +204,8 @@
     "error": "TypeError: Cannot create property 'members' on string '722846840635990563'"
   },
   "getGroupMembersInfo": {
-    "status": "ok"
+    "status": "error",
+    "error": "Tham số không hợp lệ"
   },
   "enableGroupLink": {
     "status": "ok"

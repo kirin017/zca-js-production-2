@@ -314,6 +314,8 @@ export const UI_HTML = /* html */ `<!DOCTYPE html>
   .phase1-btn.secondary:hover { background:#374151; color:#fff; }
   .phase1-btn.danger { background:#7f1d1d; color:#fecaca; border:1px solid #991b1b; }
   .phase1-btn:disabled { opacity:.5; cursor:not-allowed; }
+  .phase1-progress { height:8px; overflow:hidden; border-radius:999px; background:#1f2937; border:1px solid #374151; }
+  .phase1-progress > span { display:block; height:100%; min-width:0; max-width:100%; background:#10b981; transition:width .2s ease; }
   .phase1-table { width:100%; text-align:left; font-size:13px; }
   .phase1-table th { color:#94a3b8; font-weight:500; padding:10px 12px; background:#030712; position:sticky; top:0; z-index:1; white-space:nowrap; }
   .phase1-table td { padding:10px 12px; border-top:1px solid #1f2937; vertical-align:top; color:#d1d5db; }
@@ -857,6 +859,7 @@ export const UI_HTML = /* html */ `<!DOCTYPE html>
                       <th>Stage</th>
                       <th>Source</th>
                       <th>Updated</th>
+                      <th>Action</th>
                     </tr>
                   </thead>
                   <tbody id="phase1LeadsTbody"></tbody>
@@ -867,6 +870,7 @@ export const UI_HTML = /* html */ `<!DOCTYPE html>
         </section>
 
         <section id="phase1-view-groups" class="phase1-view hidden space-y-4">
+          <div id="phase1GroupProgress" class="grid gap-3 md:grid-cols-3"></div>
           <div class="grid gap-4 xl:grid-cols-[minmax(360px,0.75fr)_minmax(0,1.25fr)]">
             <div class="space-y-4">
               <div class="phase1-card">
@@ -904,6 +908,9 @@ export const UI_HTML = /* html */ `<!DOCTYPE html>
                     <label class="text-xs text-gray-400 flex items-center gap-2 px-2 py-1 rounded border border-gray-800">
                       <input id="phase1InspectRunNow" type="checkbox" class="accent-indigo-500" /> Run now
                     </label>
+                    <label class="text-xs text-gray-400 flex items-center gap-2 px-2 py-1 rounded border border-gray-800">
+                      <input id="phase1GroupJoinBeforeScan" type="checkbox" class="accent-indigo-500" /> Join before scan
+                    </label>
                     <input id="phase1GroupMaxMembers" type="number" class="phase1-field w-32 py-1.5" value="1000" min="1" placeholder="max members" />
                   </div>
                   <div id="phase1GroupResult" class="text-xs text-gray-500"></div>
@@ -936,6 +943,104 @@ export const UI_HTML = /* html */ `<!DOCTYPE html>
                   </div>
                   <input id="phase1RecommendedAction" class="phase1-field" placeholder="recommended action" />
                   <button onclick="scorePhase1Group()" class="phase1-btn">Score group</button>
+                </div>
+              </div>
+
+              <div class="phase1-card">
+                <div class="phase1-card-hd">
+                  <h3 class="text-sm font-semibold text-white">Batch friend requests</h3>
+                </div>
+                <div class="phase1-card-bd space-y-3">
+                  <div class="grid gap-3 md:grid-cols-2">
+                    <div>
+                      <label class="phase1-label">Account send</label>
+                      <select id="phase1FriendAccount" class="phase1-field"></select>
+                    </div>
+                    <div>
+                      <label class="phase1-label">group_id da scan</label>
+                      <input id="phase1FriendGroupId" class="phase1-field mono" placeholder="4213078906177653637" />
+                    </div>
+                    <div>
+                      <label class="phase1-label">limit</label>
+                      <input id="phase1FriendLimit" type="number" min="1" class="phase1-field" value="5" />
+                    </div>
+                    <div>
+                      <label class="phase1-label">delay_ms</label>
+                      <input id="phase1FriendDelay" type="number" min="30000" class="phase1-field" value="60000" />
+                    </div>
+                    <div>
+                      <label class="phase1-label">jitter_ms</label>
+                      <input id="phase1FriendJitter" type="number" min="0" class="phase1-field" value="15000" />
+                    </div>
+                    <div>
+                      <label class="phase1-label">campaign_id</label>
+                      <input id="phase1FriendCampaign" class="phase1-field" placeholder="friend_campaign_may" />
+                    </div>
+                  </div>
+                  <div>
+                    <label class="phase1-label">UID list (neu khong dung group_id)</label>
+                    <textarea id="phase1FriendUids" rows="5" class="phase1-field resize-y mono" placeholder="1234567890&#10;2345678901"></textarea>
+                  </div>
+                  <div>
+                    <label class="phase1-label">Loi nhan ket ban</label>
+                    <textarea id="phase1FriendMessage" rows="3" class="phase1-field resize-y" placeholder="Xin chao, minh muon ket ban voi ban.">Xin chao, minh muon ket ban voi ban.</textarea>
+                  </div>
+                  <div class="flex flex-wrap items-center gap-2">
+                    <button onclick="dryRunPhase1FriendBatch()" class="phase1-btn secondary">Dry run</button>
+                    <button onclick="runPhase1FriendBatch()" class="phase1-btn">Run batch</button>
+                  </div>
+                  <div id="phase1FriendResult" class="text-xs text-gray-500 whitespace-pre-wrap"></div>
+                </div>
+              </div>
+
+              <div class="phase1-card">
+                <div class="phase1-card-hd">
+                  <h3 class="text-sm font-semibold text-white">Batch direct messages</h3>
+                </div>
+                <div class="phase1-card-bd space-y-3">
+                  <div class="grid gap-3 md:grid-cols-2">
+                    <div>
+                      <label class="phase1-label">Account send</label>
+                      <select id="phase1MessageAccount" class="phase1-field"></select>
+                    </div>
+                    <div>
+                      <label class="phase1-label">group_id da scan</label>
+                      <input id="phase1MessageGroupId" class="phase1-field mono" placeholder="4213078906177653637" />
+                    </div>
+                    <div>
+                      <label class="phase1-label">limit</label>
+                      <input id="phase1MessageLimit" type="number" min="1" class="phase1-field" value="5" />
+                    </div>
+                    <div>
+                      <label class="phase1-label">delay_ms</label>
+                      <input id="phase1MessageDelay" type="number" min="10000" class="phase1-field" value="15000" />
+                    </div>
+                    <div>
+                      <label class="phase1-label">jitter_ms</label>
+                      <input id="phase1MessageJitter" type="number" min="0" class="phase1-field" value="5000" />
+                    </div>
+                    <div>
+                      <label class="phase1-label">campaign_id</label>
+                      <input id="phase1MessageCampaign" class="phase1-field" placeholder="message_campaign_may" />
+                    </div>
+                  </div>
+                  <div>
+                    <label class="phase1-label">UID list (neu khong dung group_id)</label>
+                    <textarea id="phase1MessageUids" rows="5" class="phase1-field resize-y mono" placeholder="1234567890&#10;2345678901"></textarea>
+                  </div>
+                  <div>
+                    <label class="phase1-label">Noi dung tin nhan</label>
+                    <textarea id="phase1MessageText" rows="4" class="phase1-field resize-y" placeholder="Xin chao, minh gui ban thong tin san pham."></textarea>
+                  </div>
+                  <div>
+                    <label class="phase1-label">Anh dinh kem (server-local path, moi dong 1 file)</label>
+                    <textarea id="phase1MessageAttachmentPaths" rows="3" class="phase1-field resize-y mono" placeholder="E:\\Huy\\images\\san-pham.jpg&#10;./test/a.png"></textarea>
+                  </div>
+                  <div class="flex flex-wrap items-center gap-2">
+                    <button onclick="dryRunPhase1MessageBatch()" class="phase1-btn secondary">Dry run</button>
+                    <button onclick="runPhase1MessageBatch()" class="phase1-btn">Run batch</button>
+                  </div>
+                  <div id="phase1MessageResult" class="text-xs text-gray-500 whitespace-pre-wrap"></div>
                 </div>
               </div>
             </div>
@@ -977,6 +1082,9 @@ export const UI_HTML = /* html */ `<!DOCTYPE html>
               <div class="phase1-card-hd flex-wrap">
                 <h3 class="text-sm font-semibold text-white">Group members</h3>
                 <input id="phase1MemberGroupFilter" oninput="renderPhase1GroupMembers()" class="phase1-field w-64 py-1.5 ml-auto mono" placeholder="lọc group_id" />
+                <input id="phase1GenderLimit" type="number" min="1" class="phase1-field w-28 py-1.5" value="200" />
+                <button onclick="dryRunPhase1GroupMemberGender()" class="phase1-btn secondary">Dry gender</button>
+                <button onclick="enrichPhase1GroupMemberGender()" class="phase1-btn secondary">Enrich gender</button>
                 <button onclick="refreshPhase1GroupMembers()" class="phase1-btn secondary">Refresh</button>
                 <button onclick="exportPhase1GroupMembersCsv()" class="phase1-btn secondary">CSV</button>
                 <button onclick="savePhase1GroupMembersCsv()" class="phase1-btn secondary">Save server CSV</button>
@@ -989,9 +1097,11 @@ export const UI_HTML = /* html */ `<!DOCTYPE html>
                       <th>Group ID</th>
                       <th>Zalo UID</th>
                       <th>Name</th>
+                      <th>Gender</th>
                       <th>Stage</th>
                       <th>Source</th>
                       <th>Updated</th>
+                      <th>Action</th>
                     </tr>
                   </thead>
                   <tbody id="phase1MembersTbody"></tbody>
@@ -1003,8 +1113,97 @@ export const UI_HTML = /* html */ `<!DOCTYPE html>
 
         <section id="phase1-view-queue" class="phase1-view hidden space-y-4">
           <div class="phase1-card">
+            <div class="phase1-card-hd">
+              <div>
+                <h3 class="text-sm font-semibold text-white">Friend request queue</h3>
+                <p class="text-xs text-gray-500">Theo doi hang cho ket ban, gioi han/ngay va so loi moi da gui hom nay.</p>
+              </div>
+              <button onclick="refreshPhase1FriendStats()" class="phase1-btn secondary ml-auto">Refresh</button>
+            </div>
+            <div id="phase1FriendQueueStats" class="phase1-card-bd grid gap-3 md:grid-cols-2 xl:grid-cols-4"></div>
+          </div>
+
+          <div class="phase1-card">
+            <div class="phase1-card-hd flex-wrap">
+              <div>
+                <h3 class="text-sm font-semibold text-white">Message Campaign Queue</h3>
+                <p class="text-xs text-gray-500">Chia UID cho nhieu account, chong gui trung theo campaign + template/noi dung.</p>
+              </div>
+              <button onclick="refreshPhase1MessageCampaignStats()" class="phase1-btn secondary ml-auto">Refresh stats</button>
+            </div>
+            <div class="phase1-card-bd space-y-3">
+              <div class="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
+                <div>
+                  <label class="phase1-label">campaign_id</label>
+                  <input id="phase1CampaignId" class="phase1-field" placeholder="message_campaign_may" />
+                </div>
+                <div>
+                  <label class="phase1-label">template_id</label>
+                  <input id="phase1CampaignTemplate" class="phase1-field" placeholder="intro_v1" />
+                </div>
+                <div>
+                  <label class="phase1-label">group_id da scan</label>
+                  <input id="phase1CampaignGroupId" class="phase1-field mono" placeholder="4213078906177653637" />
+                </div>
+                <div>
+                  <label class="phase1-label">limit tong</label>
+                  <input id="phase1CampaignLimit" type="number" min="1" class="phase1-field" value="100" />
+                </div>
+                <div>
+                  <label class="phase1-label">limit/account</label>
+                  <input id="phase1CampaignPerAccount" type="number" min="1" class="phase1-field" value="20" />
+                </div>
+                <div>
+                  <label class="phase1-label">delay_ms</label>
+                  <input id="phase1CampaignDelay" type="number" min="10000" class="phase1-field" value="15000" />
+                </div>
+                <div>
+                  <label class="phase1-label">jitter_ms</label>
+                  <input id="phase1CampaignJitter" type="number" min="0" class="phase1-field" value="5000" />
+                </div>
+                <div>
+                  <label class="phase1-label">run count</label>
+                  <input id="phase1CampaignRunCount" type="number" min="1" class="phase1-field" value="1" />
+                </div>
+              </div>
+              <div class="grid gap-3 xl:grid-cols-2">
+                <div>
+                  <label class="phase1-label">Account IDs gui (bo trong = tat ca account active)</label>
+                  <textarea id="phase1CampaignAccountIds" rows="4" class="phase1-field resize-y mono" placeholder="638758290572055343&#10;..."></textarea>
+                </div>
+                <div>
+                  <label class="phase1-label">UID list (neu khong dung group_id)</label>
+                  <textarea id="phase1CampaignUids" rows="4" class="phase1-field resize-y mono" placeholder="1234567890&#10;2345678901"></textarea>
+                </div>
+              </div>
+              <div>
+                <label class="phase1-label">Noi dung tin nhan</label>
+                <textarea id="phase1CampaignMessage" rows="4" class="phase1-field resize-y" placeholder="Xin chao {{salutation}} {{first_name}}, minh gui {{salutation}} thong tin san pham."></textarea>
+                <div class="mt-1 text-xs text-gray-500 mono">{{salutation}} {{gender}} {{gender_code}} {{name}} {{first_name}} {{zalo_uid}}</div>
+              </div>
+              <div>
+                <label class="phase1-label">Anh dinh kem (server-local path, moi dong 1 file)</label>
+                <textarea id="phase1CampaignAttachmentPaths" rows="3" class="phase1-field resize-y mono" placeholder="E:\\Huy\\images\\san-pham.jpg&#10;./test/a.png"></textarea>
+              </div>
+              <label class="text-xs text-gray-400 flex items-center gap-2">
+                <input id="phase1CampaignAutoApprove" type="checkbox" class="accent-indigo-500" checked /> auto approve queue de co the Run next
+              </label>
+              <div class="flex flex-wrap items-center gap-2">
+                <button onclick="dryRunPhase1MessageCampaign()" class="phase1-btn secondary">Dry run campaign</button>
+                <button onclick="createPhase1MessageCampaign()" class="phase1-btn">Create queue</button>
+                <button onclick="approvePhase1MessageCampaign()" class="phase1-btn secondary">Approve queued</button>
+                <button onclick="runPhase1MessageCampaignNext()" class="phase1-btn">Run next campaign</button>
+                <button onclick="runPhase1MessageCampaignNextForAccount()" class="phase1-btn secondary">Run next account</button>
+              </div>
+              <div id="phase1CampaignResult" class="text-xs text-gray-500 whitespace-pre-wrap"></div>
+              <div id="phase1CampaignStats" class="grid gap-3 md:grid-cols-2 xl:grid-cols-4"></div>
+            </div>
+          </div>
+
+          <div class="phase1-card">
             <div class="phase1-card-hd flex-wrap">
               <h3 class="text-sm font-semibold text-white">Action Queue</h3>
+              <input id="phase1QueueCampaignFilter" oninput="renderPhase1Queue()" class="phase1-field w-56 py-1.5 ml-auto" placeholder="Campaign: all" />
               <select id="phase1QueueStatusFilter" onchange="renderPhase1Queue()" class="phase1-field w-auto ml-auto py-1.5">
                 <option value="all">Status: all</option>
                 <option value="queued">queued</option>
@@ -1026,6 +1225,7 @@ export const UI_HTML = /* html */ `<!DOCTYPE html>
                   <tr>
                     <th>Action ID</th>
                     <th>Type</th>
+                    <th>Campaign</th>
                     <th>Account</th>
                     <th>Target</th>
                     <th>Status</th>
@@ -1454,9 +1654,12 @@ let phase1Data = {
   profileSets: [],
   phoneLeads: [],
   groups: [],
+  groupProgress: null,
   groupMembers: [],
   queue: [],
   queueStats: null,
+  friendStats: null,
+  messageCampaignStats: null,
   notifications: [],
   crmConfig: null,
 };
@@ -1464,7 +1667,7 @@ const phase1ListenerEvents = {};
 const PHASE1_STAGES = ['new_lead','engaged','sales_ready','ordered','paid','cskh','repeat','lost'];
 const PHASE1_ROLES = ['scan','friend','invite','group_care','inbox_sale','cskh'];
 const PHASE1_ACCOUNT_STATUSES = ['warming','active','limited','reported','locked'];
-const PHASE1_ACTION_TYPES = ['resolve_phone','inspect_group','scan_group_member','send_message','send_friend_request','invite_group','post_group','update_profile'];
+const PHASE1_ACTION_TYPES = ['resolve_phone','inspect_group','join_group','scan_group_member','send_message','send_friend_request','invite_group','post_group','update_profile'];
 const PHASE1_TARGET_TYPES = ['phone','user','group','group_link','thread'];
 const PHASE1_QUEUE_STATUSES = ['queued','approved','running','success','failed','blocked','skipped'];
 
@@ -1481,7 +1684,7 @@ function getAccountSecondaryLabel(account) {
 }
 
 function syncAccountSelectors(accountId) {
-  ['selectedAccount', 'listenerAccount', 'manageAccount', 'chatAccount', 'phase1ApplyAccount', 'phase1LeadAccount', 'phase1GroupAccount', 'phase1NewActionAccount', 'phase1QueueAccountFilter'].forEach(id => {
+  ['selectedAccount', 'listenerAccount', 'manageAccount', 'chatAccount', 'phase1ApplyAccount', 'phase1LeadAccount', 'phase1GroupAccount', 'phase1FriendAccount', 'phase1MessageAccount', 'phase1NewActionAccount', 'phase1QueueAccountFilter'].forEach(id => {
     const el = document.getElementById(id);
     if (el) el.value = accountId || '';
   });
@@ -2824,6 +3027,17 @@ function phase1Num(value) {
   return Number.isFinite(n) ? n.toLocaleString('vi-VN') : '0';
 }
 
+function phase1ClampPercent(value) {
+  const n = Number(value || 0);
+  if (!Number.isFinite(n)) return 0;
+  return Math.max(0, Math.min(100, Math.round(n)));
+}
+
+function phase1ProgressBar(percent, tone = 'bg-emerald-500') {
+  const value = phase1ClampPercent(percent);
+  return '<div class="phase1-progress"><span class="' + escHtml(tone) + '" style="width:' + value + '%"></span></div>';
+}
+
 function phase1Short(value, max = 26) {
   const text = phase1Label(value, '');
   return text.length > max ? text.slice(0, max - 1) + '…' : text;
@@ -2859,6 +3073,17 @@ function phase1StatusBadge(status) {
     error: 'text-red-300 border-red-900 bg-red-950/30',
   }[s] || 'text-gray-300 border-gray-700 bg-gray-950';
   return phase1Badge(s, cls);
+}
+
+function phase1GenderBadge(gender) {
+  const s = String(gender || 'unknown');
+  const label = s === 'male' ? 'nam' : s === 'female' ? 'nữ' : 'unknown';
+  const cls = s === 'male'
+    ? 'text-cyan-300 border-cyan-900 bg-cyan-950/30'
+    : s === 'female'
+      ? 'text-pink-300 border-pink-900 bg-pink-950/30'
+      : 'text-gray-400 border-gray-800 bg-gray-950/50';
+  return phase1Badge(label, cls);
 }
 
 function phase1AccountId(account) {
@@ -2976,7 +3201,7 @@ function renderPhase1AccountOptions() {
     '<option value="' + escHtml(item.id) + '">' + escHtml(item.label || item.id) + '</option>'
   ).join('');
 
-  ['phase1ApplyAccount','phase1LeadAccount','phase1GroupAccount','phase1NewActionAccount'].forEach((id) => {
+  ['phase1ApplyAccount','phase1LeadAccount','phase1GroupAccount','phase1FriendAccount','phase1MessageAccount','phase1NewActionAccount'].forEach((id) => {
     const el = document.getElementById(id);
     if (!el) return;
     const cur = el.value;
@@ -3027,9 +3252,12 @@ async function refreshPhase1All() {
     ['profileSets', phase1Request('/profile-sets')],
     ['phoneLeads', phase1Request('/phone-leads')],
     ['groups', phase1Request('/group-candidates')],
+    ['groupProgress', phase1Request('/group-candidates/progress')],
     ['groupMembers', phase1Request('/group-members')],
     ['queue', phase1Request('/action-queue')],
     ['queueStats', phase1Request('/action-queue/stats')],
+    ['friendStats', phase1Request('/friend-requests/stats')],
+    ['messageCampaignStats', phase1Request('/message-campaigns')],
     ['notifications', phase1Request('/notifications')],
     ['crmConfig', phase1Request('/zalo-crm/config')],
   ];
@@ -3046,8 +3274,11 @@ async function refreshPhase1All() {
   renderPhase1ProfileSets();
   renderPhase1Leads();
   renderPhase1Groups();
+  renderPhase1GroupProgress();
   renderPhase1GroupMembers();
   renderPhase1Queue();
+  renderPhase1FriendQueueStats();
+  renderPhase1MessageCampaignStats();
   renderPhase1Notifications();
   renderPhase1CrmConfig();
   setPhase1Status(failed ? ('Phase 1 tải xong, ' + failed + ' request lỗi.') : ('Phase 1 cập nhật lúc ' + new Date().toLocaleTimeString('vi-VN')), failed ? 'text-amber-400' : 'text-emerald-400');
@@ -3060,6 +3291,7 @@ function renderPhase1Dashboard() {
   const phone = d.phone_leads || {};
   const groups = d.group_candidates || {};
   const queue = d.action_queue || {};
+  const friend = d.friend_requests || {};
   const inbox = d.inbox || {};
   const cards = [
     {
@@ -3079,6 +3311,12 @@ function renderPhase1Dashboard() {
       value: phase1Num(groups.total),
       meta: 'Priority ' + phase1Num(groups.priority) + ' · scanned members ' + phase1Num(groups.scanned_members),
       cls: 'text-emerald-300',
+    },
+    {
+      title: 'Friend requests',
+      value: phase1Num(friend.total),
+      meta: 'Pending ' + phase1Num(friend.pending) + ' / sent today ' + phase1Num(friend.today?.sent),
+      cls: 'text-amber-300',
     },
     {
       title: 'Inbox/SLA',
@@ -3251,7 +3489,11 @@ async function applyPhase1ProfileSet() {
 async function refreshPhase1DashboardOnly() {
   try {
     phase1Data.dashboard = await phase1Request('/dashboard');
+    phase1Data.groupProgress = phase1Data.dashboard?.group_candidates?.progress || phase1Data.groupProgress;
+    phase1Data.friendStats = phase1Data.dashboard?.friend_requests || phase1Data.friendStats;
     renderPhase1Dashboard();
+    renderPhase1GroupProgress();
+    renderPhase1FriendQueueStats();
   } catch {}
 }
 
@@ -3368,12 +3610,45 @@ function renderPhase1Leads() {
 async function refreshPhase1Groups() {
   try {
     phase1Data.groups = await phase1Request('/group-candidates');
+    phase1Data.groupProgress = await phase1Request('/group-candidates/progress');
     phase1Data.groupMembers = await phase1Request('/group-members');
     renderPhase1Groups();
+    renderPhase1GroupProgress();
     renderPhase1GroupMembers();
   } catch (e) {
     setPhase1Status('Tải group candidates lỗi: ' + e.message, 'text-red-400');
   }
+}
+
+function renderPhase1GroupProgress() {
+  const el = document.getElementById('phase1GroupProgress');
+  if (!el) return;
+  const progress = phase1Data.groupProgress || phase1Data.dashboard?.group_candidates?.progress || {};
+  const total = Number(progress.total_groups || 0);
+  if (!total && !Number(progress.scanned_members || 0)) {
+    el.innerHTML = '<div class="phase1-card p-4 md:col-span-3 text-sm text-gray-500">Chua co tien do quet nhom.</div>';
+    return;
+  }
+  const inspectPercent = phase1ClampPercent(progress.inspect_percent);
+  const scanPercent = phase1ClampPercent(progress.scan_percent);
+  el.innerHTML =
+    '<div class="phase1-card p-4">' +
+      '<div class="text-xs uppercase tracking-[0.12em] text-gray-500">Inspect links</div>' +
+      '<div class="mt-2 text-2xl font-semibold text-cyan-300">' + phase1Num(progress.inspected_groups) + '/' + phase1Num(progress.total_groups) + '</div>' +
+      '<div class="mt-3">' + phase1ProgressBar(inspectPercent, 'bg-cyan-500') + '</div>' +
+      '<div class="mt-2 text-xs text-gray-500">' + inspectPercent + '% inspected</div>' +
+    '</div>' +
+    '<div class="phase1-card p-4">' +
+      '<div class="text-xs uppercase tracking-[0.12em] text-gray-500">Scanned groups</div>' +
+      '<div class="mt-2 text-2xl font-semibold text-emerald-300">' + phase1Num(progress.scanned_groups) + '/' + phase1Num(progress.total_groups) + '</div>' +
+      '<div class="mt-3">' + phase1ProgressBar(scanPercent, 'bg-emerald-500') + '</div>' +
+      '<div class="mt-2 text-xs text-gray-500">' + phase1Num(progress.scanned_members) + ' members saved</div>' +
+    '</div>' +
+    '<div class="phase1-card p-4">' +
+      '<div class="text-xs uppercase tracking-[0.12em] text-gray-500">Scanner actions</div>' +
+      '<div class="mt-2 text-2xl font-semibold text-white">' + phase1Num(progress.pending_actions) + '</div>' +
+      '<div class="mt-2 text-xs text-gray-500">Pending / running ' + phase1Num(progress.running_actions) + ' / joined ' + phase1Num(progress.joined_groups) + '</div>' +
+    '</div>';
 }
 
 async function importPhase1Groups() {
@@ -3388,7 +3663,9 @@ async function importPhase1Groups() {
     const data = await phase1Post('/group-candidates/import', body);
     document.getElementById('phase1GroupResult').textContent = 'Imported ' + phase1Num(data.imported) + ' nhóm.';
     phase1Data.groups = data.group_candidates || await phase1Request('/group-candidates');
+    phase1Data.groupProgress = await phase1Request('/group-candidates/progress');
     renderPhase1Groups();
+    renderPhase1GroupProgress();
     await refreshPhase1DashboardOnly();
   } catch (e) {
     document.getElementById('phase1GroupResult').textContent = 'Lỗi: ' + e.message;
@@ -3432,13 +3709,16 @@ async function convertPhase1GroupLinksToMembers() {
     keywords: phase1ParseCsvKeywords(document.getElementById('phase1GroupKeywords').value),
     pain_signals: phase1ParseCsvKeywords(document.getElementById('phase1GroupPainText').value),
     max_members: Number(document.getElementById('phase1GroupMaxMembers')?.value || 1000),
+    join_before_scan: !!document.getElementById('phase1GroupJoinBeforeScan')?.checked,
   };
   try {
     document.getElementById('phase1GroupResult').textContent = 'Đang inspect link và scan member...';
     const data = await phase1Post('/group-candidates/convert-members', body);
     phase1Data.groups = await phase1Request('/group-candidates');
+    phase1Data.groupProgress = await phase1Request('/group-candidates/progress');
     phase1Data.groupMembers = data.group_members || await phase1Request('/group-members');
     renderPhase1Groups();
+    renderPhase1GroupProgress();
     renderPhase1GroupMembers();
     await refreshPhase1Queue();
     await refreshPhase1DashboardOnly();
@@ -3475,6 +3755,8 @@ function renderPhase1Groups() {
       '<td class="space-x-2 whitespace-nowrap">' +
         '<button onclick="prefillPhase1GroupScore(&quot;' + escHtml(identifier) + '&quot;)" class="phase1-btn secondary">Score</button>' +
         '<button onclick="scanPhase1GroupMembers(&quot;' + escHtml(identifier) + '&quot;)" class="phase1-btn secondary">Scan members</button>' +
+        (group.group_id ? '<button onclick="prefillPhase1FriendBatchGroup(&quot;' + escHtml(group.group_id) + '&quot;)" class="phase1-btn secondary">Batch friend</button>' : '') +
+        (group.group_id ? '<button onclick="prefillPhase1MessageBatchGroup(&quot;' + escHtml(group.group_id) + '&quot;)" class="phase1-btn secondary">Batch msg</button>' : '') +
       '</td>' +
     '</tr>';
   }).join('');
@@ -3489,6 +3771,52 @@ function phase1FindGroup(identifier) {
 function prefillPhase1GroupScore(identifier) {
   document.getElementById('phase1ScoreGroupId').value = identifier || '';
   switchPhase1View('groups');
+}
+
+function prefillPhase1FriendBatchGroup(groupId) {
+  const input = document.getElementById('phase1FriendGroupId');
+  if (input) input.value = groupId || '';
+  const memberFilter = document.getElementById('phase1MemberGroupFilter');
+  if (memberFilter && groupId) memberFilter.value = groupId;
+  const account = document.getElementById('phase1FriendAccount');
+  const groupAccount = document.getElementById('phase1GroupAccount');
+  const selectedAccount = document.getElementById('selectedAccount');
+  if (account && !account.value) account.value = groupAccount?.value || selectedAccount?.value || '';
+  const result = document.getElementById('phase1FriendResult');
+  if (result) result.textContent = 'Da chon group_id ' + groupId + '. Bam Dry run de xem danh sach truoc khi gui.';
+}
+
+function prefillPhase1FriendBatchUid(uid) {
+  const textarea = document.getElementById('phase1FriendUids');
+  if (!textarea || !uid) return;
+  const values = new Set(phase1ParseLines(textarea.value));
+  values.add(uid);
+  textarea.value = Array.from(values).join('\\n');
+  const result = document.getElementById('phase1FriendResult');
+  if (result) result.textContent = 'Da them UID ' + uid + ' vao batch.';
+}
+
+function prefillPhase1MessageBatchGroup(groupId) {
+  const input = document.getElementById('phase1MessageGroupId');
+  if (input) input.value = groupId || '';
+  const memberFilter = document.getElementById('phase1MemberGroupFilter');
+  if (memberFilter && groupId) memberFilter.value = groupId;
+  const account = document.getElementById('phase1MessageAccount');
+  const groupAccount = document.getElementById('phase1GroupAccount');
+  const selectedAccount = document.getElementById('selectedAccount');
+  if (account && !account.value) account.value = groupAccount?.value || selectedAccount?.value || '';
+  const result = document.getElementById('phase1MessageResult');
+  if (result) result.textContent = 'Da chon group_id ' + groupId + '. Bam Dry run de xem danh sach truoc khi gui tin.';
+}
+
+function prefillPhase1MessageBatchUid(uid) {
+  const textarea = document.getElementById('phase1MessageUids');
+  if (!textarea || !uid) return;
+  const values = new Set(phase1ParseLines(textarea.value));
+  values.add(uid);
+  textarea.value = Array.from(values).join('\\n');
+  const result = document.getElementById('phase1MessageResult');
+  if (result) result.textContent = 'Da them UID ' + uid + ' vao batch message.';
 }
 
 async function scorePhase1Group() {
@@ -3524,6 +3852,9 @@ async function scanPhase1GroupMembers(identifier) {
     const data = await phase1Post('/group-candidates/' + encodeURIComponent(identifier) + '/scan-members', {
       account_id: accountId,
       campaign_id: document.getElementById('phase1GroupCampaign').value.trim() || undefined,
+      max_members: Number(document.getElementById('phase1GroupMaxMembers')?.value || 1000),
+      join_before_scan: !!document.getElementById('phase1GroupJoinBeforeScan')?.checked,
+      run: true,
     });
     setPhase1Status('Đã queue scan members: ' + data.action.action_id, 'text-emerald-400');
     if (data.executed?.status === 'success') {
@@ -3533,6 +3864,159 @@ async function scanPhase1GroupMembers(identifier) {
     await refreshPhase1Groups();
   } catch (e) {
     setPhase1Status('Queue scan members lỗi: ' + e.message, 'text-red-400');
+  }
+}
+
+function buildPhase1FriendBatchBody(run) {
+  const accountId = document.getElementById('phase1FriendAccount').value || document.getElementById('phase1GroupAccount').value || document.getElementById('selectedAccount').value;
+  if (!accountId) throw new Error('Chon account gui ket ban.');
+  const groupId = document.getElementById('phase1FriendGroupId').value.trim();
+  const uids = phase1ParseLines(document.getElementById('phase1FriendUids').value);
+  if (!groupId && !uids.length) throw new Error('Nhap group_id da scan hoac danh sach UID.');
+  return {
+    account_id: accountId,
+    group_id: groupId || undefined,
+    uids: uids.length ? uids : undefined,
+    limit: Number(document.getElementById('phase1FriendLimit').value || 5),
+    delay_ms: Number(document.getElementById('phase1FriendDelay').value || 60000),
+    jitter_ms: Number(document.getElementById('phase1FriendJitter').value || 15000),
+    campaign_id: document.getElementById('phase1FriendCampaign').value.trim() || undefined,
+    message: document.getElementById('phase1FriendMessage').value.trim() || 'Xin chao, minh muon ket ban voi ban.',
+    dry_run: !run,
+    run: !!run,
+  };
+}
+
+function renderPhase1FriendBatchResult(data, dryRun) {
+  const el = document.getElementById('phase1FriendResult');
+  if (!el) return;
+  const rate = data.rate_limit || {};
+  const lines = [
+    dryRun ? 'Dry run OK, chua gui loi moi.' : 'Da tao batch ket ban.',
+    'Nguon: ' + (data.source || 'uids') + (data.group_id ? (' / group_id=' + data.group_id) : ''),
+    'Requested: ' + phase1Num(data.requested) + ', selected/enqueued: ' + phase1Num(data.selected ?? data.enqueued),
+    'Delay: ' + phase1Num(rate.delay_ms) + 'ms, jitter: ' + phase1Num(rate.jitter_ms) + 'ms, daily remaining: ' + phase1Num(rate.remaining_today),
+  ];
+  if (Array.isArray(data.uids) && data.uids.length) {
+    lines.push('UID preview: ' + data.uids.slice(0, 10).join(', ') + (data.uids.length > 10 ? ', ...' : ''));
+  }
+  if (Array.isArray(data.executed) && data.executed.length) {
+    const success = data.executed.filter((item) => item.status === 'success').length;
+    lines.push('Executed: ' + phase1Num(data.executed.length) + ', success: ' + phase1Num(success));
+  } else if (Array.isArray(data.actions) && data.actions.length) {
+    lines.push('Actions approved: ' + data.actions.slice(0, 5).map((item) => item.action_id).join(', ') + (data.actions.length > 5 ? ', ...' : ''));
+  }
+  el.textContent = lines.join('\\n');
+}
+
+async function dryRunPhase1FriendBatch() {
+  try {
+    const data = await phase1Post('/friend-requests/batch', buildPhase1FriendBatchBody(false));
+    renderPhase1FriendBatchResult(data, true);
+    setPhase1Status('Dry run batch ket ban OK.', 'text-emerald-400');
+  } catch (e) {
+    document.getElementById('phase1FriendResult').textContent = 'Dry run loi: ' + e.message;
+    setPhase1Status('Dry run batch ket ban loi: ' + e.message, 'text-red-400');
+  }
+}
+
+async function runPhase1FriendBatch() {
+  try {
+    const body = buildPhase1FriendBatchBody(true);
+    const delayMs = Math.max(Number(body.delay_ms || 0), 30000);
+    const limit = Number(body.limit || 0);
+    const minutes = limit > 1 ? Math.ceil(((limit - 1) * delayMs) / 60000) : 0;
+    if (!confirm('Gui loi moi ket ban that cho toi da ' + limit + ' UID? Thoi gian uoc tinh toi thieu ' + minutes + ' phut.')) return;
+    document.getElementById('phase1FriendResult').textContent = 'Dang chay batch ket ban...';
+    const data = await phase1Post('/friend-requests/batch', body);
+    renderPhase1FriendBatchResult(data, false);
+    await refreshPhase1Queue();
+    setPhase1Status('Da chay batch ket ban.', 'text-emerald-400');
+  } catch (e) {
+    document.getElementById('phase1FriendResult').textContent = 'Run batch loi: ' + e.message;
+    setPhase1Status('Run batch ket ban loi: ' + e.message, 'text-red-400');
+  }
+}
+
+function buildPhase1MessageBatchBody(run) {
+  const accountId = document.getElementById('phase1MessageAccount').value || document.getElementById('phase1GroupAccount').value || document.getElementById('selectedAccount').value;
+  if (!accountId) throw new Error('Chon account gui tin nhan.');
+  const groupId = document.getElementById('phase1MessageGroupId').value.trim();
+  const uids = phase1ParseLines(document.getElementById('phase1MessageUids').value);
+  const message = document.getElementById('phase1MessageText').value.trim();
+  const attachmentPaths = phase1ParseLines(document.getElementById('phase1MessageAttachmentPaths')?.value || '');
+  if (!groupId && !uids.length) throw new Error('Nhap group_id da scan hoac danh sach UID.');
+  if (!message) throw new Error('Nhap noi dung tin nhan.');
+  return {
+    account_id: accountId,
+    group_id: groupId || undefined,
+    uids: uids.length ? uids : undefined,
+    limit: Number(document.getElementById('phase1MessageLimit').value || 5),
+    delay_ms: Number(document.getElementById('phase1MessageDelay').value || 15000),
+    jitter_ms: Number(document.getElementById('phase1MessageJitter').value || 5000),
+    campaign_id: document.getElementById('phase1MessageCampaign').value.trim() || undefined,
+    message,
+    attachment_paths: attachmentPaths.length ? attachmentPaths : undefined,
+    dry_run: !run,
+    run: !!run,
+  };
+}
+
+function renderPhase1MessageBatchResult(data, dryRun) {
+  const el = document.getElementById('phase1MessageResult');
+  if (!el) return;
+  const rate = data.rate_limit || {};
+  const lines = [
+    dryRun ? 'Dry run OK, chua gui tin nhan.' : 'Da tao batch gui tin nhan.',
+    'Nguon: ' + (data.source || 'uids') + (data.group_id ? (' / group_id=' + data.group_id) : ''),
+    'Requested: ' + phase1Num(data.requested) + ', selected/enqueued: ' + phase1Num(data.selected ?? data.enqueued),
+    'Delay: ' + phase1Num(rate.delay_ms) + 'ms, jitter: ' + phase1Num(rate.jitter_ms) + 'ms, daily remaining: ' + phase1Num(rate.remaining_today),
+  ];
+  if (rate.max_same_content_per_day !== undefined) {
+    lines.push('Same content guardrail: ' + phase1Num(rate.max_same_content_per_day) + '/day');
+  }
+  if (Array.isArray(data.attachments) && data.attachments.length) {
+    lines.push('Attachments: ' + data.attachments.slice(0, 5).join(', ') + (data.attachments.length > 5 ? ', ...' : ''));
+  }
+  if (Array.isArray(data.uids) && data.uids.length) {
+    lines.push('UID preview: ' + data.uids.slice(0, 10).join(', ') + (data.uids.length > 10 ? ', ...' : ''));
+  }
+  if (Array.isArray(data.executed) && data.executed.length) {
+    const success = data.executed.filter((item) => item.status === 'success').length;
+    lines.push('Executed: ' + phase1Num(data.executed.length) + ', success: ' + phase1Num(success));
+  } else if (Array.isArray(data.actions) && data.actions.length) {
+    lines.push('Actions approved: ' + data.actions.slice(0, 5).map((item) => item.action_id).join(', ') + (data.actions.length > 5 ? ', ...' : ''));
+  }
+  el.textContent = lines.join('\\n');
+}
+
+async function dryRunPhase1MessageBatch() {
+  try {
+    const data = await phase1Post('/messages/batch', buildPhase1MessageBatchBody(false));
+    renderPhase1MessageBatchResult(data, true);
+    setPhase1Status('Dry run batch gui tin nhan OK.', 'text-emerald-400');
+  } catch (e) {
+    document.getElementById('phase1MessageResult').textContent = 'Dry run loi: ' + e.message;
+    setPhase1Status('Dry run batch gui tin nhan loi: ' + e.message, 'text-red-400');
+  }
+}
+
+async function runPhase1MessageBatch() {
+  try {
+    const body = buildPhase1MessageBatchBody(true);
+    const delayMs = Math.max(Number(body.delay_ms || 0), 10000);
+    const limit = Number(body.limit || 0);
+    const attachmentCount = Array.isArray(body.attachment_paths) ? body.attachment_paths.length : 0;
+    const minutes = limit > 1 ? Math.ceil(((limit - 1) * delayMs) / 60000) : 0;
+    if (!confirm('Gui tin nhan that cho toi da ' + limit + ' UID' + (attachmentCount ? (' kem ' + attachmentCount + ' anh') : '') + '? Thoi gian uoc tinh toi thieu ' + minutes + ' phut.')) return;
+    document.getElementById('phase1MessageResult').textContent = 'Dang chay batch gui tin nhan...';
+    const data = await phase1Post('/messages/batch', body);
+    renderPhase1MessageBatchResult(data, false);
+    await refreshPhase1Queue();
+    setPhase1Status('Da chay batch gui tin nhan.', 'text-emerald-400');
+  } catch (e) {
+    document.getElementById('phase1MessageResult').textContent = 'Run batch loi: ' + e.message;
+    setPhase1Status('Run batch gui tin nhan loi: ' + e.message, 'text-red-400');
   }
 }
 
@@ -3547,6 +4031,55 @@ async function refreshPhase1GroupMembers() {
   }
 }
 
+function buildPhase1GenderEnrichBody(dryRun) {
+  const accountId = document.getElementById('phase1GroupAccount')?.value || document.getElementById('phase1MessageAccount')?.value;
+  if (!accountId) throw new Error('Chọn account để gọi getUserInfo.');
+  return {
+    account_id: accountId,
+    group_id: document.getElementById('phase1MemberGroupFilter')?.value.trim() || undefined,
+    limit: Number(document.getElementById('phase1GenderLimit')?.value || 200),
+    dry_run: !!dryRun,
+  };
+}
+
+function renderPhase1GenderEnrichResult(data, dryRun) {
+  const el = document.getElementById('phase1MembersResult');
+  if (!el) return;
+  const lines = [
+    dryRun ? 'Dry gender OK, chưa gọi getUserInfo.' : 'Enrich gender xong.',
+    'Requested: ' + phase1Num(data.requested) + ', selected: ' + phase1Num(data.selected),
+    data.known_gender !== undefined ? ('Known gender: ' + phase1Num(data.known_gender)) : ('Fetched profiles: ' + phase1Num(data.fetched_profiles)),
+  ];
+  if (data.updated !== undefined) lines.push('Updated: ' + phase1Num(data.updated) + ', enriched: ' + phase1Num(data.enriched_gender) + ', unknown: ' + phase1Num(data.unknown_gender));
+  if (Array.isArray(data.failed) && data.failed.length) lines.push('Failed batches: ' + phase1Num(data.failed.length));
+  if (Array.isArray(data.variables)) lines.push('Variables: ' + data.variables.join(' '));
+  el.textContent = lines.join('\\n');
+}
+
+async function dryRunPhase1GroupMemberGender() {
+  try {
+    const data = await phase1Post('/group-members/enrich-gender', buildPhase1GenderEnrichBody(true));
+    renderPhase1GenderEnrichResult(data, true);
+    setPhase1Status('Dry gender OK.', 'text-emerald-400');
+  } catch (e) {
+    document.getElementById('phase1MembersResult').textContent = 'Dry gender lỗi: ' + e.message;
+    setPhase1Status('Dry gender lỗi: ' + e.message, 'text-red-400');
+  }
+}
+
+async function enrichPhase1GroupMemberGender() {
+  try {
+    const body = buildPhase1GenderEnrichBody(false);
+    const data = await phase1Post('/group-members/enrich-gender', body);
+    await refreshPhase1GroupMembers();
+    renderPhase1GenderEnrichResult(data, false);
+    setPhase1Status('Đã enrich gender.', 'text-emerald-400');
+  } catch (e) {
+    document.getElementById('phase1MembersResult').textContent = 'Enrich gender lỗi: ' + e.message;
+    setPhase1Status('Enrich gender lỗi: ' + e.message, 'text-red-400');
+  }
+}
+
 function renderPhase1GroupMembers() {
   const tbody = document.getElementById('phase1MembersTbody');
   if (!tbody) return;
@@ -3557,7 +4090,7 @@ function renderPhase1GroupMembers() {
   const result = document.getElementById('phase1MembersResult');
   if (result) result.textContent = 'Hiển thị ' + phase1Num(rows.length) + ' members' + (groupFilter ? (' cho group filter "' + groupFilter + '"') : '') + '.';
   if (!rows.length) {
-    tbody.innerHTML = phase1EmptyRow(6, 'Chưa có member đã scan.');
+    tbody.innerHTML = phase1EmptyRow(8, 'Chưa có member đã scan.');
     return;
   }
   tbody.innerHTML = rows.slice(0, 2000).map((member) =>
@@ -3565,18 +4098,265 @@ function renderPhase1GroupMembers() {
       '<td class="mono text-gray-400">' + escHtml(member.group_id || '—') + '</td>' +
       '<td class="mono text-cyan-300">' + escHtml(member.zalo_uid || '—') + '</td>' +
       '<td>' + escHtml(member.name || '—') + '</td>' +
+      '<td>' + phase1GenderBadge(member.gender) + '</td>' +
       '<td><button onclick="prefillPhase1Stage(&quot;' + escHtml(member.zalo_uid || '') + '&quot;, &quot;' + escHtml(member.stage || 'new_lead') + '&quot;)" class="hover:underline">' + phase1StatusBadge(member.stage || 'new_lead') + '</button></td>' +
       '<td class="text-gray-500">' + escHtml(member.source_id || '—') + '</td>' +
       '<td class="text-gray-500 whitespace-nowrap">' + escHtml(formatDateTime(member.updated_at)) + '</td>' +
+      '<td class="space-x-2 whitespace-nowrap">' +
+        '<button onclick="prefillPhase1MessageBatchUid(&quot;' + escHtml(member.zalo_uid || '') + '&quot;)" class="phase1-btn secondary">Msg UID</button>' +
+        '<button onclick="prefillPhase1FriendBatchUid(&quot;' + escHtml(member.zalo_uid || '') + '&quot;)" class="phase1-btn secondary">Friend UID</button>' +
+      '</td>' +
     '</tr>'
   ).join('');
+}
+
+async function refreshPhase1FriendStats() {
+  try {
+    phase1Data.friendStats = await phase1Request('/friend-requests/stats');
+    renderPhase1FriendQueueStats();
+  } catch (e) {
+    setPhase1Status('Tai thong ke ket ban loi: ' + e.message, 'text-red-400');
+  }
+}
+
+function renderPhase1FriendQueueStats() {
+  const el = document.getElementById('phase1FriendQueueStats');
+  if (!el) return;
+  const stats = phase1Data.friendStats || phase1Data.dashboard?.friend_requests || {};
+  const accounts = Array.isArray(stats.accounts) ? stats.accounts : [];
+  if (!stats.total && !accounts.length) {
+    el.innerHTML = '<div class="text-sm text-gray-500 md:col-span-2 xl:col-span-4">Chua co action ket ban nao.</div>';
+    return;
+  }
+  const accountRows = accounts.slice(0, 4).map((account) => {
+    const usedPercent = account.daily_limit ? Math.round((Number(account.sent_today || 0) / Number(account.daily_limit || 1)) * 100) : 0;
+    return '<div class="rounded-lg border border-gray-800 bg-gray-950 p-3">' +
+      '<div class="flex items-center gap-2">' +
+        '<div class="min-w-0 flex-1">' +
+          '<div class="truncate text-sm font-medium text-white">' + escHtml(account.display_name || account.account_id || 'account') + '</div>' +
+          '<div class="mono truncate text-xs text-gray-600">' + escHtml(account.account_id || '') + '</div>' +
+        '</div>' +
+        phase1StatusBadge(account.status || 'unknown') +
+      '</div>' +
+      '<div class="mt-3">' + phase1ProgressBar(usedPercent, 'bg-amber-500') + '</div>' +
+      '<div class="mt-2 text-xs text-gray-500">Today ' + phase1Num(account.sent_today) + '/' + phase1Num(account.daily_limit) + ' / remaining ' + phase1Num(account.remaining_today) + '</div>' +
+      '<div class="mt-1 text-xs text-gray-600">Approved ' + phase1Num(account.approved) + ' / running ' + phase1Num(account.running) + ' / failed ' + phase1Num(account.failed) + '</div>' +
+    '</div>';
+  }).join('');
+  el.innerHTML =
+    '<div class="rounded-lg border border-gray-800 bg-gray-950 p-3">' +
+      '<div class="text-xs uppercase tracking-[0.12em] text-gray-500">Pending</div>' +
+      '<div class="mt-2 text-2xl font-semibold text-white">' + phase1Num(stats.pending) + '</div>' +
+      '<div class="mt-1 text-xs text-gray-500">Queued + approved</div>' +
+    '</div>' +
+    '<div class="rounded-lg border border-gray-800 bg-gray-950 p-3">' +
+      '<div class="text-xs uppercase tracking-[0.12em] text-gray-500">Running</div>' +
+      '<div class="mt-2 text-2xl font-semibold text-cyan-300">' + phase1Num(stats.running) + '</div>' +
+      '<div class="mt-1 text-xs text-gray-500">Dang gui lan luot</div>' +
+    '</div>' +
+    '<div class="rounded-lg border border-gray-800 bg-gray-950 p-3">' +
+      '<div class="text-xs uppercase tracking-[0.12em] text-gray-500">Sent today</div>' +
+      '<div class="mt-2 text-2xl font-semibold text-emerald-300">' + phase1Num(stats.today?.sent) + '</div>' +
+      '<div class="mt-1 text-xs text-gray-500">Success all-time ' + phase1Num(stats.success) + '</div>' +
+    '</div>' +
+    '<div class="rounded-lg border border-gray-800 bg-gray-950 p-3">' +
+      '<div class="text-xs uppercase tracking-[0.12em] text-gray-500">Failed/blocked</div>' +
+      '<div class="mt-2 text-2xl font-semibold text-red-300">' + phase1Num(stats.failed) + '</div>' +
+      '<div class="mt-1 text-xs text-gray-500">Today failed ' + phase1Num(stats.today?.failed) + '</div>' +
+    '</div>' +
+    accountRows;
+}
+
+function activePhase1CampaignId() {
+  return document.getElementById('phase1CampaignId')?.value.trim() || '';
+}
+
+function buildPhase1MessageCampaignBody(dryRun) {
+  const campaignId = activePhase1CampaignId();
+  const message = document.getElementById('phase1CampaignMessage')?.value.trim() || '';
+  if (!campaignId) throw new Error('campaign_id required');
+  if (!message) throw new Error('message required');
+  return {
+    campaign_id: campaignId,
+    template_id: document.getElementById('phase1CampaignTemplate')?.value.trim() || undefined,
+    group_id: document.getElementById('phase1CampaignGroupId')?.value.trim() || undefined,
+    account_ids: phase1ParseLines(document.getElementById('phase1CampaignAccountIds')?.value || ''),
+    uids: phase1ParseLines(document.getElementById('phase1CampaignUids')?.value || ''),
+    message,
+    attachment_paths: phase1ParseLines(document.getElementById('phase1CampaignAttachmentPaths')?.value || ''),
+    limit: Number(document.getElementById('phase1CampaignLimit')?.value || 100),
+    per_account_limit: Number(document.getElementById('phase1CampaignPerAccount')?.value || 20),
+    delay_ms: Number(document.getElementById('phase1CampaignDelay')?.value || 15000),
+    jitter_ms: Number(document.getElementById('phase1CampaignJitter')?.value || 5000),
+    auto_approve: document.getElementById('phase1CampaignAutoApprove')?.checked !== false,
+    dry_run: !!dryRun,
+  };
+}
+
+function formatPhase1CampaignPlan(data) {
+  const accounts = Array.isArray(data.accounts) ? data.accounts : [];
+  return [
+    'Campaign: ' + phase1Label(data.campaign_id),
+    'Source: ' + phase1Label(data.source) + (data.group_id ? ' / group ' + data.group_id : ''),
+    'Requested: ' + phase1Num(data.requested) + ', unique: ' + phase1Num(data.unique_targets) + ', selected/enqueued: ' + phase1Num(data.selected ?? data.enqueued),
+    'Skipped duplicate: ' + phase1Num(data.skipped_duplicate) + ', own UID: ' + phase1Num(data.skipped_own_id) + ', no capacity: ' + phase1Num(data.not_assigned),
+    'Accounts: ' + accounts.map((account) =>
+      phase1AccountLabel(account.account_id) + ' assigned ' + phase1Num(account.assigned) + ' / capacity ' + phase1Num(account.campaign_capacity)
+    ).join('; '),
+    Array.isArray(data.template_variables) && data.template_variables.length ? ('Variables: ' + data.template_variables.map((key) => '{{' + key + '}}').join(' ')) : '',
+    'Delay: ' + phase1Num(data.rate_limit?.delay_ms) + 'ms, jitter: ' + phase1Num(data.rate_limit?.jitter_ms) + 'ms',
+  ].filter(Boolean).join('\\n');
+}
+
+function renderPhase1MessageCampaignStats() {
+  const el = document.getElementById('phase1CampaignStats');
+  if (!el) return;
+  const stats = phase1Data.messageCampaignStats;
+  const campaignId = activePhase1CampaignId();
+  const campaigns = stats?.campaigns || (stats?.campaign_id ? [stats] : []);
+  const selected = campaignId
+    ? campaigns.find((item) => item.campaign_id === campaignId) || (stats?.campaign_id === campaignId ? stats : null)
+    : campaigns[0];
+
+  if (!selected) {
+    el.innerHTML = '<div class="text-sm text-gray-500 md:col-span-2 xl:col-span-4">Chua co message campaign queue.</div>';
+    return;
+  }
+
+  const status = selected.by_status || {};
+  const accountRows = Array.isArray(selected.by_account) ? selected.by_account.slice(0, 8) : [];
+  el.innerHTML =
+    '<div class="rounded-lg border border-gray-800 bg-gray-950 p-3">' +
+      '<div class="text-xs uppercase tracking-[0.12em] text-gray-500">Campaign</div>' +
+      '<div class="mt-2 text-sm font-semibold text-white mono break-all">' + escHtml(selected.campaign_id || '') + '</div>' +
+      '<div class="mt-1 text-xs text-gray-500">Targets ' + phase1Num(selected.unique_targets) + ' / actions ' + phase1Num(selected.total) + '</div>' +
+    '</div>' +
+    '<div class="rounded-lg border border-gray-800 bg-gray-950 p-3">' +
+      '<div class="text-xs uppercase tracking-[0.12em] text-gray-500">Pending</div>' +
+      '<div class="mt-2 text-2xl font-semibold text-cyan-300">' + phase1Num(selected.pending) + '</div>' +
+      '<div class="mt-1 text-xs text-gray-500">Queued ' + phase1Num(status.queued) + ' / approved ' + phase1Num(status.approved) + ' / running ' + phase1Num(status.running) + '</div>' +
+    '</div>' +
+    '<div class="rounded-lg border border-gray-800 bg-gray-950 p-3">' +
+      '<div class="text-xs uppercase tracking-[0.12em] text-gray-500">Sent</div>' +
+      '<div class="mt-2 text-2xl font-semibold text-emerald-300">' + phase1Num(selected.sent) + '</div>' +
+      '<div class="mt-1 text-xs text-gray-500">Skipped ' + phase1Num(selected.skipped) + '</div>' +
+    '</div>' +
+    '<div class="rounded-lg border border-gray-800 bg-gray-950 p-3">' +
+      '<div class="text-xs uppercase tracking-[0.12em] text-gray-500">Failed</div>' +
+      '<div class="mt-2 text-2xl font-semibold text-red-300">' + phase1Num(selected.failed) + '</div>' +
+      '<div class="mt-1 text-xs text-gray-500">Updated ' + escHtml(formatDateTime(selected.updated_at)) + '</div>' +
+    '</div>' +
+    accountRows.map((account) =>
+      '<div class="rounded-lg border border-gray-800 bg-gray-950 p-3">' +
+        '<div class="text-sm font-medium text-white">' + escHtml(phase1AccountLabel(account.account_id)) + '</div>' +
+        '<div class="mt-1 text-xs text-gray-600 mono">' + escHtml(account.account_id || '') + '</div>' +
+        '<div class="mt-2 text-xs text-gray-500">Sent ' + phase1Num(account.sent) + ' / pending ' + phase1Num(account.pending) + ' / failed ' + phase1Num(account.failed) + '</div>' +
+      '</div>'
+    ).join('');
+}
+
+async function refreshPhase1MessageCampaignStats() {
+  try {
+    const campaignId = activePhase1CampaignId();
+    phase1Data.messageCampaignStats = campaignId
+      ? await phase1Request('/message-campaigns/' + encodeURIComponent(campaignId))
+      : await phase1Request('/message-campaigns');
+    renderPhase1MessageCampaignStats();
+  } catch (e) {
+    setPhase1Status('Tai message campaign stats loi: ' + e.message, 'text-red-400');
+  }
+}
+
+async function dryRunPhase1MessageCampaign() {
+  try {
+    const data = await phase1Post('/message-campaigns', buildPhase1MessageCampaignBody(true));
+    document.getElementById('phase1CampaignResult').textContent = formatPhase1CampaignPlan(data);
+    phase1Data.messageCampaignStats = data.stats || phase1Data.messageCampaignStats;
+    renderPhase1MessageCampaignStats();
+    setPhase1Status('Dry run message campaign OK.', 'text-emerald-400');
+  } catch (e) {
+    document.getElementById('phase1CampaignResult').textContent = 'Dry run loi: ' + e.message;
+    setPhase1Status('Dry run message campaign loi: ' + e.message, 'text-red-400');
+  }
+}
+
+async function createPhase1MessageCampaign() {
+  try {
+    const data = await phase1Post('/message-campaigns', buildPhase1MessageCampaignBody(false));
+    document.getElementById('phase1CampaignResult').textContent = formatPhase1CampaignPlan(data);
+    phase1Data.messageCampaignStats = data.stats || phase1Data.messageCampaignStats;
+    const filter = document.getElementById('phase1QueueCampaignFilter');
+    if (filter) filter.value = data.campaign_id || activePhase1CampaignId();
+    await refreshPhase1Queue();
+    setPhase1Status('Da tao message campaign queue: ' + phase1Num(data.enqueued) + ' actions.', 'text-emerald-400');
+  } catch (e) {
+    document.getElementById('phase1CampaignResult').textContent = 'Create queue loi: ' + e.message;
+    setPhase1Status('Create message campaign loi: ' + e.message, 'text-red-400');
+  }
+}
+
+async function approvePhase1MessageCampaign() {
+  const campaignId = activePhase1CampaignId();
+  if (!campaignId) {
+    alert('Nhap campaign_id.');
+    return;
+  }
+  try {
+    const data = await phase1Post('/message-campaigns/' + encodeURIComponent(campaignId) + '/approve', {
+      account_id: document.getElementById('phase1QueueAccountFilter')?.value || undefined,
+    });
+    document.getElementById('phase1CampaignResult').textContent = 'Approved ' + phase1Num(data.approved) + ' queued actions.';
+    phase1Data.messageCampaignStats = data.stats;
+    await refreshPhase1Queue();
+    setPhase1Status('Da approve campaign queue.', 'text-emerald-400');
+  } catch (e) {
+    setPhase1Status('Approve campaign loi: ' + e.message, 'text-red-400');
+  }
+}
+
+async function runPhase1MessageCampaignNext(accountId) {
+  const campaignId = activePhase1CampaignId();
+  if (!campaignId) {
+    alert('Nhap campaign_id.');
+    return;
+  }
+  try {
+    const data = await phase1Post('/message-campaigns/' + encodeURIComponent(campaignId) + '/run-next', {
+      account_id: accountId || undefined,
+      count: Number(document.getElementById('phase1CampaignRunCount')?.value || 1),
+      delay_ms: Number(document.getElementById('phase1CampaignDelay')?.value || 15000),
+      jitter_ms: Number(document.getElementById('phase1CampaignJitter')?.value || 5000),
+    });
+    const success = (data.executed || []).filter((action) => action.status === 'success').length;
+    document.getElementById('phase1CampaignResult').textContent = 'Executed ' + phase1Num((data.executed || []).length) + ', success ' + phase1Num(success) + '.';
+    phase1Data.messageCampaignStats = data.stats;
+    await refreshPhase1Queue();
+    setPhase1Status('Da run campaign next.', 'text-emerald-400');
+  } catch (e) {
+    document.getElementById('phase1CampaignResult').textContent = 'Run campaign loi: ' + e.message;
+    setPhase1Status('Run campaign loi: ' + e.message, 'text-red-400');
+  }
+}
+
+async function runPhase1MessageCampaignNextForAccount() {
+  const accountId = document.getElementById('phase1QueueAccountFilter')?.value
+    || phase1ParseLines(document.getElementById('phase1CampaignAccountIds')?.value || '')[0];
+  if (!accountId) {
+    alert('Chon account filter hoac nhap account id.');
+    return;
+  }
+  await runPhase1MessageCampaignNext(accountId);
 }
 
 async function refreshPhase1Queue() {
   try {
     phase1Data.queue = await phase1Request('/action-queue');
     phase1Data.queueStats = await phase1Request('/action-queue/stats');
+    phase1Data.friendStats = await phase1Request('/friend-requests/stats');
+    phase1Data.messageCampaignStats = await phase1Request('/message-campaigns');
     renderPhase1Queue();
+    renderPhase1FriendQueueStats();
+    renderPhase1MessageCampaignStats();
     await refreshPhase1DashboardOnly();
   } catch (e) {
     setPhase1Status('Tải action queue lỗi: ' + e.message, 'text-red-400');
@@ -3589,15 +4369,17 @@ function renderPhase1Queue() {
   const statusFilter = document.getElementById('phase1QueueStatusFilter')?.value || 'all';
   const typeFilter = document.getElementById('phase1QueueTypeFilter')?.value || '';
   const accountFilter = document.getElementById('phase1QueueAccountFilter')?.value || '';
+  const campaignFilter = (document.getElementById('phase1QueueCampaignFilter')?.value || '').trim().toLowerCase();
   let rows = Array.isArray(phase1Data.queue) ? phase1Data.queue.slice() : [];
   rows = rows.filter((action) => {
     if (statusFilter !== 'all' && action.status !== statusFilter) return false;
     if (typeFilter && action.type !== typeFilter) return false;
     if (accountFilter && action.account_id !== accountFilter) return false;
+    if (campaignFilter && !String(action.campaign_id || '').toLowerCase().includes(campaignFilter)) return false;
     return true;
   }).sort((a, b) => String(b.created_at || '').localeCompare(String(a.created_at || '')));
   if (!rows.length) {
-    tbody.innerHTML = phase1EmptyRow(8, 'Không có action phù hợp.');
+    tbody.innerHTML = phase1EmptyRow(9, 'Không có action phù hợp.');
     return;
   }
   tbody.innerHTML = rows.slice(0, 1000).map((action) => {
@@ -3614,6 +4396,7 @@ function renderPhase1Queue() {
     return '<tr' + trCls + '>' +
       '<td class="mono text-cyan-300 min-w-[190px]">' + escHtml(action.action_id || '—') + '</td>' +
       '<td><button onclick="openPhase1ActionApi(&quot;' + escHtml(action.action_id) + '&quot;)" class="text-indigo-300 hover:underline">' + escHtml(action.type || '—') + '</button></td>' +
+      '<td><button onclick="setPhase1QueueCampaignFilter(&quot;' + escHtml(action.campaign_id || '') + '&quot;)" class="text-gray-300 hover:text-white mono max-w-[180px] truncate block">' + escHtml(action.campaign_id || '—') + '</button><div class="text-xs text-gray-600">' + escHtml(action.template_id || '') + '</div></td>' +
       '<td>' + escHtml(phase1AccountLabel(action.account_id)) + '<div class="text-xs text-gray-600 mono">' + escHtml(action.account_id || '') + '</div></td>' +
       '<td><div>' + escHtml(action.target_type || '—') + '</div><div class="text-xs text-gray-500 mono max-w-[220px] truncate">' + escHtml(action.target_id || '—') + '</div></td>' +
       '<td>' + phase1StatusBadge(action.status || 'queued') + (stale ? '<div class="mt-1 text-xs text-amber-300">running quá lâu</div>' : '') + (duplicate ? '<div class="mt-1 text-xs text-gray-500">duplicate/skipped</div>' : '') + '</td>' +
@@ -3626,6 +4409,13 @@ function renderPhase1Queue() {
       '</td>' +
     '</tr>';
   }).join('');
+}
+
+function setPhase1QueueCampaignFilter(campaignId) {
+  const input = document.getElementById('phase1QueueCampaignFilter');
+  if (!input) return;
+  input.value = campaignId || '';
+  renderPhase1Queue();
 }
 
 function phase1FindAction(actionId) {
@@ -3721,6 +4511,7 @@ function openPhase1ActionApi(actionId) {
   const map = {
     resolve_phone: 'findUser',
     inspect_group: 'getGroupLinkInfo',
+    join_group: 'joinGroupLink',
     scan_group_member: 'getGroupInfo',
     send_message: 'sendMessage',
     send_friend_request: 'sendFriendRequest',
@@ -3737,6 +4528,7 @@ function openPhase1ActionApi(actionId) {
   let args = [];
   if (action.type === 'resolve_phone') args = [action.target_id];
   else if (action.type === 'inspect_group') args = [{ link: action.target_id }];
+  else if (action.type === 'join_group') args = [payload.group_link || action.target_id];
   else if (action.type === 'scan_group_member') args = [action.target_id];
   else if (action.type === 'send_message' || action.type === 'post_group') args = [{ msg: payload.message || payload.msg || '' }, action.target_id, action.target_type === 'group' ? 1 : 0];
   else if (action.type === 'send_friend_request') args = [payload.message || payload.msg || '', action.target_id];
