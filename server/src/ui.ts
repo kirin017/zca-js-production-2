@@ -1353,6 +1353,10 @@ let listenerES = null;
 let listenerConnected = false;
 let qrES = null;
 let qrHasImage = false;
+let qrScanned = false;
+let qrAccountPollTimer = null;
+let qrKnownAccountIds = [];
+let qrFinishing = false;
 let manageData = null;
 let manageAccountsOverview = [];
 let manageProxyTargetAccountId = '';
@@ -3986,7 +3990,10 @@ function closeLoginModal() {
     qrES.close();
     qrES = null;
   }
+  stopQrAccountPolling();
   qrHasImage = false;
+  qrScanned = false;
+  qrFinishing = false;
 }
 
 document.getElementById('loginModal').addEventListener('click', e => {
@@ -4061,9 +4068,77 @@ async function doLogin() {
 
 // ── QR Login ───────────────────────────────────────────────
 
+function stopQrAccountPolling() {
+  if (qrAccountPollTimer) {
+    clearInterval(qrAccountPollTimer);
+    qrAccountPollTimer = null;
+  }
+}
+
+async function finishQRLogin(accountId, ownId = '', displayName = '') {
+  if (qrFinishing) return;
+  qrFinishing = true;
+  stopQrAccountPolling();
+  if (qrES) {
+    qrES.close();
+    qrES = null;
+  }
+  document.getElementById('qrStatus').textContent = '\u{1F389} Th\u00E0nh c\u00F4ng! ownId: ' + (ownId || accountId || '');
+  document.getElementById('qrBtn').disabled = false;
+  document.getElementById('qrReloadBtn').disabled = false;
+
+  await refreshAccounts();
+  await refreshManageAccountsOverview();
+
+  const targetAccountId = accountId || accountsCache.find(a => a.ownId === ownId)?.accountId || '';
+  if (targetAccountId) {
+    chatAccountId = targetAccountId;
+    syncAccountSelectors(targetAccountId);
+    if (document.getElementById('manageAccount').value === targetAccountId) await loadAccountManager();
+  } else if (displayName) {
+    setChatAccount(chatAccountId);
+  }
+
+  setTimeout(closeLoginModal, 1500);
+}
+
+function startQrAccountPolling(expectedAccountId = '') {
+  stopQrAccountPolling();
+  let attempts = 0;
+  const known = new Set(qrKnownAccountIds);
+
+  qrAccountPollTimer = setInterval(async () => {
+    attempts += 1;
+    try {
+      const r = await fetch('/accounts');
+      const d = await r.json();
+      const accounts = Array.isArray(d.data) ? d.data : [];
+      const matched = expectedAccountId
+        ? accounts.find(a => a.accountId === expectedAccountId || a.ownId === expectedAccountId)
+        : accounts.find(a => !known.has(a.accountId));
+
+      if (matched) {
+        await finishQRLogin(matched.accountId, matched.ownId, matched.displayName);
+        return;
+      }
+    } catch {}
+
+    if (attempts >= 45) {
+      stopQrAccountPolling();
+      document.getElementById('qrStatus').textContent = '⚠️ Đã quét nhưng chưa thấy account mới. Bấm Refresh tài khoản hoặc Reload QR Code.';
+      document.getElementById('qrBtn').disabled = false;
+      document.getElementById('qrReloadBtn').disabled = false;
+    }
+  }, 2000);
+}
+
 async function startQRLogin() {
   if (qrES) qrES.close();
+  stopQrAccountPolling();
   qrHasImage = false;
+  qrScanned = false;
+  qrFinishing = false;
+  qrKnownAccountIds = accountsCache.map(a => a.accountId);
   document.getElementById('qrContainer').classList.remove('hidden');
   document.getElementById('qrStatus').textContent = '⏳ Đang lấy QR code...';
   document.getElementById('qrImage').src = '';
@@ -4089,15 +4164,19 @@ async function startQRLogin() {
     document.getElementById('qrReloadBtn').disabled = false;
   });
   qrES.addEventListener('expired',  () => {
+    stopQrAccountPolling();
     document.getElementById('qrStatus').textContent = '⚠️ QR hết hạn. Bấm Reload QR Code để lấy mã mới.';
     document.getElementById('qrBtn').disabled = false;
     document.getElementById('qrReloadBtn').disabled = false;
   });
   qrES.addEventListener('scanned',  e => {
     const d = JSON.parse(e.data);
-    document.getElementById('qrStatus').textContent = '✅ Đã quét! Xin chào ' + (d.displayName||'');
+    qrScanned = true;
+    document.getElementById('qrStatus').textContent = '✅ Đã quét! Xác nhận trên điện thoại rồi chờ vài giây...';
+    startQrAccountPolling(qrReloginAccountId);
   });
   qrES.addEventListener('declined', () => {
+    stopQrAccountPolling();
     document.getElementById('qrStatus').textContent = '❌ Bị từ chối.';
     qrES.close();
     qrES = null;
@@ -4106,19 +4185,10 @@ async function startQRLogin() {
   });
   qrES.addEventListener('done', async e => {
     const d = JSON.parse(e.data);
-    document.getElementById('qrStatus').textContent = '\u{1F389} Th\u00E0nh c\u00F4ng! ownId: ' + d.ownId;
-    qrES.close();
-    qrES = null;
-    document.getElementById('qrBtn').disabled = false;
-    document.getElementById('qrReloadBtn').disabled = false;
-    chatAccountId = d.accountId;
-    await refreshAccounts();
-    await refreshManageAccountsOverview();
-    syncAccountSelectors(d.accountId);
-    if (document.getElementById('manageAccount').value === d.accountId) await loadAccountManager();
-    setTimeout(closeLoginModal, 1500);
+    await finishQRLogin(d.accountId, d.ownId, d.displayName);
   });
   qrES.addEventListener('qr_error', e => {
+    stopQrAccountPolling();
     let message = 'Lỗi QR login.';
     try {
       const d = JSON.parse(e.data || '{}');
@@ -4132,13 +4202,16 @@ async function startQRLogin() {
   });
   qrES.onerror = () => {
     if (!qrES) return;
-    document.getElementById('qrStatus').textContent = qrHasImage
+    document.getElementById('qrStatus').textContent = qrScanned
+      ? '⏳ Kết nối QR bị ngắt sau khi quét. Đang kiểm tra account mới...'
+      : qrHasImage
       ? '⚠️ Kết nối QR bị ngắt trong lúc chờ quét. Bấm Reload QR Code để lấy mã mới.'
       : '❌ Không kết nối được luồng QR. Kiểm tra server log hoặc proxy rồi thử lại.';
     qrES.close();
     qrES = null;
     document.getElementById('qrBtn').disabled = false;
     document.getElementById('qrReloadBtn').disabled = false;
+    if (!qrScanned) stopQrAccountPolling();
   };
 }
 
