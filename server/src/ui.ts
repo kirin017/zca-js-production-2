@@ -211,7 +211,8 @@ export const UI_HTML = /* html */ `<!DOCTYPE html>
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>ZCA-JS Tester</title>
+<title>Bảng điều khiển ZCA</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%2309090b'/%3E%3Cpath d='M18 20h28L27 44h20' fill='none' stroke='%233b82f6' stroke-width='7' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='45' cy='19' r='5' fill='%2314b8a6'/%3E%3C/svg%3E">
 <script src="https://cdn.tailwindcss.com"></script>
 <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
 <style>
@@ -325,25 +326,1168 @@ export const UI_HTML = /* html */ `<!DOCTYPE html>
   .phase1-kv { display:grid; grid-template-columns:150px minmax(0,1fr); gap:8px 12px; font-size:13px; }
   .phase1-kv dt { color:#64748b; }
   .phase1-kv dd { color:#e5e7eb; min-width:0; overflow:hidden; text-overflow:ellipsis; }
+
+  :root {
+    color-scheme: dark;
+    --app-bg: #09090b;
+    --app-bg-soft: #0d1117;
+    --surface: #121418;
+    --surface-raised: #181b21;
+    --surface-elevated: #20242c;
+    --border-soft: rgba(255,255,255,.08);
+    --border-strong: rgba(255,255,255,.14);
+    --text-strong: #f8fafc;
+    --text: #d6dee8;
+    --text-muted: #9aa6b5;
+    --text-subtle: #697586;
+    --primary: #3b82f6;
+    --primary-hover: #60a5fa;
+    --primary-soft: rgba(59,130,246,.14);
+    --accent: #14b8a6;
+    --accent-soft: rgba(20,184,166,.14);
+    --success: #22c55e;
+    --warning: #f59e0b;
+    --danger: #f43f5e;
+    --radius-sm: 8px;
+    --radius-md: 12px;
+    --radius-lg: 16px;
+    --shadow-card: 0 16px 50px rgba(0,0,0,.22);
+    --shadow-panel: 0 24px 90px rgba(0,0,0,.44);
+    --focus-ring: 0 0 0 3px rgba(59,130,246,.25);
+  }
+
+  * { scrollbar-color: rgba(148,163,184,.35) transparent; }
+  *:focus-visible { outline: 2px solid var(--primary-hover); outline-offset: 2px; }
+  body {
+    font-family: Inter, "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+    background:
+      radial-gradient(circle at 14% 0%, rgba(20,184,166,.13), transparent 34rem),
+      radial-gradient(circle at 90% 4%, rgba(59,130,246,.15), transparent 32rem),
+      var(--app-bg);
+    color: var(--text);
+  }
+  ::selection { background: rgba(59,130,246,.35); color: white; }
+  ::-webkit-scrollbar { width: 10px; height: 10px; }
+  ::-webkit-scrollbar-thumb { background: rgba(148,163,184,.22); border-radius: 999px; border: 3px solid transparent; background-clip: content-box; }
+  ::-webkit-scrollbar-thumb:hover { background: rgba(148,163,184,.38); border: 3px solid transparent; background-clip: content-box; }
+
+  .bg-gray-950 { background-color: var(--app-bg) !important; }
+  .bg-gray-900 { background-color: var(--surface) !important; }
+  .bg-gray-800 { background-color: var(--surface-raised) !important; }
+  .bg-gray-700 { background-color: var(--surface-elevated) !important; }
+  .bg-indigo-950 { background-color: rgba(59,130,246,.16) !important; }
+  .bg-indigo-900, .bg-indigo-800, .bg-indigo-700, .bg-indigo-600 { background-color: var(--primary) !important; }
+  .hover\\:bg-indigo-500:hover, .hover\\:bg-indigo-600:hover { background-color: var(--primary-hover) !important; }
+  .hover\\:bg-gray-800:hover, .hover\\:bg-gray-700:hover, .hover\\:bg-gray-600:hover { background-color: var(--surface-elevated) !important; }
+  .border-gray-900, .border-gray-800, .border-gray-700, .border-indigo-800 { border-color: var(--border-soft) !important; }
+  .border-indigo-700, .border-sky-700, .border-violet-700, .border-emerald-700, .border-amber-700 { border-color: var(--border-strong) !important; }
+  .text-white, .text-gray-100 { color: var(--text-strong) !important; }
+  .text-gray-200, .text-gray-300 { color: var(--text) !important; }
+  .text-gray-400 { color: var(--text-muted) !important; }
+  .text-gray-500, .text-gray-600 { color: var(--text-subtle) !important; }
+  .text-indigo-400, .text-indigo-300 { color: #93c5fd !important; }
+  .text-emerald-300, .text-emerald-400 { color: #6ee7b7 !important; }
+  .text-red-300, .text-red-400 { color: #fda4af !important; }
+  .text-yellow-300, .text-yellow-400, .text-amber-300 { color: #fcd34d !important; }
+
+  button, input, select, textarea {
+    transition: border-color .18s ease, background-color .18s ease, color .18s ease, box-shadow .18s ease, transform .18s ease;
+  }
+  button {
+    min-height: 34px;
+    border-radius: var(--radius-sm);
+  }
+  button:not(:disabled):active { transform: translateY(1px); }
+  button:disabled { cursor: not-allowed; }
+  input, select, textarea {
+    border-color: var(--border-soft) !important;
+    background-color: var(--surface-raised) !important;
+    color: var(--text) !important;
+  }
+  input::placeholder, textarea::placeholder { color: var(--text-subtle) !important; }
+  input:focus, select:focus, textarea:focus {
+    border-color: rgba(96,165,250,.72) !important;
+    box-shadow: var(--focus-ring);
+  }
+  pre {
+    background:
+      linear-gradient(180deg, rgba(255,255,255,.025), transparent),
+      var(--app-bg-soft) !important;
+    border-color: var(--border-soft) !important;
+  }
+  .rounded { border-radius: var(--radius-sm) !important; }
+  .rounded-lg { border-radius: var(--radius-md) !important; }
+  .rounded-xl { border-radius: var(--radius-lg) !important; }
+  .rounded-2xl { border-radius: 18px !important; }
+
+  .app-header {
+    min-height: 64px;
+    background: rgba(18,20,24,.88) !important;
+    border-color: var(--border-soft) !important;
+    backdrop-filter: blur(16px);
+    box-shadow: 0 1px 0 rgba(255,255,255,.04), 0 18px 70px rgba(0,0,0,.22);
+  }
+  .brand-mark {
+    width: 34px;
+    height: 34px;
+    border-radius: 11px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    font-weight: 800;
+    background: linear-gradient(135deg, var(--primary), var(--accent));
+    box-shadow: 0 12px 28px rgba(20,184,166,.18);
+  }
+  .brand-title { font-size: 16px; font-weight: 760; color: var(--text-strong); line-height: 1.1; }
+  .brand-subtitle { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+  #serverStatus {
+    min-height: 34px;
+    padding: 0 12px;
+    border: 1px solid var(--border-soft);
+    border-radius: 999px;
+    background: rgba(255,255,255,.035);
+  }
+  .app-layout { height: calc(100dvh - 64px); }
+  .app-sidebar {
+    width: 280px !important;
+    background: rgba(18,20,24,.76) !important;
+    border-color: var(--border-soft) !important;
+    backdrop-filter: blur(16px);
+    overflow: hidden;
+  }
+  .app-main { background: rgba(9,9,11,.34); }
+  .app-tabs {
+    gap: 6px;
+    padding: 10px 14px 0;
+    background: rgba(18,20,24,.74) !important;
+    border-color: var(--border-soft) !important;
+    overflow-x: auto;
+  }
+  .app-tabs button {
+    min-height: 42px;
+    padding: 0 14px !important;
+    border: 1px solid transparent;
+    border-radius: 12px 12px 0 0;
+    color: var(--text-muted) !important;
+    white-space: nowrap;
+  }
+  .app-tabs button:hover {
+    color: var(--text-strong) !important;
+    background: rgba(255,255,255,.045);
+  }
+  .tab-active {
+    color: #bfdbfe !important;
+    border: 1px solid var(--border-soft) !important;
+    border-bottom-color: var(--app-bg) !important;
+    background: linear-gradient(180deg, rgba(59,130,246,.18), rgba(59,130,246,.06)) !important;
+    font-weight: 700;
+  }
+
+  .method-row {
+    min-height: 32px;
+    border-radius: 10px;
+    color: var(--text-muted);
+  }
+  .method-row:hover { background: rgba(255,255,255,.045); color: var(--text-strong); }
+  .method-row.selected {
+    background: linear-gradient(90deg, var(--primary-soft), rgba(20,184,166,.08));
+    color: var(--text-strong);
+    box-shadow: inset 3px 0 0 var(--primary);
+  }
+  .cat-header {
+    background: rgba(9,9,11,.92);
+    color: var(--text-subtle);
+    letter-spacing: .02em;
+    text-transform: uppercase;
+  }
+  .sf-btn {
+    min-height: 28px;
+    padding: 4px 10px;
+    border: 1px solid var(--border-soft);
+    border-radius: 999px;
+    background: rgba(255,255,255,.04);
+    color: var(--text-muted);
+  }
+  .sf-btn:hover { background: rgba(255,255,255,.07); color: var(--text-strong); }
+  .sf-active {
+    background: var(--primary-soft) !important;
+    border-color: rgba(96,165,250,.45) !important;
+    color: #bfdbfe !important;
+  }
+
+  .phase1-card,
+  .bg-gray-900.border,
+  section.bg-gray-900 {
+    background:
+      linear-gradient(180deg, rgba(255,255,255,.035), rgba(255,255,255,.012)),
+      var(--surface) !important;
+    border-color: var(--border-soft) !important;
+    box-shadow: var(--shadow-card);
+  }
+  .phase1-card-hd,
+  .phase1-card-bd {
+    border-color: var(--border-soft) !important;
+  }
+  .phase1-subtab {
+    min-height: 38px;
+    border-radius: 999px;
+    color: var(--text-muted);
+  }
+  .phase1-subtab:hover { background: rgba(255,255,255,.06); }
+  .phase1-subtab.active {
+    background: var(--primary-soft);
+    border-color: rgba(96,165,250,.45);
+    color: #dbeafe;
+  }
+  .phase1-field {
+    border-radius: 10px;
+    min-height: 38px;
+  }
+  .phase1-btn {
+    min-height: 36px;
+    border-radius: 10px;
+    background: var(--primary);
+    box-shadow: 0 10px 28px rgba(59,130,246,.18);
+  }
+  .phase1-btn:hover { background: var(--primary-hover); }
+  .phase1-btn.secondary {
+    background: rgba(255,255,255,.045);
+    border-color: var(--border-soft);
+    color: var(--text);
+    box-shadow: none;
+  }
+  .phase1-btn.secondary:hover { background: rgba(255,255,255,.075); }
+  .phase1-btn.danger {
+    background: rgba(244,63,94,.13);
+    border-color: rgba(244,63,94,.36);
+    color: #fecdd3;
+  }
+  .phase1-badge {
+    border-color: var(--border-soft);
+    background: rgba(255,255,255,.045);
+  }
+  .phase1-table th {
+    background: rgba(9,9,11,.94);
+    color: var(--text-muted);
+    text-transform: uppercase;
+    font-size: 11px;
+    letter-spacing: .02em;
+  }
+  .phase1-table td { border-color: var(--border-soft); color: var(--text); }
+  .phase1-table tbody tr:hover td { background: rgba(255,255,255,.025); }
+  .phase1-progress { background: rgba(255,255,255,.05); border-color: var(--border-soft); }
+  .phase1-progress > span { background: linear-gradient(90deg, var(--accent), var(--success)); }
+  .phase1-drawer,
+  .tools-panel {
+    background:
+      linear-gradient(180deg, rgba(255,255,255,.04), rgba(255,255,255,.012)),
+      var(--surface) !important;
+    border-color: var(--border-soft) !important;
+    box-shadow: var(--shadow-panel);
+  }
+  .tools-overlay { background: rgba(0,0,0,.64); backdrop-filter: blur(4px); }
+  .tools-panel-hd, .tools-card-hd { border-color: var(--border-soft) !important; }
+  .tp-card {
+    background: rgba(255,255,255,.035);
+    border-color: var(--border-soft);
+    border-radius: 12px;
+  }
+  .tp-card:hover { border-color: rgba(96,165,250,.42); background: rgba(255,255,255,.055); }
+  .tp-empty,
+  #accountList > p,
+  #historyList > p,
+  #dataList > p,
+  #eventLog > p,
+  #chatMsgs > p {
+    margin: 12px;
+    padding: 18px;
+    border: 1px dashed var(--border-strong);
+    border-radius: var(--radius-lg);
+    background: rgba(255,255,255,.028);
+    color: var(--text-muted) !important;
+    text-align: center;
+  }
+  .agent-status {
+    background: rgba(18,20,24,.9);
+    border-color: var(--border-soft);
+  }
+  .chat-total {
+    background: rgba(255,255,255,.04);
+    border-color: var(--border-soft);
+    border-radius: 12px;
+  }
+  .md-bubble {
+    box-shadow: 0 10px 30px rgba(0,0,0,.16);
+  }
+
+  #panel-api > div:first-child { width: min(360px, 38vw) !important; }
+  #panel-data > div:first-child { width: min(380px, 38vw) !important; }
+  #responseOutput { border-radius: 0; }
+  #loginModal { backdrop-filter: blur(6px); }
+  #loginModal > div {
+    width: min(520px, calc(100vw - 32px)) !important;
+    border-color: var(--border-soft) !important;
+    background: var(--surface) !important;
+    box-shadow: var(--shadow-panel);
+  }
+
+  @media (max-width: 1024px) {
+    .app-sidebar { width: 248px !important; }
+    #panel-api > div:first-child { width: 320px !important; }
+    .app-tabs { padding-left: 10px; padding-right: 10px; }
+  }
+
+  @media (max-width: 820px) {
+    body { min-height: 100dvh; overflow: auto; }
+    .app-header {
+      position: sticky;
+      top: 0;
+      gap: 12px;
+      padding: 12px 14px !important;
+      align-items: flex-start !important;
+      flex-wrap: wrap;
+    }
+    #serverStatus { margin-left: auto; }
+    .app-layout {
+      height: auto;
+      min-height: calc(100dvh - 64px);
+      flex-direction: column;
+    }
+    .app-sidebar {
+      width: 100% !important;
+      max-height: 38dvh;
+      border-right: 0 !important;
+      border-bottom: 1px solid var(--border-soft);
+      overflow-y: auto;
+    }
+    .app-main { min-height: 680px; }
+    .app-tabs { padding-top: 8px; }
+    .app-tabs button { min-height: 44px; padding: 0 12px !important; }
+    #panel-api, #panel-data { flex-direction: column; }
+    #panel-api > div:first-child,
+    #panel-data > div:first-child {
+      width: 100% !important;
+      max-height: 48dvh;
+      border-right: 0 !important;
+      border-bottom: 1px solid var(--border-soft);
+    }
+    #panel-chat > div:first-child,
+    #panel-manage > div:first-child,
+    #panel-listener > div:first-child,
+    #panel-phase1 > div:first-child,
+    #panel-mcp > div:first-child,
+    #panel-data > div:nth-child(2) > div:first-child {
+      gap: 8px !important;
+      padding: 12px !important;
+    }
+    #chatMsgs { padding: 12px !important; }
+    .phase1-card-hd { align-items: flex-start; }
+    .phase1-card-hd .ml-auto { margin-left: 0 !important; }
+    .phase1-drawer { top: 0; width: min(100vw, 560px); }
+  }
+
+  @media (max-width: 520px) {
+    .brand-subtitle { display: none; }
+    .brand-title { font-size: 15px; }
+    #serverStatus { width: 100%; justify-content: center; }
+    .app-sidebar { max-height: 44dvh; }
+    .phase1-card-bd, .phase1-card-hd { padding: 12px; }
+    .phase1-kv { grid-template-columns: 1fr; }
+    .tools-panel { width: 100vw; max-width: 100vw; }
+    #loginModal { align-items: flex-start; padding: 12px; overflow-y: auto; }
+    #loginModal > div { max-height: calc(100dvh - 24px); }
+    textarea { min-height: 42px; }
+    button { min-height: 40px; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: .01ms !important;
+      animation-iteration-count: 1 !important;
+      scroll-behavior: auto !important;
+      transition-duration: .01ms !important;
+    }
+  }
+
+  /* Second-pass premium polish */
+  :root {
+    --app-bg: #070a0f;
+    --app-bg-soft: #0a0f17;
+    --surface: #10151e;
+    --surface-raised: #151b26;
+    --surface-elevated: #1c2431;
+    --border-soft: rgba(148,163,184,.14);
+    --border-strong: rgba(203,213,225,.20);
+    --text-strong: #fbfdff;
+    --text: #dbe4ef;
+    --text-muted: #a8b3c2;
+    --text-subtle: #748196;
+    --primary: #2f7df6;
+    --primary-hover: #5ea1ff;
+    --primary-soft: rgba(47,125,246,.18);
+    --accent: #18c7b6;
+    --accent-soft: rgba(24,199,182,.14);
+    --radius-sm: 10px;
+    --radius-md: 14px;
+    --radius-lg: 18px;
+    --shadow-card: inset 0 1px 0 rgba(255,255,255,.055), 0 18px 52px rgba(0,0,0,.26);
+    --shadow-panel: inset 0 1px 0 rgba(255,255,255,.06), 0 28px 92px rgba(0,0,0,.48);
+    --focus-ring: 0 0 0 3px rgba(94,161,255,.26);
+  }
+
+  body {
+    background:
+      linear-gradient(180deg, rgba(255,255,255,.018), rgba(255,255,255,0) 24rem),
+      radial-gradient(ellipse at 16% 0%, rgba(24,199,182,.12), transparent 34rem),
+      radial-gradient(ellipse at 88% 0%, rgba(47,125,246,.14), transparent 32rem),
+      var(--app-bg);
+  }
+
+  .app-header {
+    min-height: 68px;
+    padding-top: 14px !important;
+    padding-bottom: 14px !important;
+    background:
+      linear-gradient(180deg, rgba(255,255,255,.075), rgba(255,255,255,.018)),
+      rgba(11,16,24,.88) !important;
+    box-shadow: inset 0 -1px 0 rgba(255,255,255,.05), 0 18px 60px rgba(0,0,0,.28);
+  }
+  .brand-mark {
+    width: 38px;
+    height: 38px;
+    border-radius: 13px;
+    background: linear-gradient(135deg, #2f7df6 0%, #16b8c5 54%, #18c78e 100%);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.28), 0 16px 34px rgba(47,125,246,.28);
+  }
+  .brand-title {
+    font-size: 17px;
+    font-weight: 800;
+    letter-spacing: .005em;
+  }
+  .brand-subtitle {
+    color: var(--text-muted);
+    font-size: 12.5px;
+  }
+  #serverStatus {
+    background: rgba(255,255,255,.055);
+    border-color: var(--border-soft);
+    color: var(--text);
+    font-weight: 650;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.055);
+  }
+
+  .app-layout { height: calc(100dvh - 68px); }
+  .app-sidebar {
+    background:
+      linear-gradient(180deg, rgba(255,255,255,.045), rgba(255,255,255,.012)),
+      rgba(11,16,24,.82) !important;
+    box-shadow: inset -1px 0 0 rgba(255,255,255,.035);
+  }
+  .app-sidebar > div:first-child,
+  .app-sidebar > div:last-child {
+    background: rgba(255,255,255,.018);
+  }
+  #accountList > div {
+    border: 1px solid transparent;
+    border-radius: 14px;
+    transition: background-color .18s ease, border-color .18s ease, transform .18s ease;
+  }
+  #accountList > div:hover {
+    background: rgba(255,255,255,.055);
+    border-color: var(--border-soft);
+    transform: translateY(-1px);
+  }
+
+  .app-main {
+    background:
+      linear-gradient(180deg, rgba(255,255,255,.014), rgba(255,255,255,0)),
+      rgba(7,10,15,.42);
+  }
+  .app-tabs {
+    min-height: 60px;
+    align-items: center;
+    padding: 10px 16px !important;
+    gap: 8px;
+    background: rgba(11,16,24,.72) !important;
+    overflow-y: hidden;
+  }
+  .app-tabs button {
+    min-height: 38px;
+    padding: 0 15px !important;
+    border-radius: 999px !important;
+    border-color: transparent !important;
+    background: rgba(255,255,255,.028);
+    color: var(--text-muted) !important;
+  }
+  .app-tabs button:hover {
+    background: rgba(255,255,255,.065);
+    color: var(--text-strong) !important;
+    transform: translateY(-1px);
+  }
+  .app-tabs button.tab-active {
+    color: #fff !important;
+    border-color: rgba(94,161,255,.44) !important;
+    background:
+      linear-gradient(135deg, rgba(47,125,246,.92), rgba(24,199,182,.42)) !important;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.18), 0 12px 28px rgba(47,125,246,.26);
+  }
+
+  #panel-api > div:first-child,
+  #panel-data > div:first-child {
+    background: linear-gradient(180deg, rgba(255,255,255,.022), rgba(255,255,255,.008));
+  }
+  #panel-api > div:nth-child(2) > div:first-child,
+  #panel-data > div:nth-child(2) > div:first-child,
+  #panel-chat > div:first-child,
+  #panel-listener > div:first-child,
+  #panel-manage > div:first-child,
+  #panel-phase1 > div:first-child,
+  #panel-mcp > div:first-child {
+    background:
+      linear-gradient(180deg, rgba(255,255,255,.04), rgba(255,255,255,.012)),
+      rgba(12,17,25,.88) !important;
+    border-color: var(--border-soft) !important;
+  }
+  #responseOutput,
+  #eventLog,
+  #chatMsgs,
+  #dataPreviewWrap,
+  #historyList {
+    background:
+      radial-gradient(ellipse at top left, rgba(47,125,246,.055), transparent 34rem),
+      var(--app-bg-soft) !important;
+  }
+
+  button.bg-indigo-600,
+  button.bg-indigo-700,
+  .phase1-btn:not(.secondary):not(.danger) {
+    background: linear-gradient(135deg, var(--primary), #1d9bd8) !important;
+    color: white !important;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.20), 0 12px 28px rgba(47,125,246,.22);
+  }
+  button.border,
+  .phase1-btn.secondary {
+    background: rgba(255,255,255,.045) !important;
+    border-color: var(--border-soft) !important;
+    color: var(--text) !important;
+  }
+  button.border:hover,
+  .phase1-btn.secondary:hover {
+    background: rgba(255,255,255,.08) !important;
+    border-color: var(--border-strong) !important;
+  }
+  button.text-red-300,
+  .phase1-btn.danger {
+    background: rgba(244,63,94,.10) !important;
+    border-color: rgba(244,63,94,.36) !important;
+    color: #fecdd3 !important;
+  }
+
+  .method-row {
+    min-height: 34px;
+    padding-top: 5px;
+    padding-bottom: 5px;
+  }
+  .method-row.selected {
+    background: linear-gradient(90deg, rgba(47,125,246,.18), rgba(24,199,182,.10));
+    box-shadow: inset 3px 0 0 var(--primary), inset 0 1px 0 rgba(255,255,255,.04);
+  }
+  .cat-header {
+    padding-top: 8px;
+    padding-bottom: 5px;
+    font-weight: 750;
+    color: #7f8da3;
+  }
+
+  .phase1-card,
+  .bg-gray-900.border,
+  section.bg-gray-900 {
+    border-radius: 18px !important;
+    background:
+      linear-gradient(180deg, rgba(255,255,255,.05), rgba(255,255,255,.014)),
+      rgba(16,21,30,.94) !important;
+    border-color: var(--border-soft) !important;
+    box-shadow: var(--shadow-card);
+    transition: border-color .18s ease, transform .18s ease, box-shadow .18s ease;
+  }
+  .phase1-card:hover,
+  .bg-gray-900.border:hover,
+  section.bg-gray-900:hover {
+    border-color: rgba(148,163,184,.24) !important;
+    transform: translateY(-1px);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.065), 0 22px 58px rgba(0,0,0,.30);
+  }
+  .phase1-card-hd {
+    min-height: 58px;
+    padding: 15px 18px;
+    background: rgba(255,255,255,.018);
+  }
+  .phase1-card-bd { padding: 18px; }
+  .phase1-card h3,
+  section.bg-gray-900 h3 {
+    font-weight: 760;
+    letter-spacing: .002em;
+  }
+  .phase1-table th {
+    padding-top: 12px;
+    padding-bottom: 12px;
+    background: rgba(8,12,18,.96);
+    color: #94a3b8;
+    border-bottom: 1px solid var(--border-soft);
+  }
+  .phase1-table td {
+    padding-top: 12px;
+    padding-bottom: 12px;
+    line-height: 1.48;
+  }
+  .phase1-table tbody tr:hover td {
+    background: rgba(47,125,246,.045);
+  }
+
+  input, select, textarea {
+    background: rgba(255,255,255,.045) !important;
+    border-color: var(--border-soft) !important;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.035);
+  }
+  input:hover, select:hover, textarea:hover {
+    border-color: rgba(148,163,184,.26) !important;
+  }
+
+  .tp-empty,
+  #accountList > p,
+  #historyList > p,
+  #dataList > p,
+  #eventLog > p,
+  #chatMsgs > p {
+    padding: 22px;
+    border-radius: 18px;
+    background:
+      linear-gradient(180deg, rgba(255,255,255,.04), rgba(255,255,255,.015)),
+      rgba(255,255,255,.018);
+    border-color: rgba(148,163,184,.22);
+    color: var(--text-muted) !important;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.045);
+  }
+
+  .tools-panel,
+  .phase1-drawer,
+  #loginModal > div {
+    background:
+      linear-gradient(180deg, rgba(255,255,255,.055), rgba(255,255,255,.014)),
+      rgba(11,16,24,.98) !important;
+    border-color: var(--border-soft) !important;
+    box-shadow: var(--shadow-panel);
+  }
+  .tp-card {
+    border-radius: 14px;
+    background:
+      linear-gradient(180deg, rgba(255,255,255,.035), rgba(255,255,255,.014)),
+      rgba(255,255,255,.022);
+  }
+  .tp-card:hover {
+    border-color: rgba(94,161,255,.44);
+    transform: translateY(-1px);
+  }
+  .agent-status {
+    min-height: 34px;
+    background: rgba(11,16,24,.90);
+  }
+  .md-bubble,
+  .chat-total {
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.045), 0 12px 34px rgba(0,0,0,.20);
+  }
+
+  @media (max-width: 820px) {
+    .app-header {
+      min-height: 62px;
+      align-items: center !important;
+      padding: 12px 14px !important;
+    }
+    .app-layout { min-height: calc(100dvh - 62px); }
+    .app-sidebar { max-height: 32dvh; }
+    .app-tabs {
+      min-height: 58px;
+      padding: 9px 12px !important;
+    }
+    .app-tabs button {
+      min-height: 40px;
+      padding: 0 13px !important;
+    }
+    #panel-api > div:first-child,
+    #panel-data > div:first-child {
+      max-height: 42dvh;
+    }
+  }
+
+  @media (max-width: 520px) {
+    .app-header {
+      flex-wrap: nowrap;
+      gap: 10px;
+    }
+    .brand-mark {
+      width: 34px;
+      height: 34px;
+      border-radius: 12px;
+    }
+    .brand-title { font-size: 14px; }
+    #serverStatus {
+      width: auto;
+      min-width: 78px;
+      margin-left: auto;
+      padding: 0 10px;
+      justify-content: center;
+      font-size: 12px;
+    }
+    .app-sidebar { max-height: 30dvh; }
+    .phase1-card-hd,
+    .phase1-card-bd { padding: 14px; }
+  }
+
+  /* Product simplification pass */
+  .app-tabs .core-tab {
+    font-weight: 760;
+  }
+  .utility-action {
+    min-height: 32px;
+    border-radius: 999px !important;
+    border: 1px solid var(--border-soft) !important;
+    background: rgba(255,255,255,.035) !important;
+    color: var(--text) !important;
+    transition: background-color .18s ease, border-color .18s ease, color .18s ease, transform .18s ease;
+  }
+  .utility-action:hover {
+    background: rgba(255,255,255,.075) !important;
+    border-color: var(--border-strong) !important;
+    color: var(--text-strong) !important;
+    transform: translateY(-1px);
+  }
+  .chat-toolbar-primary {
+    align-items: center;
+    flex-wrap: wrap;
+  }
+  .chat-toolbar-primary .chat-primary-action {
+    background: linear-gradient(135deg, var(--primary), #1d9bd8) !important;
+    color: #fff !important;
+    border-color: rgba(94,161,255,.42) !important;
+  }
+  .phase1-advanced-card.hidden,
+  .phase1-advanced-subtab.hidden,
+  .advanced-nav.hidden,
+  .advanced-only.hidden {
+    display: none !important;
+  }
+  #proxyPanel.hidden {
+    display: none !important;
+  }
+
+  /* Campaign section redesign */
+  #panel-phase1 {
+    background:
+      radial-gradient(circle at 16% 0%, rgba(20,184,166,.10), transparent 30rem),
+      radial-gradient(circle at 92% 0%, rgba(59,130,246,.12), transparent 30rem),
+      var(--app-bg) !important;
+  }
+  .campaign-header {
+    display: grid;
+    grid-template-columns: minmax(240px, 1fr) auto;
+    gap: 18px;
+    align-items: center;
+    padding: 18px 22px;
+    border-bottom: 1px solid var(--border-soft);
+    background:
+      linear-gradient(180deg, rgba(255,255,255,.045), rgba(255,255,255,.014)),
+      rgba(12,17,25,.90);
+  }
+  .campaign-eyebrow {
+    color: #7dd3fc;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: .16em;
+    text-transform: uppercase;
+  }
+  .campaign-title {
+    margin-top: 4px;
+    font-size: 24px;
+    line-height: 1.08;
+    font-weight: 820;
+    color: var(--text-strong);
+  }
+  .campaign-subtitle {
+    margin-top: 7px;
+    max-width: 680px;
+    color: var(--text-muted);
+    font-size: 13px;
+    line-height: 1.5;
+  }
+  .campaign-header-side {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 12px;
+    min-width: min(100%, 540px);
+  }
+  .campaign-nav {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 7px;
+  }
+  .campaign-controls {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 8px;
+  }
+  .campaign-status-pill {
+    min-height: 38px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 9px 22px;
+    border-bottom: 1px solid var(--border-soft);
+    background: rgba(8,12,18,.82);
+    font-size: 12px;
+    font-weight: 650;
+  }
+  .campaign-status-pill::before {
+    content: "";
+    width: 8px;
+    height: 8px;
+    border-radius: 999px;
+    background: currentColor;
+    box-shadow: 0 0 0 4px color-mix(in srgb, currentColor 15%, transparent);
+  }
+  .campaign-scroll {
+    padding: 18px;
+  }
+  .campaign-view {
+    max-width: 1500px;
+    margin: 0 auto;
+    min-width: 0;
+  }
+  .campaign-view > *,
+  .campaign-split > *,
+  .campaign-workflow-grid > *,
+  .campaign-stack > *,
+  .phase1-card {
+    min-width: 0;
+  }
+  .campaign-kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 14px;
+  }
+  .campaign-kpi-card {
+    position: relative;
+    min-height: 136px;
+    padding: 18px;
+    overflow: hidden;
+  }
+  .campaign-kpi-card::after {
+    content: "";
+    position: absolute;
+    inset: auto -36px -46px auto;
+    width: 126px;
+    height: 126px;
+    border-radius: 50%;
+    background: var(--card-glow, rgba(59,130,246,.15));
+    filter: blur(4px);
+  }
+  .campaign-kpi-label {
+    position: relative;
+    color: var(--text-muted);
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+  }
+  .campaign-kpi-value {
+    position: relative;
+    margin-top: 14px;
+    font-size: 34px;
+    line-height: 1;
+    font-weight: 830;
+    color: var(--text-strong);
+  }
+  .campaign-kpi-meta {
+    position: relative;
+    margin-top: 11px;
+    color: var(--text-muted);
+    font-size: 12px;
+    line-height: 1.45;
+  }
+  .campaign-action-strip {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .campaign-action-tile {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    min-height: 72px;
+    padding: 14px 16px;
+    border: 1px solid var(--border-soft);
+    border-radius: 18px;
+    background:
+      linear-gradient(180deg, rgba(255,255,255,.042), rgba(255,255,255,.015)),
+      rgba(18,24,33,.86);
+    color: var(--text);
+    text-align: left;
+  }
+  .campaign-action-tile:hover {
+    border-color: rgba(96,165,250,.45);
+    background:
+      linear-gradient(180deg, rgba(59,130,246,.11), rgba(20,184,166,.045)),
+      rgba(18,24,33,.95);
+    transform: translateY(-1px);
+  }
+  .campaign-action-title {
+    display: block;
+    color: var(--text-strong);
+    font-size: 13px;
+    font-weight: 800;
+  }
+  .campaign-action-meta {
+    display: block;
+    margin-top: 3px;
+    color: var(--text-muted);
+    font-size: 12px;
+  }
+  .campaign-action-arrow {
+    color: #93c5fd;
+    font-weight: 900;
+  }
+  .campaign-insights-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 16px;
+  }
+  .campaign-insight-body {
+    display: grid;
+    gap: 10px;
+    padding: 16px;
+  }
+  #phase1QueueStatusBoard.campaign-insight-body {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  #phase1FunnelBoard.campaign-insight-body {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .campaign-status-button,
+  .campaign-funnel-button {
+    min-height: 76px;
+    padding: 13px;
+    border: 1px solid var(--border-soft);
+    border-radius: 14px;
+    background: rgba(255,255,255,.028);
+    text-align: left;
+  }
+  .campaign-status-button:hover,
+  .campaign-funnel-button:hover {
+    border-color: rgba(96,165,250,.48);
+    background: rgba(59,130,246,.08);
+    transform: translateY(-1px);
+  }
+  .campaign-status-button strong,
+  .campaign-funnel-button strong {
+    display: block;
+    margin-top: 3px;
+    color: var(--text-strong);
+    font-size: 20px;
+  }
+  .campaign-split {
+    display: grid;
+    grid-template-columns: minmax(360px, .78fr) minmax(0, 1.22fr);
+    gap: 16px;
+    align-items: start;
+  }
+  .campaign-workflow-grid {
+    display: grid;
+    grid-template-columns: minmax(340px, .82fr) minmax(0, 1.18fr);
+    gap: 16px;
+    align-items: start;
+  }
+  .campaign-stack {
+    display: grid;
+    gap: 16px;
+  }
+  .campaign-card-title {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .campaign-card-title h3 {
+    margin: 0;
+  }
+  .campaign-card-subtitle {
+    color: var(--text-muted);
+    font-size: 12px;
+    line-height: 1.45;
+  }
+  .campaign-filter-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-left: auto;
+  }
+  .campaign-filter-bar .phase1-field {
+    min-width: 150px;
+  }
+  .campaign-search {
+    min-width: 220px;
+  }
+  .campaign-result-panel {
+    min-height: 36px;
+    padding: 10px 12px;
+    border: 1px solid var(--border-soft);
+    border-radius: 12px;
+    background: rgba(255,255,255,.025);
+    color: var(--text-muted);
+    font-size: 12px;
+    line-height: 1.5;
+  }
+  .campaign-table-wrap {
+    overflow: auto;
+    border-top: 1px solid var(--border-soft);
+    width: 100%;
+    max-width: 100%;
+    overscroll-behavior-x: contain;
+  }
+  .campaign-table-wrap .phase1-table {
+    min-width: 760px;
+  }
+  .campaign-queue-builder {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+  .campaign-form-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .campaign-form-grid.two {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .campaign-form-grid .span-2 {
+    grid-column: span 2;
+  }
+  .campaign-form-grid .span-full {
+    grid-column: 1 / -1;
+  }
+  .campaign-button-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .campaign-danger-zone {
+    border-color: rgba(245,158,11,.24) !important;
+    background:
+      linear-gradient(180deg, rgba(245,158,11,.055), rgba(255,255,255,.012)),
+      rgba(18,24,33,.86) !important;
+  }
+  .campaign-empty-state {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 92px;
+    padding: 20px;
+    border: 1px dashed rgba(148,163,184,.22);
+    border-radius: 16px;
+    background: rgba(255,255,255,.022);
+    color: var(--text-muted);
+    text-align: center;
+  }
+
+  @media (max-width: 1280px) {
+    .campaign-kpi-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .campaign-action-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .campaign-form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (max-width: 1024px) {
+    .campaign-header {
+      grid-template-columns: 1fr;
+    }
+    .campaign-header-side {
+      align-items: stretch;
+      min-width: 0;
+    }
+    .campaign-nav,
+    .campaign-controls {
+      justify-content: flex-start;
+    }
+    .campaign-insights-grid,
+    .campaign-split,
+    .campaign-workflow-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+  @media (max-width: 640px) {
+    .campaign-header {
+      padding: 14px;
+      gap: 12px;
+    }
+    .campaign-title { font-size: 20px; }
+    .campaign-subtitle { display: none; }
+    .campaign-scroll { padding: 12px; }
+    .campaign-kpi-grid,
+    .campaign-action-strip,
+    .campaign-form-grid,
+    .campaign-form-grid.two,
+    #phase1QueueStatusBoard.campaign-insight-body,
+    #phase1FunnelBoard.campaign-insight-body {
+      grid-template-columns: 1fr;
+    }
+    .campaign-form-grid .span-2,
+    .campaign-form-grid .span-full {
+      grid-column: auto;
+    }
+    .campaign-filter-bar {
+      width: 100%;
+      margin-left: 0;
+      align-items: stretch;
+    }
+    .campaign-filter-bar .phase1-field,
+    .campaign-search {
+      width: 100% !important;
+      min-width: 0;
+    }
+    .campaign-controls .phase1-field,
+    .campaign-controls .phase1-btn {
+      flex: 1 1 auto;
+    }
+    .campaign-table-wrap .phase1-table {
+      min-width: 680px;
+    }
+  }
 </style>
 </head>
-<body class="bg-gray-950 text-gray-100 min-h-screen">
+<body class="app-body bg-gray-950 text-gray-100 min-h-screen">
 
 <!-- Header -->
-<header class="bg-gray-900 border-b border-gray-800 px-6 py-3 flex items-center justify-between sticky top-0 z-10">
+<header class="app-header bg-gray-900 border-b border-gray-800 px-6 py-3 flex items-center justify-between sticky top-0 z-10">
   <div class="flex items-center gap-3">
-    <span class="text-xl font-bold text-indigo-400">ZCA-JS</span>
-    <span class="text-gray-500 text-sm">REST Tester</span>
+    <span class="brand-mark">Z</span>
+    <div>
+      <div class="brand-title">Bảng điều khiển ZCA</div>
+      <div class="brand-subtitle">Quản lý tài khoản, thử API, AI và quy trình CRM</div>
+    </div>
   </div>
   <div id="serverStatus" class="flex items-center gap-2 text-sm text-gray-400">
-    <span class="w-2 h-2 rounded-full bg-yellow-400 inline-block"></span> Connecting...
+    <span class="w-2 h-2 rounded-full bg-yellow-400 inline-block"></span> Đang kết nối...
   </div>
 </header>
 
-<div class="flex h-[calc(100vh-53px)]">
+<div class="app-layout flex h-[calc(100vh-53px)]">
 
   <!-- Sidebar -->
-  <aside class="w-64 bg-gray-900 border-r border-gray-800 flex flex-col shrink-0">
+  <aside class="app-sidebar w-64 bg-gray-900 border-r border-gray-800 flex flex-col shrink-0">
 
     <!-- Accounts section -->
     <div class="px-4 py-3 border-b border-gray-800 flex items-center justify-between">
@@ -359,9 +1503,9 @@ export const UI_HTML = /* html */ `<!DOCTYPE html>
       <button onclick="toggleProxyPanel()"
         class="w-full px-4 py-2.5 flex items-center justify-between text-sm text-gray-400 hover:text-white hover:bg-gray-800">
         <span class="font-semibold text-gray-300">🌐 Proxy</span>
-        <span id="proxyToggleIcon" class="text-gray-500 text-xs">▲</span>
+        <span id="proxyToggleIcon" class="text-gray-500 text-xs">▼</span>
       </button>
-      <div id="proxyPanel" class="px-3 pb-3 space-y-2">
+      <div id="proxyPanel" class="hidden px-3 pb-3 space-y-2">
         <div id="proxyList" class="space-y-1 max-h-40 overflow-y-auto">
           <p class="text-xs text-gray-500 py-1">Chưa có proxy.</p>
         </div>
@@ -386,18 +1530,19 @@ export const UI_HTML = /* html */ `<!DOCTYPE html>
   </aside>
 
   <!-- Main -->
-  <main class="flex-1 flex flex-col overflow-hidden min-w-0">
+  <main class="app-main flex-1 flex flex-col overflow-hidden min-w-0">
 
     <!-- Tabs -->
-    <div class="flex border-b border-gray-800 bg-gray-900 px-4 shrink-0">
-      <button onclick="switchTab('api')"      id="tab-api"      class="tab-active px-4 py-3 text-sm">🛠️ API</button>
-      <button onclick="switchTab('listener')" id="tab-listener" class="px-4 py-3 text-sm text-gray-400 hover:text-white">📡 Listener</button>
-      <button onclick="switchTab('chat')"     id="tab-chat"     class="px-4 py-3 text-sm text-gray-400 hover:text-white">🤖 Chat AI</button>
-      <button onclick="switchTab('manage')"   id="tab-manage"   class="px-4 py-3 text-sm text-gray-400 hover:text-white">🗂️ Quản lý TK</button>
-      <button onclick="switchTab('phase1')"   id="tab-phase1"   class="px-4 py-3 text-sm text-gray-400 hover:text-white">Phase 1</button>
-      <button onclick="switchTab('mcp')"      id="tab-mcp"      class="px-4 py-3 text-sm text-gray-400 hover:text-white">🔌 MCP</button>
-      <button onclick="switchTab('data')"     id="tab-data"     class="px-4 py-3 text-sm text-gray-400 hover:text-white">📦 Data</button>
-      <button onclick="switchTab('history')"  id="tab-history"  class="px-4 py-3 text-sm text-gray-400 hover:text-white">🕓 Lịch sử</button>
+    <div class="app-tabs flex border-b border-gray-800 bg-gray-900 px-4 shrink-0">
+      <button onclick="switchTab('api')"      id="tab-api"      class="core-tab tab-active px-4 py-3 text-sm">API</button>
+      <button onclick="switchTab('chat')"     id="tab-chat"     class="core-tab px-4 py-3 text-sm text-gray-400 hover:text-white">Trợ lý AI</button>
+      <button onclick="switchTab('listener')" id="tab-listener" class="core-tab px-4 py-3 text-sm text-gray-400 hover:text-white">Sự kiện</button>
+      <button onclick="switchTab('manage')"   id="tab-manage"   class="core-tab px-4 py-3 text-sm text-gray-400 hover:text-white">Tài khoản</button>
+      <button onclick="switchTab('messages')" id="tab-messages" class="core-tab px-4 py-3 text-sm text-gray-400 hover:text-white">Tin nhắn</button>
+      <button onclick="switchTab('phase1')"   id="tab-phase1"   class="core-tab px-4 py-3 text-sm text-gray-400 hover:text-white">Chiến dịch</button>
+      <button onclick="switchTab('mcp')"      id="tab-mcp"      class="advanced-nav hidden px-4 py-3 text-sm text-gray-400 hover:text-white">MCP</button>
+      <button onclick="switchTab('data')"     id="tab-data"     class="advanced-nav hidden px-4 py-3 text-sm text-gray-400 hover:text-white">Dữ liệu</button>
+      <button onclick="switchTab('history')"  id="tab-history"  class="advanced-nav hidden px-4 py-3 text-sm text-gray-400 hover:text-white">Lịch sử</button>
     </div>
 
     <!-- ── API TAB ── -->
@@ -412,16 +1557,16 @@ export const UI_HTML = /* html */ `<!DOCTYPE html>
             <option value="">-- Chọn tài khoản --</option>
           </select>
           <div class="flex gap-1.5">
-            <input id="methodSearch" type="text" placeholder="Tìm method..." oninput="filterMethods()"
+            <input id="methodSearch" type="text" placeholder="Tìm API..." oninput="filterMethods()"
               class="flex-1 bg-gray-800 border border-gray-700 rounded px-2 py-1.5 text-sm focus:outline-none focus:border-indigo-500" />
             <button onclick="probeAll()" id="probeBtn"
-              class="bg-gray-700 hover:bg-gray-600 text-white text-xs px-2.5 rounded font-medium whitespace-nowrap">🔍 Probe</button>
+              class="bg-gray-700 hover:bg-gray-600 text-white text-xs px-2.5 rounded font-medium whitespace-nowrap">🔍 Kiểm tra</button>
           </div>
           <!-- Status filter tabs -->
           <div class="flex gap-1 text-xs flex-wrap" id="statusFilters">
             <button onclick="setStatusFilter('all')"   id="sf-all"   class="sf-btn sf-active">Tất cả <span id="cnt-all"  class="text-gray-500"></span></button>
             <button onclick="setStatusFilter('ok')"    id="sf-ok"    class="sf-btn">✅ OK <span id="cnt-ok"   class="text-gray-500"></span></button>
-            <button onclick="setStatusFilter('args')"  id="sf-args"  class="sf-btn">⚠️ Cần args <span id="cnt-args" class="text-gray-500"></span></button>
+            <button onclick="setStatusFilter('args')"  id="sf-args"  class="sf-btn">⚠️ Cần tham số <span id="cnt-args" class="text-gray-500"></span></button>
             <button onclick="setStatusFilter('error')" id="sf-error" class="sf-btn">❌ Lỗi <span id="cnt-error" class="text-gray-500"></span></button>
           </div>
         </div>
@@ -438,7 +1583,7 @@ export const UI_HTML = /* html */ `<!DOCTYPE html>
           </div>
           <div class="px-3 py-2 space-y-1.5">
             <div class="flex items-center justify-between">
-              <label class="text-xs text-gray-400">Args <span class="text-gray-600">(JSON array)</span></label>
+              <label class="text-xs text-gray-400">Tham số <span class="text-gray-600">(mảng JSON)</span></label>
               <button onclick="clearArgs()" class="text-xs text-gray-500 hover:text-white">Xóa</button>
             </div>
             <textarea id="argsInput" rows="5" placeholder="[]"
@@ -459,10 +1604,11 @@ export const UI_HTML = /* html */ `<!DOCTYPE html>
       <!-- Response -->
       <div class="flex-1 flex flex-col overflow-hidden min-w-0">
         <div class="px-4 py-2 border-b border-gray-800 flex items-center justify-between bg-gray-900 shrink-0">
-          <span class="text-xs text-gray-400">Response</span>
+          <span class="text-xs text-gray-400">Kết quả</span>
           <div class="flex items-center gap-3">
             <span id="responseStatus" class="text-xs hidden"></span>
             <span id="responseTime" class="text-xs text-gray-500"></span>
+            <button onclick="switchTab('history')" class="utility-action text-xs px-3 py-1">Lịch sử</button>
             <button onclick="copyResponse()" class="text-xs text-gray-500 hover:text-white">Sao chép</button>
           </div>
         </div>
@@ -502,7 +1648,7 @@ export const UI_HTML = /* html */ `<!DOCTYPE html>
 
       <!-- Event log -->
       <div id="eventLog" class="flex-1 overflow-y-auto p-3 space-y-1.5 font-mono text-xs bg-gray-950">
-        <p class="text-gray-600">// Events sẽ hiển thị ở đây khi kết nối...</p>
+        <p class="text-gray-600">// Sự kiện sẽ hiển thị ở đây khi kết nối...</p>
       </div>
     </div>
 
@@ -515,13 +1661,14 @@ export const UI_HTML = /* html */ `<!DOCTYPE html>
         </select>
         <span id="chatAccountName" class="text-xs text-gray-500"></span>
         <span id="chatSessionName" class="text-xs text-indigo-300"></span>
-        <span id="chatMcpBadge" class="text-xs text-gray-500">AI tools: chưa chọn tài khoản</span>
+        <span id="chatMcpBadge" class="text-xs text-gray-500">Công cụ AI: chưa chọn tài khoản</span>
         <button id="chatMcpBtn" onclick="toggleChatMcp()" class="hidden text-xs px-2 py-1 rounded bg-indigo-700 hover:bg-indigo-600 text-white font-medium">Kết nối Zalo MCP</button>
-        <div class="ml-auto flex gap-2">
-          <button onclick="toggleChatHistoryPanel()" class="text-xs text-gray-400 hover:text-white px-2 py-1 border border-gray-700 rounded">🗂 Chat History</button>
-          <button onclick="startNewChatSession()" class="text-xs text-gray-400 hover:text-white px-2 py-1 border border-gray-700 rounded">+ Chat mới</button>
-          <button onclick="openToolsPanel()" class="text-xs text-gray-400 hover:text-white px-2 py-1 border border-gray-700 rounded">🔧 Tools</button>
-          <button onclick="deleteActiveChatSession()" class="text-xs text-red-300 hover:text-white px-2 py-1 border border-red-900 rounded">Xóa đoạn chat</button>
+        <div class="ml-auto flex gap-2 chat-toolbar-primary">
+          <button onclick="startNewChatSession()" class="utility-action chat-primary-action text-xs px-3 py-1">Chat mới</button>
+          <button onclick="toggleChatHistoryPanel()" class="utility-action text-xs px-3 py-1">Lịch sử</button>
+          <button onclick="switchTab('data')" class="utility-action text-xs px-3 py-1">Dữ liệu</button>
+          <button onclick="openToolsPanel()" class="utility-action text-xs px-3 py-1">Công cụ</button>
+          <button onclick="deleteActiveChatSession()" class="advanced-only hidden text-xs text-red-300 hover:text-white px-2 py-1 border border-red-900 rounded">Xóa chat này</button>
         </div>
       </div>
       <div id="agentStatus" class="agent-status">
@@ -589,7 +1736,7 @@ export const UI_HTML = /* html */ `<!DOCTYPE html>
           <div class="px-4 py-3 border-b border-gray-800 flex items-center justify-between gap-3">
             <div>
               <h3 class="text-sm font-semibold text-white">Tổng quan tài khoản</h3>
-              <p class="text-xs text-gray-500">Hiển thị số lượng bạn bè, group, kết nối MCP và tình trạng account.</p>
+              <p class="text-xs text-gray-500">Hiển thị số lượng bạn bè, nhóm, kết nối MCP và tình trạng tài khoản.</p>
             </div>
             <button onclick="refreshManageAccountsOverview()" class="text-xs px-3 py-1.5 rounded border border-gray-700 text-gray-300 hover:text-white hover:border-gray-500">Làm mới danh sách</button>
           </div>
@@ -601,7 +1748,7 @@ export const UI_HTML = /* html */ `<!DOCTYPE html>
           <div class="flex items-start justify-between gap-3">
             <div>
               <h3 class="text-sm font-semibold text-white">Proxy cho tài khoản</h3>
-              <p id="manageProxyHint" class="text-xs text-gray-500">Chọn account rồi áp dụng proxy hoặc lưu proxy mới.</p>
+              <p id="manageProxyHint" class="text-xs text-gray-500">Chọn tài khoản rồi áp dụng proxy hoặc lưu proxy mới.</p>
             </div>
             <button onclick="closeManageProxyPanel()" class="text-xs text-gray-500 hover:text-white">Đóng</button>
           </div>
@@ -661,78 +1808,217 @@ export const UI_HTML = /* html */ `<!DOCTYPE html>
     </div>
 
     <!-- ── PHASE 1 TAB ── -->
-    <div id="panel-phase1" class="hidden flex-1 flex-col overflow-hidden">
-      <div class="shrink-0 border-b border-gray-800 bg-gray-900 px-4 py-2.5 flex items-center gap-3 flex-wrap">
-        <div class="flex gap-1 flex-wrap">
-          <button id="phase1-sub-dashboard" onclick="switchPhase1View('dashboard')" class="phase1-subtab active">Dashboard</button>
-          <button id="phase1-sub-accounts" onclick="switchPhase1View('accounts')" class="phase1-subtab">Accounts</button>
-          <button id="phase1-sub-leads" onclick="switchPhase1View('leads')" class="phase1-subtab">Leads</button>
-          <button id="phase1-sub-groups" onclick="switchPhase1View('groups')" class="phase1-subtab">Groups</button>
-          <button id="phase1-sub-queue" onclick="switchPhase1View('queue')" class="phase1-subtab">Queue</button>
-          <button id="phase1-sub-crm" onclick="switchPhase1View('crm')" class="phase1-subtab">CRM Sync</button>
+    <!-- ── MESSAGES TAB ── -->
+    <div id="panel-messages" class="hidden flex-1 flex-col overflow-hidden">
+      <div class="shrink-0 border-b border-gray-800 bg-gray-900 px-4 py-3 space-y-3">
+        <div class="flex items-center gap-3 flex-wrap">
+          <div class="min-w-0 mr-auto">
+            <h2 class="text-lg font-semibold text-white">Quản lý tin nhắn</h2>
+            <p class="text-xs text-gray-500">Đồng bộ lịch sử nhóm, lưu tin nhắn từ listener, tìm kiếm và quản lý theo từng tài khoản.</p>
+          </div>
+          <select id="messageAccount" onchange="syncAccountSelectors(this.value); refreshMessages();"
+            class="bg-gray-800 border border-gray-700 rounded px-3 py-2 text-sm focus:outline-none focus:border-indigo-500">
+            <option value="">-- Chọn tài khoản --</option>
+          </select>
+          <button onclick="refreshMessages()" class="text-xs px-3 py-2 rounded border border-gray-700 text-gray-300 hover:text-white hover:border-gray-500">Làm mới</button>
+          <button onclick="syncMessages()" id="messageSyncBtn"
+            class="text-xs px-4 py-2 rounded bg-indigo-700 hover:bg-indigo-600 text-white font-semibold">Đồng bộ</button>
         </div>
-        <div class="ml-auto flex items-center gap-2">
-          <button onclick="refreshPhase1All()" class="phase1-btn secondary">Refresh</button>
+
+        <div class="space-y-3">
+          <div class="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
+            <div>
+              <label class="block text-xs text-gray-500 mb-1">Chế độ</label>
+              <select id="messageSyncMode" onchange="updateMessageSyncForm()" class="w-full bg-gray-800 border border-gray-700 rounded px-3 py-2 text-sm focus:outline-none focus:border-indigo-500">
+                <option value="groups">Tất cả nhóm đã biết</option>
+                <option value="thread">Một hội thoại</option>
+                <option value="known_threads">Nhóm đã từng lưu</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs text-gray-500 mb-1">Loại hội thoại</label>
+              <select id="messageSyncThreadType" class="w-full bg-gray-800 border border-gray-700 rounded px-3 py-2 text-sm focus:outline-none focus:border-indigo-500">
+                <option value="group">Nhóm</option>
+                <option value="user">DM</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs text-gray-500 mb-1">Thread ID</label>
+              <input id="messageSyncThreadId" class="w-full bg-gray-800 border border-gray-700 rounded px-3 py-2 text-sm mono focus:outline-none focus:border-indigo-500" placeholder="groupId / userId" />
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="block text-xs text-gray-500 mb-1">Tin / hội thoại</label>
+                <input id="messageSyncLimit" type="number" min="1" max="500" value="50" class="w-full bg-gray-800 border border-gray-700 rounded px-3 py-2 text-sm focus:outline-none focus:border-indigo-500" />
+              </div>
+              <div>
+                <label class="block text-xs text-gray-500 mb-1">Số nhóm</label>
+                <input id="messageSyncMaxThreads" type="number" min="1" max="200" value="25" class="w-full bg-gray-800 border border-gray-700 rounded px-3 py-2 text-sm focus:outline-none focus:border-indigo-500" />
+              </div>
+            </div>
+          </div>
+
+          <div class="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
+            <input id="messageSearch" oninput="debouncedRefreshMessages()" class="bg-gray-800 border border-gray-700 rounded px-3 py-2 text-sm focus:outline-none focus:border-indigo-500" placeholder="Tìm nội dung, người gửi..." />
+            <input id="messageThreadFilter" oninput="debouncedRefreshMessages()" class="bg-gray-800 border border-gray-700 rounded px-3 py-2 text-sm mono focus:outline-none focus:border-indigo-500" placeholder="Lọc thread ID" />
+            <select id="messageTypeFilter" onchange="refreshMessages()" class="bg-gray-800 border border-gray-700 rounded px-3 py-2 text-sm focus:outline-none focus:border-indigo-500">
+              <option value="">Tất cả loại</option>
+              <option value="group">Nhóm</option>
+              <option value="user">DM</option>
+            </select>
+            <select id="messageDirectionFilter" onchange="refreshMessages()" class="bg-gray-800 border border-gray-700 rounded px-3 py-2 text-sm focus:outline-none focus:border-indigo-500">
+              <option value="">Tất cả chiều</option>
+              <option value="inbound">Đến</option>
+              <option value="outbound">Đi</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="messageStatusBar" class="text-xs text-gray-500">
+          Chọn tài khoản để xem và đồng bộ tin nhắn.
+        </div>
+      </div>
+
+      <div class="flex-1 overflow-y-auto bg-gray-950 p-4 space-y-4">
+        <div id="messageStats" class="grid gap-3 md:grid-cols-2 xl:grid-cols-5"></div>
+        <div class="grid gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
+          <section class="bg-gray-900 border border-gray-800 rounded-xl overflow-hidden min-w-0">
+            <div class="px-4 py-3 border-b border-gray-800 flex items-center gap-3">
+              <div>
+                <h3 class="text-sm font-semibold text-white">Tin nhắn đã lưu</h3>
+                <p id="messageListMeta" class="text-xs text-gray-500">Chưa tải dữ liệu</p>
+              </div>
+              <label class="ml-auto flex items-center gap-2 text-xs text-gray-400">
+                <input id="messageIncludeHidden" type="checkbox" onchange="refreshMessages()" class="accent-indigo-500" />
+                Hiện tin đã ẩn
+              </label>
+            </div>
+            <div id="messageList" class="divide-y divide-gray-800"></div>
+          </section>
+
+          <aside class="space-y-4">
+            <section class="bg-gray-900 border border-gray-800 rounded-xl overflow-hidden">
+              <div class="px-4 py-3 border-b border-gray-800 flex items-center justify-between">
+                <h3 class="text-sm font-semibold text-white">Lịch sử đồng bộ</h3>
+                <button onclick="refreshMessageRuns()" class="text-xs text-gray-400 hover:text-white">Làm mới</button>
+              </div>
+              <div id="messageRuns" class="max-h-[36rem] overflow-y-auto divide-y divide-gray-800"></div>
+            </section>
+            <section class="bg-gray-900 border border-gray-800 rounded-xl p-4">
+              <h3 class="text-sm font-semibold text-white">Ghi chú vận hành</h3>
+              <p class="mt-2 text-xs leading-relaxed text-gray-500">
+                API hiện hỗ trợ đọc lịch sử cũ cho nhóm. Tin nhắn DM được lưu khi listener nhận sự kiện message hoặc old_messages.
+              </p>
+            </section>
+          </aside>
+        </div>
+      </div>
+    </div>
+
+    <div id="panel-phase1" class="hidden flex-1 flex-col overflow-hidden">
+      <div class="campaign-header shrink-0">
+        <div>
+          <div class="campaign-eyebrow">Vận hành tăng trưởng</div>
+          <h2 class="campaign-title">Chiến dịch</h2>
+          <p class="campaign-subtitle">Thu thập khách, tìm nhóm, xếp hàng tiếp cận và theo dõi hiệu quả chạy trong một màn hình tập trung.</p>
+        </div>
+        <div class="campaign-header-side">
+          <div class="campaign-nav">
+          <button id="phase1-sub-dashboard" onclick="switchPhase1View('dashboard')" class="phase1-subtab active">Tổng quan</button>
+          <button id="phase1-sub-leads" onclick="switchPhase1View('leads')" class="phase1-subtab">Khách tiềm năng</button>
+          <button id="phase1-sub-groups" onclick="switchPhase1View('groups')" class="phase1-subtab">Nhóm</button>
+          <button id="phase1-sub-queue" onclick="switchPhase1View('queue')" class="phase1-subtab">Hàng đợi</button>
+          <button id="phase1-sub-accounts" onclick="switchPhase1View('accounts')" class="phase1-subtab phase1-advanced-subtab hidden">Tài khoản</button>
+          <button id="phase1-sub-crm" onclick="switchPhase1View('crm')" class="phase1-subtab phase1-advanced-subtab hidden">Đồng bộ CRM</button>
+          </div>
+          <div class="campaign-controls">
+          <button onclick="refreshPhase1All()" class="phase1-btn secondary">Làm mới</button>
           <select id="phase1AutoRefresh" onchange="setPhase1AutoRefresh()" class="phase1-field w-auto py-1.5">
-            <option value="0">Auto refresh: off</option>
+            <option value="0">Tự làm mới: tắt</option>
             <option value="10000">10s</option>
             <option value="30000">30s</option>
           </select>
-          <button onclick="openPhase1Notifications()" class="phase1-btn secondary">Notifications</button>
+          <button onclick="openPhase1Notifications()" class="phase1-btn secondary">Thông báo</button>
+          </div>
         </div>
       </div>
-      <div id="phase1StatusBar" class="shrink-0 px-4 py-2 text-xs border-b border-gray-800 text-gray-500 bg-gray-950">
-        Phase 1 chưa tải dữ liệu.
+      <div id="phase1StatusBar" class="campaign-status-pill text-gray-500">
+        Dữ liệu chiến dịch chưa được tải.
       </div>
-      <div class="flex-1 overflow-y-auto bg-gray-950 p-4">
-        <section id="phase1-view-dashboard" class="phase1-view space-y-4">
-          <div id="phase1DashboardCards" class="grid gap-3 md:grid-cols-2 xl:grid-cols-4"></div>
-          <div class="grid gap-4 xl:grid-cols-2">
+      <div class="campaign-scroll flex-1 overflow-y-auto bg-gray-950">
+        <section id="phase1-view-dashboard" class="campaign-view phase1-view space-y-4">
+          <div id="phase1DashboardCards" class="campaign-kpi-grid"></div>
+          <div class="campaign-action-strip">
+            <button onclick="switchPhase1View('leads')" class="campaign-action-tile">
+              <span><span class="campaign-action-title">Nhập khách</span><span class="campaign-action-meta">Nguồn số điện thoại và phân khúc</span></span>
+              <span class="campaign-action-arrow">→</span>
+            </button>
+            <button onclick="switchPhase1View('groups')" class="campaign-action-tile">
+              <span><span class="campaign-action-title">Tìm nhóm</span><span class="campaign-action-meta">Link nhóm, chấm điểm và quét thành viên</span></span>
+              <span class="campaign-action-arrow">→</span>
+            </button>
+            <button onclick="switchPhase1View('queue')" class="campaign-action-tile">
+              <span><span class="campaign-action-title">Tạo chiến dịch</span><span class="campaign-action-meta">Hàng đợi tin nhắn và giới hạn gửi</span></span>
+              <span class="campaign-action-arrow">→</span>
+            </button>
+            <button onclick="switchPhase1View('queue'); document.getElementById('phase1QueueStatusFilter').value='failed'; renderPhase1Queue();" class="campaign-action-tile">
+              <span><span class="campaign-action-title">Xem lỗi</span><span class="campaign-action-meta">Thao tác bị chặn, lỗi hoặc bỏ qua</span></span>
+              <span class="campaign-action-arrow">→</span>
+            </button>
+          </div>
+          <div class="campaign-insights-grid">
             <div class="phase1-card">
               <div class="phase1-card-hd">
-                <div>
-                  <h3 class="text-sm font-semibold text-white">Queue Status</h3>
-                  <p class="text-xs text-gray-500">Theo queued, approved, running, success, failed, blocked.</p>
+                <div class="campaign-card-title">
+                  <div>
+                  <h3 class="text-sm font-semibold text-white">Trạng thái hàng đợi</h3>
+                    <p class="campaign-card-subtitle">Việc đang chờ, trạng thái chạy và điểm nghẽn.</p>
+                  </div>
                 </div>
               </div>
-              <div id="phase1QueueStatusBoard" class="phase1-card-bd grid gap-2 sm:grid-cols-3"></div>
+              <div id="phase1QueueStatusBoard" class="campaign-insight-body"></div>
             </div>
             <div class="phase1-card">
               <div class="phase1-card-hd">
-                <div>
-                  <h3 class="text-sm font-semibold text-white">Stage Funnel</h3>
-                  <p class="text-xs text-gray-500">new lead tới repeat/lost.</p>
+                <div class="campaign-card-title">
+                  <div>
+                  <h3 class="text-sm font-semibold text-white">Phễu giai đoạn</h3>
+                    <p class="campaign-card-subtitle">Chuyển động của khách trong phễu CRM.</p>
+                  </div>
                 </div>
               </div>
-              <div id="phase1FunnelBoard" class="phase1-card-bd grid gap-2 sm:grid-cols-2"></div>
+              <div id="phase1FunnelBoard" class="campaign-insight-body"></div>
             </div>
           </div>
           <div class="phase1-card">
             <div class="phase1-card-hd">
-              <h3 class="text-sm font-semibold text-white">Notifications mới</h3>
-              <button onclick="switchPhase1View('crm')" class="phase1-btn secondary ml-auto">Mở list</button>
+              <div>
+                <h3 class="text-sm font-semibold text-white">Thông báo mới</h3>
+                <p class="campaign-card-subtitle">Sự kiện mới nhất của chiến dịch và hàng đợi.</p>
+              </div>
+              <button onclick="refreshPhase1Notifications()" class="phase1-btn secondary ml-auto">Làm mới</button>
             </div>
             <div id="phase1DashboardNotifications" class="max-h-80 overflow-auto"></div>
           </div>
         </section>
 
-        <section id="phase1-view-accounts" class="phase1-view hidden space-y-4">
+        <section id="phase1-view-accounts" class="campaign-view phase1-view hidden space-y-4">
           <div class="phase1-card">
             <div class="phase1-card-hd">
-              <h3 class="text-sm font-semibold text-white">Accounts</h3>
-              <button onclick="refreshPhase1Accounts()" class="phase1-btn secondary ml-auto">Refresh</button>
+              <h3 class="text-sm font-semibold text-white">Tài khoản</h3>
+              <button onclick="refreshPhase1Accounts()" class="phase1-btn secondary ml-auto">Làm mới</button>
             </div>
             <div class="overflow-auto max-h-[34rem]">
               <table class="phase1-table">
                 <thead>
                   <tr>
-                    <th>Account</th>
-                    <th>Role</th>
-                    <th>Status</th>
-                    <th>Daily limit</th>
-                    <th>Risk flags</th>
-                    <th>Owner</th>
-                    <th>Shortcut</th>
+                    <th>Tài khoản</th>
+                    <th>Vai trò</th>
+                    <th>Trạng thái</th>
+                    <th>Giới hạn/ngày</th>
+                    <th>Cảnh báo rủi ro</th>
+                    <th>Phụ trách</th>
+                    <th>Lối tắt</th>
                   </tr>
                 </thead>
                 <tbody id="phase1AccountsTbody"></tbody>
@@ -743,35 +2029,35 @@ export const UI_HTML = /* html */ `<!DOCTYPE html>
           <div class="grid gap-4 xl:grid-cols-2">
             <div class="phase1-card">
               <div class="phase1-card-hd">
-                <h3 class="text-sm font-semibold text-white">Tạo profile set</h3>
+                <h3 class="text-sm font-semibold text-white">Tạo bộ hồ sơ</h3>
               </div>
               <div class="phase1-card-bd grid gap-3 md:grid-cols-2">
                 <div>
-                  <label class="phase1-label">Campaign</label>
+                  <label class="phase1-label">Chiến dịch</label>
                   <input id="phase1ProfileCampaign" class="phase1-field" placeholder="campaign_id" />
                 </div>
                 <div>
-                  <label class="phase1-label">Target segment</label>
+                  <label class="phase1-label">Phân khúc mục tiêu</label>
                   <input id="phase1ProfileSegment" class="phase1-field" placeholder="segment" />
                 </div>
                 <div>
-                  <label class="phase1-label">Display name</label>
+                  <label class="phase1-label">Tên hiển thị</label>
                   <input id="phase1ProfileName" class="phase1-field" placeholder="Tên hiển thị" />
                 </div>
                 <div>
-                  <label class="phase1-label">Avatar path</label>
+                  <label class="phase1-label">Đường dẫn avatar</label>
                   <input id="phase1ProfileAvatar" class="phase1-field mono" placeholder="./assets/avatar.png" />
                 </div>
                 <div>
-                  <label class="phase1-label">Opening script/template</label>
+                  <label class="phase1-label">Kịch bản mở đầu / mẫu tin</label>
                   <input id="phase1ProfileScript" class="phase1-field" placeholder="template_id" />
                 </div>
                 <div>
-                  <label class="phase1-label">Bio</label>
+                  <label class="phase1-label">Giới thiệu ngắn</label>
                   <input id="phase1ProfileBio" class="phase1-field" placeholder="Bio ngắn" />
                 </div>
                 <div class="md:col-span-2 flex items-center gap-2">
-                  <button onclick="createPhase1ProfileSet()" class="phase1-btn">Tạo profile set</button>
+                  <button onclick="createPhase1ProfileSet()" class="phase1-btn">Tạo bộ hồ sơ</button>
                   <span id="phase1ProfileResult" class="text-xs text-gray-500"></span>
                 </div>
               </div>
@@ -779,87 +2065,96 @@ export const UI_HTML = /* html */ `<!DOCTYPE html>
 
             <div class="phase1-card">
               <div class="phase1-card-hd">
-                <h3 class="text-sm font-semibold text-white">Apply profile set</h3>
+                <h3 class="text-sm font-semibold text-white">Áp dụng bộ hồ sơ</h3>
               </div>
               <div class="phase1-card-bd space-y-3">
                 <div>
-                  <label class="phase1-label">Account</label>
+                  <label class="phase1-label">Tài khoản</label>
                   <select id="phase1ApplyAccount" class="phase1-field"></select>
                 </div>
                 <div>
-                  <label class="phase1-label">Profile set</label>
+                  <label class="phase1-label">Bộ hồ sơ</label>
                   <select id="phase1ProfileSetSelect" class="phase1-field"></select>
                 </div>
-                <button onclick="applyPhase1ProfileSet()" class="phase1-btn">Queue update_profile</button>
+                <button onclick="applyPhase1ProfileSet()" class="phase1-btn">Xếp hàng cập nhật hồ sơ</button>
                 <div id="phase1ProfileSetsList" class="text-xs text-gray-500 space-y-2"></div>
               </div>
             </div>
           </div>
         </section>
 
-        <section id="phase1-view-leads" class="phase1-view hidden space-y-4">
-          <div class="grid gap-4 xl:grid-cols-[minmax(360px,0.75fr)_minmax(0,1.25fr)]">
+        <section id="phase1-view-leads" class="campaign-view phase1-view hidden space-y-4">
+          <div class="campaign-split">
             <div class="phase1-card">
               <div class="phase1-card-hd">
-                <h3 class="text-sm font-semibold text-white">Import số điện thoại</h3>
+                <div>
+                  <h3 class="text-sm font-semibold text-white">Nhập khách từ số điện thoại</h3>
+                  <p class="campaign-card-subtitle">Số điện thoại, nguồn, chiến dịch và phân khúc.</p>
+                </div>
               </div>
               <div class="phase1-card-bd space-y-3">
                 <textarea id="phase1PhonesText" rows="9" class="phase1-field resize-y mono" placeholder="0901234567&#10;0912345678"></textarea>
-                <div class="grid gap-3 md:grid-cols-3">
+                <div class="campaign-form-grid">
                   <div>
-                    <label class="phase1-label">Account chạy resolve</label>
+                    <label class="phase1-label">Tài khoản dò Zalo</label>
                     <select id="phase1LeadAccount" class="phase1-field"></select>
                   </div>
                   <div>
-                    <label class="phase1-label">source_id</label>
+                    <label class="phase1-label">Nguồn</label>
                     <input id="phase1PhoneSource" class="phase1-field" placeholder="source_phone_may" />
                   </div>
                   <div>
-                    <label class="phase1-label">campaign_id</label>
+                    <label class="phase1-label">Mã chiến dịch</label>
                     <input id="phase1PhoneCampaign" class="phase1-field" placeholder="campaign_may" />
                   </div>
                   <div>
-                    <label class="phase1-label">segment</label>
+                    <label class="phase1-label">Phân khúc</label>
                     <input id="phase1PhoneSegment" class="phase1-field" placeholder="mẹ bỉm" />
                   </div>
                 </div>
-                <div class="flex flex-wrap items-center gap-2">
-                  <button onclick="importPhase1Phones()" class="phase1-btn">Import</button>
-                  <button onclick="queuePhase1PhoneResolve()" class="phase1-btn secondary">Queue resolve</button>
-                  <button onclick="convertPhase1Phones()" class="phase1-btn secondary">Convert SĐT → Zalo</button>
+                <div class="campaign-button-row">
+                  <button onclick="importPhase1Phones()" class="phase1-btn">Nhập</button>
+                  <button onclick="queuePhase1PhoneResolve()" class="phase1-btn secondary">Xếp hàng dò Zalo</button>
+                  <button onclick="convertPhase1Phones()" class="phase1-btn secondary">Dò SĐT → Zalo</button>
                   <label class="text-xs text-gray-400 flex items-center gap-2 px-2 py-1 rounded border border-gray-800">
-                    <input id="phase1ResolveRunNow" type="checkbox" class="accent-indigo-500" /> Run now
+                    <input id="phase1ResolveRunNow" type="checkbox" class="accent-indigo-500" /> Chạy ngay
                   </label>
-                  <span id="phase1PhoneResult" class="text-xs text-gray-500"></span>
                 </div>
+                <div id="phase1PhoneResult" class="campaign-result-panel"></div>
               </div>
             </div>
 
             <div class="phase1-card">
               <div class="phase1-card-hd flex-wrap">
-                <h3 class="text-sm font-semibold text-white">Phone leads</h3>
-                <select id="phase1LeadResolvedFilter" onchange="renderPhase1Leads()" class="phase1-field w-auto ml-auto py-1.5">
+                <div>
+                  <h3 class="text-sm font-semibold text-white">Khách từ số điện thoại</h3>
+                  <p class="campaign-card-subtitle">Lọc, tìm kiếm, xuất dữ liệu và cập nhật giai đoạn khách.</p>
+                </div>
+                <div class="campaign-filter-bar">
+                <input id="phase1LeadSearchFilter" oninput="renderPhase1Leads()" class="phase1-field campaign-search py-1.5" placeholder="Tìm SĐT, UID, tên..." />
+                <select id="phase1LeadResolvedFilter" onchange="renderPhase1Leads()" class="phase1-field w-auto py-1.5">
                   <option value="all">Tất cả</option>
-                  <option value="unresolved">Unresolved</option>
-                  <option value="resolved">Resolved</option>
+                  <option value="unresolved">Chưa dò</option>
+                  <option value="resolved">Đã dò</option>
                 </select>
                 <select id="phase1LeadStageFilter" onchange="renderPhase1Leads()" class="phase1-field w-auto py-1.5"></select>
-                <input id="phase1LeadSourceFilter" oninput="renderPhase1Leads()" class="phase1-field w-44 py-1.5" placeholder="source filter" />
+                <input id="phase1LeadSourceFilter" oninput="renderPhase1Leads()" class="phase1-field w-44 py-1.5" placeholder="Lọc theo nguồn" />
                 <button onclick="exportPhase1LeadsCsv()" class="phase1-btn secondary">CSV</button>
+                </div>
               </div>
-              <div class="overflow-auto max-h-[34rem]">
+              <div class="campaign-table-wrap max-h-[34rem]">
                 <table class="phase1-table">
                   <thead>
                     <tr>
-                      <th>Phone</th>
+                      <th>SĐT</th>
                       <th>Zalo UID</th>
-                      <th>Name</th>
-                      <th>Friend</th>
-                      <th>Segment</th>
-                      <th>Stage</th>
-                      <th>Source</th>
-                      <th>Updated</th>
-                      <th>Action</th>
+                      <th>Tên</th>
+                      <th>Bạn bè</th>
+                      <th>Phân khúc</th>
+                      <th>Giai đoạn</th>
+                      <th>Nguồn</th>
+                      <th>Cập nhật</th>
+                      <th>Thao tác</th>
                     </tr>
                   </thead>
                   <tbody id="phase1LeadsTbody"></tbody>
@@ -869,208 +2164,226 @@ export const UI_HTML = /* html */ `<!DOCTYPE html>
           </div>
         </section>
 
-        <section id="phase1-view-groups" class="phase1-view hidden space-y-4">
+        <section id="phase1-view-groups" class="campaign-view phase1-view hidden space-y-4">
           <div id="phase1GroupProgress" class="grid gap-3 md:grid-cols-3"></div>
-          <div class="grid gap-4 xl:grid-cols-[minmax(360px,0.75fr)_minmax(0,1.25fr)]">
-            <div class="space-y-4">
+          <div class="campaign-workflow-grid">
+            <div class="campaign-stack">
               <div class="phase1-card">
                 <div class="phase1-card-hd">
-                  <h3 class="text-sm font-semibold text-white">Import link nhóm</h3>
+                  <div>
+                    <h3 class="text-sm font-semibold text-white">Tìm nhóm nguồn</h3>
+                    <p class="campaign-card-subtitle">Nhập link, kiểm tra độ phù hợp và thu thập thành viên.</p>
+                  </div>
                 </div>
                 <div class="phase1-card-bd space-y-3">
                   <textarea id="phase1GroupLinksText" rows="7" class="phase1-field resize-y mono" placeholder="https://zalo.me/g/xxxxxx"></textarea>
-                  <div class="grid gap-3 md:grid-cols-2">
+                  <div class="campaign-form-grid two">
                     <div>
-                      <label class="phase1-label">Account inspect/scan</label>
+                      <label class="phase1-label">Tài khoản kiểm tra/quét</label>
                       <select id="phase1GroupAccount" class="phase1-field"></select>
                     </div>
                     <div>
-                      <label class="phase1-label">Keywords/ngách</label>
+                      <label class="phase1-label">Từ khóa/ngách</label>
                       <input id="phase1GroupKeywords" class="phase1-field" placeholder="mẹ bỉm, dinh dưỡng" />
                     </div>
                     <div>
-                      <label class="phase1-label">source_id</label>
+                      <label class="phase1-label">Nguồn</label>
                       <input id="phase1GroupSource" class="phase1-field" placeholder="source_group_may" />
                     </div>
                     <div>
-                      <label class="phase1-label">Pain signal</label>
+                      <label class="phase1-label">Tín hiệu nhu cầu</label>
                       <input id="phase1GroupPainText" class="phase1-field" placeholder="đau họng, bé biếng ăn" />
                     </div>
                     <div>
-                      <label class="phase1-label">campaign_id</label>
+                  <label class="phase1-label">Mã chiến dịch</label>
                       <input id="phase1GroupCampaign" class="phase1-field" placeholder="campaign_may" />
                     </div>
                   </div>
-                  <div class="flex flex-wrap items-center gap-2">
-                    <button onclick="importPhase1Groups()" class="phase1-btn">Import group links</button>
-                    <button onclick="queuePhase1GroupInspect()" class="phase1-btn secondary">Queue inspect</button>
-                    <button onclick="convertPhase1GroupLinksToMembers()" class="phase1-btn secondary">Convert link → member CSV</button>
+                  <div class="campaign-button-row">
+                    <button onclick="importPhase1Groups()" class="phase1-btn">Nhập link nhóm</button>
+                    <button onclick="queuePhase1GroupInspect()" class="phase1-btn secondary">Xếp hàng kiểm tra</button>
+                    <button onclick="convertPhase1GroupLinksToMembers()" class="phase1-btn secondary">Chuyển link → CSV thành viên</button>
                     <label class="text-xs text-gray-400 flex items-center gap-2 px-2 py-1 rounded border border-gray-800">
-                      <input id="phase1InspectRunNow" type="checkbox" class="accent-indigo-500" /> Run now
+                      <input id="phase1InspectRunNow" type="checkbox" class="accent-indigo-500" /> Chạy ngay
                     </label>
                     <label class="text-xs text-gray-400 flex items-center gap-2 px-2 py-1 rounded border border-gray-800">
-                      <input id="phase1GroupJoinBeforeScan" type="checkbox" class="accent-indigo-500" /> Join before scan
+                      <input id="phase1GroupJoinBeforeScan" type="checkbox" class="accent-indigo-500" /> Vào nhóm trước khi quét
                     </label>
-                    <input id="phase1GroupMaxMembers" type="number" class="phase1-field w-32 py-1.5" value="1000" min="1" placeholder="max members" />
+                    <input id="phase1GroupMaxMembers" type="number" class="phase1-field w-32 py-1.5" value="1000" min="1" placeholder="Tối đa thành viên" />
                   </div>
-                  <div id="phase1GroupResult" class="text-xs text-gray-500"></div>
+                  <div id="phase1GroupResult" class="campaign-result-panel"></div>
                 </div>
               </div>
 
               <div class="phase1-card">
                 <div class="phase1-card-hd">
-                  <h3 class="text-sm font-semibold text-white">Score group</h3>
+                  <div>
+                    <h3 class="text-sm font-semibold text-white">Chấm điểm nhóm</h3>
+                    <p class="campaign-card-subtitle">Ưu tiên nhóm đáng quét hoặc đáng nhắn tin.</p>
+                  </div>
                 </div>
                 <div class="phase1-card-bd space-y-3">
-                  <input id="phase1ScoreGroupId" class="phase1-field mono" placeholder="group id hoặc group link" />
+                  <input id="phase1ScoreGroupId" class="phase1-field mono" placeholder="ID nhóm hoặc link nhóm" />
                   <div class="grid grid-cols-2 gap-3">
                     <div>
-                      <label class="phase1-label">Activity</label>
+                      <label class="phase1-label">Hoạt động</label>
                       <input id="phase1ScoreActivity" type="number" class="phase1-field" value="0" />
                     </div>
                     <div>
-                      <label class="phase1-label">Leader fit</label>
+                      <label class="phase1-label">Độ phù hợp quản trị viên</label>
                       <input id="phase1ScoreLeader" type="number" class="phase1-field" value="0" />
                     </div>
                     <div>
-                      <label class="phase1-label">Pain signal</label>
+                      <label class="phase1-label">Tín hiệu nhu cầu</label>
                       <input id="phase1ScorePain" type="number" class="phase1-field" value="0" />
                     </div>
                     <div>
-                      <label class="phase1-label">Duplicate penalty</label>
+                      <label class="phase1-label">Điểm trừ trùng lặp</label>
                       <input id="phase1ScoreDuplicate" type="number" class="phase1-field" value="0" />
                     </div>
                   </div>
-                  <input id="phase1RecommendedAction" class="phase1-field" placeholder="recommended action" />
-                  <button onclick="scorePhase1Group()" class="phase1-btn">Score group</button>
+                  <input id="phase1RecommendedAction" class="phase1-field" placeholder="Hành động đề xuất" />
+                  <button onclick="scorePhase1Group()" class="phase1-btn">Chấm điểm nhóm</button>
                 </div>
               </div>
 
               <div class="phase1-card">
                 <div class="phase1-card-hd">
-                  <h3 class="text-sm font-semibold text-white">Batch friend requests</h3>
+                  <div>
+                    <h3 class="text-sm font-semibold text-white">Gửi kết bạn hàng loạt</h3>
+                    <p class="campaign-card-subtitle">Xem thử trước, sau đó xếp hàng gửi có kiểm soát.</p>
+                  </div>
                 </div>
                 <div class="phase1-card-bd space-y-3">
                   <div class="grid gap-3 md:grid-cols-2">
                     <div>
-                      <label class="phase1-label">Account send</label>
+                      <label class="phase1-label">Tài khoản gửi</label>
                       <select id="phase1FriendAccount" class="phase1-field"></select>
                     </div>
                     <div>
-                      <label class="phase1-label">group_id da scan</label>
+                      <label class="phase1-label">Nhóm đã quét</label>
                       <input id="phase1FriendGroupId" class="phase1-field mono" placeholder="4213078906177653637" />
                     </div>
                     <div>
-                      <label class="phase1-label">limit</label>
+                      <label class="phase1-label">Giới hạn</label>
                       <input id="phase1FriendLimit" type="number" min="1" class="phase1-field" value="5" />
                     </div>
                     <div>
-                      <label class="phase1-label">delay_ms</label>
+                      <label class="phase1-label">Độ trễ (ms)</label>
                       <input id="phase1FriendDelay" type="number" min="30000" class="phase1-field" value="60000" />
                     </div>
                     <div>
-                      <label class="phase1-label">jitter_ms</label>
+                      <label class="phase1-label">Dao động (ms)</label>
                       <input id="phase1FriendJitter" type="number" min="0" class="phase1-field" value="15000" />
                     </div>
                     <div>
-                      <label class="phase1-label">campaign_id</label>
+                      <label class="phase1-label">Mã chiến dịch</label>
                       <input id="phase1FriendCampaign" class="phase1-field" placeholder="friend_campaign_may" />
                     </div>
                   </div>
                   <div>
-                    <label class="phase1-label">UID list (neu khong dung group_id)</label>
+                    <label class="phase1-label">Danh sách UID (nếu không dùng ID nhóm)</label>
                     <textarea id="phase1FriendUids" rows="5" class="phase1-field resize-y mono" placeholder="1234567890&#10;2345678901"></textarea>
                   </div>
                   <div>
-                    <label class="phase1-label">Loi nhan ket ban</label>
-                    <textarea id="phase1FriendMessage" rows="3" class="phase1-field resize-y" placeholder="Xin chao, minh muon ket ban voi ban.">Xin chao, minh muon ket ban voi ban.</textarea>
+                    <label class="phase1-label">Lời nhắn kết bạn</label>
+                    <textarea id="phase1FriendMessage" rows="3" class="phase1-field resize-y" placeholder="Xin chào, mình muốn kết bạn với bạn.">Xin chào, mình muốn kết bạn với bạn.</textarea>
                   </div>
-                  <div class="flex flex-wrap items-center gap-2">
-                    <button onclick="dryRunPhase1FriendBatch()" class="phase1-btn secondary">Dry run</button>
-                    <button onclick="runPhase1FriendBatch()" class="phase1-btn">Run batch</button>
+                  <div class="campaign-button-row">
+                    <button onclick="dryRunPhase1FriendBatch()" class="phase1-btn secondary">Xem thử</button>
+                    <button onclick="runPhase1FriendBatch()" class="phase1-btn">Chạy hàng loạt</button>
                   </div>
-                  <div id="phase1FriendResult" class="text-xs text-gray-500 whitespace-pre-wrap"></div>
+                  <div id="phase1FriendResult" class="campaign-result-panel whitespace-pre-wrap"></div>
                 </div>
               </div>
 
               <div class="phase1-card">
                 <div class="phase1-card-hd">
-                  <h3 class="text-sm font-semibold text-white">Batch direct messages</h3>
+                  <div>
+                    <h3 class="text-sm font-semibold text-white">Gửi tin nhắn hàng loạt</h3>
+                    <p class="campaign-card-subtitle">Xếp hàng gửi tin với độ trễ và cơ chế tránh trùng.</p>
+                  </div>
                 </div>
                 <div class="phase1-card-bd space-y-3">
                   <div class="grid gap-3 md:grid-cols-2">
                     <div>
-                      <label class="phase1-label">Account send</label>
+                      <label class="phase1-label">Tài khoản gửi</label>
                       <select id="phase1MessageAccount" class="phase1-field"></select>
                     </div>
                     <div>
-                      <label class="phase1-label">group_id da scan</label>
+                      <label class="phase1-label">Nhóm đã quét</label>
                       <input id="phase1MessageGroupId" class="phase1-field mono" placeholder="4213078906177653637" />
                     </div>
                     <div>
-                      <label class="phase1-label">limit</label>
+                      <label class="phase1-label">Giới hạn</label>
                       <input id="phase1MessageLimit" type="number" min="1" class="phase1-field" value="5" />
                     </div>
                     <div>
-                      <label class="phase1-label">delay_ms</label>
+                      <label class="phase1-label">Độ trễ (ms)</label>
                       <input id="phase1MessageDelay" type="number" min="10000" class="phase1-field" value="15000" />
                     </div>
                     <div>
-                      <label class="phase1-label">jitter_ms</label>
+                      <label class="phase1-label">Dao động (ms)</label>
                       <input id="phase1MessageJitter" type="number" min="0" class="phase1-field" value="5000" />
                     </div>
                     <div>
-                      <label class="phase1-label">campaign_id</label>
+                      <label class="phase1-label">Mã chiến dịch</label>
                       <input id="phase1MessageCampaign" class="phase1-field" placeholder="message_campaign_may" />
                     </div>
                   </div>
                   <div>
-                    <label class="phase1-label">UID list (neu khong dung group_id)</label>
+                    <label class="phase1-label">Danh sách UID (nếu không dùng ID nhóm)</label>
                     <textarea id="phase1MessageUids" rows="5" class="phase1-field resize-y mono" placeholder="1234567890&#10;2345678901"></textarea>
                   </div>
                   <div>
-                    <label class="phase1-label">Noi dung tin nhan</label>
-                    <textarea id="phase1MessageText" rows="4" class="phase1-field resize-y" placeholder="Xin chao, minh gui ban thong tin san pham."></textarea>
+                    <label class="phase1-label">Nội dung tin nhắn</label>
+                    <textarea id="phase1MessageText" rows="4" class="phase1-field resize-y" placeholder="Xin chào, mình gửi bạn thông tin sản phẩm."></textarea>
                   </div>
                   <div>
-                    <label class="phase1-label">Anh dinh kem (server-local path, moi dong 1 file)</label>
+                    <label class="phase1-label">Ảnh đính kèm (đường dẫn trên máy chủ, mỗi dòng 1 file)</label>
                     <textarea id="phase1MessageAttachmentPaths" rows="3" class="phase1-field resize-y mono" placeholder="E:\\Huy\\images\\san-pham.jpg&#10;./test/a.png"></textarea>
                   </div>
-                  <div class="flex flex-wrap items-center gap-2">
-                    <button onclick="dryRunPhase1MessageBatch()" class="phase1-btn secondary">Dry run</button>
-                    <button onclick="runPhase1MessageBatch()" class="phase1-btn">Run batch</button>
+                  <div class="campaign-button-row">
+                    <button onclick="dryRunPhase1MessageBatch()" class="phase1-btn secondary">Xem thử</button>
+                    <button onclick="runPhase1MessageBatch()" class="phase1-btn">Chạy hàng loạt</button>
                   </div>
-                  <div id="phase1MessageResult" class="text-xs text-gray-500 whitespace-pre-wrap"></div>
+                  <div id="phase1MessageResult" class="campaign-result-panel whitespace-pre-wrap"></div>
                 </div>
               </div>
             </div>
 
             <div class="phase1-card">
               <div class="phase1-card-hd flex-wrap">
-                <h3 class="text-sm font-semibold text-white">Group candidates</h3>
-                <select id="phase1GroupStatusFilter" onchange="renderPhase1Groups()" class="phase1-field w-auto ml-auto py-1.5">
+                <div>
+                  <h3 class="text-sm font-semibold text-white">Nhóm tiềm năng</h3>
+                  <p class="campaign-card-subtitle">Tìm kiếm, chấm điểm, quét thành viên hoặc điền nhanh danh sách gửi hàng loạt.</p>
+                </div>
+                <div class="campaign-filter-bar">
+                <input id="phase1GroupSearchFilter" oninput="renderPhase1Groups()" class="phase1-field campaign-search py-1.5" placeholder="Tìm nhóm..." />
+                <select id="phase1GroupStatusFilter" onchange="renderPhase1Groups()" class="phase1-field w-auto py-1.5">
                   <option value="all">Tất cả</option>
-                  <option value="new">new</option>
-                  <option value="inspected">inspected</option>
-                  <option value="priority">priority</option>
-                  <option value="joined">joined</option>
-                  <option value="rejected">rejected</option>
-                  <option value="error">error</option>
+                  <option value="new">Mới</option>
+                  <option value="inspected">Đã kiểm tra</option>
+                  <option value="priority">Ưu tiên</option>
+                  <option value="joined">Đã vào nhóm</option>
+                  <option value="rejected">Đã loại</option>
+                  <option value="error">Lỗi</option>
                 </select>
                 <button onclick="exportPhase1GroupsCsv()" class="phase1-btn secondary">CSV</button>
+                </div>
               </div>
-              <div class="overflow-auto max-h-[42rem]">
+              <div class="campaign-table-wrap max-h-[42rem]">
                 <table class="phase1-table">
                   <thead>
                     <tr>
                       <th>Link</th>
                       <th>Group ID</th>
-                      <th>Name</th>
-                      <th>Members</th>
-                      <th>Score</th>
-                      <th>Status</th>
-                      <th>Recommended</th>
-                      <th>Action</th>
+                      <th>Tên</th>
+                      <th>Thành viên</th>
+                      <th>Điểm</th>
+                      <th>Trạng thái</th>
+                      <th>Đề xuất</th>
+                      <th>Thao tác</th>
                     </tr>
                   </thead>
                   <tbody id="phase1GroupsTbody"></tbody>
@@ -1080,28 +2393,34 @@ export const UI_HTML = /* html */ `<!DOCTYPE html>
 
             <div class="phase1-card">
               <div class="phase1-card-hd flex-wrap">
-                <h3 class="text-sm font-semibold text-white">Group members</h3>
-                <input id="phase1MemberGroupFilter" oninput="renderPhase1GroupMembers()" class="phase1-field w-64 py-1.5 ml-auto mono" placeholder="lọc group_id" />
+                <div>
+                  <h3 class="text-sm font-semibold text-white">Thành viên nhóm</h3>
+                  <p class="campaign-card-subtitle">Lọc thành viên đã quét trước khi xếp hàng tiếp cận.</p>
+                </div>
+                <div class="campaign-filter-bar">
+                <input id="phase1MemberSearchFilter" oninput="renderPhase1GroupMembers()" class="phase1-field campaign-search py-1.5" placeholder="Tìm UID hoặc tên..." />
+                <input id="phase1MemberGroupFilter" oninput="renderPhase1GroupMembers()" class="phase1-field w-64 py-1.5 mono" placeholder="lọc ID nhóm" />
                 <input id="phase1GenderLimit" type="number" min="1" class="phase1-field w-28 py-1.5" value="200" />
-                <button onclick="dryRunPhase1GroupMemberGender()" class="phase1-btn secondary">Dry gender</button>
-                <button onclick="enrichPhase1GroupMemberGender()" class="phase1-btn secondary">Enrich gender</button>
-                <button onclick="refreshPhase1GroupMembers()" class="phase1-btn secondary">Refresh</button>
+                <button onclick="dryRunPhase1GroupMemberGender()" class="phase1-btn secondary">Dò giới tính thử</button>
+                <button onclick="enrichPhase1GroupMemberGender()" class="phase1-btn secondary">Cập nhật giới tính</button>
+                <button onclick="refreshPhase1GroupMembers()" class="phase1-btn secondary">Làm mới</button>
                 <button onclick="exportPhase1GroupMembersCsv()" class="phase1-btn secondary">CSV</button>
-                <button onclick="savePhase1GroupMembersCsv()" class="phase1-btn secondary">Save server CSV</button>
+                <button onclick="savePhase1GroupMembersCsv()" class="phase1-btn secondary">Lưu CSV trên máy chủ</button>
+                </div>
               </div>
-              <div id="phase1MembersResult" class="px-4 py-2 text-xs text-gray-500 border-b border-gray-800"></div>
-              <div class="overflow-auto max-h-[28rem]">
+              <div id="phase1MembersResult" class="campaign-result-panel m-4"></div>
+              <div class="campaign-table-wrap max-h-[28rem]">
                 <table class="phase1-table">
                   <thead>
                     <tr>
                       <th>Group ID</th>
                       <th>Zalo UID</th>
-                      <th>Name</th>
-                      <th>Gender</th>
-                      <th>Stage</th>
-                      <th>Source</th>
-                      <th>Updated</th>
-                      <th>Action</th>
+                      <th>Tên</th>
+                      <th>Giới tính</th>
+                      <th>Giai đoạn</th>
+                      <th>Nguồn</th>
+                      <th>Cập nhật</th>
+                      <th>Thao tác</th>
                     </tr>
                   </thead>
                   <tbody id="phase1MembersTbody"></tbody>
@@ -1111,14 +2430,14 @@ export const UI_HTML = /* html */ `<!DOCTYPE html>
           </div>
         </section>
 
-        <section id="phase1-view-queue" class="phase1-view hidden space-y-4">
+        <section id="phase1-view-queue" class="campaign-view phase1-view hidden space-y-4">
           <div class="phase1-card">
             <div class="phase1-card-hd">
               <div>
-                <h3 class="text-sm font-semibold text-white">Friend request queue</h3>
-                <p class="text-xs text-gray-500">Theo doi hang cho ket ban, gioi han/ngay va so loi moi da gui hom nay.</p>
+                <h3 class="text-sm font-semibold text-white">Hàng đợi kết bạn</h3>
+                <p class="campaign-card-subtitle">Sức chứa mỗi ngày, việc đang chờ và tình trạng gửi.</p>
               </div>
-              <button onclick="refreshPhase1FriendStats()" class="phase1-btn secondary ml-auto">Refresh</button>
+              <button onclick="refreshPhase1FriendStats()" class="phase1-btn secondary ml-auto">Làm mới</button>
             </div>
             <div id="phase1FriendQueueStats" class="phase1-card-bd grid gap-3 md:grid-cols-2 xl:grid-cols-4"></div>
           </div>
@@ -1126,111 +2445,117 @@ export const UI_HTML = /* html */ `<!DOCTYPE html>
           <div class="phase1-card">
             <div class="phase1-card-hd flex-wrap">
               <div>
-                <h3 class="text-sm font-semibold text-white">Message Campaign Queue</h3>
-                <p class="text-xs text-gray-500">Chia UID cho nhieu account, chong gui trung theo campaign + template/noi dung.</p>
+                <h3 class="text-sm font-semibold text-white">Hàng đợi chiến dịch tin nhắn</h3>
+                <p class="campaign-card-subtitle">Tạo, duyệt và chạy chiến dịch tin nhắn có kiểm soát.</p>
               </div>
-              <button onclick="refreshPhase1MessageCampaignStats()" class="phase1-btn secondary ml-auto">Refresh stats</button>
+              <button onclick="refreshPhase1MessageCampaignStats()" class="phase1-btn secondary ml-auto">Làm mới số liệu</button>
             </div>
-            <div class="phase1-card-bd space-y-3">
-              <div class="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
+            <div class="phase1-card-bd campaign-queue-builder">
+              <div class="campaign-form-grid">
                 <div>
-                  <label class="phase1-label">campaign_id</label>
+                      <label class="phase1-label">Mã chiến dịch</label>
                   <input id="phase1CampaignId" class="phase1-field" placeholder="message_campaign_may" />
                 </div>
                 <div>
-                  <label class="phase1-label">template_id</label>
+                  <label class="phase1-label">Mẫu tin nhắn</label>
                   <input id="phase1CampaignTemplate" class="phase1-field" placeholder="intro_v1" />
                 </div>
                 <div>
-                  <label class="phase1-label">group_id da scan</label>
+                  <label class="phase1-label">Nhóm đã quét</label>
                   <input id="phase1CampaignGroupId" class="phase1-field mono" placeholder="4213078906177653637" />
                 </div>
                 <div>
-                  <label class="phase1-label">limit tong</label>
+                  <label class="phase1-label">Tổng giới hạn</label>
                   <input id="phase1CampaignLimit" type="number" min="1" class="phase1-field" value="100" />
                 </div>
                 <div>
-                  <label class="phase1-label">limit/account</label>
+                  <label class="phase1-label">Giới hạn/tài khoản</label>
                   <input id="phase1CampaignPerAccount" type="number" min="1" class="phase1-field" value="20" />
                 </div>
                 <div>
-                  <label class="phase1-label">delay_ms</label>
+                  <label class="phase1-label">Độ trễ (ms)</label>
                   <input id="phase1CampaignDelay" type="number" min="10000" class="phase1-field" value="15000" />
                 </div>
                 <div>
-                  <label class="phase1-label">jitter_ms</label>
+                  <label class="phase1-label">Dao động (ms)</label>
                   <input id="phase1CampaignJitter" type="number" min="0" class="phase1-field" value="5000" />
                 </div>
                 <div>
-                  <label class="phase1-label">run count</label>
+                  <label class="phase1-label">Số lượt chạy</label>
                   <input id="phase1CampaignRunCount" type="number" min="1" class="phase1-field" value="1" />
                 </div>
               </div>
-              <div class="grid gap-3 xl:grid-cols-2">
+              <div class="campaign-form-grid two">
                 <div>
-                  <label class="phase1-label">Account IDs gui (bo trong = tat ca account active)</label>
+                  <label class="phase1-label">ID tài khoản gửi (bỏ trống = tất cả tài khoản đang hoạt động)</label>
                   <textarea id="phase1CampaignAccountIds" rows="4" class="phase1-field resize-y mono" placeholder="638758290572055343&#10;..."></textarea>
                 </div>
                 <div>
-                  <label class="phase1-label">UID list (neu khong dung group_id)</label>
+                    <label class="phase1-label">Danh sách UID (nếu không dùng ID nhóm)</label>
                   <textarea id="phase1CampaignUids" rows="4" class="phase1-field resize-y mono" placeholder="1234567890&#10;2345678901"></textarea>
                 </div>
               </div>
-              <div>
-                <label class="phase1-label">Noi dung tin nhan</label>
-                <textarea id="phase1CampaignMessage" rows="4" class="phase1-field resize-y" placeholder="Xin chao {{salutation}} {{first_name}}, minh gui {{salutation}} thong tin san pham."></textarea>
+              <div class="span-full">
+                    <label class="phase1-label">Nội dung tin nhắn</label>
+                <textarea id="phase1CampaignMessage" rows="4" class="phase1-field resize-y" placeholder="Xin chào {{salutation}} {{first_name}}, mình gửi {{salutation}} thông tin sản phẩm."></textarea>
                 <div class="mt-1 text-xs text-gray-500 mono">{{salutation}} {{gender}} {{gender_code}} {{name}} {{first_name}} {{zalo_uid}}</div>
               </div>
               <div>
-                <label class="phase1-label">Anh dinh kem (server-local path, moi dong 1 file)</label>
+                    <label class="phase1-label">Ảnh đính kèm (đường dẫn trên máy chủ, mỗi dòng 1 file)</label>
                 <textarea id="phase1CampaignAttachmentPaths" rows="3" class="phase1-field resize-y mono" placeholder="E:\\Huy\\images\\san-pham.jpg&#10;./test/a.png"></textarea>
               </div>
               <label class="text-xs text-gray-400 flex items-center gap-2">
-                <input id="phase1CampaignAutoApprove" type="checkbox" class="accent-indigo-500" checked /> auto approve queue de co the Run next
+                <input id="phase1CampaignAutoApprove" type="checkbox" class="accent-indigo-500" checked /> Tự duyệt hàng đợi để có thể chạy lượt tiếp theo
               </label>
-              <div class="flex flex-wrap items-center gap-2">
-                <button onclick="dryRunPhase1MessageCampaign()" class="phase1-btn secondary">Dry run campaign</button>
-                <button onclick="createPhase1MessageCampaign()" class="phase1-btn">Create queue</button>
-                <button onclick="approvePhase1MessageCampaign()" class="phase1-btn secondary">Approve queued</button>
-                <button onclick="runPhase1MessageCampaignNext()" class="phase1-btn">Run next campaign</button>
-                <button onclick="runPhase1MessageCampaignNextForAccount()" class="phase1-btn secondary">Run next account</button>
+              <div class="campaign-button-row">
+                <button onclick="dryRunPhase1MessageCampaign()" class="phase1-btn secondary">Xem thử chiến dịch</button>
+                <button onclick="createPhase1MessageCampaign()" class="phase1-btn">Tạo hàng đợi</button>
+                <button onclick="approvePhase1MessageCampaign()" class="phase1-btn secondary">Duyệt hàng đợi</button>
+                <button onclick="runPhase1MessageCampaignNext()" class="phase1-btn">Chạy lượt tiếp theo</button>
+                <button onclick="runPhase1MessageCampaignNextForAccount()" class="phase1-btn secondary">Chạy theo tài khoản</button>
               </div>
-              <div id="phase1CampaignResult" class="text-xs text-gray-500 whitespace-pre-wrap"></div>
+              <div id="phase1CampaignResult" class="campaign-result-panel whitespace-pre-wrap"></div>
               <div id="phase1CampaignStats" class="grid gap-3 md:grid-cols-2 xl:grid-cols-4"></div>
             </div>
           </div>
 
           <div class="phase1-card">
             <div class="phase1-card-hd flex-wrap">
-              <h3 class="text-sm font-semibold text-white">Action Queue</h3>
-              <input id="phase1QueueCampaignFilter" oninput="renderPhase1Queue()" class="phase1-field w-56 py-1.5 ml-auto" placeholder="Campaign: all" />
-              <select id="phase1QueueStatusFilter" onchange="renderPhase1Queue()" class="phase1-field w-auto ml-auto py-1.5">
-                <option value="all">Status: all</option>
-                <option value="queued">queued</option>
-                <option value="approved">approved</option>
-                <option value="running">running</option>
-                <option value="success">success</option>
-                <option value="failed">failed</option>
-                <option value="blocked">blocked</option>
-                <option value="skipped">skipped</option>
+              <div>
+                <h3 class="text-sm font-semibold text-white">Hàng đợi thao tác</h3>
+                <p class="campaign-card-subtitle">Tìm thao tác, lọc trạng thái chạy và kiểm tra lỗi.</p>
+              </div>
+              <div class="campaign-filter-bar">
+              <input id="phase1QueueSearchFilter" oninput="renderPhase1Queue()" class="phase1-field campaign-search py-1.5" placeholder="Tìm thao tác, mục tiêu, tài khoản..." />
+              <input id="phase1QueueCampaignFilter" oninput="renderPhase1Queue()" class="phase1-field w-56 py-1.5" placeholder="Chiến dịch: tất cả" />
+              <select id="phase1QueueStatusFilter" onchange="renderPhase1Queue()" class="phase1-field w-auto py-1.5">
+                <option value="all">Trạng thái: tất cả</option>
+                <option value="queued">Đang chờ</option>
+                <option value="approved">Đã duyệt</option>
+                <option value="running">Đang chạy</option>
+                <option value="success">Thành công</option>
+                <option value="failed">Lỗi</option>
+                <option value="blocked">Bị chặn</option>
+                <option value="skipped">Bỏ qua</option>
               </select>
               <select id="phase1QueueTypeFilter" onchange="renderPhase1Queue()" class="phase1-field w-auto py-1.5"></select>
               <select id="phase1QueueAccountFilter" onchange="renderPhase1Queue()" class="phase1-field w-auto py-1.5"></select>
-              <button onclick="runPhase1Next()" class="phase1-btn">Run next</button>
-              <button onclick="runPhase1NextForAccount()" class="phase1-btn secondary">Run next theo account</button>
+              <button onclick="runPhase1Next()" class="phase1-btn">Chạy tiếp</button>
+              <button onclick="runPhase1NextForAccount()" class="phase1-btn secondary">Chạy tiếp theo tài khoản</button>
+              </div>
             </div>
-            <div class="overflow-auto max-h-[34rem]">
+            <div class="campaign-table-wrap max-h-[34rem]">
               <table class="phase1-table">
                 <thead>
                   <tr>
-                    <th>Action ID</th>
-                    <th>Type</th>
-                    <th>Campaign</th>
-                    <th>Account</th>
-                    <th>Target</th>
-                    <th>Status</th>
-                    <th>Created</th>
-                    <th>Updated</th>
+                    <th>ID thao tác</th>
+                    <th>Loại</th>
+                    <th>Chiến dịch</th>
+                    <th>Tài khoản</th>
+                    <th>Mục tiêu</th>
+                    <th>Trạng thái</th>
+                    <th>Tạo lúc</th>
+                    <th>Cập nhật</th>
                     <th>Thao tác</th>
                   </tr>
                 </thead>
@@ -1239,53 +2564,53 @@ export const UI_HTML = /* html */ `<!DOCTYPE html>
             </div>
           </div>
 
-          <div class="phase1-card">
+          <div class="phase1-card phase1-advanced-card hidden">
             <div class="phase1-card-hd">
-              <h3 class="text-sm font-semibold text-white">Tạo queue action</h3>
+              <h3 class="text-sm font-semibold text-white">Tạo thao tác trong hàng đợi</h3>
             </div>
             <div class="phase1-card-bd grid gap-3 md:grid-cols-2 xl:grid-cols-4">
               <div>
-                <label class="phase1-label">Type</label>
+                <label class="phase1-label">Loại</label>
                 <select id="phase1NewActionType" class="phase1-field"></select>
               </div>
               <div>
-                <label class="phase1-label">Account</label>
+                <label class="phase1-label">Tài khoản</label>
                 <select id="phase1NewActionAccount" class="phase1-field"></select>
               </div>
               <div>
-                <label class="phase1-label">Target type</label>
+                <label class="phase1-label">Loại mục tiêu</label>
                 <select id="phase1NewActionTargetType" class="phase1-field"></select>
               </div>
               <div>
-                <label class="phase1-label">Target id</label>
-                <input id="phase1NewActionTargetId" class="phase1-field mono" placeholder="uid/group/phone" />
+                <label class="phase1-label">ID mục tiêu</label>
+                <input id="phase1NewActionTargetId" class="phase1-field mono" placeholder="uid / nhóm / SĐT" />
               </div>
               <div>
-                <label class="phase1-label">Campaign</label>
+                <label class="phase1-label">Chiến dịch</label>
                 <input id="phase1NewActionCampaign" class="phase1-field" placeholder="campaign_id" />
               </div>
               <div>
-                <label class="phase1-label">Template</label>
+                <label class="phase1-label">Mẫu tin</label>
                 <input id="phase1NewActionTemplate" class="phase1-field" placeholder="template_id" />
               </div>
               <div class="md:col-span-2 xl:col-span-4">
-                <label class="phase1-label">Payload JSON</label>
+                <label class="phase1-label">Dữ liệu JSON</label>
                 <textarea id="phase1NewActionPayload" rows="5" class="phase1-field resize-y mono" placeholder='{"message":"Xin chào"}'></textarea>
               </div>
               <div class="md:col-span-2 xl:col-span-4 flex items-center gap-2">
-                <button onclick="createPhase1Action()" class="phase1-btn">Tạo action queued</button>
+                <button onclick="createPhase1Action()" class="phase1-btn">Tạo thao tác chờ</button>
                 <span id="phase1ActionResult" class="text-xs text-gray-500"></span>
               </div>
             </div>
           </div>
         </section>
 
-        <section id="phase1-view-crm" class="phase1-view hidden space-y-4">
+        <section id="phase1-view-crm" class="campaign-view phase1-view hidden space-y-4">
           <div class="grid gap-4 xl:grid-cols-2">
             <div class="phase1-card">
               <div class="phase1-card-hd">
-                <h3 class="text-sm font-semibold text-white">ZaloCRM env</h3>
-                <button onclick="refreshPhase1CrmConfig()" class="phase1-btn secondary ml-auto">Refresh</button>
+                <h3 class="text-sm font-semibold text-white">Cấu hình ZaloCRM</h3>
+                <button onclick="refreshPhase1CrmConfig()" class="phase1-btn secondary ml-auto">Làm mới</button>
               </div>
               <div class="phase1-card-bd">
                 <dl id="phase1CrmEnv" class="phase1-kv"></dl>
@@ -1293,31 +2618,31 @@ export const UI_HTML = /* html */ `<!DOCTYPE html>
             </div>
             <div class="phase1-card">
               <div class="phase1-card-hd">
-                <h3 class="text-sm font-semibold text-white">Update stage khách</h3>
+                <h3 class="text-sm font-semibold text-white">Cập nhật giai đoạn khách</h3>
               </div>
               <div class="phase1-card-bd space-y-3">
                 <div class="grid gap-3 md:grid-cols-2">
                   <div>
-                    <label class="phase1-label">Phone hoặc Zalo UID</label>
+                    <label class="phase1-label">SĐT hoặc Zalo UID</label>
                     <input id="phase1StageCustomerId" class="phase1-field mono" placeholder="84901234567 hoặc uid" />
                   </div>
                   <div>
-                    <label class="phase1-label">Stage</label>
+                    <label class="phase1-label">Giai đoạn</label>
                     <select id="phase1StageSelect" class="phase1-field"></select>
                   </div>
                   <div>
-                    <label class="phase1-label">Reason</label>
+                    <label class="phase1-label">Lý do</label>
                     <input id="phase1StageReason" class="phase1-field" placeholder="ghi chú" />
                   </div>
                   <div>
-                    <label class="phase1-label">Operator</label>
+                    <label class="phase1-label">Người thao tác</label>
                     <input id="phase1StageOperator" class="phase1-field" placeholder="tên người thao tác" />
                   </div>
                 </div>
                 <label class="text-xs text-gray-400 flex items-center gap-2">
-                  <input id="phase1StageStrict" type="checkbox" class="accent-indigo-500" /> strict=true nếu không match khách
+                  <input id="phase1StageStrict" type="checkbox" class="accent-indigo-500" /> Chặn nếu không khớp khách
                 </label>
-                <button onclick="updatePhase1CustomerStage()" class="phase1-btn">Update stage</button>
+                <button onclick="updatePhase1CustomerStage()" class="phase1-btn">Cập nhật giai đoạn</button>
                 <div id="phase1StageResult" class="text-xs text-gray-500"></div>
               </div>
             </div>
@@ -1326,33 +2651,33 @@ export const UI_HTML = /* html */ `<!DOCTYPE html>
           <div class="grid gap-4 xl:grid-cols-2">
             <div class="phase1-card">
               <div class="phase1-card-hd flex-wrap">
-                <h3 class="text-sm font-semibold text-white">Notifications</h3>
-                <button onclick="refreshPhase1Notifications()" class="phase1-btn secondary ml-auto">Refresh</button>
-                <button onclick="sendPhase1TestNotification()" class="phase1-btn secondary">Test notification</button>
+                <h3 class="text-sm font-semibold text-white">Thông báo</h3>
+                <button onclick="refreshPhase1Notifications()" class="phase1-btn secondary ml-auto">Làm mới</button>
+                <button onclick="sendPhase1TestNotification()" class="phase1-btn secondary">Gửi thông báo thử</button>
               </div>
               <div id="phase1NotificationsList" class="max-h-[36rem] overflow-auto"></div>
             </div>
             <div class="phase1-card">
               <div class="phase1-card-hd">
-                <h3 class="text-sm font-semibold text-white">Manual event/sync</h3>
+                <h3 class="text-sm font-semibold text-white">Đồng bộ sự kiện thủ công</h3>
               </div>
               <div class="phase1-card-bd space-y-3">
                 <div class="grid gap-3 md:grid-cols-2">
                   <div>
-                    <label class="phase1-label">event_id để sync</label>
+                    <label class="phase1-label">event_id để đồng bộ</label>
                     <input id="phase1SyncEventId" class="phase1-field mono" placeholder="evt_xxx" />
                   </div>
                   <div>
-                    <label class="phase1-label">account_id</label>
+                    <label class="phase1-label">Tài khoản</label>
                     <input id="phase1SyncAccountId" class="phase1-field mono" placeholder="bot1" />
                   </div>
                 </div>
-                <button onclick="syncPhase1EventToCrm()" class="phase1-btn">Sync event sang ZaloCRM</button>
+                <button onclick="syncPhase1EventToCrm()" class="phase1-btn">Đồng bộ sự kiện sang ZaloCRM</button>
                 <div>
-                  <label class="phase1-label">Webhook event JSON</label>
+                  <label class="phase1-label">JSON sự kiện webhook</label>
                   <textarea id="phase1WebhookJson" rows="8" class="phase1-field resize-y mono" placeholder='{"account_id":"bot1","thread_id":"uid","thread_type":"user","direction":"inbound","message_text":"Xin chào"}'></textarea>
                 </div>
-                <button onclick="savePhase1WebhookEvent()" class="phase1-btn secondary">Save/sync to Phase1</button>
+                <button onclick="savePhase1WebhookEvent()" class="phase1-btn secondary">Lưu / đồng bộ vào chiến dịch</button>
                 <pre id="phase1CrmResult" class="text-xs text-cyan-300 bg-gray-950 border border-gray-800 rounded p-3 overflow-auto max-h-72"></pre>
               </div>
             </div>
@@ -1364,8 +2689,8 @@ export const UI_HTML = /* html */ `<!DOCTYPE html>
     <!-- ── MCP TAB ── -->
     <div id="panel-mcp" class="hidden flex-1 flex-col overflow-hidden">
       <div class="shrink-0 border-b border-gray-800 bg-gray-900 px-4 py-2.5 flex items-center gap-3">
-        <span class="text-sm font-semibold text-gray-300">🔌 MCP Sessions</span>
-        <span class="text-xs text-gray-500">Tách riêng Zalo MCP theo account và PayOS MCP global</span>
+        <span class="text-sm font-semibold text-gray-300">🔌 Phiên MCP</span>
+        <span class="text-xs text-gray-500">Tách riêng Zalo MCP theo tài khoản và PayOS MCP toàn cục</span>
         <button onclick="refreshMcpTab()" class="ml-auto text-xs text-gray-400 hover:text-white px-2 py-1 border border-gray-700 rounded">↻ Làm mới</button>
       </div>
       <div class="flex-1 overflow-y-auto p-4 space-y-6">
@@ -1379,7 +2704,7 @@ export const UI_HTML = /* html */ `<!DOCTYPE html>
         <section>
           <div class="flex items-center gap-3 mb-3">
             <span class="text-sm font-semibold text-white">MCP PayOS</span>
-            <span class="text-xs text-gray-500">Một kết nối dùng chung cho toàn server</span>
+            <span class="text-xs text-gray-500">Một kết nối dùng chung cho toàn máy chủ</span>
           </div>
           <div id="mcpPayosSessionList" class="space-y-3"></div>
         </section>
@@ -1390,24 +2715,24 @@ export const UI_HTML = /* html */ `<!DOCTYPE html>
     <div id="panel-data" class="hidden flex-1 overflow-hidden">
       <div class="w-[360px] shrink-0 border-r border-gray-800 bg-gray-900 flex flex-col">
         <div class="px-4 py-3 border-b border-gray-800 flex items-center gap-2">
-          <span class="text-sm font-semibold text-gray-300">Dataset đã lưu</span>
+          <span class="text-sm font-semibold text-gray-300">Bộ dữ liệu đã lưu</span>
           <button onclick="refreshDataTab()" class="ml-auto text-xs text-gray-400 hover:text-white px-2 py-1 border border-gray-700 rounded">↻ Làm mới</button>
         </div>
         <div class="px-3 py-3 border-b border-gray-800 grid grid-cols-2 gap-2">
-          <button onclick="loadPhase1DataSet('phoneLeads')" class="text-xs px-2 py-1.5 rounded border border-gray-700 text-gray-300 hover:text-white hover:border-gray-500">phoneLeads</button>
-          <button onclick="loadPhase1DataSet('groupCandidates')" class="text-xs px-2 py-1.5 rounded border border-gray-700 text-gray-300 hover:text-white hover:border-gray-500">groups</button>
-          <button onclick="loadPhase1DataSet('groupMembers')" class="text-xs px-2 py-1.5 rounded border border-gray-700 text-gray-300 hover:text-white hover:border-gray-500">members</button>
-          <button onclick="loadPhase1DataSet('actionQueue')" class="text-xs px-2 py-1.5 rounded border border-gray-700 text-gray-300 hover:text-white hover:border-gray-500">queue</button>
-          <button onclick="loadPhase1DataSet('conversationEvents')" class="text-xs px-2 py-1.5 rounded border border-gray-700 text-gray-300 hover:text-white hover:border-gray-500">events</button>
+          <button onclick="loadPhase1DataSet('phoneLeads')" class="text-xs px-2 py-1.5 rounded border border-gray-700 text-gray-300 hover:text-white hover:border-gray-500">Khách SĐT</button>
+          <button onclick="loadPhase1DataSet('groupCandidates')" class="text-xs px-2 py-1.5 rounded border border-gray-700 text-gray-300 hover:text-white hover:border-gray-500">Nhóm</button>
+          <button onclick="loadPhase1DataSet('groupMembers')" class="text-xs px-2 py-1.5 rounded border border-gray-700 text-gray-300 hover:text-white hover:border-gray-500">Thành viên</button>
+          <button onclick="loadPhase1DataSet('actionQueue')" class="text-xs px-2 py-1.5 rounded border border-gray-700 text-gray-300 hover:text-white hover:border-gray-500">Hàng đợi</button>
+          <button onclick="loadPhase1DataSet('conversationEvents')" class="text-xs px-2 py-1.5 rounded border border-gray-700 text-gray-300 hover:text-white hover:border-gray-500">Sự kiện</button>
         </div>
         <div id="dataList" class="flex-1 overflow-y-auto p-3 space-y-2">
-          <p class="text-xs text-gray-500">Chưa có dataset nào.</p>
+          <p class="text-xs text-gray-500">Chưa có bộ dữ liệu nào.</p>
         </div>
       </div>
       <div class="flex-1 flex flex-col min-w-0">
         <div class="px-4 py-3 border-b border-gray-800 bg-gray-900 flex items-center gap-3">
           <div>
-            <div id="dataTitle" class="text-sm font-semibold text-white">Chưa chọn dataset</div>
+            <div id="dataTitle" class="text-sm font-semibold text-white">Chưa chọn bộ dữ liệu</div>
             <div id="dataMeta" class="text-xs text-gray-500 mt-1">Xuất CSV từ chat sẽ xuất hiện ở đây.</div>
           </div>
           <div class="ml-auto flex gap-2">
@@ -1416,7 +2741,7 @@ export const UI_HTML = /* html */ `<!DOCTYPE html>
           </div>
         </div>
         <div id="dataPreviewWrap" class="flex-1 overflow-auto bg-gray-950 p-4">
-          <div class="text-sm text-gray-500">Chọn dataset để xem preview.</div>
+          <div class="text-sm text-gray-500">Chọn bộ dữ liệu để xem trước.</div>
         </div>
       </div>
     </div>
@@ -1434,7 +2759,7 @@ export const UI_HTML = /* html */ `<!DOCTYPE html>
 <div id="phase1JsonDrawer" class="phase1-drawer">
   <div class="px-4 py-3 border-b border-gray-800 flex items-center gap-3">
     <div class="min-w-0">
-      <div id="phase1DrawerTitle" class="text-sm font-semibold text-white truncate">Raw JSON</div>
+    <div id="phase1DrawerTitle" class="text-sm font-semibold text-white truncate">JSON gốc</div>
       <div id="phase1DrawerMeta" class="text-xs text-gray-500 mt-1 truncate"></div>
     </div>
     <button onclick="closePhase1Drawer()" class="phase1-btn secondary ml-auto">Đóng</button>
@@ -1452,13 +2777,13 @@ export const UI_HTML = /* html */ `<!DOCTYPE html>
 
     <div class="flex border-b border-gray-800 px-4">
       <button onclick="switchLoginTab('cookie')" id="ltab-cookie" class="tab-active px-4 py-2 text-sm">Cookie</button>
-      <button onclick="switchLoginTab('qr')"     id="ltab-qr"     class="px-4 py-2 text-sm text-gray-400 hover:text-white">QR Code</button>
+      <button onclick="switchLoginTab('qr')"     id="ltab-qr"     class="px-4 py-2 text-sm text-gray-400 hover:text-white">Mã QR</button>
     </div>
 
     <!-- Cookie login -->
     <div id="lpanel-cookie" class="p-5 space-y-3">
       <div>
-        <label class="text-xs text-gray-400 block mb-1">Account ID <span class="text-gray-500">(vd: bot1)</span></label>
+        <label class="text-xs text-gray-400 block mb-1">ID tài khoản <span class="text-gray-500">(vd: bot1)</span></label>
         <input id="li-accountId" type="text" placeholder="bot1"
           class="w-full bg-gray-800 border border-gray-700 rounded px-3 py-2 text-sm focus:outline-none focus:border-indigo-500" />
       </div>
@@ -1475,7 +2800,7 @@ export const UI_HTML = /* html */ `<!DOCTYPE html>
         <div class="mt-2 space-y-2">
           <input id="li-imei" type="text" placeholder="IMEI"
             class="w-full bg-gray-800 border border-gray-700 rounded px-3 py-2 text-sm focus:outline-none focus:border-indigo-500" />
-          <input id="li-userAgent" type="text" placeholder="User Agent"
+          <input id="li-userAgent" type="text" placeholder="User-Agent"
             class="w-full bg-gray-800 border border-gray-700 rounded px-3 py-2 text-sm focus:outline-none focus:border-indigo-500" />
           <textarea id="li-cookie" rows="5" placeholder='[{"name":"...","value":"...",...}]'
             class="w-full bg-gray-800 border border-gray-700 rounded px-3 py-2 text-sm resize-none focus:outline-none focus:border-indigo-500 mono text-green-300"></textarea>
@@ -1504,13 +2829,13 @@ export const UI_HTML = /* html */ `<!DOCTYPE html>
       </div>
       <div class="grid grid-cols-2 gap-2">
         <button onclick="startQRLogin()" id="qrBtn"
-          class="bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 rounded py-2 text-sm font-semibold">Lấy QR Code</button>
+          class="bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 rounded py-2 text-sm font-semibold">Lấy mã QR</button>
         <button onclick="reloadQRLogin()" id="qrReloadBtn" disabled
-          class="bg-gray-700 hover:bg-gray-600 disabled:opacity-50 rounded py-2 text-sm font-semibold">Reload QR Code</button>
+          class="bg-gray-700 hover:bg-gray-600 disabled:opacity-50 rounded py-2 text-sm font-semibold">Tải lại mã QR</button>
       </div>
       <div id="qrContainer" class="hidden text-center space-y-2">
         <p id="qrStatus" class="text-xs text-gray-400"></p>
-        <img id="qrImage" src="" alt="QR Code" class="mx-auto rounded border border-gray-700 max-w-52" />
+        <img id="qrImage" src="" alt="Mã QR" class="mx-auto rounded border border-gray-700 max-w-52" />
       </div>
     </div>
   </div>
@@ -1520,13 +2845,13 @@ export const UI_HTML = /* html */ `<!DOCTYPE html>
 <div class="tools-overlay" id="toolsOverlay" onclick="closeToolsPanel()"></div>
 <div class="tools-panel" id="toolsPanel">
   <div class="tools-panel-hd">
-    <h2>MCP Tools</h2>
+    <h2>Công cụ MCP</h2>
     <span class="tp-count" id="toolsCount">\u2014</span>
     <button class="tools-close" onclick="closeToolsPanel()">&times;</button>
   </div>
   <div class="tools-search">
     <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-    <input type="text" id="toolsSearch" placeholder="T\u00ecm tool\u2026" oninput="filterTools(this.value)">
+    <input type="text" id="toolsSearch" placeholder="Tìm công cụ…" oninput="filterTools(this.value)">
   </div>
   <div id="toolsList"></div>
 </div>
@@ -1593,6 +2918,10 @@ let manageProxyTargetAccountId = '';
 let qrReloginAccountId = '';
 let manageBotLogsPollTimer = null;
 let manageBotLogsRequestSeq = 0;
+let messageData = { items: [], total: 0, limit: 100, offset: 0 };
+let messageStats = null;
+let messageRuns = [];
+let messageRefreshTimer = null;
 const CHAT_HISTORY_KEY = 'zca_chat_histories_v1';
 const CHAT_SESSION_STORE_KEY = 'zca_chat_session_store_v1';
 const CHAT_DATASET_KEY = 'zca_chat_datasets_v1';
@@ -1614,20 +2943,50 @@ checkStatus();
 setInterval(checkStatus, 10000);
 
 // ── Tabs ───────────────────────────────────────────────────
+const ADVANCED_UI_ENABLED = (() => {
+  try {
+    const params = new URLSearchParams(window.location.search);
+    return params.get('advanced') === '1' || localStorage.getItem('zca_show_advanced_ui') === '1';
+  } catch {
+    return false;
+  }
+})();
+const ADVANCED_TABS = new Set(['mcp', 'data', 'history']);
+const CORE_TABS = new Set(['api', 'listener', 'chat', 'manage', 'messages', 'phase1']);
+
+function getTabClass(tab, active) {
+  const roleClass = ADVANCED_TABS.has(tab) ? 'advanced-nav' : 'core-tab';
+  const hiddenClass = ADVANCED_TABS.has(tab) && !ADVANCED_UI_ENABLED ? ' hidden' : '';
+  return roleClass + hiddenClass + (active
+    ? ' tab-active px-4 py-3 text-sm'
+    : ' px-4 py-3 text-sm text-gray-400 hover:text-white');
+}
+
+function applyFeatureFlags() {
+  document.querySelectorAll('.advanced-only, .phase1-advanced-subtab, .phase1-advanced-card').forEach((el) => {
+    el.classList.toggle('hidden', !ADVANCED_UI_ENABLED);
+  });
+  document.querySelectorAll('.advanced-nav').forEach((el) => {
+    el.classList.toggle('hidden', !ADVANCED_UI_ENABLED);
+  });
+  if (!ADVANCED_UI_ENABLED && ['accounts', 'crm'].includes(phase1ActiveView)) {
+    switchPhase1View('dashboard');
+  }
+}
+
 function switchTab(name) {
-  ['api','listener','history','chat','manage','phase1','mcp','data'].forEach(t => {
+  ['api','listener','history','chat','manage','messages','phase1','mcp','data'].forEach(t => {
     const panel = document.getElementById('panel-' + t);
     if (!panel) return;
     panel.classList.toggle('hidden', t !== name);
-    if (['api','listener','chat','manage','phase1','mcp','data'].includes(t)) panel.classList.toggle('flex', t === name);
-    document.getElementById('tab-' + t).className = t === name
-      ? 'tab-active px-4 py-3 text-sm'
-      : 'px-4 py-3 text-sm text-gray-400 hover:text-white';
+    if (CORE_TABS.has(t) || t === 'mcp' || t === 'data') panel.classList.toggle('flex', t === name);
+    document.getElementById('tab-' + t).className = getTabClass(t, t === name);
   });
   if (name === 'phase1') initPhase1();
   if (name === 'mcp') refreshMcpTab();
   if (name === 'chat') updateChatMcpStatus();
   if (name === 'data') refreshDataTab();
+  if (name === 'messages') refreshMessages();
   if (name !== 'manage') stopManageBotLogsPolling();
   if (name === 'manage') {
     refreshManageAccountsOverview();
@@ -1670,6 +3029,58 @@ const PHASE1_ACCOUNT_STATUSES = ['warming','active','limited','reported','locked
 const PHASE1_ACTION_TYPES = ['resolve_phone','inspect_group','join_group','scan_group_member','send_message','send_friend_request','invite_group','post_group','update_profile'];
 const PHASE1_TARGET_TYPES = ['phone','user','group','group_link','thread'];
 const PHASE1_QUEUE_STATUSES = ['queued','approved','running','success','failed','blocked','skipped'];
+const PHASE1_UI_LABELS = {
+  new_lead: 'Khách mới',
+  engaged: 'Đã tương tác',
+  sales_ready: 'Sẵn sàng bán',
+  ordered: 'Đã đặt hàng',
+  paid: 'Đã thanh toán',
+  cskh: 'CSKH',
+  repeat: 'Mua lại',
+  lost: 'Mất khách',
+  scan: 'Quét dữ liệu',
+  friend: 'Kết bạn',
+  invite: 'Mời nhóm',
+  group_care: 'Chăm sóc nhóm',
+  inbox_sale: 'Inbox bán hàng',
+  warming: 'Làm ấm',
+  active: 'Hoạt động',
+  limited: 'Bị giới hạn',
+  reported: 'Bị báo cáo',
+  locked: 'Bị khóa',
+  resolve_phone: 'Dò số điện thoại',
+  inspect_group: 'Kiểm tra nhóm',
+  join_group: 'Vào nhóm',
+  scan_group_member: 'Quét thành viên',
+  send_message: 'Gửi tin nhắn',
+  send_friend_request: 'Gửi kết bạn',
+  invite_group: 'Mời vào nhóm',
+  post_group: 'Đăng nhóm',
+  update_profile: 'Cập nhật hồ sơ',
+  phone: 'Số điện thoại',
+  user: 'Người dùng',
+  group: 'Nhóm',
+  group_link: 'Link nhóm',
+  thread: 'Hội thoại',
+  queued: 'Đang chờ',
+  approved: 'Đã duyệt',
+  running: 'Đang chạy',
+  success: 'Thành công',
+  failed: 'Lỗi',
+  blocked: 'Bị chặn',
+  skipped: 'Bỏ qua',
+  uids: 'Danh sách UID',
+  phone_leads: 'Khách SĐT',
+  group_members: 'Thành viên nhóm',
+  group_candidates: 'Nhóm tiềm năng',
+  priority: 'Ưu tiên',
+  inspected: 'Đã kiểm tra',
+  joined: 'Đã vào nhóm',
+  rejected: 'Đã loại',
+  notification: 'Thông báo',
+  error: 'Lỗi',
+  unknown: 'Không rõ',
+};
 
 function getAccountById(accountId) {
   return accountsCache.find(a => a.accountId === accountId) || null;
@@ -1684,7 +3095,7 @@ function getAccountSecondaryLabel(account) {
 }
 
 function syncAccountSelectors(accountId) {
-  ['selectedAccount', 'listenerAccount', 'manageAccount', 'chatAccount', 'phase1ApplyAccount', 'phase1LeadAccount', 'phase1GroupAccount', 'phase1FriendAccount', 'phase1MessageAccount', 'phase1NewActionAccount', 'phase1QueueAccountFilter'].forEach(id => {
+  ['selectedAccount', 'listenerAccount', 'manageAccount', 'chatAccount', 'messageAccount', 'phase1ApplyAccount', 'phase1LeadAccount', 'phase1GroupAccount', 'phase1FriendAccount', 'phase1MessageAccount', 'phase1NewActionAccount', 'phase1QueueAccountFilter'].forEach(id => {
     const el = document.getElementById(id);
     if (el) el.value = accountId || '';
   });
@@ -1878,6 +3289,7 @@ async function refreshAccounts() {
   const sels  = [document.getElementById('selectedAccount'),
                  document.getElementById('listenerAccount'),
                  document.getElementById('manageAccount'),
+                 document.getElementById('messageAccount'),
                  document.getElementById('chatAccount'),
                  document.getElementById('phase1ApplyAccount'),
                  document.getElementById('phase1LeadAccount'),
@@ -1911,6 +3323,9 @@ async function refreshAccounts() {
   if (manageData) renderManageOverview();
   renderManageAccountsBoard();
   renderPhase1AccountOptions();
+  if (!document.getElementById('panel-messages')?.classList.contains('hidden')) {
+    refreshMessages();
+  }
 
   if (!accountsCache.length) {
     list.innerHTML = '<p class="text-xs text-gray-500 p-2">Chưa có tài khoản nào.</p>';
@@ -1950,6 +3365,363 @@ async function deleteAccount(id) {
 }
 
 // ── Account Manager ───────────────────────────────────────
+// ── Message Management ───────────────────────────────────────────────────────
+function getMessageAccountId() {
+  return document.getElementById('messageAccount')?.value || document.getElementById('selectedAccount')?.value || '';
+}
+
+function setMessageStatus(message, cls = 'text-gray-500') {
+  const el = document.getElementById('messageStatusBar');
+  if (!el) return;
+  el.textContent = message;
+  el.className = 'text-xs ' + cls;
+}
+
+function messageNum(value) {
+  return Number(value || 0).toLocaleString('vi-VN');
+}
+
+function messageBadge(label, cls = 'border-gray-700 text-gray-300 bg-gray-950') {
+  return '<span class="inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] ' + cls + '">' +
+    escHtml(label) + '</span>';
+}
+
+function messageTypeLabel(type) {
+  return type === 'group' ? 'Nhóm' : 'DM';
+}
+
+function messageDirectionLabel(direction) {
+  return direction === 'outbound' ? 'Đi' : 'Đến';
+}
+
+function messageRunStatusBadge(status) {
+  const map = {
+    success: ['Thành công', 'border-emerald-900 text-emerald-300 bg-emerald-950/30'],
+    partial: ['Một phần', 'border-amber-900 text-amber-300 bg-amber-950/30'],
+    failed: ['Lỗi', 'border-red-900 text-red-300 bg-red-950/30'],
+    running: ['Đang chạy', 'border-cyan-900 text-cyan-300 bg-cyan-950/30'],
+  };
+  const item = map[status] || [status || 'Không rõ', 'border-gray-700 text-gray-300 bg-gray-950'];
+  return messageBadge(item[0], item[1]);
+}
+
+function messageStatCard(label, value, hint = '') {
+  return '<div class="rounded-xl border border-gray-800 bg-gray-900 p-4">' +
+    '<div class="text-[11px] uppercase tracking-[0.12em] text-gray-500">' + escHtml(label) + '</div>' +
+    '<div class="mt-2 text-xl font-semibold text-white">' + escHtml(value) + '</div>' +
+    '<div class="mt-1 text-xs text-gray-500">' + escHtml(hint || '') + '</div>' +
+  '</div>';
+}
+
+function renderMessageStats() {
+  const el = document.getElementById('messageStats');
+  if (!el) return;
+
+  if (!messageStats) {
+    el.innerHTML = [
+      ['Tin hiển thị', '—', ''],
+      ['Hội thoại', '—', ''],
+      ['Tin đến', '—', ''],
+      ['Tin đi', '—', ''],
+      ['Đồng bộ gần nhất', '—', ''],
+    ].map(([label, value, hint]) => messageStatCard(label, value, hint)).join('');
+    return;
+  }
+
+  el.innerHTML = [
+    ['Tin hiển thị', messageNum(messageStats.visible), messageStats.hidden ? (messageNum(messageStats.hidden) + ' đã ẩn') : 'Không có tin ẩn'],
+    ['Hội thoại', messageNum(messageStats.threads), messageNum(messageStats.groups) + ' nhóm · ' + messageNum(messageStats.users) + ' DM'],
+    ['Tin đến', messageNum(messageStats.inbound), 'Khách hoặc thành viên gửi vào'],
+    ['Tin đi', messageNum(messageStats.outbound), 'Tài khoản đã gửi'],
+    ['Đồng bộ gần nhất', formatDateTime(messageStats.lastSyncedAt), messageStats.lastRun ? ('Run: ' + messageStats.lastRun.status) : 'Chưa có run'],
+  ].map(([label, value, hint]) => messageStatCard(label, value, hint)).join('');
+}
+
+function renderMessageList() {
+  const el = document.getElementById('messageList');
+  const meta = document.getElementById('messageListMeta');
+  if (!el) return;
+
+  const items = Array.isArray(messageData.items) ? messageData.items : [];
+  if (meta) {
+    meta.textContent = 'Hiển thị ' + messageNum(items.length) + ' / ' + messageNum(messageData.total) + ' tin phù hợp.';
+  }
+
+  if (!getMessageAccountId()) {
+    el.innerHTML = '<div class="p-8 text-sm text-gray-500">Chọn tài khoản để xem tin nhắn đã đồng bộ.</div>';
+    return;
+  }
+
+  if (!items.length) {
+    el.innerHTML = '<div class="p-8 text-sm text-gray-500">' +
+      'Chưa có tin nhắn phù hợp. Hãy chạy đồng bộ nhóm hoặc bật listener để lưu tin nhắn mới.' +
+    '</div>';
+    return;
+  }
+
+  el.innerHTML = items.map((message) => {
+    const isOutbound = message.direction === 'outbound';
+    const body = message.message_text || '[' + (message.message_type || message.content_kind || 'nội dung không phải text') + ']';
+    const tags = Array.isArray(message.tags) && message.tags.length
+      ? '<div class="mt-2 flex flex-wrap gap-1">' + message.tags.map((tag) => messageBadge(tag)).join('') + '</div>'
+      : '';
+    const note = message.note
+      ? '<div class="mt-2 rounded-lg border border-amber-900/60 bg-amber-950/20 px-3 py-2 text-xs text-amber-200">' + escHtml(message.note) + '</div>'
+      : '';
+
+    return '<article class="p-4 hover:bg-gray-800/35 transition-colors ' + (message.hidden ? 'opacity-60' : '') + '">' +
+      '<div class="flex items-start gap-3">' +
+        '<div class="mt-1 h-9 w-9 shrink-0 rounded-full border ' +
+          (isOutbound ? 'border-indigo-800 bg-indigo-950/50 text-indigo-200' : 'border-emerald-800 bg-emerald-950/40 text-emerald-200') +
+          ' flex items-center justify-center text-xs font-semibold">' + (isOutbound ? 'Đi' : 'Đến') + '</div>' +
+        '<div class="min-w-0 flex-1">' +
+          '<div class="flex items-center gap-2 flex-wrap">' +
+            '<span class="text-sm font-semibold text-white">' + escHtml(message.sender_name || message.sender_id || 'Không rõ người gửi') + '</span>' +
+            messageBadge(messageTypeLabel(message.thread_type), message.thread_type === 'group'
+              ? 'border-cyan-900 text-cyan-300 bg-cyan-950/30'
+              : 'border-violet-900 text-violet-300 bg-violet-950/30') +
+            messageBadge(messageDirectionLabel(message.direction), isOutbound
+              ? 'border-indigo-900 text-indigo-300 bg-indigo-950/30'
+              : 'border-emerald-900 text-emerald-300 bg-emerald-950/30') +
+            (message.pinned ? messageBadge('Đã ghim', 'border-amber-900 text-amber-300 bg-amber-950/30') : '') +
+            (message.hidden ? messageBadge('Đã ẩn', 'border-gray-700 text-gray-400 bg-gray-950') : '') +
+          '</div>' +
+          '<div class="mt-1 text-xs text-gray-500 mono truncate">Thread ' + escHtml(message.thread_id || '') +
+            (message.msg_id ? ' · msg ' + escHtml(message.msg_id) : '') + '</div>' +
+          '<p class="mt-2 text-sm leading-relaxed text-gray-200 whitespace-pre-wrap">' + escHtml(body) + '</p>' +
+          tags + note +
+          '<div class="mt-3 flex items-center gap-2 flex-wrap text-xs">' +
+            '<span class="text-gray-500">' + escHtml(formatDateTime(message.sent_at || message.synced_at)) + '</span>' +
+            '<button onclick="toggleMessagePinned(&quot;' + escHtml(message.message_id) + '&quot;)" class="text-gray-400 hover:text-white border border-gray-800 rounded px-2 py-1">' + (message.pinned ? 'Bỏ ghim' : 'Ghim') + '</button>' +
+            '<button onclick="editMessageNote(&quot;' + escHtml(message.message_id) + '&quot;)" class="text-gray-400 hover:text-white border border-gray-800 rounded px-2 py-1">Ghi chú</button>' +
+            '<button onclick="copyMessageThread(&quot;' + escHtml(message.thread_id) + '&quot;)" class="text-gray-400 hover:text-white border border-gray-800 rounded px-2 py-1">Lọc thread</button>' +
+            '<button onclick="hideMessage(&quot;' + escHtml(message.message_id) + '&quot;)" class="text-red-300 hover:text-white border border-red-900 rounded px-2 py-1">Ẩn</button>' +
+          '</div>' +
+        '</div>' +
+      '</div>' +
+    '</article>';
+  }).join('');
+}
+
+function renderMessageRuns() {
+  const el = document.getElementById('messageRuns');
+  if (!el) return;
+  if (!getMessageAccountId()) {
+    el.innerHTML = '<div class="p-4 text-xs text-gray-500">Chọn tài khoản để xem lịch sử đồng bộ.</div>';
+    return;
+  }
+  if (!messageRuns.length) {
+    el.innerHTML = '<div class="p-4 text-xs text-gray-500">Chưa có lần đồng bộ nào.</div>';
+    return;
+  }
+
+  el.innerHTML = messageRuns.map((run) => {
+    const errors = Array.isArray(run.errors) && run.errors.length
+      ? '<div class="mt-2 space-y-1">' + run.errors.slice(0, 3).map((err) =>
+          '<div class="text-xs text-red-300">' + escHtml((err.thread_id ? err.thread_id + ': ' : '') + err.message) + '</div>'
+        ).join('') + '</div>'
+      : '';
+    return '<div class="p-4">' +
+      '<div class="flex items-start justify-between gap-3">' +
+        '<div class="min-w-0">' +
+          '<div class="text-sm font-semibold text-white">' + escHtml(run.mode || 'sync') + '</div>' +
+          '<div class="text-xs text-gray-500 mt-1">' + escHtml(formatDateTime(run.started_at)) + '</div>' +
+        '</div>' +
+        messageRunStatusBadge(run.status) +
+      '</div>' +
+      '<div class="mt-3 grid grid-cols-3 gap-2 text-xs">' +
+        '<div class="rounded-lg bg-gray-950 border border-gray-800 px-2 py-1.5"><div class="text-gray-500">Quét</div><div class="text-white">' + messageNum(run.scanned_threads) + '</div></div>' +
+        '<div class="rounded-lg bg-gray-950 border border-gray-800 px-2 py-1.5"><div class="text-gray-500">Mới</div><div class="text-emerald-300">' + messageNum(run.inserted) + '</div></div>' +
+        '<div class="rounded-lg bg-gray-950 border border-gray-800 px-2 py-1.5"><div class="text-gray-500">Trùng</div><div class="text-gray-300">' + messageNum(run.duplicates) + '</div></div>' +
+      '</div>' +
+      errors +
+    '</div>';
+  }).join('');
+}
+
+function updateMessageSyncForm() {
+  const mode = document.getElementById('messageSyncMode')?.value || 'groups';
+  const threadId = document.getElementById('messageSyncThreadId');
+  const threadType = document.getElementById('messageSyncThreadType');
+  if (threadId) threadId.disabled = mode !== 'thread';
+  if (threadType) threadType.disabled = mode !== 'thread';
+}
+
+function buildMessageQuery() {
+  const params = new URLSearchParams();
+  const search = document.getElementById('messageSearch')?.value.trim();
+  const threadId = document.getElementById('messageThreadFilter')?.value.trim();
+  const threadType = document.getElementById('messageTypeFilter')?.value;
+  const direction = document.getElementById('messageDirectionFilter')?.value;
+  if (search) params.set('q', search);
+  if (threadId) params.set('threadId', threadId);
+  if (threadType) params.set('threadType', threadType);
+  if (direction) params.set('direction', direction);
+  if (document.getElementById('messageIncludeHidden')?.checked) params.set('includeHidden', 'true');
+  params.set('limit', '100');
+  return params.toString();
+}
+
+async function refreshMessageRuns() {
+  const accountId = getMessageAccountId();
+  if (!accountId) {
+    messageRuns = [];
+    renderMessageRuns();
+    return;
+  }
+  try {
+    const r = await fetch('/messages/' + encodeURIComponent(accountId) + '/sync-runs?limit=30');
+    const d = await r.json();
+    messageRuns = d.ok && Array.isArray(d.data) ? d.data : [];
+  } catch {
+    messageRuns = [];
+  }
+  renderMessageRuns();
+}
+
+async function refreshMessages() {
+  const accountId = getMessageAccountId();
+  updateMessageSyncForm();
+  if (!accountId) {
+    messageStats = null;
+    messageData = { items: [], total: 0, limit: 100, offset: 0 };
+    messageRuns = [];
+    renderMessageStats();
+    renderMessageList();
+    renderMessageRuns();
+    setMessageStatus('Chọn tài khoản để xem và đồng bộ tin nhắn.');
+    return;
+  }
+
+  setMessageStatus('Đang tải tin nhắn...', 'text-cyan-400');
+  try {
+    const query = buildMessageQuery();
+    const [statsRes, listRes, runsRes] = await Promise.all([
+      fetch('/messages/' + encodeURIComponent(accountId) + '/stats'),
+      fetch('/messages/' + encodeURIComponent(accountId) + (query ? '?' + query : '')),
+      fetch('/messages/' + encodeURIComponent(accountId) + '/sync-runs?limit=30'),
+    ]);
+    const [statsJson, listJson, runsJson] = await Promise.all([statsRes.json(), listRes.json(), runsRes.json()]);
+    if (!listRes.ok || !listJson.ok) throw new Error(listJson.error || 'Không tải được tin nhắn');
+    messageStats = statsJson.ok ? statsJson.data : null;
+    messageData = listJson.data || { items: [], total: 0, limit: 100, offset: 0 };
+    messageRuns = runsJson.ok && Array.isArray(runsJson.data) ? runsJson.data : [];
+    renderMessageStats();
+    renderMessageList();
+    renderMessageRuns();
+    setMessageStatus('Đã tải ' + messageNum(messageData.total) + ' tin nhắn phù hợp.', 'text-emerald-400');
+  } catch (e) {
+    renderMessageStats();
+    renderMessageList();
+    setMessageStatus('Tải tin nhắn lỗi: ' + e.message, 'text-red-400');
+  }
+}
+
+function debouncedRefreshMessages() {
+  clearTimeout(messageRefreshTimer);
+  messageRefreshTimer = setTimeout(refreshMessages, 250);
+}
+
+async function syncMessages() {
+  const accountId = getMessageAccountId();
+  if (!accountId) { alert('Chọn tài khoản trước.'); return; }
+
+  const mode = document.getElementById('messageSyncMode')?.value || 'groups';
+  const body = {
+    mode,
+    threadId: document.getElementById('messageSyncThreadId')?.value.trim() || undefined,
+    threadType: document.getElementById('messageSyncThreadType')?.value || 'group',
+    limitPerThread: Number(document.getElementById('messageSyncLimit')?.value || 50),
+    maxThreads: Number(document.getElementById('messageSyncMaxThreads')?.value || 25),
+  };
+  if (mode === 'thread' && !body.threadId) {
+    alert('Nhập Thread ID trước khi đồng bộ một hội thoại.');
+    return;
+  }
+
+  const btn = document.getElementById('messageSyncBtn');
+  if (btn) { btn.disabled = true; btn.textContent = 'Đang đồng bộ...'; }
+  setMessageStatus('Đang đồng bộ tin nhắn. Tác vụ nhiều nhóm có thể mất một lúc...', 'text-cyan-400');
+  try {
+    const r = await fetch('/messages/' + encodeURIComponent(accountId) + '/sync', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+    const d = await r.json();
+    if (!r.ok || !d.ok) throw new Error(d.error || d.data?.run?.errors?.[0]?.message || 'Đồng bộ thất bại');
+    const run = d.data?.run || {};
+    setMessageStatus('Đồng bộ xong: mới ' + messageNum(run.inserted) + ', cập nhật ' +
+      messageNum(run.updated) + ', trùng ' + messageNum(run.duplicates) + '.', 'text-emerald-400');
+  } catch (e) {
+    setMessageStatus('Đồng bộ lỗi: ' + e.message, 'text-red-400');
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = 'Đồng bộ'; }
+    await refreshMessages();
+  }
+}
+
+function findRenderedMessage(messageId) {
+  return (messageData.items || []).find((message) => message.message_id === messageId) || null;
+}
+
+async function patchMessage(messageId, patch) {
+  const accountId = getMessageAccountId();
+  if (!accountId) return;
+  const r = await fetch('/messages/' + encodeURIComponent(accountId) + '/' + encodeURIComponent(messageId), {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(patch),
+  });
+  const d = await r.json();
+  if (!r.ok || !d.ok) throw new Error(d.error || 'Không cập nhật được tin nhắn');
+  await refreshMessages();
+}
+
+async function toggleMessagePinned(messageId) {
+  const message = findRenderedMessage(messageId);
+  if (!message) return;
+  try {
+    await patchMessage(messageId, { pinned: !message.pinned });
+  } catch (e) {
+    setMessageStatus('Cập nhật ghim lỗi: ' + e.message, 'text-red-400');
+  }
+}
+
+async function editMessageNote(messageId) {
+  const message = findRenderedMessage(messageId);
+  if (!message) return;
+  const note = prompt('Ghi chú cho tin nhắn này:', message.note || '');
+  if (note === null) return;
+  try {
+    await patchMessage(messageId, { note: note.trim() || undefined });
+  } catch (e) {
+    setMessageStatus('Lưu ghi chú lỗi: ' + e.message, 'text-red-400');
+  }
+}
+
+async function hideMessage(messageId) {
+  const accountId = getMessageAccountId();
+  if (!accountId) return;
+  if (!confirm('Ẩn tin nhắn này khỏi danh sách chính?')) return;
+  try {
+    const r = await fetch('/messages/' + encodeURIComponent(accountId) + '/' + encodeURIComponent(messageId), {
+      method: 'DELETE',
+    });
+    const d = await r.json();
+    if (!r.ok || !d.ok) throw new Error(d.error || 'Không ẩn được tin nhắn');
+    await refreshMessages();
+  } catch (e) {
+    setMessageStatus('Ẩn tin nhắn lỗi: ' + e.message, 'text-red-400');
+  }
+}
+
+function copyMessageThread(threadId) {
+  const input = document.getElementById('messageThreadFilter');
+  if (input) input.value = threadId || '';
+  refreshMessages();
+}
+
 function formatDateTime(iso) {
   if (!iso) return 'Chưa có';
   try { return new Date(iso).toLocaleString('vi-VN'); } catch { return iso; }
@@ -2241,8 +4013,8 @@ function renderManageBotLogsCard() {
     <div class="bg-gray-900 border border-gray-800 rounded-xl overflow-hidden">
       <div class="px-4 py-3 border-b border-gray-800 flex items-center gap-3">
         <div>
-          <h3 class="text-sm font-semibold text-white">Bot Logs</h3>
-          <p class="text-xs text-gray-500">Log runtime cua bot theo tung account de quan sat va debug.</p>
+          <h3 class="text-sm font-semibold text-white">Nhật ký bot</h3>
+          <p class="text-xs text-gray-500">Log runtime của bot theo từng tài khoản để quan sát và debug.</p>
         </div>
         <div class="ml-auto flex items-center gap-2">
           <span class="text-xs text-gray-500">\${botLogs.length} dòng</span>
@@ -2258,14 +4030,14 @@ function renderManageBotLogsCard() {
                   ? 'text-amber-300 border-amber-900 bg-amber-950/30'
                   : 'text-cyan-300 border-cyan-900 bg-cyan-950/30';
               const meta = log.meta ? JSON.stringify(log.meta, null, 2) : '';
-              const location = log.threadId ? ('Thread: ' + log.threadId + (log.threadType === 1 ? ' • group' : log.threadType === 0 ? ' • user' : '')) : '';
+              const location = log.threadId ? ('Luồng: ' + log.threadId + (log.threadType === 1 ? ' • nhóm' : log.threadType === 0 ? ' • người dùng' : '')) : '';
               return \`
                 <div class="px-4 py-3">
                   <div class="flex items-start gap-3">
                     <span class="shrink-0 rounded-full border px-2 py-1 text-[11px] \${levelCls}">\${escHtml((log.level || 'info').toUpperCase())}</span>
                     <div class="min-w-0 flex-1">
                       <div class="flex items-center gap-2 flex-wrap">
-                        <span class="text-sm font-medium text-white">\${escHtml(log.event || 'event')}</span>
+                        <span class="text-sm font-medium text-white">\${escHtml(log.event || 'sự kiện')}</span>
                         <span class="text-xs text-gray-500">\${escHtml(formatDateTime(log.createdAt))}</span>
                       </div>
                       <div class="text-sm text-gray-300 mt-1 whitespace-pre-wrap break-words">\${escHtml(log.message || '')}</div>
@@ -2362,16 +4134,16 @@ function renderManageOverview() {
   const connectionMeta = 'Zalo listener và bot chạy độc lập với từng MCP connector.';
   const zaloMcpLabel = (mcp.zaloToolCount || 0) > 0 ? 'Đã kết nối' : 'Chưa kết nối';
   const zaloMcpMeta = (mcp.zaloToolCount || 0) > 0
-    ? ('Có ' + mcp.zaloToolCount + ' Zalo tools khả dụng cho account này')
-    : 'Chưa mở Zalo MCP cho account này';
+    ? ('Có ' + mcp.zaloToolCount + ' công cụ Zalo khả dụng cho tài khoản này')
+    : 'Chưa mở Zalo MCP cho tài khoản này';
   const payosMcpLabel = mcp.payosConnected ? 'Đã kết nối' : 'Chưa kết nối';
   const payosMcpMeta = mcp.payosConnected
-    ? ('Có ' + (mcp.payosToolCount || 0) + ' PayOS tools dùng chung toàn server')
-    : 'PayOS MCP global chưa sẵn sàng';
+    ? ('Có ' + (mcp.payosToolCount || 0) + ' công cụ PayOS dùng chung toàn máy chủ')
+    : 'PayOS MCP toàn cục chưa sẵn sàng';
   const botLabel = bot?.running ? 'Đang chạy' : 'Đã tắt';
   const botMeta = bot?.running
     ? ('Đã trả lời ' + (bot.processedMessages || 0) + ' tin • ' + (bot.lastReplyAt ? formatDateTime(bot.lastReplyAt) : 'Chưa trả lời'))
-    : 'Bật bot để auto-reply tin nhắn mới';
+    : 'Bật bot để tự động trả lời tin nhắn mới';
 
   if (botBtn) {
     botBtn.textContent = bot?.running ? 'Dừng bot' : 'Bật bot';
@@ -2388,7 +4160,7 @@ function renderManageOverview() {
       cls: 'text-white',
     },
     {
-      title: 'Kết Nối',
+      title: 'Kết nối',
       value: connectionLabel,
       meta: connectionMeta,
       cls: 'text-cyan-300',
@@ -2424,7 +4196,7 @@ function renderManageOverview() {
       cls: 'text-amber-300',
     },
     {
-      title: 'Tình Trạng',
+      title: 'Tình trạng',
       value: lastStatus ? (lastStatus.ok ? 'Sẵn sàng' : 'Lỗi') : 'Chưa kiểm tra',
       meta: lastStatus ? (lastStatus.message + ' • ' + formatDateTime(lastStatus.checkedAt)) : 'Bấm "Kiểm tra trạng thái"',
       cls: lastStatus ? (lastStatus.ok ? 'text-emerald-400' : 'text-red-400') : 'text-gray-400',
@@ -2761,7 +4533,7 @@ function renderMethodList() {
       </div>\`;
     }
   }
-  el.innerHTML = html || '<p class="text-xs text-gray-500 p-3">Không tìm thấy method.</p>';
+  el.innerHTML = html || '<p class="text-xs text-gray-500 p-3">Không tìm thấy API.</p>';
 }
 
 function selectMethod(name) {
@@ -2809,7 +4581,7 @@ async function probeAll() {
 
   const btn = document.getElementById('probeBtn');
   btn.disabled = true;
-  btn.textContent = '⏳ Đang probe...';
+  btn.textContent = '⏳ Đang kiểm tra...';
 
   const candidates = ALL_METHODS.filter(m => PROBEABLE.has(m));
 
@@ -2836,7 +4608,7 @@ async function probeAll() {
   saveMethodStatus();
   probing = false;
   btn.disabled = false;
-  btn.textContent = '🔍 Probe';
+  btn.textContent = '🔍 Kiểm tra';
   setStatusFilter('all');
 }
 
@@ -2852,7 +4624,7 @@ async function sendRequest() {
 
   errEl.classList.add('hidden');
   if (!accountId) { showArgError('Chọn tài khoản trước.'); return; }
-  if (!method)    { showArgError('Chọn method trước.'); return; }
+  if (!method)    { showArgError('Chọn API trước.'); return; }
 
   let body = {};
   if (argsRaw && argsRaw !== '[]') {
@@ -2882,7 +4654,7 @@ async function sendRequest() {
     const data = await r.json();
     output.textContent = JSON.stringify(data, null, 2);
     output.className = 'flex-1 overflow-y-auto p-4 text-sm leading-relaxed ' + (data.ok ? 'text-green-300' : 'text-red-300');
-    statusEl.textContent = r.status + ' ' + (data.ok ? 'OK' : 'Error');
+    statusEl.textContent = r.status + ' ' + (data.ok ? 'OK' : 'Lỗi');
     statusEl.className = 'text-xs ' + (data.ok ? 'text-green-400' : 'text-red-400');
     timeEl.textContent = ms + 'ms';
     const newStatus = data.ok ? 'ok' : 'error';
@@ -2980,8 +4752,8 @@ function appendEvent(event, data) {
   const canSave = !['connected','disconnected','error','ready','ping'].includes(event);
   const actions = canSave
     ? '<div class="mt-2 flex gap-2">' +
-        '<button onclick="saveListenerEventToPhase1(&quot;' + escHtml(cacheId) + '&quot;)" class="text-xs px-2 py-1 rounded border border-gray-700 text-gray-300 hover:text-white">save/sync Phase1</button>' +
-        '<button onclick="syncListenerEventToCrm(&quot;' + escHtml(cacheId) + '&quot;)" class="text-xs px-2 py-1 rounded border border-indigo-800 text-indigo-300 hover:text-white">sync ZaloCRM</button>' +
+        '<button onclick="saveListenerEventToPhase1(&quot;' + escHtml(cacheId) + '&quot;)" class="text-xs px-2 py-1 rounded border border-gray-700 text-gray-300 hover:text-white">Lưu / đồng bộ chiến dịch</button>' +
+        '<button onclick="syncListenerEventToCrm(&quot;' + escHtml(cacheId) + '&quot;)" class="text-xs px-2 py-1 rounded border border-indigo-800 text-indigo-300 hover:text-white">Đồng bộ ZaloCRM</button>' +
       '</div>'
     : '';
 
@@ -3015,11 +4787,16 @@ function setPhase1Status(msg, cls = 'text-gray-500') {
   const el = document.getElementById('phase1StatusBar');
   if (!el) return;
   el.textContent = msg;
-  el.className = 'shrink-0 px-4 py-2 text-xs border-b border-gray-800 bg-gray-950 ' + cls;
+  el.className = 'campaign-status-pill ' + cls;
 }
 
 function phase1Label(value, fallback = '—') {
   return value === undefined || value === null || value === '' ? fallback : String(value);
+}
+
+function phase1UiLabel(value, fallback = '—') {
+  const key = phase1Label(value, fallback);
+  return PHASE1_UI_LABELS[key] || key;
 }
 
 function phase1Num(value) {
@@ -3044,7 +4821,7 @@ function phase1Short(value, max = 26) {
 }
 
 function phase1EmptyRow(cols, text) {
-  return '<tr><td colspan="' + cols + '" class="px-4 py-6 text-sm text-gray-500">' + escHtml(text) + '</td></tr>';
+  return '<tr><td colspan="' + cols + '" class="px-4 py-6"><div class="campaign-empty-state text-sm">' + escHtml(text) + '</div></td></tr>';
 }
 
 function phase1Badge(text, cls = 'text-gray-300 border-gray-700 bg-gray-950') {
@@ -3072,7 +4849,7 @@ function phase1StatusBadge(status) {
     rejected: 'text-gray-400 border-gray-800 bg-gray-950/50',
     error: 'text-red-300 border-red-900 bg-red-950/30',
   }[s] || 'text-gray-300 border-gray-700 bg-gray-950';
-  return phase1Badge(s, cls);
+  return phase1Badge(phase1UiLabel(s), cls);
 }
 
 function phase1GenderBadge(gender) {
@@ -3099,7 +4876,7 @@ function phase1AccountLabel(accountId) {
 function phase1SelectOptions(values, selected, blankLabel = '') {
   const first = blankLabel ? '<option value="">' + escHtml(blankLabel) + '</option>' : '';
   return first + values.map((value) =>
-    '<option value="' + escHtml(value) + '"' + (value === selected ? ' selected' : '') + '>' + escHtml(value) + '</option>'
+    '<option value="' + escHtml(value) + '"' + (value === selected ? ' selected' : '') + '>' + escHtml(phase1UiLabel(value)) + '</option>'
   ).join('');
 }
 
@@ -3152,7 +4929,7 @@ function initPhase1() {
 function seedPhase1StaticSelects() {
   const stageFilter = document.getElementById('phase1LeadStageFilter');
   if (stageFilter && !stageFilter.dataset.seeded) {
-    stageFilter.innerHTML = phase1SelectOptions(PHASE1_STAGES, '', 'Stage: all');
+    stageFilter.innerHTML = phase1SelectOptions(PHASE1_STAGES, '', 'Giai đoạn: tất cả');
     stageFilter.dataset.seeded = '1';
   }
   const stageSelect = document.getElementById('phase1StageSelect');
@@ -3172,7 +4949,7 @@ function seedPhase1StaticSelects() {
   }
   const queueType = document.getElementById('phase1QueueTypeFilter');
   if (queueType && !queueType.dataset.seeded) {
-    queueType.innerHTML = phase1SelectOptions(PHASE1_ACTION_TYPES, '', 'Type: all');
+    queueType.innerHTML = phase1SelectOptions(PHASE1_ACTION_TYPES, '', 'Loại: tất cả');
     queueType.dataset.seeded = '1';
   }
   const payload = document.getElementById('phase1NewActionPayload');
@@ -3197,7 +4974,7 @@ function renderPhase1AccountOptions() {
   const regular = '<option value="">-- Chọn tài khoản --</option>' + accounts.map((item) =>
     '<option value="' + escHtml(item.id) + '">' + escHtml(item.label || item.id) + '</option>'
   ).join('');
-  const filter = '<option value="">Account: all</option>' + accounts.map((item) =>
+  const filter = '<option value="">Tài khoản: tất cả</option>' + accounts.map((item) =>
     '<option value="' + escHtml(item.id) + '">' + escHtml(item.label || item.id) + '</option>'
   ).join('');
 
@@ -3245,7 +5022,7 @@ function setPhase1AutoRefresh() {
 
 async function refreshPhase1All() {
   seedPhase1StaticSelects();
-  setPhase1Status('Đang tải Phase 1...', 'text-cyan-400');
+  setPhase1Status('Đang tải dữ liệu chiến dịch...', 'text-cyan-400');
   const jobs = [
     ['dashboard', phase1Request('/dashboard')],
     ['accounts', phase1Request('/accounts')],
@@ -3281,7 +5058,7 @@ async function refreshPhase1All() {
   renderPhase1MessageCampaignStats();
   renderPhase1Notifications();
   renderPhase1CrmConfig();
-  setPhase1Status(failed ? ('Phase 1 tải xong, ' + failed + ' request lỗi.') : ('Phase 1 cập nhật lúc ' + new Date().toLocaleTimeString('vi-VN')), failed ? 'text-amber-400' : 'text-emerald-400');
+  setPhase1Status(failed ? ('Dữ liệu chiến dịch đã tải, ' + failed + ' yêu cầu lỗi.') : ('Dữ liệu chiến dịch cập nhật lúc ' + new Date().toLocaleTimeString('vi-VN')), failed ? 'text-amber-400' : 'text-emerald-400');
 }
 
 function renderPhase1Dashboard() {
@@ -3295,43 +5072,48 @@ function renderPhase1Dashboard() {
   const inbox = d.inbox || {};
   const cards = [
     {
-      title: 'Tổng account',
+      title: 'Tổng tài khoản',
       value: phase1Num(accounts.total),
-      meta: 'Active ' + phase1Num(statuses.active) + ' · limited ' + phase1Num(statuses.limited) + ' · reported ' + phase1Num(statuses.reported) + ' · locked ' + phase1Num(statuses.locked),
+      meta: 'Hoạt động ' + phase1Num(statuses.active) + ' · giới hạn ' + phase1Num(statuses.limited) + ' · bị báo cáo ' + phase1Num(statuses.reported) + ' · bị khóa ' + phase1Num(statuses.locked),
       cls: 'text-white',
+      glow: 'rgba(96,165,250,.18)',
     },
     {
-      title: 'Phone leads',
+      title: 'Khách từ SĐT',
       value: phase1Num(phone.total),
-      meta: 'Resolved ' + phase1Num(phone.resolved),
+      meta: 'Đã dò ' + phase1Num(phone.resolved),
       cls: 'text-cyan-300',
+      glow: 'rgba(34,211,238,.16)',
     },
     {
-      title: 'Group candidates',
+      title: 'Nhóm tiềm năng',
       value: phase1Num(groups.total),
-      meta: 'Priority ' + phase1Num(groups.priority) + ' · scanned members ' + phase1Num(groups.scanned_members),
+      meta: 'Ưu tiên ' + phase1Num(groups.priority) + ' · thành viên đã quét ' + phase1Num(groups.scanned_members),
       cls: 'text-emerald-300',
+      glow: 'rgba(52,211,153,.16)',
     },
     {
-      title: 'Friend requests',
+      title: 'Lượt kết bạn',
       value: phase1Num(friend.total),
-      meta: 'Pending ' + phase1Num(friend.pending) + ' / sent today ' + phase1Num(friend.today?.sent),
+      meta: 'Đang chờ ' + phase1Num(friend.pending) + ' / đã gửi hôm nay ' + phase1Num(friend.today?.sent),
       cls: 'text-amber-300',
+      glow: 'rgba(251,191,36,.16)',
     },
     {
-      title: 'Inbox/SLA',
+      title: 'Inbox / SLA',
       value: phase1Num(inbox.new_notifications),
-      meta: 'SLA overdue ' + phase1Num(inbox.sla_overdue) + ' · inbound ' + phase1Num(inbox.inbound_total),
+      meta: 'Quá hạn SLA ' + phase1Num(inbox.sla_overdue) + ' · tin đến ' + phase1Num(inbox.inbound_total),
       cls: inbox.sla_overdue ? 'text-red-300' : 'text-indigo-300',
+      glow: inbox.sla_overdue ? 'rgba(244,63,94,.16)' : 'rgba(129,140,248,.16)',
     },
   ];
   const cardsEl = document.getElementById('phase1DashboardCards');
   if (cardsEl) {
     cardsEl.innerHTML = cards.map((card) =>
-      '<div class="phase1-card p-4">' +
-        '<div class="text-xs uppercase tracking-[0.12em] text-gray-500">' + escHtml(card.title) + '</div>' +
-        '<div class="mt-2 text-3xl font-semibold ' + card.cls + '">' + escHtml(card.value) + '</div>' +
-        '<div class="mt-2 text-xs text-gray-500">' + escHtml(card.meta) + '</div>' +
+      '<div class="phase1-card campaign-kpi-card" style="--card-glow:' + escHtml(card.glow) + '">' +
+        '<div class="campaign-kpi-label">' + escHtml(card.title) + '</div>' +
+        '<div class="campaign-kpi-value ' + card.cls + '">' + escHtml(card.value) + '</div>' +
+        '<div class="campaign-kpi-meta">' + escHtml(card.meta) + '</div>' +
       '</div>'
     ).join('');
   }
@@ -3339,10 +5121,12 @@ function renderPhase1Dashboard() {
   const queueStatus = queue.by_status || {};
   const queueEl = document.getElementById('phase1QueueStatusBoard');
   if (queueEl) {
+    const totalQueue = PHASE1_QUEUE_STATUSES.reduce((sum, status) => sum + Number(queueStatus[status] || 0), 0);
     queueEl.innerHTML = PHASE1_QUEUE_STATUSES.map((status) =>
-      '<button onclick="switchPhase1View(&quot;queue&quot;); document.getElementById(&quot;phase1QueueStatusFilter&quot;).value=&quot;' + escHtml(status) + '&quot;; renderPhase1Queue();" class="rounded-lg border border-gray-800 bg-gray-950 px-3 py-2 text-left hover:border-indigo-700">' +
-        '<div class="text-xs text-gray-500">' + escHtml(status) + '</div>' +
-        '<div class="mt-1 text-lg font-semibold text-white">' + phase1Num(queueStatus[status]) + '</div>' +
+      '<button onclick="switchPhase1View(&quot;queue&quot;); document.getElementById(&quot;phase1QueueStatusFilter&quot;).value=&quot;' + escHtml(status) + '&quot;; renderPhase1Queue();" class="campaign-status-button">' +
+        '<span class="text-xs text-gray-500">' + escHtml(phase1UiLabel(status)) + '</span>' +
+        '<strong>' + phase1Num(queueStatus[status]) + '</strong>' +
+        '<div class="mt-2">' + phase1ProgressBar(totalQueue ? (Number(queueStatus[status] || 0) / totalQueue * 100) : 0) + '</div>' +
       '</button>'
     ).join('');
   }
@@ -3350,10 +5134,12 @@ function renderPhase1Dashboard() {
   const funnel = d.stage_funnel || {};
   const funnelEl = document.getElementById('phase1FunnelBoard');
   if (funnelEl) {
+    const totalFunnel = PHASE1_STAGES.reduce((sum, stage) => sum + Number(funnel[stage] || 0), 0);
     funnelEl.innerHTML = PHASE1_STAGES.map((stage) =>
-      '<button onclick="switchPhase1View(&quot;leads&quot;); document.getElementById(&quot;phase1LeadStageFilter&quot;).value=&quot;' + escHtml(stage) + '&quot;; renderPhase1Leads();" class="rounded-lg border border-gray-800 bg-gray-950 px-3 py-2 text-left hover:border-indigo-700">' +
-        '<div class="text-xs text-gray-500">' + escHtml(stage) + '</div>' +
-        '<div class="mt-1 text-lg font-semibold text-white">' + phase1Num(funnel[stage]) + '</div>' +
+      '<button onclick="switchPhase1View(&quot;leads&quot;); document.getElementById(&quot;phase1LeadStageFilter&quot;).value=&quot;' + escHtml(stage) + '&quot;; renderPhase1Leads();" class="campaign-funnel-button">' +
+        '<span class="text-xs text-gray-500">' + escHtml(phase1UiLabel(stage)) + '</span>' +
+        '<strong>' + phase1Num(funnel[stage]) + '</strong>' +
+        '<div class="mt-2">' + phase1ProgressBar(totalFunnel ? (Number(funnel[stage] || 0) / totalFunnel * 100) : 0, 'bg-cyan-500') + '</div>' +
       '</button>'
     ).join('');
   }
@@ -3369,7 +5155,7 @@ async function refreshPhase1Accounts() {
     renderPhase1Accounts();
     renderPhase1ProfileSets();
   } catch (e) {
-    setPhase1Status('Tải accounts lỗi: ' + e.message, 'text-red-400');
+    setPhase1Status('Tải tài khoản lỗi: ' + e.message, 'text-red-400');
   }
 }
 
@@ -3378,7 +5164,7 @@ function renderPhase1Accounts() {
   if (!tbody) return;
   const accounts = Array.isArray(phase1Data.accounts) ? phase1Data.accounts : [];
   if (!accounts.length) {
-    tbody.innerHTML = phase1EmptyRow(7, 'Chưa có account Phase 1. Đăng nhập tài khoản hoặc refresh accounts.');
+    tbody.innerHTML = phase1EmptyRow(7, 'Chưa có tài khoản chiến dịch. Đăng nhập tài khoản hoặc làm mới danh sách.');
     return;
   }
   tbody.innerHTML = accounts.map((account) => {
@@ -3404,10 +5190,10 @@ async function updatePhase1AccountRole(select) {
   if (!accountId) return;
   try {
     await phase1Post('/accounts/' + encodeURIComponent(accountId) + '/role', { role: select.value }, 'PATCH');
-    setPhase1Status('Đã cập nhật role cho ' + accountId + '.', 'text-emerald-400');
+    setPhase1Status('Đã cập nhật vai trò cho ' + accountId + '.', 'text-emerald-400');
     await refreshPhase1Accounts();
   } catch (e) {
-    setPhase1Status('Cập nhật role lỗi: ' + e.message, 'text-red-400');
+    setPhase1Status('Cập nhật vai trò lỗi: ' + e.message, 'text-red-400');
   }
 }
 
@@ -3416,11 +5202,11 @@ async function updatePhase1AccountStatus(select) {
   if (!accountId) return;
   try {
     await phase1Post('/accounts/' + encodeURIComponent(accountId) + '/status', { status: select.value }, 'PATCH');
-    setPhase1Status('Đã cập nhật status cho ' + accountId + '.', 'text-emerald-400');
+    setPhase1Status('Đã cập nhật trạng thái cho ' + accountId + '.', 'text-emerald-400');
     await refreshPhase1Accounts();
     await refreshPhase1DashboardOnly();
   } catch (e) {
-    setPhase1Status('Cập nhật status lỗi: ' + e.message, 'text-red-400');
+    setPhase1Status('Cập nhật trạng thái lỗi: ' + e.message, 'text-red-400');
   }
 }
 
@@ -3455,7 +5241,7 @@ function renderPhase1ProfileSets() {
   const sets = Array.isArray(phase1Data.profileSets) ? phase1Data.profileSets : [];
   if (select) {
     const cur = select.value;
-    select.innerHTML = '<option value="">-- Chọn profile set --</option>' + sets.map((item) =>
+    select.innerHTML = '<option value="">-- Chọn bộ hồ sơ --</option>' + sets.map((item) =>
       '<option value="' + escHtml(item.profile_set_id) + '">' + escHtml((item.display_name || item.profile_set_id) + (item.campaign_id ? ' · ' + item.campaign_id : '')) + '</option>'
     ).join('');
     if (sets.some((item) => item.profile_set_id === cur)) select.value = cur;
@@ -3466,7 +5252,7 @@ function renderPhase1ProfileSets() {
         '<div class="text-white">' + escHtml(item.display_name || item.profile_set_id) + '</div>' +
         '<div class="text-gray-500 mono mt-1">' + escHtml(item.profile_set_id) + '</div>' +
       '</div>'
-    ).join('') : '<div class="text-gray-500">Chưa có profile set.</div>';
+    ).join('') : '<div class="text-gray-500">Chưa có bộ hồ sơ.</div>';
   }
 }
 
@@ -3474,15 +5260,15 @@ async function applyPhase1ProfileSet() {
   const accountId = document.getElementById('phase1ApplyAccount').value;
   const profileSetId = document.getElementById('phase1ProfileSetSelect').value;
   if (!accountId || !profileSetId) {
-    alert('Chọn account và profile set.');
+    alert('Chọn tài khoản và bộ hồ sơ.');
     return;
   }
   try {
     const data = await phase1Post('/accounts/' + encodeURIComponent(accountId) + '/apply-profile-set', { profile_set_id: profileSetId });
-    setPhase1Status('Đã queue update_profile: ' + data.action.action_id, 'text-emerald-400');
+    setPhase1Status('Đã xếp hàng cập nhật hồ sơ: ' + data.action.action_id, 'text-emerald-400');
     await refreshPhase1Queue();
   } catch (e) {
-    setPhase1Status('Apply profile set lỗi: ' + e.message, 'text-red-400');
+    setPhase1Status('Áp dụng bộ hồ sơ lỗi: ' + e.message, 'text-red-400');
   }
 }
 
@@ -3502,7 +5288,7 @@ async function refreshPhase1Leads() {
     phase1Data.phoneLeads = await phase1Request('/phone-leads');
     renderPhase1Leads();
   } catch (e) {
-    setPhase1Status('Tải phone leads lỗi: ' + e.message, 'text-red-400');
+    setPhase1Status('Tải khách SĐT lỗi: ' + e.message, 'text-red-400');
   }
 }
 
@@ -3515,7 +5301,7 @@ async function importPhase1Phones() {
   };
   try {
     const data = await phase1Post('/phone-leads/import', body);
-    document.getElementById('phase1PhoneResult').textContent = 'Imported ' + phase1Num(data.imported) + ' số.';
+    document.getElementById('phase1PhoneResult').textContent = 'Đã nhập ' + phase1Num(data.imported) + ' số.';
     phase1Data.phoneLeads = data.phone_leads || await phase1Request('/phone-leads');
     renderPhase1Leads();
     await refreshPhase1DashboardOnly();
@@ -3527,7 +5313,7 @@ async function importPhase1Phones() {
 async function queuePhase1PhoneResolve() {
   const accountId = document.getElementById('phase1LeadAccount').value || document.getElementById('selectedAccount').value;
   if (!accountId) {
-    alert('Chọn account chạy resolve.');
+    alert('Chọn tài khoản để dò Zalo.');
     return;
   }
   const phones = phase1ParseLines(document.getElementById('phase1PhonesText').value);
@@ -3539,7 +5325,7 @@ async function queuePhase1PhoneResolve() {
   };
   try {
     const data = await phase1Post('/phone-leads/resolve', body);
-    document.getElementById('phase1PhoneResult').textContent = 'Queued ' + phase1Num(data.enqueued) + ' resolve action.';
+    document.getElementById('phase1PhoneResult').textContent = 'Đã xếp hàng ' + phase1Num(data.enqueued) + ' thao tác dò Zalo.';
     await refreshPhase1Queue();
     await refreshPhase1Leads();
     await refreshPhase1DashboardOnly();
@@ -3551,7 +5337,7 @@ async function queuePhase1PhoneResolve() {
 async function convertPhase1Phones() {
   const accountId = document.getElementById('phase1LeadAccount').value || document.getElementById('selectedAccount').value;
   if (!accountId) {
-    alert('Chọn account chạy convert SĐT.');
+    alert('Chọn tài khoản để dò SĐT.');
     return;
   }
   const body = {
@@ -3562,16 +5348,16 @@ async function convertPhase1Phones() {
     segment: document.getElementById('phase1PhoneSegment').value.trim() || undefined,
   };
   try {
-    document.getElementById('phase1PhoneResult').textContent = 'Đang convert SĐT sang Zalo...';
+    document.getElementById('phase1PhoneResult').textContent = 'Đang dò SĐT sang Zalo...';
     const data = await phase1Post('/phone-leads/convert', body);
     phase1Data.phoneLeads = data.phone_leads || await phase1Request('/phone-leads');
     renderPhase1Leads();
     await refreshPhase1Queue();
     await refreshPhase1DashboardOnly();
     const resolved = (phase1Data.phoneLeads || []).filter((lead) => lead.zalo_uid).length;
-    document.getElementById('phase1PhoneResult').textContent = 'Converted ' + phase1Num(data.imported) + ' SĐT, resolved hiện có ' + phase1Num(resolved) + ' Zalo.';
+    document.getElementById('phase1PhoneResult').textContent = 'Đã dò ' + phase1Num(data.imported) + ' SĐT, hiện có ' + phase1Num(resolved) + ' Zalo.';
   } catch (e) {
-    document.getElementById('phase1PhoneResult').textContent = 'Convert SĐT lỗi: ' + e.message;
+    document.getElementById('phase1PhoneResult').textContent = 'Dò SĐT lỗi: ' + e.message;
   }
 }
 
@@ -3581,16 +5367,30 @@ function renderPhase1Leads() {
   const resolvedFilter = document.getElementById('phase1LeadResolvedFilter')?.value || 'all';
   const stageFilter = document.getElementById('phase1LeadStageFilter')?.value || '';
   const sourceFilter = (document.getElementById('phase1LeadSourceFilter')?.value || '').trim().toLowerCase();
+  const searchFilter = (document.getElementById('phase1LeadSearchFilter')?.value || '').trim().toLowerCase();
   let rows = Array.isArray(phase1Data.phoneLeads) ? phase1Data.phoneLeads.slice() : [];
   rows = rows.filter((lead) => {
     if (resolvedFilter === 'resolved' && !lead.zalo_uid) return false;
     if (resolvedFilter === 'unresolved' && lead.zalo_uid) return false;
     if (stageFilter && lead.stage !== stageFilter) return false;
     if (sourceFilter && !String(lead.source_id || '').toLowerCase().includes(sourceFilter)) return false;
+    if (searchFilter) {
+      const haystack = [
+        lead.phone,
+        lead.zalo_uid,
+        lead.profile_name,
+        lead.friend_status,
+        lead.segment,
+        lead.stage,
+        lead.source_id,
+        lead.campaign_id,
+      ].map((value) => String(value || '').toLowerCase()).join(' ');
+      if (!haystack.includes(searchFilter)) return false;
+    }
     return true;
   }).sort((a, b) => String(b.updated_at || '').localeCompare(String(a.updated_at || '')));
   if (!rows.length) {
-    tbody.innerHTML = phase1EmptyRow(8, 'Không có phone lead phù hợp.');
+    tbody.innerHTML = phase1EmptyRow(9, 'Không có khách SĐT phù hợp.');
     return;
   }
   tbody.innerHTML = rows.slice(0, 1000).map((lead) =>
@@ -3603,6 +5403,7 @@ function renderPhase1Leads() {
       '<td><button onclick="prefillPhase1Stage(&quot;' + escHtml(lead.zalo_uid || lead.phone || '') + '&quot;, &quot;' + escHtml(lead.stage || 'new_lead') + '&quot;)" class="hover:underline">' + phase1StatusBadge(lead.stage || 'new_lead') + '</button></td>' +
       '<td class="text-gray-500">' + escHtml(lead.source_id || '—') + '</td>' +
       '<td class="text-gray-500 whitespace-nowrap">' + escHtml(formatDateTime(lead.updated_at)) + '</td>' +
+      '<td><button onclick="prefillPhase1Stage(&quot;' + escHtml(lead.zalo_uid || lead.phone || '') + '&quot;, &quot;' + escHtml(lead.stage || 'new_lead') + '&quot;)" class="phase1-btn secondary">Cập nhật giai đoạn</button></td>' +
     '</tr>'
   ).join('');
 }
@@ -3616,7 +5417,7 @@ async function refreshPhase1Groups() {
     renderPhase1GroupProgress();
     renderPhase1GroupMembers();
   } catch (e) {
-    setPhase1Status('Tải group candidates lỗi: ' + e.message, 'text-red-400');
+    setPhase1Status('Tải nhóm tiềm năng lỗi: ' + e.message, 'text-red-400');
   }
 }
 
@@ -3626,28 +5427,28 @@ function renderPhase1GroupProgress() {
   const progress = phase1Data.groupProgress || phase1Data.dashboard?.group_candidates?.progress || {};
   const total = Number(progress.total_groups || 0);
   if (!total && !Number(progress.scanned_members || 0)) {
-    el.innerHTML = '<div class="phase1-card p-4 md:col-span-3 text-sm text-gray-500">Chua co tien do quet nhom.</div>';
+    el.innerHTML = '<div class="phase1-card p-4 md:col-span-3 text-sm text-gray-500">Chưa có tiến độ quét nhóm.</div>';
     return;
   }
   const inspectPercent = phase1ClampPercent(progress.inspect_percent);
   const scanPercent = phase1ClampPercent(progress.scan_percent);
   el.innerHTML =
     '<div class="phase1-card p-4">' +
-      '<div class="text-xs uppercase tracking-[0.12em] text-gray-500">Inspect links</div>' +
+      '<div class="text-xs uppercase tracking-[0.12em] text-gray-500">Kiểm tra link</div>' +
       '<div class="mt-2 text-2xl font-semibold text-cyan-300">' + phase1Num(progress.inspected_groups) + '/' + phase1Num(progress.total_groups) + '</div>' +
       '<div class="mt-3">' + phase1ProgressBar(inspectPercent, 'bg-cyan-500') + '</div>' +
-      '<div class="mt-2 text-xs text-gray-500">' + inspectPercent + '% inspected</div>' +
+      '<div class="mt-2 text-xs text-gray-500">' + inspectPercent + '% đã kiểm tra</div>' +
     '</div>' +
     '<div class="phase1-card p-4">' +
-      '<div class="text-xs uppercase tracking-[0.12em] text-gray-500">Scanned groups</div>' +
+      '<div class="text-xs uppercase tracking-[0.12em] text-gray-500">Nhóm đã quét</div>' +
       '<div class="mt-2 text-2xl font-semibold text-emerald-300">' + phase1Num(progress.scanned_groups) + '/' + phase1Num(progress.total_groups) + '</div>' +
       '<div class="mt-3">' + phase1ProgressBar(scanPercent, 'bg-emerald-500') + '</div>' +
-      '<div class="mt-2 text-xs text-gray-500">' + phase1Num(progress.scanned_members) + ' members saved</div>' +
+      '<div class="mt-2 text-xs text-gray-500">' + phase1Num(progress.scanned_members) + ' thành viên đã lưu</div>' +
     '</div>' +
     '<div class="phase1-card p-4">' +
-      '<div class="text-xs uppercase tracking-[0.12em] text-gray-500">Scanner actions</div>' +
+      '<div class="text-xs uppercase tracking-[0.12em] text-gray-500">Thao tác quét</div>' +
       '<div class="mt-2 text-2xl font-semibold text-white">' + phase1Num(progress.pending_actions) + '</div>' +
-      '<div class="mt-2 text-xs text-gray-500">Pending / running ' + phase1Num(progress.running_actions) + ' / joined ' + phase1Num(progress.joined_groups) + '</div>' +
+      '<div class="mt-2 text-xs text-gray-500">Đang chờ / đang chạy ' + phase1Num(progress.running_actions) + ' / đã vào ' + phase1Num(progress.joined_groups) + '</div>' +
     '</div>';
 }
 
@@ -3661,7 +5462,7 @@ async function importPhase1Groups() {
   };
   try {
     const data = await phase1Post('/group-candidates/import', body);
-    document.getElementById('phase1GroupResult').textContent = 'Imported ' + phase1Num(data.imported) + ' nhóm.';
+    document.getElementById('phase1GroupResult').textContent = 'Đã nhập ' + phase1Num(data.imported) + ' nhóm.';
     phase1Data.groups = data.group_candidates || await phase1Request('/group-candidates');
     phase1Data.groupProgress = await phase1Request('/group-candidates/progress');
     renderPhase1Groups();
@@ -3675,7 +5476,7 @@ async function importPhase1Groups() {
 async function queuePhase1GroupInspect() {
   const accountId = document.getElementById('phase1GroupAccount').value || document.getElementById('selectedAccount').value;
   if (!accountId) {
-    alert('Chọn account inspect.');
+    alert('Chọn tài khoản để kiểm tra nhóm.');
     return;
   }
   const body = {
@@ -3686,7 +5487,7 @@ async function queuePhase1GroupInspect() {
   };
   try {
     const data = await phase1Post('/group-candidates/inspect', body);
-    document.getElementById('phase1GroupResult').textContent = 'Queued ' + phase1Num(data.enqueued) + ' inspect action.';
+    document.getElementById('phase1GroupResult').textContent = 'Đã xếp hàng ' + phase1Num(data.enqueued) + ' thao tác kiểm tra.';
     await refreshPhase1Queue();
     await refreshPhase1Groups();
     await refreshPhase1DashboardOnly();
@@ -3698,7 +5499,7 @@ async function queuePhase1GroupInspect() {
 async function convertPhase1GroupLinksToMembers() {
   const accountId = document.getElementById('phase1GroupAccount').value || document.getElementById('selectedAccount').value;
   if (!accountId) {
-    alert('Chọn account convert link nhóm.');
+    alert('Chọn tài khoản để chuyển link nhóm.');
     return;
   }
   const body = {
@@ -3712,7 +5513,7 @@ async function convertPhase1GroupLinksToMembers() {
     join_before_scan: !!document.getElementById('phase1GroupJoinBeforeScan')?.checked,
   };
   try {
-    document.getElementById('phase1GroupResult').textContent = 'Đang inspect link và scan member...';
+    document.getElementById('phase1GroupResult').textContent = 'Đang kiểm tra link và quét thành viên...';
     const data = await phase1Post('/group-candidates/convert-members', body);
     phase1Data.groups = await phase1Request('/group-candidates');
     phase1Data.groupProgress = await phase1Request('/group-candidates/progress');
@@ -3724,10 +5525,10 @@ async function convertPhase1GroupLinksToMembers() {
     await refreshPhase1DashboardOnly();
     const groupIds = Array.from(new Set((phase1Data.groupMembers || []).map((member) => member.group_id).filter(Boolean)));
     if (groupIds.length === 1) document.getElementById('phase1MemberGroupFilter').value = groupIds[0];
-    document.getElementById('phase1GroupResult').textContent = 'Converted ' + phase1Num(data.imported) + ' nhóm, lấy được ' + phase1Num((data.group_members || []).length) + ' members.';
+    document.getElementById('phase1GroupResult').textContent = 'Đã chuyển ' + phase1Num(data.imported) + ' nhóm, lấy được ' + phase1Num((data.group_members || []).length) + ' thành viên.';
     await savePhase1GroupMembersCsv();
   } catch (e) {
-    document.getElementById('phase1GroupResult').textContent = 'Convert link nhóm lỗi: ' + e.message;
+    document.getElementById('phase1GroupResult').textContent = 'Chuyển link nhóm lỗi: ' + e.message;
   }
 }
 
@@ -3735,17 +5536,29 @@ function renderPhase1Groups() {
   const tbody = document.getElementById('phase1GroupsTbody');
   if (!tbody) return;
   const statusFilter = document.getElementById('phase1GroupStatusFilter')?.value || 'all';
+  const searchFilter = (document.getElementById('phase1GroupSearchFilter')?.value || '').trim().toLowerCase();
   let rows = Array.isArray(phase1Data.groups) ? phase1Data.groups.slice() : [];
   if (statusFilter !== 'all') rows = rows.filter((group) => group.status === statusFilter);
+  if (searchFilter) {
+    rows = rows.filter((group) => [
+      group.group_link,
+      group.group_id,
+      group.name,
+      group.status,
+      group.recommended_action,
+      group.source_id,
+      group.campaign_id,
+    ].map((value) => String(value || '').toLowerCase()).join(' ').includes(searchFilter));
+  }
   rows.sort((a, b) => Number(b.score || 0) - Number(a.score || 0) || String(b.updated_at || '').localeCompare(String(a.updated_at || '')));
   if (!rows.length) {
-    tbody.innerHTML = phase1EmptyRow(8, 'Không có group candidate phù hợp.');
+    tbody.innerHTML = phase1EmptyRow(8, 'Không có nhóm tiềm năng phù hợp.');
     return;
   }
   tbody.innerHTML = rows.slice(0, 1000).map((group) => {
     const identifier = group.group_id || group.group_link || '';
     return '<tr>' +
-      '<td class="min-w-[220px]"><div class="text-cyan-300 truncate max-w-xs">' + escHtml(group.group_link || '—') + '</div><button onclick="openPhase1Drawer(&quot;Group raw&quot;, &quot;' + escHtml(identifier) + '&quot;, phase1FindGroup(&quot;' + escHtml(identifier) + '&quot;))" class="text-xs text-gray-500 hover:text-white mt-1">raw JSON</button></td>' +
+      '<td class="min-w-[220px]"><div class="text-cyan-300 truncate max-w-xs">' + escHtml(group.group_link || '—') + '</div><button onclick="openPhase1Drawer(&quot;JSON nhóm&quot;, &quot;' + escHtml(identifier) + '&quot;, phase1FindGroup(&quot;' + escHtml(identifier) + '&quot;))" class="text-xs text-gray-500 hover:text-white mt-1">JSON gốc</button></td>' +
       '<td class="mono text-gray-400">' + escHtml(group.group_id || '—') + '</td>' +
       '<td>' + escHtml(group.name || '—') + '</td>' +
       '<td>' + phase1Num(group.member_count) + '</td>' +
@@ -3753,10 +5566,10 @@ function renderPhase1Groups() {
       '<td>' + phase1StatusBadge(group.status || 'new') + '</td>' +
       '<td class="max-w-xs text-gray-400">' + escHtml(group.recommended_action || '—') + '</td>' +
       '<td class="space-x-2 whitespace-nowrap">' +
-        '<button onclick="prefillPhase1GroupScore(&quot;' + escHtml(identifier) + '&quot;)" class="phase1-btn secondary">Score</button>' +
-        '<button onclick="scanPhase1GroupMembers(&quot;' + escHtml(identifier) + '&quot;)" class="phase1-btn secondary">Scan members</button>' +
-        (group.group_id ? '<button onclick="prefillPhase1FriendBatchGroup(&quot;' + escHtml(group.group_id) + '&quot;)" class="phase1-btn secondary">Batch friend</button>' : '') +
-        (group.group_id ? '<button onclick="prefillPhase1MessageBatchGroup(&quot;' + escHtml(group.group_id) + '&quot;)" class="phase1-btn secondary">Batch msg</button>' : '') +
+        '<button onclick="prefillPhase1GroupScore(&quot;' + escHtml(identifier) + '&quot;)" class="phase1-btn secondary">Chấm điểm</button>' +
+        '<button onclick="scanPhase1GroupMembers(&quot;' + escHtml(identifier) + '&quot;)" class="phase1-btn secondary">Quét thành viên</button>' +
+        (group.group_id ? '<button onclick="prefillPhase1FriendBatchGroup(&quot;' + escHtml(group.group_id) + '&quot;)" class="phase1-btn secondary">Kết bạn</button>' : '') +
+        (group.group_id ? '<button onclick="prefillPhase1MessageBatchGroup(&quot;' + escHtml(group.group_id) + '&quot;)" class="phase1-btn secondary">Nhắn tin</button>' : '') +
       '</td>' +
     '</tr>';
   }).join('');
@@ -3783,7 +5596,7 @@ function prefillPhase1FriendBatchGroup(groupId) {
   const selectedAccount = document.getElementById('selectedAccount');
   if (account && !account.value) account.value = groupAccount?.value || selectedAccount?.value || '';
   const result = document.getElementById('phase1FriendResult');
-  if (result) result.textContent = 'Da chon group_id ' + groupId + '. Bam Dry run de xem danh sach truoc khi gui.';
+  if (result) result.textContent = 'Đã chọn ID nhóm ' + groupId + '. Bấm Xem thử để kiểm tra danh sách trước khi gửi.';
 }
 
 function prefillPhase1FriendBatchUid(uid) {
@@ -3793,7 +5606,7 @@ function prefillPhase1FriendBatchUid(uid) {
   values.add(uid);
   textarea.value = Array.from(values).join('\\n');
   const result = document.getElementById('phase1FriendResult');
-  if (result) result.textContent = 'Da them UID ' + uid + ' vao batch.';
+  if (result) result.textContent = 'Đã thêm UID ' + uid + ' vào danh sách gửi.';
 }
 
 function prefillPhase1MessageBatchGroup(groupId) {
@@ -3806,7 +5619,7 @@ function prefillPhase1MessageBatchGroup(groupId) {
   const selectedAccount = document.getElementById('selectedAccount');
   if (account && !account.value) account.value = groupAccount?.value || selectedAccount?.value || '';
   const result = document.getElementById('phase1MessageResult');
-  if (result) result.textContent = 'Da chon group_id ' + groupId + '. Bam Dry run de xem danh sach truoc khi gui tin.';
+  if (result) result.textContent = 'Đã chọn ID nhóm ' + groupId + '. Bấm Xem thử để kiểm tra danh sách trước khi gửi tin.';
 }
 
 function prefillPhase1MessageBatchUid(uid) {
@@ -3816,13 +5629,13 @@ function prefillPhase1MessageBatchUid(uid) {
   values.add(uid);
   textarea.value = Array.from(values).join('\\n');
   const result = document.getElementById('phase1MessageResult');
-  if (result) result.textContent = 'Da them UID ' + uid + ' vao batch message.';
+  if (result) result.textContent = 'Đã thêm UID ' + uid + ' vào danh sách gửi tin.';
 }
 
 async function scorePhase1Group() {
   const identifier = document.getElementById('phase1ScoreGroupId').value.trim();
   if (!identifier) {
-    alert('Nhập group id hoặc group link.');
+    alert('Nhập ID nhóm hoặc link nhóm.');
     return;
   }
   const body = {
@@ -3834,18 +5647,18 @@ async function scorePhase1Group() {
   };
   try {
     const data = await phase1Post('/group-candidates/' + encodeURIComponent(identifier) + '/score', body);
-    document.getElementById('phase1GroupResult').textContent = 'Score group ' + (data.group_id || data.group_link) + ': ' + data.score;
+    document.getElementById('phase1GroupResult').textContent = 'Điểm nhóm ' + (data.group_id || data.group_link) + ': ' + data.score;
     await refreshPhase1Groups();
     await refreshPhase1DashboardOnly();
   } catch (e) {
-    document.getElementById('phase1GroupResult').textContent = 'Lỗi score: ' + e.message;
+    document.getElementById('phase1GroupResult').textContent = 'Chấm điểm lỗi: ' + e.message;
   }
 }
 
 async function scanPhase1GroupMembers(identifier) {
   const accountId = document.getElementById('phase1GroupAccount').value || document.getElementById('selectedAccount').value;
   if (!accountId) {
-    alert('Chọn account scan.');
+    alert('Chọn tài khoản để quét.');
     return;
   }
   try {
@@ -3856,23 +5669,23 @@ async function scanPhase1GroupMembers(identifier) {
       join_before_scan: !!document.getElementById('phase1GroupJoinBeforeScan')?.checked,
       run: true,
     });
-    setPhase1Status('Đã queue scan members: ' + data.action.action_id, 'text-emerald-400');
+    setPhase1Status('Đã xếp hàng quét thành viên: ' + data.action.action_id, 'text-emerald-400');
     if (data.executed?.status === 'success') {
-      setPhase1Status('Đã scan members: ' + phase1Num(data.executed.result?.scanned) + '/' + phase1Num(data.executed.result?.total_candidates), 'text-emerald-400');
+      setPhase1Status('Đã quét thành viên: ' + phase1Num(data.executed.result?.scanned) + '/' + phase1Num(data.executed.result?.total_candidates), 'text-emerald-400');
     }
     await refreshPhase1Queue();
     await refreshPhase1Groups();
   } catch (e) {
-    setPhase1Status('Queue scan members lỗi: ' + e.message, 'text-red-400');
+    setPhase1Status('Xếp hàng quét thành viên lỗi: ' + e.message, 'text-red-400');
   }
 }
 
 function buildPhase1FriendBatchBody(run) {
   const accountId = document.getElementById('phase1FriendAccount').value || document.getElementById('phase1GroupAccount').value || document.getElementById('selectedAccount').value;
-  if (!accountId) throw new Error('Chon account gui ket ban.');
+  if (!accountId) throw new Error('Chọn tài khoản gửi kết bạn.');
   const groupId = document.getElementById('phase1FriendGroupId').value.trim();
   const uids = phase1ParseLines(document.getElementById('phase1FriendUids').value);
-  if (!groupId && !uids.length) throw new Error('Nhap group_id da scan hoac danh sach UID.');
+  if (!groupId && !uids.length) throw new Error('Nhập ID nhóm đã quét hoặc danh sách UID.');
   return {
     account_id: accountId,
     group_id: groupId || undefined,
@@ -3881,7 +5694,7 @@ function buildPhase1FriendBatchBody(run) {
     delay_ms: Number(document.getElementById('phase1FriendDelay').value || 60000),
     jitter_ms: Number(document.getElementById('phase1FriendJitter').value || 15000),
     campaign_id: document.getElementById('phase1FriendCampaign').value.trim() || undefined,
-    message: document.getElementById('phase1FriendMessage').value.trim() || 'Xin chao, minh muon ket ban voi ban.',
+    message: document.getElementById('phase1FriendMessage').value.trim() || 'Xin chào, mình muốn kết bạn với bạn.',
     dry_run: !run,
     run: !!run,
   };
@@ -3892,19 +5705,19 @@ function renderPhase1FriendBatchResult(data, dryRun) {
   if (!el) return;
   const rate = data.rate_limit || {};
   const lines = [
-    dryRun ? 'Dry run OK, chua gui loi moi.' : 'Da tao batch ket ban.',
-    'Nguon: ' + (data.source || 'uids') + (data.group_id ? (' / group_id=' + data.group_id) : ''),
-    'Requested: ' + phase1Num(data.requested) + ', selected/enqueued: ' + phase1Num(data.selected ?? data.enqueued),
-    'Delay: ' + phase1Num(rate.delay_ms) + 'ms, jitter: ' + phase1Num(rate.jitter_ms) + 'ms, daily remaining: ' + phase1Num(rate.remaining_today),
+    dryRun ? 'Xem thử OK, chưa gửi lời mời.' : 'Đã tạo danh sách kết bạn hàng loạt.',
+    'Nguồn: ' + phase1UiLabel(data.source || 'uids') + (data.group_id ? (' / ID nhóm=' + data.group_id) : ''),
+    'Yêu cầu: ' + phase1Num(data.requested) + ', đã chọn/xếp hàng: ' + phase1Num(data.selected ?? data.enqueued),
+    'Độ trễ: ' + phase1Num(rate.delay_ms) + 'ms, dao động: ' + phase1Num(rate.jitter_ms) + 'ms, còn hôm nay: ' + phase1Num(rate.remaining_today),
   ];
   if (Array.isArray(data.uids) && data.uids.length) {
-    lines.push('UID preview: ' + data.uids.slice(0, 10).join(', ') + (data.uids.length > 10 ? ', ...' : ''));
+    lines.push('UID xem trước: ' + data.uids.slice(0, 10).join(', ') + (data.uids.length > 10 ? ', ...' : ''));
   }
   if (Array.isArray(data.executed) && data.executed.length) {
     const success = data.executed.filter((item) => item.status === 'success').length;
-    lines.push('Executed: ' + phase1Num(data.executed.length) + ', success: ' + phase1Num(success));
+    lines.push('Đã chạy: ' + phase1Num(data.executed.length) + ', thành công: ' + phase1Num(success));
   } else if (Array.isArray(data.actions) && data.actions.length) {
-    lines.push('Actions approved: ' + data.actions.slice(0, 5).map((item) => item.action_id).join(', ') + (data.actions.length > 5 ? ', ...' : ''));
+    lines.push('Thao tác đã duyệt: ' + data.actions.slice(0, 5).map((item) => item.action_id).join(', ') + (data.actions.length > 5 ? ', ...' : ''));
   }
   el.textContent = lines.join('\\n');
 }
@@ -3913,10 +5726,10 @@ async function dryRunPhase1FriendBatch() {
   try {
     const data = await phase1Post('/friend-requests/batch', buildPhase1FriendBatchBody(false));
     renderPhase1FriendBatchResult(data, true);
-    setPhase1Status('Dry run batch ket ban OK.', 'text-emerald-400');
+    setPhase1Status('Xem thử danh sách kết bạn OK.', 'text-emerald-400');
   } catch (e) {
-    document.getElementById('phase1FriendResult').textContent = 'Dry run loi: ' + e.message;
-    setPhase1Status('Dry run batch ket ban loi: ' + e.message, 'text-red-400');
+    document.getElementById('phase1FriendResult').textContent = 'Xem thử lỗi: ' + e.message;
+    setPhase1Status('Xem thử danh sách kết bạn lỗi: ' + e.message, 'text-red-400');
   }
 }
 
@@ -3926,27 +5739,27 @@ async function runPhase1FriendBatch() {
     const delayMs = Math.max(Number(body.delay_ms || 0), 30000);
     const limit = Number(body.limit || 0);
     const minutes = limit > 1 ? Math.ceil(((limit - 1) * delayMs) / 60000) : 0;
-    if (!confirm('Gui loi moi ket ban that cho toi da ' + limit + ' UID? Thoi gian uoc tinh toi thieu ' + minutes + ' phut.')) return;
-    document.getElementById('phase1FriendResult').textContent = 'Dang chay batch ket ban...';
+    if (!confirm('Gửi lời mời kết bạn thật cho tối đa ' + limit + ' UID? Thời gian ước tính tối thiểu ' + minutes + ' phút.')) return;
+    document.getElementById('phase1FriendResult').textContent = 'Đang gửi kết bạn hàng loạt...';
     const data = await phase1Post('/friend-requests/batch', body);
     renderPhase1FriendBatchResult(data, false);
     await refreshPhase1Queue();
-    setPhase1Status('Da chay batch ket ban.', 'text-emerald-400');
+    setPhase1Status('Đã gửi kết bạn hàng loạt.', 'text-emerald-400');
   } catch (e) {
-    document.getElementById('phase1FriendResult').textContent = 'Run batch loi: ' + e.message;
-    setPhase1Status('Run batch ket ban loi: ' + e.message, 'text-red-400');
+    document.getElementById('phase1FriendResult').textContent = 'Gửi hàng loạt lỗi: ' + e.message;
+    setPhase1Status('Gửi kết bạn hàng loạt lỗi: ' + e.message, 'text-red-400');
   }
 }
 
 function buildPhase1MessageBatchBody(run) {
   const accountId = document.getElementById('phase1MessageAccount').value || document.getElementById('phase1GroupAccount').value || document.getElementById('selectedAccount').value;
-  if (!accountId) throw new Error('Chon account gui tin nhan.');
+  if (!accountId) throw new Error('Chọn tài khoản gửi tin nhắn.');
   const groupId = document.getElementById('phase1MessageGroupId').value.trim();
   const uids = phase1ParseLines(document.getElementById('phase1MessageUids').value);
   const message = document.getElementById('phase1MessageText').value.trim();
   const attachmentPaths = phase1ParseLines(document.getElementById('phase1MessageAttachmentPaths')?.value || '');
-  if (!groupId && !uids.length) throw new Error('Nhap group_id da scan hoac danh sach UID.');
-  if (!message) throw new Error('Nhap noi dung tin nhan.');
+  if (!groupId && !uids.length) throw new Error('Nhập ID nhóm đã quét hoặc danh sách UID.');
+  if (!message) throw new Error('Nhập nội dung tin nhắn.');
   return {
     account_id: accountId,
     group_id: groupId || undefined,
@@ -3967,25 +5780,25 @@ function renderPhase1MessageBatchResult(data, dryRun) {
   if (!el) return;
   const rate = data.rate_limit || {};
   const lines = [
-    dryRun ? 'Dry run OK, chua gui tin nhan.' : 'Da tao batch gui tin nhan.',
-    'Nguon: ' + (data.source || 'uids') + (data.group_id ? (' / group_id=' + data.group_id) : ''),
-    'Requested: ' + phase1Num(data.requested) + ', selected/enqueued: ' + phase1Num(data.selected ?? data.enqueued),
-    'Delay: ' + phase1Num(rate.delay_ms) + 'ms, jitter: ' + phase1Num(rate.jitter_ms) + 'ms, daily remaining: ' + phase1Num(rate.remaining_today),
+    dryRun ? 'Xem thử OK, chưa gửi tin nhắn.' : 'Đã tạo danh sách gửi tin nhắn hàng loạt.',
+    'Nguồn: ' + phase1UiLabel(data.source || 'uids') + (data.group_id ? (' / ID nhóm=' + data.group_id) : ''),
+    'Yêu cầu: ' + phase1Num(data.requested) + ', đã chọn/xếp hàng: ' + phase1Num(data.selected ?? data.enqueued),
+    'Độ trễ: ' + phase1Num(rate.delay_ms) + 'ms, dao động: ' + phase1Num(rate.jitter_ms) + 'ms, còn hôm nay: ' + phase1Num(rate.remaining_today),
   ];
   if (rate.max_same_content_per_day !== undefined) {
-    lines.push('Same content guardrail: ' + phase1Num(rate.max_same_content_per_day) + '/day');
+    lines.push('Giới hạn nội dung trùng: ' + phase1Num(rate.max_same_content_per_day) + '/ngày');
   }
   if (Array.isArray(data.attachments) && data.attachments.length) {
-    lines.push('Attachments: ' + data.attachments.slice(0, 5).join(', ') + (data.attachments.length > 5 ? ', ...' : ''));
+    lines.push('Đính kèm: ' + data.attachments.slice(0, 5).join(', ') + (data.attachments.length > 5 ? ', ...' : ''));
   }
   if (Array.isArray(data.uids) && data.uids.length) {
-    lines.push('UID preview: ' + data.uids.slice(0, 10).join(', ') + (data.uids.length > 10 ? ', ...' : ''));
+    lines.push('UID xem trước: ' + data.uids.slice(0, 10).join(', ') + (data.uids.length > 10 ? ', ...' : ''));
   }
   if (Array.isArray(data.executed) && data.executed.length) {
     const success = data.executed.filter((item) => item.status === 'success').length;
-    lines.push('Executed: ' + phase1Num(data.executed.length) + ', success: ' + phase1Num(success));
+    lines.push('Đã chạy: ' + phase1Num(data.executed.length) + ', thành công: ' + phase1Num(success));
   } else if (Array.isArray(data.actions) && data.actions.length) {
-    lines.push('Actions approved: ' + data.actions.slice(0, 5).map((item) => item.action_id).join(', ') + (data.actions.length > 5 ? ', ...' : ''));
+    lines.push('Thao tác đã duyệt: ' + data.actions.slice(0, 5).map((item) => item.action_id).join(', ') + (data.actions.length > 5 ? ', ...' : ''));
   }
   el.textContent = lines.join('\\n');
 }
@@ -3994,10 +5807,10 @@ async function dryRunPhase1MessageBatch() {
   try {
     const data = await phase1Post('/messages/batch', buildPhase1MessageBatchBody(false));
     renderPhase1MessageBatchResult(data, true);
-    setPhase1Status('Dry run batch gui tin nhan OK.', 'text-emerald-400');
+    setPhase1Status('Xem thử danh sách gửi tin nhắn OK.', 'text-emerald-400');
   } catch (e) {
-    document.getElementById('phase1MessageResult').textContent = 'Dry run loi: ' + e.message;
-    setPhase1Status('Dry run batch gui tin nhan loi: ' + e.message, 'text-red-400');
+    document.getElementById('phase1MessageResult').textContent = 'Xem thử lỗi: ' + e.message;
+    setPhase1Status('Xem thử danh sách gửi tin nhắn lỗi: ' + e.message, 'text-red-400');
   }
 }
 
@@ -4008,15 +5821,15 @@ async function runPhase1MessageBatch() {
     const limit = Number(body.limit || 0);
     const attachmentCount = Array.isArray(body.attachment_paths) ? body.attachment_paths.length : 0;
     const minutes = limit > 1 ? Math.ceil(((limit - 1) * delayMs) / 60000) : 0;
-    if (!confirm('Gui tin nhan that cho toi da ' + limit + ' UID' + (attachmentCount ? (' kem ' + attachmentCount + ' anh') : '') + '? Thoi gian uoc tinh toi thieu ' + minutes + ' phut.')) return;
-    document.getElementById('phase1MessageResult').textContent = 'Dang chay batch gui tin nhan...';
+    if (!confirm('Gửi tin nhắn thật cho tối đa ' + limit + ' UID' + (attachmentCount ? (' kèm ' + attachmentCount + ' ảnh') : '') + '? Thời gian ước tính tối thiểu ' + minutes + ' phút.')) return;
+    document.getElementById('phase1MessageResult').textContent = 'Đang gửi tin nhắn hàng loạt...';
     const data = await phase1Post('/messages/batch', body);
     renderPhase1MessageBatchResult(data, false);
     await refreshPhase1Queue();
-    setPhase1Status('Da chay batch gui tin nhan.', 'text-emerald-400');
+    setPhase1Status('Đã gửi tin nhắn hàng loạt.', 'text-emerald-400');
   } catch (e) {
-    document.getElementById('phase1MessageResult').textContent = 'Run batch loi: ' + e.message;
-    setPhase1Status('Run batch gui tin nhan loi: ' + e.message, 'text-red-400');
+    document.getElementById('phase1MessageResult').textContent = 'Gửi hàng loạt lỗi: ' + e.message;
+    setPhase1Status('Gửi tin nhắn hàng loạt lỗi: ' + e.message, 'text-red-400');
   }
 }
 
@@ -4025,15 +5838,15 @@ async function refreshPhase1GroupMembers() {
     const groupId = document.getElementById('phase1MemberGroupFilter')?.value.trim();
     phase1Data.groupMembers = await phase1Request('/group-members' + (groupId ? ('?group_id=' + encodeURIComponent(groupId)) : ''));
     renderPhase1GroupMembers();
-    document.getElementById('phase1MembersResult').textContent = 'Loaded ' + phase1Num(phase1Data.groupMembers.length) + ' members.';
+    document.getElementById('phase1MembersResult').textContent = 'Đã tải ' + phase1Num(phase1Data.groupMembers.length) + ' thành viên.';
   } catch (e) {
-    document.getElementById('phase1MembersResult').textContent = 'Tải members lỗi: ' + e.message;
+    document.getElementById('phase1MembersResult').textContent = 'Tải thành viên lỗi: ' + e.message;
   }
 }
 
 function buildPhase1GenderEnrichBody(dryRun) {
   const accountId = document.getElementById('phase1GroupAccount')?.value || document.getElementById('phase1MessageAccount')?.value;
-  if (!accountId) throw new Error('Chọn account để gọi getUserInfo.');
+  if (!accountId) throw new Error('Chọn tài khoản để gọi getUserInfo.');
   return {
     account_id: accountId,
     group_id: document.getElementById('phase1MemberGroupFilter')?.value.trim() || undefined,
@@ -4046,13 +5859,13 @@ function renderPhase1GenderEnrichResult(data, dryRun) {
   const el = document.getElementById('phase1MembersResult');
   if (!el) return;
   const lines = [
-    dryRun ? 'Dry gender OK, chưa gọi getUserInfo.' : 'Enrich gender xong.',
-    'Requested: ' + phase1Num(data.requested) + ', selected: ' + phase1Num(data.selected),
-    data.known_gender !== undefined ? ('Known gender: ' + phase1Num(data.known_gender)) : ('Fetched profiles: ' + phase1Num(data.fetched_profiles)),
+    dryRun ? 'Dò giới tính thử OK, chưa gọi getUserInfo.' : 'Cập nhật giới tính xong.',
+    'Yêu cầu: ' + phase1Num(data.requested) + ', đã chọn: ' + phase1Num(data.selected),
+    data.known_gender !== undefined ? ('Đã có giới tính: ' + phase1Num(data.known_gender)) : ('Hồ sơ đã tải: ' + phase1Num(data.fetched_profiles)),
   ];
-  if (data.updated !== undefined) lines.push('Updated: ' + phase1Num(data.updated) + ', enriched: ' + phase1Num(data.enriched_gender) + ', unknown: ' + phase1Num(data.unknown_gender));
-  if (Array.isArray(data.failed) && data.failed.length) lines.push('Failed batches: ' + phase1Num(data.failed.length));
-  if (Array.isArray(data.variables)) lines.push('Variables: ' + data.variables.join(' '));
+  if (data.updated !== undefined) lines.push('Đã cập nhật: ' + phase1Num(data.updated) + ', đã bổ sung: ' + phase1Num(data.enriched_gender) + ', chưa rõ: ' + phase1Num(data.unknown_gender));
+  if (Array.isArray(data.failed) && data.failed.length) lines.push('Nhóm lỗi: ' + phase1Num(data.failed.length));
+  if (Array.isArray(data.variables)) lines.push('Biến mẫu: ' + data.variables.join(' '));
   el.textContent = lines.join('\\n');
 }
 
@@ -4060,10 +5873,10 @@ async function dryRunPhase1GroupMemberGender() {
   try {
     const data = await phase1Post('/group-members/enrich-gender', buildPhase1GenderEnrichBody(true));
     renderPhase1GenderEnrichResult(data, true);
-    setPhase1Status('Dry gender OK.', 'text-emerald-400');
+    setPhase1Status('Dò giới tính thử OK.', 'text-emerald-400');
   } catch (e) {
-    document.getElementById('phase1MembersResult').textContent = 'Dry gender lỗi: ' + e.message;
-    setPhase1Status('Dry gender lỗi: ' + e.message, 'text-red-400');
+    document.getElementById('phase1MembersResult').textContent = 'Dò giới tính thử lỗi: ' + e.message;
+    setPhase1Status('Dò giới tính thử lỗi: ' + e.message, 'text-red-400');
   }
 }
 
@@ -4073,10 +5886,10 @@ async function enrichPhase1GroupMemberGender() {
     const data = await phase1Post('/group-members/enrich-gender', body);
     await refreshPhase1GroupMembers();
     renderPhase1GenderEnrichResult(data, false);
-    setPhase1Status('Đã enrich gender.', 'text-emerald-400');
+    setPhase1Status('Đã cập nhật giới tính.', 'text-emerald-400');
   } catch (e) {
-    document.getElementById('phase1MembersResult').textContent = 'Enrich gender lỗi: ' + e.message;
-    setPhase1Status('Enrich gender lỗi: ' + e.message, 'text-red-400');
+    document.getElementById('phase1MembersResult').textContent = 'Cập nhật giới tính lỗi: ' + e.message;
+    setPhase1Status('Cập nhật giới tính lỗi: ' + e.message, 'text-red-400');
   }
 }
 
@@ -4084,13 +5897,25 @@ function renderPhase1GroupMembers() {
   const tbody = document.getElementById('phase1MembersTbody');
   if (!tbody) return;
   const groupFilter = (document.getElementById('phase1MemberGroupFilter')?.value || '').trim().toLowerCase();
+  const searchFilter = (document.getElementById('phase1MemberSearchFilter')?.value || '').trim().toLowerCase();
   let rows = Array.isArray(phase1Data.groupMembers) ? phase1Data.groupMembers.slice() : [];
   if (groupFilter) rows = rows.filter((member) => String(member.group_id || '').toLowerCase().includes(groupFilter));
+  if (searchFilter) {
+    rows = rows.filter((member) => [
+      member.zalo_uid,
+      member.name,
+      member.gender,
+      member.stage,
+      member.source_id,
+      member.group_id,
+      member.campaign_id,
+    ].map((value) => String(value || '').toLowerCase()).join(' ').includes(searchFilter));
+  }
   rows.sort((a, b) => String(b.updated_at || '').localeCompare(String(a.updated_at || '')));
   const result = document.getElementById('phase1MembersResult');
-  if (result) result.textContent = 'Hiển thị ' + phase1Num(rows.length) + ' members' + (groupFilter ? (' cho group filter "' + groupFilter + '"') : '') + '.';
+  if (result) result.textContent = 'Hiển thị ' + phase1Num(rows.length) + ' thành viên' + (groupFilter ? (' cho bộ lọc nhóm "' + groupFilter + '"') : '') + (searchFilter ? (' · tìm "' + searchFilter + '"') : '') + '.';
   if (!rows.length) {
-    tbody.innerHTML = phase1EmptyRow(8, 'Chưa có member đã scan.');
+    tbody.innerHTML = phase1EmptyRow(8, 'Chưa có thành viên đã quét.');
     return;
   }
   tbody.innerHTML = rows.slice(0, 2000).map((member) =>
@@ -4103,8 +5928,8 @@ function renderPhase1GroupMembers() {
       '<td class="text-gray-500">' + escHtml(member.source_id || '—') + '</td>' +
       '<td class="text-gray-500 whitespace-nowrap">' + escHtml(formatDateTime(member.updated_at)) + '</td>' +
       '<td class="space-x-2 whitespace-nowrap">' +
-        '<button onclick="prefillPhase1MessageBatchUid(&quot;' + escHtml(member.zalo_uid || '') + '&quot;)" class="phase1-btn secondary">Msg UID</button>' +
-        '<button onclick="prefillPhase1FriendBatchUid(&quot;' + escHtml(member.zalo_uid || '') + '&quot;)" class="phase1-btn secondary">Friend UID</button>' +
+        '<button onclick="prefillPhase1MessageBatchUid(&quot;' + escHtml(member.zalo_uid || '') + '&quot;)" class="phase1-btn secondary">Nhắn UID</button>' +
+        '<button onclick="prefillPhase1FriendBatchUid(&quot;' + escHtml(member.zalo_uid || '') + '&quot;)" class="phase1-btn secondary">Kết bạn UID</button>' +
       '</td>' +
     '</tr>'
   ).join('');
@@ -4115,7 +5940,7 @@ async function refreshPhase1FriendStats() {
     phase1Data.friendStats = await phase1Request('/friend-requests/stats');
     renderPhase1FriendQueueStats();
   } catch (e) {
-    setPhase1Status('Tai thong ke ket ban loi: ' + e.message, 'text-red-400');
+    setPhase1Status('Tải thống kê kết bạn lỗi: ' + e.message, 'text-red-400');
   }
 }
 
@@ -4125,7 +5950,7 @@ function renderPhase1FriendQueueStats() {
   const stats = phase1Data.friendStats || phase1Data.dashboard?.friend_requests || {};
   const accounts = Array.isArray(stats.accounts) ? stats.accounts : [];
   if (!stats.total && !accounts.length) {
-    el.innerHTML = '<div class="text-sm text-gray-500 md:col-span-2 xl:col-span-4">Chua co action ket ban nao.</div>';
+    el.innerHTML = '<div class="text-sm text-gray-500 md:col-span-2 xl:col-span-4">Chưa có thao tác kết bạn nào.</div>';
     return;
   }
   const accountRows = accounts.slice(0, 4).map((account) => {
@@ -4133,36 +5958,36 @@ function renderPhase1FriendQueueStats() {
     return '<div class="rounded-lg border border-gray-800 bg-gray-950 p-3">' +
       '<div class="flex items-center gap-2">' +
         '<div class="min-w-0 flex-1">' +
-          '<div class="truncate text-sm font-medium text-white">' + escHtml(account.display_name || account.account_id || 'account') + '</div>' +
+          '<div class="truncate text-sm font-medium text-white">' + escHtml(account.display_name || account.account_id || 'tài khoản') + '</div>' +
           '<div class="mono truncate text-xs text-gray-600">' + escHtml(account.account_id || '') + '</div>' +
         '</div>' +
         phase1StatusBadge(account.status || 'unknown') +
       '</div>' +
       '<div class="mt-3">' + phase1ProgressBar(usedPercent, 'bg-amber-500') + '</div>' +
-      '<div class="mt-2 text-xs text-gray-500">Today ' + phase1Num(account.sent_today) + '/' + phase1Num(account.daily_limit) + ' / remaining ' + phase1Num(account.remaining_today) + '</div>' +
-      '<div class="mt-1 text-xs text-gray-600">Approved ' + phase1Num(account.approved) + ' / running ' + phase1Num(account.running) + ' / failed ' + phase1Num(account.failed) + '</div>' +
+          '<div class="mt-2 text-xs text-gray-500">Hôm nay ' + phase1Num(account.sent_today) + '/' + phase1Num(account.daily_limit) + ' / còn lại ' + phase1Num(account.remaining_today) + '</div>' +
+      '<div class="mt-1 text-xs text-gray-600">Đã duyệt ' + phase1Num(account.approved) + ' / đang chạy ' + phase1Num(account.running) + ' / lỗi ' + phase1Num(account.failed) + '</div>' +
     '</div>';
   }).join('');
   el.innerHTML =
     '<div class="rounded-lg border border-gray-800 bg-gray-950 p-3">' +
-      '<div class="text-xs uppercase tracking-[0.12em] text-gray-500">Pending</div>' +
+      '<div class="text-xs uppercase tracking-[0.12em] text-gray-500">Đang chờ</div>' +
       '<div class="mt-2 text-2xl font-semibold text-white">' + phase1Num(stats.pending) + '</div>' +
-      '<div class="mt-1 text-xs text-gray-500">Queued + approved</div>' +
+      '<div class="mt-1 text-xs text-gray-500">Đã xếp hàng + đã duyệt</div>' +
     '</div>' +
     '<div class="rounded-lg border border-gray-800 bg-gray-950 p-3">' +
-      '<div class="text-xs uppercase tracking-[0.12em] text-gray-500">Running</div>' +
+      '<div class="text-xs uppercase tracking-[0.12em] text-gray-500">Đang chạy</div>' +
       '<div class="mt-2 text-2xl font-semibold text-cyan-300">' + phase1Num(stats.running) + '</div>' +
-      '<div class="mt-1 text-xs text-gray-500">Dang gui lan luot</div>' +
+      '<div class="mt-1 text-xs text-gray-500">Đang gửi lần lượt</div>' +
     '</div>' +
     '<div class="rounded-lg border border-gray-800 bg-gray-950 p-3">' +
-      '<div class="text-xs uppercase tracking-[0.12em] text-gray-500">Sent today</div>' +
+      '<div class="text-xs uppercase tracking-[0.12em] text-gray-500">Đã gửi hôm nay</div>' +
       '<div class="mt-2 text-2xl font-semibold text-emerald-300">' + phase1Num(stats.today?.sent) + '</div>' +
-      '<div class="mt-1 text-xs text-gray-500">Success all-time ' + phase1Num(stats.success) + '</div>' +
+      '<div class="mt-1 text-xs text-gray-500">Tổng thành công ' + phase1Num(stats.success) + '</div>' +
     '</div>' +
     '<div class="rounded-lg border border-gray-800 bg-gray-950 p-3">' +
-      '<div class="text-xs uppercase tracking-[0.12em] text-gray-500">Failed/blocked</div>' +
+      '<div class="text-xs uppercase tracking-[0.12em] text-gray-500">Lỗi / bị chặn</div>' +
       '<div class="mt-2 text-2xl font-semibold text-red-300">' + phase1Num(stats.failed) + '</div>' +
-      '<div class="mt-1 text-xs text-gray-500">Today failed ' + phase1Num(stats.today?.failed) + '</div>' +
+      '<div class="mt-1 text-xs text-gray-500">Lỗi hôm nay ' + phase1Num(stats.today?.failed) + '</div>' +
     '</div>' +
     accountRows;
 }
@@ -4174,8 +5999,8 @@ function activePhase1CampaignId() {
 function buildPhase1MessageCampaignBody(dryRun) {
   const campaignId = activePhase1CampaignId();
   const message = document.getElementById('phase1CampaignMessage')?.value.trim() || '';
-  if (!campaignId) throw new Error('campaign_id required');
-  if (!message) throw new Error('message required');
+  if (!campaignId) throw new Error('Cần nhập mã chiến dịch.');
+  if (!message) throw new Error('Cần nhập nội dung tin nhắn.');
   return {
     campaign_id: campaignId,
     template_id: document.getElementById('phase1CampaignTemplate')?.value.trim() || undefined,
@@ -4196,15 +6021,15 @@ function buildPhase1MessageCampaignBody(dryRun) {
 function formatPhase1CampaignPlan(data) {
   const accounts = Array.isArray(data.accounts) ? data.accounts : [];
   return [
-    'Campaign: ' + phase1Label(data.campaign_id),
-    'Source: ' + phase1Label(data.source) + (data.group_id ? ' / group ' + data.group_id : ''),
-    'Requested: ' + phase1Num(data.requested) + ', unique: ' + phase1Num(data.unique_targets) + ', selected/enqueued: ' + phase1Num(data.selected ?? data.enqueued),
-    'Skipped duplicate: ' + phase1Num(data.skipped_duplicate) + ', own UID: ' + phase1Num(data.skipped_own_id) + ', no capacity: ' + phase1Num(data.not_assigned),
-    'Accounts: ' + accounts.map((account) =>
-      phase1AccountLabel(account.account_id) + ' assigned ' + phase1Num(account.assigned) + ' / capacity ' + phase1Num(account.campaign_capacity)
+    'Chiến dịch: ' + phase1Label(data.campaign_id),
+    'Nguồn: ' + phase1Label(data.source) + (data.group_id ? ' / nhóm ' + data.group_id : ''),
+    'Yêu cầu: ' + phase1Num(data.requested) + ', không trùng: ' + phase1Num(data.unique_targets) + ', đã chọn/xếp hàng: ' + phase1Num(data.selected ?? data.enqueued),
+    'Bỏ qua trùng: ' + phase1Num(data.skipped_duplicate) + ', UID của mình: ' + phase1Num(data.skipped_own_id) + ', hết sức chứa: ' + phase1Num(data.not_assigned),
+    'Tài khoản: ' + accounts.map((account) =>
+      phase1AccountLabel(account.account_id) + ' được phân ' + phase1Num(account.assigned) + ' / sức chứa ' + phase1Num(account.campaign_capacity)
     ).join('; '),
-    Array.isArray(data.template_variables) && data.template_variables.length ? ('Variables: ' + data.template_variables.map((key) => '{{' + key + '}}').join(' ')) : '',
-    'Delay: ' + phase1Num(data.rate_limit?.delay_ms) + 'ms, jitter: ' + phase1Num(data.rate_limit?.jitter_ms) + 'ms',
+    Array.isArray(data.template_variables) && data.template_variables.length ? ('Biến mẫu: ' + data.template_variables.map((key) => '{{' + key + '}}').join(' ')) : '',
+    'Độ trễ: ' + phase1Num(data.rate_limit?.delay_ms) + 'ms, dao động: ' + phase1Num(data.rate_limit?.jitter_ms) + 'ms',
   ].filter(Boolean).join('\\n');
 }
 
@@ -4219,7 +6044,7 @@ function renderPhase1MessageCampaignStats() {
     : campaigns[0];
 
   if (!selected) {
-    el.innerHTML = '<div class="text-sm text-gray-500 md:col-span-2 xl:col-span-4">Chua co message campaign queue.</div>';
+    el.innerHTML = '<div class="text-sm text-gray-500 md:col-span-2 xl:col-span-4">Chưa có hàng đợi chiến dịch tin nhắn.</div>';
     return;
   }
 
@@ -4227,30 +6052,30 @@ function renderPhase1MessageCampaignStats() {
   const accountRows = Array.isArray(selected.by_account) ? selected.by_account.slice(0, 8) : [];
   el.innerHTML =
     '<div class="rounded-lg border border-gray-800 bg-gray-950 p-3">' +
-      '<div class="text-xs uppercase tracking-[0.12em] text-gray-500">Campaign</div>' +
+      '<div class="text-xs uppercase tracking-[0.12em] text-gray-500">Chiến dịch</div>' +
       '<div class="mt-2 text-sm font-semibold text-white mono break-all">' + escHtml(selected.campaign_id || '') + '</div>' +
-      '<div class="mt-1 text-xs text-gray-500">Targets ' + phase1Num(selected.unique_targets) + ' / actions ' + phase1Num(selected.total) + '</div>' +
+      '<div class="mt-1 text-xs text-gray-500">Mục tiêu ' + phase1Num(selected.unique_targets) + ' / thao tác ' + phase1Num(selected.total) + '</div>' +
     '</div>' +
     '<div class="rounded-lg border border-gray-800 bg-gray-950 p-3">' +
-      '<div class="text-xs uppercase tracking-[0.12em] text-gray-500">Pending</div>' +
+      '<div class="text-xs uppercase tracking-[0.12em] text-gray-500">Đang chờ</div>' +
       '<div class="mt-2 text-2xl font-semibold text-cyan-300">' + phase1Num(selected.pending) + '</div>' +
-      '<div class="mt-1 text-xs text-gray-500">Queued ' + phase1Num(status.queued) + ' / approved ' + phase1Num(status.approved) + ' / running ' + phase1Num(status.running) + '</div>' +
+      '<div class="mt-1 text-xs text-gray-500">Đã xếp hàng ' + phase1Num(status.queued) + ' / đã duyệt ' + phase1Num(status.approved) + ' / đang chạy ' + phase1Num(status.running) + '</div>' +
     '</div>' +
     '<div class="rounded-lg border border-gray-800 bg-gray-950 p-3">' +
-      '<div class="text-xs uppercase tracking-[0.12em] text-gray-500">Sent</div>' +
+      '<div class="text-xs uppercase tracking-[0.12em] text-gray-500">Đã gửi</div>' +
       '<div class="mt-2 text-2xl font-semibold text-emerald-300">' + phase1Num(selected.sent) + '</div>' +
-      '<div class="mt-1 text-xs text-gray-500">Skipped ' + phase1Num(selected.skipped) + '</div>' +
+      '<div class="mt-1 text-xs text-gray-500">Bỏ qua ' + phase1Num(selected.skipped) + '</div>' +
     '</div>' +
     '<div class="rounded-lg border border-gray-800 bg-gray-950 p-3">' +
-      '<div class="text-xs uppercase tracking-[0.12em] text-gray-500">Failed</div>' +
+      '<div class="text-xs uppercase tracking-[0.12em] text-gray-500">Lỗi</div>' +
       '<div class="mt-2 text-2xl font-semibold text-red-300">' + phase1Num(selected.failed) + '</div>' +
-      '<div class="mt-1 text-xs text-gray-500">Updated ' + escHtml(formatDateTime(selected.updated_at)) + '</div>' +
+      '<div class="mt-1 text-xs text-gray-500">Cập nhật ' + escHtml(formatDateTime(selected.updated_at)) + '</div>' +
     '</div>' +
     accountRows.map((account) =>
       '<div class="rounded-lg border border-gray-800 bg-gray-950 p-3">' +
         '<div class="text-sm font-medium text-white">' + escHtml(phase1AccountLabel(account.account_id)) + '</div>' +
         '<div class="mt-1 text-xs text-gray-600 mono">' + escHtml(account.account_id || '') + '</div>' +
-        '<div class="mt-2 text-xs text-gray-500">Sent ' + phase1Num(account.sent) + ' / pending ' + phase1Num(account.pending) + ' / failed ' + phase1Num(account.failed) + '</div>' +
+        '<div class="mt-2 text-xs text-gray-500">Đã gửi ' + phase1Num(account.sent) + ' / đang chờ ' + phase1Num(account.pending) + ' / lỗi ' + phase1Num(account.failed) + '</div>' +
       '</div>'
     ).join('');
 }
@@ -4263,7 +6088,7 @@ async function refreshPhase1MessageCampaignStats() {
       : await phase1Request('/message-campaigns');
     renderPhase1MessageCampaignStats();
   } catch (e) {
-    setPhase1Status('Tai message campaign stats loi: ' + e.message, 'text-red-400');
+    setPhase1Status('Tải số liệu chiến dịch tin nhắn lỗi: ' + e.message, 'text-red-400');
   }
 }
 
@@ -4273,10 +6098,10 @@ async function dryRunPhase1MessageCampaign() {
     document.getElementById('phase1CampaignResult').textContent = formatPhase1CampaignPlan(data);
     phase1Data.messageCampaignStats = data.stats || phase1Data.messageCampaignStats;
     renderPhase1MessageCampaignStats();
-    setPhase1Status('Dry run message campaign OK.', 'text-emerald-400');
+    setPhase1Status('Xem thử chiến dịch tin nhắn OK.', 'text-emerald-400');
   } catch (e) {
-    document.getElementById('phase1CampaignResult').textContent = 'Dry run loi: ' + e.message;
-    setPhase1Status('Dry run message campaign loi: ' + e.message, 'text-red-400');
+    document.getElementById('phase1CampaignResult').textContent = 'Xem thử lỗi: ' + e.message;
+    setPhase1Status('Xem thử chiến dịch tin nhắn lỗi: ' + e.message, 'text-red-400');
   }
 }
 
@@ -4288,36 +6113,36 @@ async function createPhase1MessageCampaign() {
     const filter = document.getElementById('phase1QueueCampaignFilter');
     if (filter) filter.value = data.campaign_id || activePhase1CampaignId();
     await refreshPhase1Queue();
-    setPhase1Status('Da tao message campaign queue: ' + phase1Num(data.enqueued) + ' actions.', 'text-emerald-400');
+    setPhase1Status('Đã tạo hàng đợi chiến dịch tin nhắn: ' + phase1Num(data.enqueued) + ' thao tác.', 'text-emerald-400');
   } catch (e) {
-    document.getElementById('phase1CampaignResult').textContent = 'Create queue loi: ' + e.message;
-    setPhase1Status('Create message campaign loi: ' + e.message, 'text-red-400');
+    document.getElementById('phase1CampaignResult').textContent = 'Tạo hàng đợi lỗi: ' + e.message;
+    setPhase1Status('Tạo chiến dịch tin nhắn lỗi: ' + e.message, 'text-red-400');
   }
 }
 
 async function approvePhase1MessageCampaign() {
   const campaignId = activePhase1CampaignId();
   if (!campaignId) {
-    alert('Nhap campaign_id.');
+    alert('Nhập mã chiến dịch.');
     return;
   }
   try {
     const data = await phase1Post('/message-campaigns/' + encodeURIComponent(campaignId) + '/approve', {
       account_id: document.getElementById('phase1QueueAccountFilter')?.value || undefined,
     });
-    document.getElementById('phase1CampaignResult').textContent = 'Approved ' + phase1Num(data.approved) + ' queued actions.';
+    document.getElementById('phase1CampaignResult').textContent = 'Đã duyệt ' + phase1Num(data.approved) + ' thao tác đang chờ.';
     phase1Data.messageCampaignStats = data.stats;
     await refreshPhase1Queue();
-    setPhase1Status('Da approve campaign queue.', 'text-emerald-400');
+    setPhase1Status('Đã duyệt hàng đợi chiến dịch.', 'text-emerald-400');
   } catch (e) {
-    setPhase1Status('Approve campaign loi: ' + e.message, 'text-red-400');
+    setPhase1Status('Duyệt chiến dịch lỗi: ' + e.message, 'text-red-400');
   }
 }
 
 async function runPhase1MessageCampaignNext(accountId) {
   const campaignId = activePhase1CampaignId();
   if (!campaignId) {
-    alert('Nhap campaign_id.');
+    alert('Nhập mã chiến dịch.');
     return;
   }
   try {
@@ -4328,13 +6153,13 @@ async function runPhase1MessageCampaignNext(accountId) {
       jitter_ms: Number(document.getElementById('phase1CampaignJitter')?.value || 5000),
     });
     const success = (data.executed || []).filter((action) => action.status === 'success').length;
-    document.getElementById('phase1CampaignResult').textContent = 'Executed ' + phase1Num((data.executed || []).length) + ', success ' + phase1Num(success) + '.';
+    document.getElementById('phase1CampaignResult').textContent = 'Đã chạy ' + phase1Num((data.executed || []).length) + ', thành công ' + phase1Num(success) + '.';
     phase1Data.messageCampaignStats = data.stats;
     await refreshPhase1Queue();
-    setPhase1Status('Da run campaign next.', 'text-emerald-400');
+    setPhase1Status('Đã chạy lượt tiếp theo của chiến dịch.', 'text-emerald-400');
   } catch (e) {
-    document.getElementById('phase1CampaignResult').textContent = 'Run campaign loi: ' + e.message;
-    setPhase1Status('Run campaign loi: ' + e.message, 'text-red-400');
+    document.getElementById('phase1CampaignResult').textContent = 'Chạy chiến dịch lỗi: ' + e.message;
+    setPhase1Status('Chạy chiến dịch lỗi: ' + e.message, 'text-red-400');
   }
 }
 
@@ -4342,7 +6167,7 @@ async function runPhase1MessageCampaignNextForAccount() {
   const accountId = document.getElementById('phase1QueueAccountFilter')?.value
     || phase1ParseLines(document.getElementById('phase1CampaignAccountIds')?.value || '')[0];
   if (!accountId) {
-    alert('Chon account filter hoac nhap account id.');
+    alert('Chọn bộ lọc tài khoản hoặc nhập ID tài khoản.');
     return;
   }
   await runPhase1MessageCampaignNext(accountId);
@@ -4359,7 +6184,7 @@ async function refreshPhase1Queue() {
     renderPhase1MessageCampaignStats();
     await refreshPhase1DashboardOnly();
   } catch (e) {
-    setPhase1Status('Tải action queue lỗi: ' + e.message, 'text-red-400');
+    setPhase1Status('Tải hàng đợi thao tác lỗi: ' + e.message, 'text-red-400');
   }
 }
 
@@ -4370,16 +6195,33 @@ function renderPhase1Queue() {
   const typeFilter = document.getElementById('phase1QueueTypeFilter')?.value || '';
   const accountFilter = document.getElementById('phase1QueueAccountFilter')?.value || '';
   const campaignFilter = (document.getElementById('phase1QueueCampaignFilter')?.value || '').trim().toLowerCase();
+  const searchFilter = (document.getElementById('phase1QueueSearchFilter')?.value || '').trim().toLowerCase();
   let rows = Array.isArray(phase1Data.queue) ? phase1Data.queue.slice() : [];
   rows = rows.filter((action) => {
     if (statusFilter !== 'all' && action.status !== statusFilter) return false;
     if (typeFilter && action.type !== typeFilter) return false;
     if (accountFilter && action.account_id !== accountFilter) return false;
     if (campaignFilter && !String(action.campaign_id || '').toLowerCase().includes(campaignFilter)) return false;
+    if (searchFilter) {
+      const haystack = [
+        action.action_id,
+        action.type,
+        action.campaign_id,
+        action.template_id,
+        action.account_id,
+        phase1AccountLabel(action.account_id),
+        action.target_type,
+        action.target_id,
+        action.status,
+        action.reason,
+        action.error,
+      ].map((value) => String(value || '').toLowerCase()).join(' ');
+      if (!haystack.includes(searchFilter)) return false;
+    }
     return true;
   }).sort((a, b) => String(b.created_at || '').localeCompare(String(a.created_at || '')));
   if (!rows.length) {
-    tbody.innerHTML = phase1EmptyRow(9, 'Không có action phù hợp.');
+    tbody.innerHTML = phase1EmptyRow(9, 'Không có thao tác phù hợp.');
     return;
   }
   tbody.innerHTML = rows.slice(0, 1000).map((action) => {
@@ -4399,13 +6241,13 @@ function renderPhase1Queue() {
       '<td><button onclick="setPhase1QueueCampaignFilter(&quot;' + escHtml(action.campaign_id || '') + '&quot;)" class="text-gray-300 hover:text-white mono max-w-[180px] truncate block">' + escHtml(action.campaign_id || '—') + '</button><div class="text-xs text-gray-600">' + escHtml(action.template_id || '') + '</div></td>' +
       '<td>' + escHtml(phase1AccountLabel(action.account_id)) + '<div class="text-xs text-gray-600 mono">' + escHtml(action.account_id || '') + '</div></td>' +
       '<td><div>' + escHtml(action.target_type || '—') + '</div><div class="text-xs text-gray-500 mono max-w-[220px] truncate">' + escHtml(action.target_id || '—') + '</div></td>' +
-      '<td>' + phase1StatusBadge(action.status || 'queued') + (stale ? '<div class="mt-1 text-xs text-amber-300">running quá lâu</div>' : '') + (duplicate ? '<div class="mt-1 text-xs text-gray-500">duplicate/skipped</div>' : '') + '</td>' +
+      '<td>' + phase1StatusBadge(action.status || 'queued') + (stale ? '<div class="mt-1 text-xs text-amber-300">chạy quá lâu</div>' : '') + (duplicate ? '<div class="mt-1 text-xs text-gray-500">trùng / bỏ qua</div>' : '') + '</td>' +
       '<td class="text-gray-500 whitespace-nowrap">' + escHtml(formatDateTime(action.created_at)) + '</td>' +
       '<td class="text-gray-500 whitespace-nowrap">' + escHtml(formatDateTime(action.updated_at)) + '</td>' +
       '<td class="space-x-2 whitespace-nowrap">' +
-        (action.status === 'queued' ? '<button onclick="approvePhase1Action(&quot;' + escHtml(action.action_id) + '&quot;)" class="phase1-btn secondary">Approve</button>' : '') +
-        '<button onclick="runPhase1Action(&quot;' + escHtml(action.action_id) + '&quot;)" class="phase1-btn secondary">Run</button>' +
-        '<button onclick="openPhase1Drawer(&quot;Action JSON&quot;, &quot;' + escHtml(action.action_id) + '&quot;, phase1FindAction(&quot;' + escHtml(action.action_id) + '&quot;))" class="phase1-btn secondary">JSON</button>' +
+        (action.status === 'queued' ? '<button onclick="approvePhase1Action(&quot;' + escHtml(action.action_id) + '&quot;)" class="phase1-btn secondary">Duyệt</button>' : '') +
+        '<button onclick="runPhase1Action(&quot;' + escHtml(action.action_id) + '&quot;)" class="phase1-btn secondary">Chạy</button>' +
+        '<button onclick="openPhase1Drawer(&quot;JSON thao tác&quot;, &quot;' + escHtml(action.action_id) + '&quot;, phase1FindAction(&quot;' + escHtml(action.action_id) + '&quot;))" class="phase1-btn secondary">JSON</button>' +
       '</td>' +
     '</tr>';
   }).join('');
@@ -4426,7 +6268,7 @@ async function createPhase1Action() {
   const accountId = document.getElementById('phase1NewActionAccount').value;
   const targetId = document.getElementById('phase1NewActionTargetId').value.trim();
   if (!accountId || !targetId) {
-    alert('Chọn account và target id.');
+    alert('Chọn tài khoản và ID mục tiêu.');
     return;
   }
   let payload = {};
@@ -4447,7 +6289,7 @@ async function createPhase1Action() {
   };
   try {
     const data = await phase1Post('/action-queue', body);
-    document.getElementById('phase1ActionResult').textContent = 'Đã tạo queued action ' + data.action_id;
+    document.getElementById('phase1ActionResult').textContent = 'Đã tạo thao tác chờ ' + data.action_id;
     await refreshPhase1Queue();
   } catch (e) {
     document.getElementById('phase1ActionResult').textContent = 'Lỗi: ' + e.message;
@@ -4457,51 +6299,51 @@ async function createPhase1Action() {
 async function approvePhase1Action(actionId) {
   try {
     await phase1Post('/action-queue/' + encodeURIComponent(actionId) + '/approve', {});
-    setPhase1Status('Đã approve ' + actionId + '.', 'text-emerald-400');
+    setPhase1Status('Đã duyệt ' + actionId + '.', 'text-emerald-400');
     await refreshPhase1Queue();
   } catch (e) {
-    setPhase1Status('Approve lỗi: ' + e.message, 'text-red-400');
+    setPhase1Status('Duyệt lỗi: ' + e.message, 'text-red-400');
   }
 }
 
 async function runPhase1Action(actionId) {
   try {
     const data = await phase1Post('/action-queue/run-next', { action_id: actionId });
-    openPhase1Drawer('Run result', actionId, data);
+    openPhase1Drawer('Kết quả chạy', actionId, data);
     await refreshPhase1Queue();
     await refreshPhase1Leads();
     await refreshPhase1Groups();
   } catch (e) {
-    setPhase1Status('Run action lỗi: ' + e.message, 'text-red-400');
+    setPhase1Status('Chạy thao tác lỗi: ' + e.message, 'text-red-400');
   }
 }
 
 async function runPhase1Next() {
   try {
     const data = await phase1Post('/action-queue/run-next', {});
-    openPhase1Drawer('Run next result', data.action_id || '', data);
+    openPhase1Drawer('Kết quả chạy tiếp', data.action_id || '', data);
     await refreshPhase1Queue();
     await refreshPhase1Leads();
     await refreshPhase1Groups();
   } catch (e) {
-    setPhase1Status('Run next lỗi: ' + e.message, 'text-red-400');
+    setPhase1Status('Chạy tiếp lỗi: ' + e.message, 'text-red-400');
   }
 }
 
 async function runPhase1NextForAccount() {
   const accountId = document.getElementById('phase1QueueAccountFilter').value || document.getElementById('phase1NewActionAccount').value;
   if (!accountId) {
-    alert('Chọn account filter hoặc account tạo action.');
+    alert('Chọn bộ lọc tài khoản hoặc tài khoản tạo thao tác.');
     return;
   }
   try {
     const data = await phase1Post('/action-queue/run-next', { account_id: accountId });
-    openPhase1Drawer('Run next account result', accountId, data);
+    openPhase1Drawer('Kết quả chạy tiếp theo tài khoản', accountId, data);
     await refreshPhase1Queue();
     await refreshPhase1Leads();
     await refreshPhase1Groups();
   } catch (e) {
-    setPhase1Status('Run next theo account lỗi: ' + e.message, 'text-red-400');
+    setPhase1Status('Chạy tiếp theo tài khoản lỗi: ' + e.message, 'text-red-400');
   }
 }
 
@@ -4538,7 +6380,7 @@ function openPhase1ActionApi(actionId) {
 }
 
 function openPhase1Drawer(title, meta, data) {
-  document.getElementById('phase1DrawerTitle').textContent = title || 'Raw JSON';
+  document.getElementById('phase1DrawerTitle').textContent = title || 'JSON gốc';
   document.getElementById('phase1DrawerMeta').textContent = meta || '';
   document.getElementById('phase1DrawerBody').textContent = JSON.stringify(data || {}, null, 2);
   document.getElementById('phase1JsonDrawer').classList.add('open');
@@ -4554,7 +6396,7 @@ async function refreshPhase1Notifications() {
     renderPhase1Notifications();
     renderPhase1Dashboard();
   } catch (e) {
-    setPhase1Status('Tải notifications lỗi: ' + e.message, 'text-red-400');
+    setPhase1Status('Tải thông báo lỗi: ' + e.message, 'text-red-400');
   }
 }
 
@@ -4565,7 +6407,7 @@ function renderPhase1NotificationList(targetId, limit = 100) {
     .sort((a, b) => String(b.created_at || '').localeCompare(String(a.created_at || '')))
     .slice(0, limit);
   if (!items.length) {
-    el.innerHTML = '<div class="px-4 py-6 text-sm text-gray-500">Chưa có notification.</div>';
+    el.innerHTML = '<div class="px-4 py-6 text-sm text-gray-500">Chưa có thông báo.</div>';
     return;
   }
   el.innerHTML = '<div class="divide-y divide-gray-800">' + items.map((item) => {
@@ -4576,11 +6418,11 @@ function renderPhase1NotificationList(targetId, limit = 100) {
         '<div class="min-w-0 flex-1">' +
           '<div class="text-sm text-white">' + escHtml(item.message || '—') + '</div>' +
           '<div class="text-xs text-gray-500 mt-1">' + escHtml(item.account_id || '—') + ' · ' + escHtml(item.thread_id || '—') + ' · ' + escHtml(formatDateTime(item.created_at)) + '</div>' +
-          (eventId ? '<div class="text-xs text-gray-600 mono mt-1">event: ' + escHtml(eventId) + '</div>' : '') +
+          (eventId ? '<div class="text-xs text-gray-600 mono mt-1">sự kiện: ' + escHtml(eventId) + '</div>' : '') +
         '</div>' +
         '<div class="flex gap-2 shrink-0">' +
-          (eventId ? '<button onclick="prefillPhase1SyncEvent(&quot;' + escHtml(eventId) + '&quot;, &quot;' + escHtml(item.account_id || '') + '&quot;)" class="phase1-btn secondary">Sync</button>' : '') +
-          '<button onclick="openPhase1Drawer(&quot;Notification JSON&quot;, &quot;' + escHtml(item.notification_id || '') + '&quot;, phase1FindNotification(&quot;' + escHtml(item.notification_id || '') + '&quot;))" class="phase1-btn secondary">JSON</button>' +
+          (eventId ? '<button onclick="prefillPhase1SyncEvent(&quot;' + escHtml(eventId) + '&quot;, &quot;' + escHtml(item.account_id || '') + '&quot;)" class="phase1-btn secondary">Đồng bộ</button>' : '') +
+          '<button onclick="openPhase1Drawer(&quot;JSON thông báo&quot;, &quot;' + escHtml(item.notification_id || '') + '&quot;, phase1FindNotification(&quot;' + escHtml(item.notification_id || '') + '&quot;))" class="phase1-btn secondary">JSON</button>' +
         '</div>' +
       '</div>' +
     '</div>';
@@ -4606,7 +6448,7 @@ async function refreshPhase1CrmConfig() {
     phase1Data.crmConfig = await phase1Request('/zalo-crm/config');
     renderPhase1CrmConfig();
   } catch (e) {
-    setPhase1Status('Tải CRM config lỗi: ' + e.message, 'text-red-400');
+    setPhase1Status('Tải cấu hình CRM lỗi: ' + e.message, 'text-red-400');
   }
 }
 
@@ -4615,12 +6457,12 @@ function renderPhase1CrmConfig() {
   if (!el) return;
   const cfg = phase1Data.crmConfig || {};
   const rows = [
-    ['ZALOCRM_BASE_URL', cfg.base_url_configured ? 'configured' : 'not configured'],
-    ['Sync path', cfg.sync_path || '/api/zca-js/conversations/sync'],
-    ['Mock allowed', cfg.mock_allowed ? 'true' : 'false'],
-    ['Secret', cfg.has_secret ? 'configured' : 'not configured'],
-    ['Org ID', cfg.has_org_id ? 'configured' : 'not configured'],
-    ['API key', cfg.has_api_key ? 'configured' : 'not configured'],
+    ['ZALOCRM_BASE_URL', cfg.base_url_configured ? 'đã cấu hình' : 'chưa cấu hình'],
+    ['Đường dẫn đồng bộ', cfg.sync_path || '/api/zca-js/conversations/sync'],
+    ['Cho phép mock', cfg.mock_allowed ? 'có' : 'không'],
+    ['Secret', cfg.has_secret ? 'đã cấu hình' : 'chưa cấu hình'],
+    ['Org ID', cfg.has_org_id ? 'đã cấu hình' : 'chưa cấu hình'],
+    ['API key', cfg.has_api_key ? 'đã cấu hình' : 'chưa cấu hình'],
     ['Timeout', phase1Num(cfg.timeout_ms) + 'ms'],
   ];
   el.innerHTML = rows.map((row) => '<dt>' + escHtml(row[0]) + '</dt><dd>' + escHtml(row[1]) + '</dd>').join('');
@@ -4641,7 +6483,7 @@ async function updatePhase1CustomerStage() {
   };
   try {
     const data = await phase1Post('/customers/' + encodeURIComponent(customerId) + '/stage' + (strict ? '?strict=true' : ''), body, 'PATCH');
-    document.getElementById('phase1StageResult').textContent = 'Updated phone_lead=' + data.updated.phone_lead + ', group_members=' + data.updated.group_members;
+    document.getElementById('phase1StageResult').textContent = 'Đã cập nhật khách SĐT=' + data.updated.phone_lead + ', thành viên nhóm=' + data.updated.group_members;
     await refreshPhase1Leads();
     await refreshPhase1Groups();
     await refreshPhase1DashboardOnly();
@@ -4664,10 +6506,10 @@ async function syncPhase1EventToCrm() {
   try {
     const data = await phase1Post('/zalo-crm/sync-conversation', body);
     document.getElementById('phase1CrmResult').textContent = JSON.stringify(data, null, 2);
-    setPhase1Status('Đã gọi sync ZaloCRM.', 'text-emerald-400');
+    setPhase1Status('Đã gọi đồng bộ ZaloCRM.', 'text-emerald-400');
   } catch (e) {
-    document.getElementById('phase1CrmResult').textContent = 'Lỗi sync: ' + e.message;
-    setPhase1Status('Sync ZaloCRM lỗi: ' + e.message, 'text-red-400');
+    document.getElementById('phase1CrmResult').textContent = 'Đồng bộ lỗi: ' + e.message;
+    setPhase1Status('Đồng bộ ZaloCRM lỗi: ' + e.message, 'text-red-400');
   }
 }
 
@@ -4685,9 +6527,9 @@ async function savePhase1WebhookEvent() {
     if (data.event?.event_id) document.getElementById('phase1SyncEventId').value = data.event.event_id;
     if (data.event?.account_id) document.getElementById('phase1SyncAccountId').value = data.event.account_id;
     await refreshPhase1Notifications();
-    setPhase1Status('Đã lưu event vào Phase 1.', 'text-emerald-400');
+    setPhase1Status('Đã lưu sự kiện vào chiến dịch.', 'text-emerald-400');
   } catch (e) {
-    document.getElementById('phase1CrmResult').textContent = 'Lỗi save event: ' + e.message;
+    document.getElementById('phase1CrmResult').textContent = 'Lưu sự kiện lỗi: ' + e.message;
   }
 }
 
@@ -4698,12 +6540,12 @@ async function sendPhase1TestNotification() {
       type: 'new_inbox',
       account_id: accountId,
       thread_id: document.getElementById('phase1StageCustomerId').value.trim() || 'test-thread',
-      message: 'Phase1 UI test notification',
+      message: 'Thông báo thử từ giao diện chiến dịch',
     });
-    openPhase1Drawer('Test notification', data.notification_id, data);
+    openPhase1Drawer('Thông báo thử', data.notification_id, data);
     await refreshPhase1Notifications();
   } catch (e) {
-    setPhase1Status('Test notification lỗi: ' + e.message, 'text-red-400');
+    setPhase1Status('Gửi thông báo thử lỗi: ' + e.message, 'text-red-400');
   }
 }
 
@@ -4753,7 +6595,7 @@ async function savePhase1GroupMembersCsv() {
     const dataset = {
       id: 'phase1_group_members_' + Date.now().toString(36),
       type: 'phase1_group_members',
-      title: 'Phase1 group members' + (groupId ? (' · ' + groupId) : ''),
+      title: 'Thành viên nhóm chiến dịch' + (groupId ? (' · ' + groupId) : ''),
       accountId: '',
       columns: csv.split('\\n')[0]?.split(',').map((item) => item.replace(/^"|"$/g, '').replace(/""/g, '"')) || [],
       rows: (Array.isArray(phase1Data.groupMembers) ? phase1Data.groupMembers : []).map((row) => ({
@@ -4771,7 +6613,7 @@ async function savePhase1GroupMembersCsv() {
     dataSets.unshift(dataset);
     activeDataSetId = dataset.id;
     saveDataSets();
-    document.getElementById('phase1MembersResult').textContent = 'Đã lưu CSV vào Data tab: ' + dataset.title;
+    document.getElementById('phase1MembersResult').textContent = 'Đã lưu CSV vào tab Dữ liệu: ' + dataset.title;
     refreshDataTab();
   } catch (e) {
     document.getElementById('phase1MembersResult').textContent = 'Lưu CSV lỗi: ' + e.message;
@@ -4786,6 +6628,13 @@ async function loadPhase1DataSet(type) {
     actionQueue: '/action-queue',
     conversationEvents: '/conversation-events',
   };
+  const titles = {
+    phoneLeads: 'Khách SĐT',
+    groupCandidates: 'Nhóm tiềm năng',
+    groupMembers: 'Thành viên nhóm',
+    actionQueue: 'Hàng đợi thao tác',
+    conversationEvents: 'Sự kiện hội thoại',
+  };
   const path = endpoints[type];
   if (!path) return;
   try {
@@ -4799,7 +6648,7 @@ async function loadPhase1DataSet(type) {
     const dataSet = {
       id: 'phase1_' + type + '_' + Date.now().toString(36),
       type: 'phase1_' + type,
-      title: 'Phase1 ' + type,
+      title: (titles[type] || 'Bộ dữ liệu chiến dịch'),
       accountId: '',
       columns,
       rows: rows.map((row) => {
@@ -4816,13 +6665,13 @@ async function loadPhase1DataSet(type) {
     saveDataSets();
     refreshDataTab();
   } catch (e) {
-    alert('Tải dataset lỗi: ' + e.message);
+    alert('Tải bộ dữ liệu lỗi: ' + e.message);
   }
 }
 
 function normalizeListenerPayloadForPhase1(cacheId) {
   const item = phase1ListenerEvents[cacheId];
-  if (!item) throw new Error('Không tìm thấy listener event.');
+  if (!item) throw new Error('Không tìm thấy sự kiện listener.');
   const data = item.data && typeof item.data === 'object' ? item.data : { message_text: String(item.data || '') };
   const accountId = document.getElementById('listenerAccount')?.value || data.account_id || data.accountId || 'unknown';
   const threadId = data.thread_id || data.threadId || data.group_id || data.groupId || data.grid || data.uidFrom || data.senderId || data.fromId || 'unknown';
@@ -4845,11 +6694,11 @@ async function saveListenerEventToPhase1(cacheId) {
   try {
     const payload = normalizeListenerPayloadForPhase1(cacheId);
     const data = await phase1Post('/webhooks/zalo-event', payload);
-    setPhase1Status('Đã lưu listener event vào Phase 1: ' + data.event.event_id, 'text-emerald-400');
+    setPhase1Status('Đã lưu sự kiện listener vào chiến dịch: ' + data.event.event_id, 'text-emerald-400');
     await refreshPhase1Notifications();
     return data;
   } catch (e) {
-    setPhase1Status('Lưu listener event lỗi: ' + e.message, 'text-red-400');
+    setPhase1Status('Lưu sự kiện listener lỗi: ' + e.message, 'text-red-400');
     throw e;
   }
 }
@@ -4870,7 +6719,7 @@ async function syncListenerEventToCrm(cacheId) {
   } catch (e) {
     switchTab('phase1');
     switchPhase1View('crm');
-    document.getElementById('phase1CrmResult').textContent = 'Lỗi sync listener event: ' + e.message;
+    document.getElementById('phase1CrmResult').textContent = 'Đồng bộ sự kiện listener lỗi: ' + e.message;
   }
 }
 
@@ -5052,7 +6901,7 @@ async function finishQRLogin(accountId, ownId = '', displayName = '') {
     qrES.close();
     qrES = null;
   }
-  document.getElementById('qrStatus').textContent = '\u{1F389} Th\u00E0nh c\u00F4ng! ownId: ' + (ownId || accountId || '');
+  document.getElementById('qrStatus').textContent = '\u{1F389} Đăng nhập thành công! ID Zalo: ' + (ownId || accountId || '');
   document.getElementById('qrBtn').disabled = false;
   document.getElementById('qrReloadBtn').disabled = false;
 
@@ -5094,7 +6943,7 @@ function startQrAccountPolling(expectedAccountId = '') {
 
     if (attempts >= 45) {
       stopQrAccountPolling();
-      document.getElementById('qrStatus').textContent = '⚠️ Đã quét nhưng chưa thấy account mới. Bấm Refresh tài khoản hoặc Reload QR Code.';
+      document.getElementById('qrStatus').textContent = '⚠️ Đã quét nhưng chưa thấy tài khoản mới. Bấm Làm mới tài khoản hoặc Tải lại mã QR.';
       document.getElementById('qrBtn').disabled = false;
       document.getElementById('qrReloadBtn').disabled = false;
     }
@@ -5109,7 +6958,7 @@ async function startQRLogin() {
   qrFinishing = false;
   qrKnownAccountIds = accountsCache.map(a => a.accountId);
   document.getElementById('qrContainer').classList.remove('hidden');
-  document.getElementById('qrStatus').textContent = '⏳ Đang lấy QR code...';
+  document.getElementById('qrStatus').textContent = '⏳ Đang lấy mã QR...';
   document.getElementById('qrImage').src = '';
   document.getElementById('qrBtn').disabled = true;
   document.getElementById('qrReloadBtn').disabled = true;
@@ -5134,7 +6983,7 @@ async function startQRLogin() {
   });
   qrES.addEventListener('expired',  () => {
     stopQrAccountPolling();
-    document.getElementById('qrStatus').textContent = '⚠️ QR hết hạn. Bấm Reload QR Code để lấy mã mới.';
+    document.getElementById('qrStatus').textContent = '⚠️ Mã QR hết hạn. Bấm Tải lại mã QR để lấy mã mới.';
     document.getElementById('qrBtn').disabled = false;
     document.getElementById('qrReloadBtn').disabled = false;
   });
@@ -5172,10 +7021,10 @@ async function startQRLogin() {
   qrES.onerror = () => {
     if (!qrES) return;
     document.getElementById('qrStatus').textContent = qrScanned
-      ? '⏳ Kết nối QR bị ngắt sau khi quét. Đang kiểm tra account mới...'
+      ? '⏳ Kết nối QR bị ngắt sau khi quét. Đang kiểm tra tài khoản mới...'
       : qrHasImage
-      ? '⚠️ Kết nối QR bị ngắt trong lúc chờ quét. Bấm Reload QR Code để lấy mã mới.'
-      : '❌ Không kết nối được luồng QR. Kiểm tra server log hoặc proxy rồi thử lại.';
+      ? '⚠️ Kết nối QR bị ngắt trong lúc chờ quét. Bấm Tải lại mã QR để lấy mã mới.'
+      : '❌ Không kết nối được luồng QR. Kiểm tra log máy chủ hoặc proxy rồi thử lại.';
     qrES.close();
     qrES = null;
     document.getElementById('qrBtn').disabled = false;
@@ -5199,7 +7048,7 @@ document.addEventListener('keydown', e => {
 });
 
 // ── Proxy management ──────────────────────────────────────
-let proxyPanelOpen = true;
+let proxyPanelOpen = false;
 
 function toggleProxyPanel() {
   proxyPanelOpen = !proxyPanelOpen;
@@ -5503,9 +7352,9 @@ function makeDatasetTitle(type, toolName, rowCount) {
     friends: 'Danh sách bạn bè',
     groups: 'Danh sách nhóm',
     members: 'Danh sách thành viên nhóm',
-    users: 'Danh sách user',
+    users: 'Danh sách người dùng',
   };
-  const base = labelMap[type] || 'Dataset';
+  const base = labelMap[type] || 'Bộ dữ liệu';
   return base + ' · ' + toolLabel(toolName) + ' · ' + rowCount + ' dòng';
 }
 
@@ -5585,7 +7434,7 @@ function deleteDataSet(id) {
   const idx = dataSets.findIndex((item) => item.id === id);
   if (idx < 0) return;
   const title = dataSets[idx].title;
-  if (!confirm('Xóa dataset "' + title + '"?')) return;
+  if (!confirm('Xóa bộ dữ liệu "' + title + '"?')) return;
   dataSets.splice(idx, 1);
   if (activeDataSetId === id) activeDataSetId = dataSets[0]?.id || '';
   saveDataSets();
@@ -5601,11 +7450,11 @@ function renderDataPreview(dataSet) {
   const wrap = document.getElementById('dataPreviewWrap');
   if (!wrap) return;
   if (!dataSet) {
-    wrap.innerHTML = '<div class="text-sm text-gray-500">Chọn dataset để xem preview.</div>';
+    wrap.innerHTML = '<div class="text-sm text-gray-500">Chọn bộ dữ liệu để xem trước.</div>';
     return;
   }
   if (!dataSet.rows.length) {
-    wrap.innerHTML = '<div class="text-sm text-gray-500">Dataset này không có dòng dữ liệu.</div>';
+    wrap.innerHTML = '<div class="text-sm text-gray-500">Bộ dữ liệu này không có dòng nào.</div>';
     return;
   }
 
@@ -5617,7 +7466,7 @@ function renderDataPreview(dataSet) {
   ).join('');
 
   wrap.innerHTML =
-    '<div class="text-xs text-gray-500 mb-3">Preview tối đa 200 dòng đầu tiên.</div>' +
+    '<div class="text-xs text-gray-500 mb-3">Xem trước tối đa 200 dòng đầu tiên.</div>' +
     '<div class="overflow-auto rounded-xl border border-gray-800 bg-gray-900">' +
       '<table class="w-full text-left">' +
         '<thead class="bg-gray-950 text-gray-500 sticky top-0"><tr>' + head + '</tr></thead>' +
@@ -5635,8 +7484,8 @@ function refreshDataTab() {
   if (!listEl || !titleEl || !metaEl || !exportBtn || !deleteBtn) return;
 
   if (!dataSets.length) {
-    listEl.innerHTML = '<p class="text-xs text-gray-500">Chưa có dataset nào.</p>';
-    titleEl.textContent = 'Chưa chọn dataset';
+    listEl.innerHTML = '<p class="text-xs text-gray-500">Chưa có bộ dữ liệu nào.</p>';
+    titleEl.textContent = 'Chưa chọn bộ dữ liệu';
     metaEl.textContent = 'Xuất CSV từ chat sẽ xuất hiện ở đây.';
     exportBtn.classList.add('hidden');
     deleteBtn.classList.add('hidden');
@@ -5660,7 +7509,7 @@ function refreshDataTab() {
   }).join('');
 
   const active = getActiveDataSet();
-  titleEl.textContent = active?.title || 'Chưa chọn dataset';
+  titleEl.textContent = active?.title || 'Chưa chọn bộ dữ liệu';
   metaEl.textContent = active
     ? ((active.accountId || '—') + ' · ' + active.type + ' · ' + active.rows.length + ' dòng · ' + formatDateTime(active.createdAt))
     : 'Xuất CSV từ chat sẽ xuất hiện ở đây.';
@@ -5715,7 +7564,7 @@ async function sendChat() {
         if (!part.startsWith('data: ')) continue;
         const ev = JSON.parse(part.slice(6));
         if (ev.type === 'tool_call') {
-          setAgentStatus('calling', '\u26A1', 'G\u1ECDi tool: ' + toolLabel(ev.name));
+          setAgentStatus('calling', '\u26A1', 'Gọi công cụ: ' + toolLabel(ev.name));
           const toolEl = appendChatTool(cont, ev.name, ev.args);
           if (ev.durationMs) appendMeta(toolEl, '\u23F1 ' + fmtMs(ev.durationMs));
         } else if (ev.type === 'tool_result') {
@@ -5890,7 +7739,7 @@ function fillChatToolResult(cont, name, raw) {
         if (detection) {
           const btn = document.createElement('button');
           btn.className = 'text-xs px-3 py-1.5 rounded border border-emerald-700 text-emerald-300 hover:text-white hover:border-emerald-500';
-          btn.textContent = 'Xuất CSV vào Data';
+          btn.textContent = 'Xuất CSV vào Dữ liệu';
           btn.onclick = () => {
             const dataSet = saveDetectedDataSet(name, raw);
             if (!dataSet) return;
@@ -5916,18 +7765,18 @@ async function updateChatMcpStatus() {
     const d = await fetch('/ui/mcp/status').then(r => r.json());
     const st = d.data?.[accountId];
     if (st?.connected) {
-      badge.textContent = 'AI tools: ' + st.toolCount + ' ✓';
+      badge.textContent = 'Công cụ AI: ' + st.toolCount + ' ✓';
       badge.className = 'text-xs text-emerald-400';
       btn.classList.add('hidden');
     } else {
-      badge.textContent = 'AI tools: chưa sẵn sàng';
+      badge.textContent = 'Công cụ AI: chưa sẵn sàng';
       badge.className = 'text-xs text-yellow-500';
       btn.classList.remove('hidden');
       btn.textContent = 'Kết nối Zalo MCP';
       btn.disabled = false;
       btn.className = 'text-xs px-2 py-1 rounded bg-indigo-700 hover:bg-indigo-600 text-white font-medium';
     }
-  } catch { badge.textContent = 'AI tools: lỗi kết nối'; badge.className = 'text-xs text-red-400'; btn.classList.add('hidden'); }
+  } catch { badge.textContent = 'Công cụ AI: lỗi kết nối'; badge.className = 'text-xs text-red-400'; btn.classList.add('hidden'); }
 }
 
 async function toggleChatMcp() {
@@ -5941,7 +7790,7 @@ async function toggleChatMcp() {
       body: JSON.stringify({ accountId }),
     });
     const d = await r.json();
-    if (!d.ok) { alert('Lỗi: ' + (d.error || 'Unknown')); btn.disabled = false; btn.textContent = 'Kết nối Zalo MCP'; return; }
+    if (!d.ok) { alert('Lỗi: ' + (d.error || 'Không xác định')); btn.disabled = false; btn.textContent = 'Kết nối Zalo MCP'; return; }
     await updateChatMcpStatus();
   } catch (e) { alert('Lỗi: ' + e.message); btn.disabled = false; btn.textContent = 'Kết nối Zalo MCP'; }
 }
@@ -5999,7 +7848,7 @@ async function refreshMcpTab() {
               '<div class="font-semibold text-white">' + escHtml(primary) + '</div>' +
               (secondary ? '<div class="text-xs text-gray-500 truncate">' + escHtml(secondary) + '</div>' : '') +
               (connected
-                ? '<div class="text-xs text-emerald-400 mt-1">\u25CF Zalo MCP \u0111\u00E3 k\u1EBFt n\u1ED1i \u00B7 ' + toolCount + ' tools</div>'
+                ? '<div class="text-xs text-emerald-400 mt-1">\u25CF Zalo MCP đã kết nối · ' + toolCount + ' công cụ</div>'
                 : '<div class="text-xs text-gray-500 mt-1">\u25CB Zalo MCP ch\u01B0a k\u1EBFt n\u1ED1i</div>') +
             '</div>' +
             (connected
@@ -6009,7 +7858,7 @@ async function refreshMcpTab() {
         if (connected && toolCount > 0) {
           card += '<div class="border-t border-gray-800 px-4 py-2">' +
             '<button onclick="toggleSpecificMcpTools(this, &quot;' + escHtml(s.accountId) + '&quot;, &quot;zalo&quot;)" class="w-full flex items-center justify-between text-xs text-gray-400 hover:text-white py-1">' +
-              '<span>\u26A1 Xem ' + toolCount + ' tools</span><span class="mcp-chevron transition-transform">\u25BC</span>' +
+              '<span>\u26A1 Xem ' + toolCount + ' công cụ</span><span class="mcp-chevron transition-transform">\u25BC</span>' +
             '</button>' +
             '<div class="mcp-tools-list hidden mt-2 max-h-64 overflow-y-auto space-y-1" id="mcp-zalo-tools-' + escHtml(s.accountId) + '"></div>' +
           '</div>';
@@ -6026,10 +7875,10 @@ async function refreshMcpTab() {
       '<div class="bg-gray-900 border border-gray-800 rounded-xl overflow-hidden">' +
         '<div class="p-4 flex items-center gap-4">' +
           '<div class="flex-1 min-w-0">' +
-            '<div class="font-semibold text-white">payOS Payment Manager</div>' +
-            '<div class="text-xs text-gray-500 truncate">Global MCP cho QR, checkout URL, webhook va theo doi thanh toan</div>' +
+            '<div class="font-semibold text-white">Quản lý thanh toán payOS</div>' +
+            '<div class="text-xs text-gray-500 truncate">MCP toàn cục cho mã QR, checkout URL, webhook và theo dõi thanh toán</div>' +
             (payosConnected
-              ? '<div class="text-xs text-emerald-400 mt-1">\u25CF PayOS MCP \u0111\u00E3 k\u1EBFt n\u1ED1i \u00B7 ' + payosToolCount + ' tools</div>'
+              ? '<div class="text-xs text-emerald-400 mt-1">\u25CF PayOS MCP đã kết nối · ' + payosToolCount + ' công cụ</div>'
               : '<div class="text-xs text-gray-500 mt-1">\u25CB PayOS MCP ch\u01B0a k\u1EBFt n\u1ED1i</div>') +
           '</div>' +
           (payosConnected
@@ -6039,7 +7888,7 @@ async function refreshMcpTab() {
         (payosConnected && payosToolCount > 0
           ? '<div class="border-t border-gray-800 px-4 py-2">' +
               '<button onclick="toggleSpecificMcpTools(this, &quot;global&quot;, &quot;payos&quot;)" class="w-full flex items-center justify-between text-xs text-gray-400 hover:text-white py-1">' +
-                '<span>\u26A1 Xem ' + payosToolCount + ' tools</span><span class="mcp-chevron transition-transform">\u25BC</span>' +
+                '<span>\u26A1 Xem ' + payosToolCount + ' công cụ</span><span class="mcp-chevron transition-transform">\u25BC</span>' +
               '</button>' +
               '<div class="mcp-tools-list hidden mt-2 max-h-64 overflow-y-auto space-y-1" id="mcp-payos-tools-global"></div>' +
             '</div>'
@@ -6066,7 +7915,7 @@ async function toggleSpecificMcpTools(btn, accountId, target) {
       : ('/ui/mcp/zalo/tools?accountId=' + encodeURIComponent(accountId));
     const tools = await fetch(url).then(r => r.json());
     if (!Array.isArray(tools) || !tools.length) {
-      list.innerHTML = '<p class="text-xs text-gray-500 py-1">Kh\u00F4ng c\u00F3 tool.</p>';
+      list.innerHTML = '<p class="text-xs text-gray-500 py-1">Không có công cụ.</p>';
     } else {
       list.innerHTML = tools.map(t => {
         const label = TOOL_LABELS[t.name] || t.name;
@@ -6078,13 +7927,13 @@ async function toggleSpecificMcpTools(btn, accountId, target) {
           '</div>' +
           '<div class="hidden px-3 py-2 border-t border-gray-800">' +
             '<p class="text-xs text-gray-400 mb-1">' + escHtml(t.description || 'Kh\u00F4ng c\u00F3 m\u00F4 t\u1EA3') + '</p>' +
-            (params ? '<div class="text-gray-600 text-xs mb-1 uppercase tracking-wider">Parameters</div><pre class="text-blue-300 text-xs bg-gray-950 rounded p-2 overflow-auto max-h-32">' + escHtml(params) + '</pre>' : '') +
+            (params ? '<div class="text-gray-600 text-xs mb-1 uppercase tracking-wider">Tham số</div><pre class="text-blue-300 text-xs bg-gray-950 rounded p-2 overflow-auto max-h-32">' + escHtml(params) + '</pre>' : '') +
           '</div>' +
         '</div>';
       }).join('');
     }
   } catch (e) {
-    list.innerHTML = '<p class="text-xs text-red-400 py-1">L\u1ED7i t\u1EA3i tools: ' + escHtml(String(e)) + '</p>';
+    list.innerHTML = '<p class="text-xs text-red-400 py-1">Lỗi tải công cụ: ' + escHtml(String(e)) + '</p>';
   }
   list.classList.remove('hidden');
   chevron.style.transform = 'rotate(180deg)';
@@ -6098,7 +7947,7 @@ async function mcpZaloConnect(btn, accountId) {
       body: JSON.stringify({ accountId }),
     });
     const d = await r.json();
-    if (!d.ok) { alert('Lỗi: ' + (d.error || 'Unknown')); btn.disabled = false; btn.textContent = 'Kết nối Zalo MCP'; return; }
+    if (!d.ok) { alert('Lỗi: ' + (d.error || 'Không xác định')); btn.disabled = false; btn.textContent = 'Kết nối Zalo MCP'; return; }
     await refreshMcpTab();
   } catch (e) { alert('Lỗi: ' + e.message); btn.disabled = false; btn.textContent = 'Kết nối Zalo MCP'; }
 }
@@ -6114,7 +7963,7 @@ async function mcpPayosConnect(btn) {
   try {
     const r = await fetch('/ui/mcp/payos/connect', { method: 'POST' });
     const d = await r.json();
-    if (!d.ok) { alert('Lỗi: ' + (d.error || 'Unknown')); btn.disabled = false; btn.textContent = 'Kết nối PayOS MCP'; return; }
+    if (!d.ok) { alert('Lỗi: ' + (d.error || 'Không xác định')); btn.disabled = false; btn.textContent = 'Kết nối PayOS MCP'; return; }
     await refreshMcpTab();
     await updateChatMcpStatus();
   } catch (e) { alert('Lỗi: ' + e.message); btn.disabled = false; btn.textContent = 'Kết nối PayOS MCP'; }
@@ -6172,20 +8021,20 @@ async function fetchTools() {
     if (!accountId) { document.getElementById('toolsCount').textContent = '0'; document.getElementById('toolsList').innerHTML = '<div class="tp-empty">Chưa có tài khoản</div>'; return; }
     const stD = await fetch('/ui/mcp/status').then(r => r.json());
     const mcpSt = stD.data?.[accountId];
-    if (!mcpSt?.connected) { document.getElementById('toolsCount').textContent = '0'; document.getElementById('toolsList').innerHTML = '<div class="tp-empty">Chưa có AI tools</div>'; return; }
+    if (!mcpSt?.connected) { document.getElementById('toolsCount').textContent = '0'; document.getElementById('toolsList').innerHTML = '<div class="tp-empty">Chưa có công cụ AI</div>'; return; }
     const r = await fetch('/ui/mcp/tools?accountId=' + encodeURIComponent(accountId));
     toolsData = await r.json();
     document.getElementById('toolsCount').textContent = toolsData.length;
     renderTools(toolsData);
   } catch (e) {
     document.getElementById('toolsCount').textContent = '0';
-    document.getElementById('toolsList').innerHTML = '<div class="tp-empty">Lỗi tải tools</div>';
+    document.getElementById('toolsList').innerHTML = '<div class="tp-empty">Lỗi tải công cụ</div>';
   }
 }
 
 function renderTools(list) {
   const el = document.getElementById('toolsList');
-  if (!list.length) { el.innerHTML = '<div class="tp-empty">Không tìm thấy tool</div>'; return; }
+  if (!list.length) { el.innerHTML = '<div class="tp-empty">Không tìm thấy công cụ</div>'; return; }
   el.innerHTML = list.map(t => {
     const label = TOOL_LABELS[t.name] || t.name;
     const params = t.parameters ? JSON.stringify(t.parameters, null, 2) : null;
@@ -6196,7 +8045,7 @@ function renderTools(list) {
       '</div>' +
       '<div class="tp-card-body">' +
         '<div class="tp-card-desc">' + escHtml(t.description || 'Không có mô t\u1EA3') + '</div>' +
-        (params ? '<div class="tp-card-params-label">Parameters</div><div class="tp-card-params">' + escHtml(params) + '</div>' : '') +
+        (params ? '<div class="tp-card-params-label">Tham số</div><div class="tp-card-params">' + escHtml(params) + '</div>' : '') +
       '</div>' +
     '</div>';
   }).join('');
@@ -6223,10 +8072,14 @@ function closeToolsPanel() {
 // ── Init ───────────────────────────────────────────────────
 renderMethodList();
 renderHistory();
+renderMessageStats();
+renderMessageList();
+renderMessageRuns();
 renderManageOverview();
 restoreChatHistories();
 restoreDataSets();
 refreshDataTab();
+applyFeatureFlags();
 loadMethodStatus();
 refreshAccounts();
 refreshProxies();

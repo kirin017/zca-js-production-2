@@ -1,0 +1,302 @@
+import { Hono } from "hono";
+import { z } from "zod";
+import type { API } from "../../../dist/apis.js";
+import { normalizeStoredMessages } from "../messages.ts";
+import { sessionMiddleware } from "../middleware/session.ts";
+import { getSession } from "../sessions.ts";
+import {
+    getAccountSnapshot,
+    getMessageStats,
+    hideStoredMessage,
+    loadMessageSyncRuns,
+    loadMessages,
+    saveMessageSyncRun,
+    saveSyncedMessages,
+    updateStoredMessage,
+    type StoredMessageSyncRun,
+    type StoredMessageThreadType,
+} from "../store.ts";
+
+type MessagesEnv = { Variables: { api: API } };
+type SyncTarget = { threadId: string; threadType: StoredMessageThreadType };
+
+const SyncBodySchema = z.object({
+    mode: z.enum(["thread", "groups", "known_threads"]).default("groups"),
+    threadId: z.string().trim().min(1).optional(),
+    threadType: z.enum(["user", "group"]).default("group"),
+    limitPerThread: z.coerce.number().int().min(1).max(500).default(50),
+    maxThreads: z.coerce.number().int().min(1).max(200).default(25),
+});
+
+const UpdateMessageSchema = z.object({
+    hidden: z.boolean().optional(),
+    pinned: z.boolean().optional(),
+    tags: z.array(z.string().trim().min(1).max(40)).max(12).optional(),
+    note: z.string().max(500).optional(),
+});
+
+const app = new Hono<MessagesEnv>();
+
+app.use("/:accountId", sessionMiddleware);
+app.use("/:accountId/*", sessionMiddleware);
+
+function parseBoolean(value: string | undefined): boolean | undefined {
+    if (value === undefined) return undefined;
+    if (["1", "true", "yes", "on"].includes(value.toLowerCase())) return true;
+    if (["0", "false", "no", "off"].includes(value.toLowerCase())) return false;
+    return undefined;
+}
+
+function makeSyncRun(accountId: string, body: z.infer<typeof SyncBodySchema>): StoredMessageSyncRun {
+    return {
+        sync_id: `msg_sync_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
+        account_id: accountId,
+        thread_id: body.threadId,
+        thread_type: body.threadType,
+        mode: body.mode,
+        status: "running",
+        requested_limit: body.limitPerThread,
+        scanned_threads: 0,
+        fetched: 0,
+        inserted: 0,
+        updated: 0,
+        duplicates: 0,
+        errors: [],
+        started_at: new Date().toISOString(),
+    };
+}
+
+function uniqueTargets(targets: SyncTarget[], maxThreads: number): SyncTarget[] {
+    const seen = new Set<string>();
+    const result: SyncTarget[] = [];
+    for (const target of targets) {
+        const key = `${target.threadType}:${target.threadId}`;
+        if (seen.has(key)) continue;
+        seen.add(key);
+        result.push(target);
+        if (result.length >= maxThreads) break;
+    }
+    return result;
+}
+
+async function getGroupTargets(api: API, accountId: string, maxThreads: number): Promise<SyncTarget[]> {
+    const snapshotGroups = getAccountSnapshot(accountId)?.groups?.items ?? [];
+    const storedTargets = snapshotGroups
+        .map((group) => String(group.groupId || "").trim())
+        .filter(Boolean)
+        .map((threadId) => ({ threadId, threadType: "group" as const }));
+
+    if (storedTargets.length) return uniqueTargets(storedTargets, maxThreads);
+
+    const response = await api.getAllGroups();
+    const groupIds = Object.keys(response.gridVerMap ?? {});
+    return uniqueTargets(groupIds.map((threadId) => ({ threadId, threadType: "group" as const })), maxThreads);
+}
+
+function getKnownGroupTargets(accountId: string, maxThreads: number): SyncTarget[] {
+    const messages = loadMessages({
+        accountId,
+        threadType: "group",
+        includeHidden: true,
+        limit: 500,
+    }).items;
+    return uniqueTargets(messages.map((message) => ({ threadId: message.thread_id, threadType: "group" })), maxThreads);
+}
+
+async function getSyncTargets(api: API, accountId: string, body: z.infer<typeof SyncBodySchema>): Promise<SyncTarget[]> {
+    if (body.mode === "thread") {
+        if (!body.threadId) throw new Error("threadId is required when mode is thread.");
+        return [{ threadId: body.threadId, threadType: body.threadType }];
+    }
+
+    if (body.mode === "known_threads") {
+        const known = getKnownGroupTargets(accountId, body.maxThreads);
+        if (known.length) return known;
+    }
+
+    return getGroupTargets(api, accountId, body.maxThreads);
+}
+
+async function fetchGroupHistory(api: API, groupId: string, limit: number): Promise<{
+    messages: unknown[];
+    cursor?: { lastActionId?: string; lastActionIdOther?: string };
+}> {
+    const messages: unknown[] = [];
+    let cursor: { lastActionId?: string; lastActionIdOther?: string } | undefined;
+    let remaining = limit;
+
+    while (remaining > 0) {
+        const batchSize = Math.min(50, remaining);
+        const response = await api.getGroupChatHistory(groupId, batchSize, cursor);
+        const groupMessages = Array.isArray(response.groupMsgs) ? response.groupMsgs : [];
+        messages.push(...groupMessages);
+
+        const nextCursor = {
+            lastActionId: response.lastActionId,
+            lastActionIdOther: response.lastActionIdOther,
+        };
+        remaining -= groupMessages.length || batchSize;
+
+        if (!response.more || !nextCursor.lastActionId || nextCursor.lastActionId === cursor?.lastActionId) {
+            cursor = nextCursor;
+            break;
+        }
+
+        cursor = nextCursor;
+    }
+
+    return { messages, cursor };
+}
+
+async function syncTarget(api: API, accountId: string, target: SyncTarget, limit: number): Promise<{
+    fetched: number;
+    inserted: number;
+    updated: number;
+    duplicates: number;
+    cursor?: { lastActionId?: string; lastActionIdOther?: string };
+}> {
+    const session = getSession(accountId);
+    if (target.threadType === "user") {
+        throw new Error(
+            "ZCA hiện chưa có API đọc lịch sử cũ cho DM. DM sẽ được lưu khi listener nhận message/old_messages.",
+        );
+    }
+
+    const history = await fetchGroupHistory(api, target.threadId, limit);
+    const normalized = normalizeStoredMessages(accountId, session?.ownId, history.messages, target.threadType);
+    const saved = saveSyncedMessages(normalized);
+    return {
+        fetched: normalized.length,
+        inserted: saved.inserted,
+        updated: saved.updated,
+        duplicates: saved.duplicates,
+        cursor: history.cursor,
+    };
+}
+
+app.get("/:accountId/stats", (c) => {
+    const accountId = c.req.param("accountId");
+    return c.json({ ok: true, data: getMessageStats(accountId) });
+});
+
+app.get("/:accountId/sync-runs", (c) => {
+    const accountId = c.req.param("accountId");
+    const limit = Number(c.req.query("limit") ?? 50);
+    return c.json({ ok: true, data: loadMessageSyncRuns(accountId, limit) });
+});
+
+app.post("/:accountId/sync", async (c) => {
+    const accountId = c.req.param("accountId");
+    const api = c.get("api");
+
+    let body: unknown;
+    try { body = await c.req.json(); } catch { body = {}; }
+
+    const parsed = SyncBodySchema.safeParse(body);
+    if (!parsed.success) return c.json({ ok: false, error: parsed.error.flatten() }, 400);
+
+    const run = makeSyncRun(accountId, parsed.data);
+    saveMessageSyncRun(run);
+
+    try {
+        const targets = await getSyncTargets(api, accountId, parsed.data);
+        if (!targets.length) {
+            run.status = "failed";
+            run.finished_at = new Date().toISOString();
+            run.errors.push({ message: "Không tìm thấy hội thoại nhóm để đồng bộ." });
+            saveMessageSyncRun(run);
+            return c.json({ ok: false, error: run.errors[0]?.message, data: run }, 404);
+        }
+
+        for (const target of targets) {
+            run.scanned_threads += 1;
+            try {
+                const result = await syncTarget(api, accountId, target, parsed.data.limitPerThread);
+                run.fetched += result.fetched;
+                run.inserted += result.inserted;
+                run.updated += result.updated;
+                run.duplicates += result.duplicates;
+                run.cursor = result.cursor;
+            } catch (err) {
+                run.errors.push({
+                    thread_id: target.threadId,
+                    thread_type: target.threadType,
+                    message: err instanceof Error ? err.message : String(err),
+                });
+            }
+        }
+
+        run.status = run.errors.length ? (run.fetched ? "partial" : "failed") : "success";
+        run.finished_at = new Date().toISOString();
+        saveMessageSyncRun(run);
+
+        return c.json({
+            ok: run.status !== "failed",
+            data: {
+                run,
+                stats: getMessageStats(accountId),
+            },
+        }, run.status === "failed" ? 422 : 200);
+    } catch (err) {
+        run.status = "failed";
+        run.finished_at = new Date().toISOString();
+        run.errors.push({ message: err instanceof Error ? err.message : String(err) });
+        saveMessageSyncRun(run);
+        return c.json({ ok: false, error: run.errors.at(-1)?.message, data: run }, 500);
+    }
+});
+
+app.get("/:accountId", (c) => {
+    const accountId = c.req.param("accountId");
+    const threadType = c.req.query("threadType") as StoredMessageThreadType | undefined;
+    const direction = c.req.query("direction") as "inbound" | "outbound" | undefined;
+    const limit = Number(c.req.query("limit") ?? 100);
+    const offset = Number(c.req.query("offset") ?? 0);
+    const result = loadMessages({
+        accountId,
+        q: c.req.query("q"),
+        threadId: c.req.query("threadId"),
+        threadType: threadType === "user" || threadType === "group" ? threadType : undefined,
+        direction: direction === "inbound" || direction === "outbound" ? direction : undefined,
+        includeHidden: parseBoolean(c.req.query("includeHidden")),
+        pinned: parseBoolean(c.req.query("pinned")),
+        from: c.req.query("from"),
+        to: c.req.query("to"),
+        limit,
+        offset,
+    });
+
+    return c.json({
+        ok: true,
+        data: {
+            ...result,
+            limit,
+            offset,
+        },
+    });
+});
+
+app.patch("/:accountId/:messageId", async (c) => {
+    const accountId = c.req.param("accountId");
+    const messageId = c.req.param("messageId");
+
+    let body: unknown;
+    try { body = await c.req.json(); } catch { return c.json({ ok: false, error: "Invalid JSON body" }, 400); }
+
+    const parsed = UpdateMessageSchema.safeParse(body);
+    if (!parsed.success) return c.json({ ok: false, error: parsed.error.flatten() }, 400);
+
+    const updated = updateStoredMessage(accountId, messageId, parsed.data);
+    if (!updated) return c.json({ ok: false, error: "Không tìm thấy tin nhắn." }, 404);
+    return c.json({ ok: true, data: updated });
+});
+
+app.delete("/:accountId/:messageId", (c) => {
+    const accountId = c.req.param("accountId");
+    const messageId = c.req.param("messageId");
+    const updated = hideStoredMessage(accountId, messageId);
+    if (!updated) return c.json({ ok: false, error: "Không tìm thấy tin nhắn." }, 404);
+    return c.json({ ok: true, data: updated });
+});
+
+export default app;

@@ -276,6 +276,28 @@ export async function getDefaultHeaders(ctx: ContextBase, origin: string = "http
     };
 }
 
+function splitSetCookieHeader(header: string): string[] {
+    return header.split(/,(?=\s*[^;,=\s]+=[^;,]*)/).map((cookie) => cookie.trim()).filter(Boolean);
+}
+
+function getSetCookieHeaders(headers: Headers): string[] {
+    const headersWithCookieHelpers = headers as Headers & {
+        getSetCookie?: () => string[];
+        raw?: () => Record<string, string[] | undefined>;
+    };
+
+    if (typeof headersWithCookieHelpers.getSetCookie === "function") {
+        return headersWithCookieHelpers.getSetCookie();
+    }
+
+    if (typeof headersWithCookieHelpers.raw === "function") {
+        return headersWithCookieHelpers.raw()["set-cookie"] ?? [];
+    }
+
+    const setCookie = headers.get("set-cookie");
+    return setCookie ? splitSetCookieHeader(setCookie) : [];
+}
+
 export async function request(ctx: ContextBase, url: string, options?: RequestInit, raw = false) {
     if (!ctx.cookie) ctx.cookie = new toughCookie.CookieJar();
     const origin = new URL(url).origin;
@@ -315,18 +337,8 @@ export async function request(ctx: ContextBase, url: string, options?: RequestIn
     }
 
     const response = await ctx.options.polyfill(url, _options);
-    const setCookieRaw = response.headers.get("set-cookie");
-    if (setCookieRaw && !raw) {
-        // Use getSetCookie() (Node.js 18+) to properly parse multi-cookie headers.
-        // The split(", ") method breaks cookies containing Expires dates with commas
-        // (e.g., "Expires=Wed, 18 Mar 2026..."), causing critical cookies like
-        // zpsid and zpw_sek to be lost during QR login flow.
-        let cookieStrings: string[];
-        if (typeof response.headers.getSetCookie === "function") {
-            cookieStrings = response.headers.getSetCookie();
-        } else {
-            cookieStrings = setCookieRaw.split(", ");
-        }
+    const cookieStrings = raw ? [] : getSetCookieHeaders(response.headers);
+    if (cookieStrings.length > 0) {
         for (const cookie of cookieStrings) {
             const parsed = toughCookie.Cookie.parse(cookie);
             try {

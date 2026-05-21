@@ -568,6 +568,15 @@ app.post("/:accountId/proxy", async (c) => {
         });
     } catch (err) {
         const message = err instanceof ZaloApiError ? err.message : String(err);
+        if (err instanceof ZaloApiError) {
+            return c.json(
+                {
+                    ok: false,
+                    error: `${message}. Stored cookie/session can no longer create a new login. Use "Quet QR lai" with the proxy selected instead of "Ap dung proxy".`,
+                },
+                400,
+            );
+        }
         return c.json({ ok: false, error: message }, 500);
     }
 });

@@ -317,6 +317,110 @@ export type StoredConversationEvent = {
     created_at: string;
 };
 
+export type StoredMessageThreadType = "user" | "group";
+export type StoredMessageDirection = "inbound" | "outbound";
+export type StoredMessageSyncMode = "thread" | "groups" | "known_threads";
+export type StoredMessageSyncStatus = "running" | "success" | "partial" | "failed";
+
+export type StoredSyncedMessage = {
+    message_id: string;
+    account_id: string;
+    thread_id: string;
+    thread_type: StoredMessageThreadType;
+    direction: StoredMessageDirection;
+    sender_id?: string;
+    sender_name?: string;
+    message_text?: string;
+    message_type?: string;
+    status?: number;
+    timestamp?: number;
+    sent_at?: string;
+    synced_at: string;
+    updated_at: string;
+    action_id?: string;
+    msg_id?: string;
+    cli_msg_id?: string;
+    real_msg_id?: string;
+    content_kind?: string;
+    attachments?: unknown[];
+    quote?: unknown;
+    raw?: unknown;
+    hidden?: boolean;
+    pinned?: boolean;
+    tags?: string[];
+    note?: string;
+};
+
+export type StoredMessageSyncError = {
+    thread_id?: string;
+    thread_type?: StoredMessageThreadType;
+    message: string;
+};
+
+export type StoredMessageSyncRun = {
+    sync_id: string;
+    account_id: string;
+    thread_id?: string;
+    thread_type?: StoredMessageThreadType;
+    mode: StoredMessageSyncMode;
+    status: StoredMessageSyncStatus;
+    requested_limit: number;
+    scanned_threads: number;
+    fetched: number;
+    inserted: number;
+    updated: number;
+    duplicates: number;
+    errors: StoredMessageSyncError[];
+    started_at: string;
+    finished_at?: string;
+    cursor?: {
+        lastActionId?: string;
+        lastActionIdOther?: string;
+    };
+};
+
+export type StoredMessageFilters = {
+    accountId?: string;
+    q?: string;
+    threadId?: string;
+    threadType?: StoredMessageThreadType;
+    direction?: StoredMessageDirection;
+    includeHidden?: boolean;
+    pinned?: boolean;
+    from?: string;
+    to?: string;
+    limit?: number;
+    offset?: number;
+};
+
+export type StoredMessageListResult = {
+    items: StoredSyncedMessage[];
+    total: number;
+};
+
+export type StoredMessageUpsertResult = {
+    inserted: number;
+    updated: number;
+    duplicates: number;
+    items: StoredSyncedMessage[];
+};
+
+export type StoredMessageStats = {
+    total: number;
+    visible: number;
+    hidden: number;
+    pinned: number;
+    threads: number;
+    groups: number;
+    users: number;
+    inbound: number;
+    outbound: number;
+    lastMessageAt?: string;
+    lastSyncedAt?: string;
+    lastRun?: StoredMessageSyncRun;
+    lastError?: StoredMessageSyncRun;
+};
+
 export type StoredCustomerStageHistory = {
     history_id: string;
     customer_id: string;
@@ -349,6 +453,8 @@ type StoreData = {
     botLogs: StoredBotLog[];
     botThreadMemories: StoredBotThreadMemory[];
     botUserMemories: StoredBotUserMemory[];
+    messages: StoredSyncedMessage[];
+    messageSyncRuns: StoredMessageSyncRun[];
     zaloAccounts: StoredZaloAccount[];
     profileSets: StoredProfileSet[];
     leadSources: StoredLeadSource[];
@@ -370,6 +476,8 @@ function emptyStoreData(): StoreData {
         botLogs: [],
         botThreadMemories: [],
         botUserMemories: [],
+        messages: [],
+        messageSyncRuns: [],
         zaloAccounts: [],
         profileSets: [],
         leadSources: [],
@@ -394,6 +502,8 @@ function normalizeStoreData(raw: unknown): StoreData {
         botLogs: Array.isArray(data.botLogs) ? data.botLogs : [],
         botThreadMemories: Array.isArray(data.botThreadMemories) ? data.botThreadMemories : [],
         botUserMemories: Array.isArray(data.botUserMemories) ? data.botUserMemories : [],
+        messages: Array.isArray(data.messages) ? data.messages : [],
+        messageSyncRuns: Array.isArray(data.messageSyncRuns) ? data.messageSyncRuns : [],
         zaloAccounts: Array.isArray(data.zaloAccounts) ? data.zaloAccounts : [],
         profileSets: Array.isArray(data.profileSets) ? data.profileSets : [],
         leadSources: Array.isArray(data.leadSources) ? data.leadSources : [],
@@ -621,6 +731,225 @@ export function clearBotUserMemories(accountId: string): void {
     const d = get();
     d.botUserMemories = d.botUserMemories.filter((item) => item.accountId !== accountId);
     flush();
+}
+
+const MAX_SYNCED_MESSAGES_PER_ACCOUNT = 20000;
+const MAX_MESSAGE_SYNC_RUNS_PER_ACCOUNT = 300;
+
+function getMessageSortValue(message: StoredSyncedMessage): number {
+    if (typeof message.timestamp === "number" && Number.isFinite(message.timestamp)) return message.timestamp;
+    const sentAt = message.sent_at ? Date.parse(message.sent_at) : Number.NaN;
+    if (Number.isFinite(sentAt)) return sentAt;
+    const syncedAt = Date.parse(message.synced_at);
+    return Number.isFinite(syncedAt) ? syncedAt : 0;
+}
+
+function messageMatchesFilters(message: StoredSyncedMessage, filters: StoredMessageFilters): boolean {
+    if (filters.accountId && message.account_id !== filters.accountId) return false;
+    if (!filters.includeHidden && message.hidden) return false;
+    if (filters.threadId && message.thread_id !== filters.threadId) return false;
+    if (filters.threadType && message.thread_type !== filters.threadType) return false;
+    if (filters.direction && message.direction !== filters.direction) return false;
+    if (filters.pinned !== undefined && !!message.pinned !== filters.pinned) return false;
+
+    const sentTime = getMessageSortValue(message);
+    if (filters.from) {
+        const from = Date.parse(filters.from);
+        if (Number.isFinite(from) && sentTime < from) return false;
+    }
+    if (filters.to) {
+        const to = Date.parse(filters.to);
+        if (Number.isFinite(to) && sentTime > to) return false;
+    }
+
+    const query = filters.q?.trim().toLowerCase();
+    if (query) {
+        const haystack = [
+            message.message_text,
+            message.sender_name,
+            message.sender_id,
+            message.thread_id,
+            message.message_type,
+            message.note,
+            ...(message.tags ?? []),
+        ].filter(Boolean).join(" ").toLowerCase();
+        if (!haystack.includes(query)) return false;
+    }
+
+    return true;
+}
+
+function normalizeMessageLimit(limit?: number): number {
+    if (!limit || !Number.isFinite(limit)) return 100;
+    return Math.max(1, Math.min(500, Math.floor(limit)));
+}
+
+function trimMessagesForAccount(data: StoreData, accountId: string): void {
+    const accountMessages = data.messages
+        .filter((item) => item.account_id === accountId)
+        .sort((left, right) => getMessageSortValue(right) - getMessageSortValue(left));
+    const keepIds = new Set(accountMessages.slice(0, MAX_SYNCED_MESSAGES_PER_ACCOUNT).map((item) => item.message_id));
+    data.messages = data.messages.filter((item) => item.account_id !== accountId || keepIds.has(item.message_id));
+}
+
+function comparableMessage(message: StoredSyncedMessage): string {
+    const { synced_at, updated_at, hidden, pinned, tags, note, ...rest } = message;
+    void synced_at;
+    void updated_at;
+    void hidden;
+    void pinned;
+    void tags;
+    void note;
+    return JSON.stringify(rest);
+}
+
+export function loadMessages(filters: StoredMessageFilters = {}): StoredMessageListResult {
+    const limit = normalizeMessageLimit(filters.limit);
+    const offset = Math.max(0, Math.floor(filters.offset ?? 0));
+    const matches = get()
+        .messages
+        .filter((message) => messageMatchesFilters(message, filters))
+        .sort((left, right) => {
+            if (!!left.pinned !== !!right.pinned) return left.pinned ? -1 : 1;
+            return getMessageSortValue(right) - getMessageSortValue(left);
+        });
+
+    return {
+        items: matches.slice(offset, offset + limit),
+        total: matches.length,
+    };
+}
+
+export function getStoredMessage(accountId: string, messageId: string): StoredSyncedMessage | undefined {
+    return get().messages.find((item) => item.account_id === accountId && item.message_id === messageId);
+}
+
+export function saveSyncedMessages(messages: StoredSyncedMessage[]): StoredMessageUpsertResult {
+    const d = get();
+    let inserted = 0;
+    let updated = 0;
+    let duplicates = 0;
+    const saved: StoredSyncedMessage[] = [];
+    const touchedAccounts = new Set<string>();
+
+    for (const message of messages) {
+        const idx = d.messages.findIndex(
+            (item) => item.account_id === message.account_id && item.message_id === message.message_id,
+        );
+        touchedAccounts.add(message.account_id);
+
+        if (idx >= 0) {
+            const existing = d.messages[idx];
+            const merged: StoredSyncedMessage = {
+                ...existing,
+                ...message,
+                hidden: existing.hidden,
+                pinned: existing.pinned,
+                tags: existing.tags,
+                note: existing.note,
+                updated_at: new Date().toISOString(),
+            };
+
+            if (comparableMessage(existing) === comparableMessage(merged)) {
+                duplicates += 1;
+            } else {
+                updated += 1;
+            }
+
+            d.messages[idx] = merged;
+            saved.push(merged);
+        } else {
+            d.messages.push(message);
+            saved.push(message);
+            inserted += 1;
+        }
+    }
+
+    for (const accountId of touchedAccounts) {
+        trimMessagesForAccount(d, accountId);
+    }
+
+    if (messages.length) flush();
+    return { inserted, updated, duplicates, items: saved };
+}
+
+export function updateStoredMessage(
+    accountId: string,
+    messageId: string,
+    patch: Partial<Pick<StoredSyncedMessage, "hidden" | "pinned" | "tags" | "note">>,
+): StoredSyncedMessage | undefined {
+    const d = get();
+    const idx = d.messages.findIndex((item) => item.account_id === accountId && item.message_id === messageId);
+    if (idx < 0) return undefined;
+
+    d.messages[idx] = {
+        ...d.messages[idx],
+        ...patch,
+        updated_at: new Date().toISOString(),
+    };
+    flush();
+    return d.messages[idx];
+}
+
+export function hideStoredMessage(accountId: string, messageId: string): StoredSyncedMessage | undefined {
+    return updateStoredMessage(accountId, messageId, { hidden: true });
+}
+
+export function loadMessageSyncRuns(accountId?: string, limit: number = 50): StoredMessageSyncRun[] {
+    const normalizedLimit = Math.max(1, Math.min(300, Math.floor(limit)));
+    return get()
+        .messageSyncRuns
+        .filter((run) => !accountId || run.account_id === accountId)
+        .sort((left, right) => right.started_at.localeCompare(left.started_at))
+        .slice(0, normalizedLimit);
+}
+
+export function saveMessageSyncRun(run: StoredMessageSyncRun): StoredMessageSyncRun {
+    const d = get();
+    d.messageSyncRuns = upsertBy(d.messageSyncRuns, run, (item) => item.sync_id === run.sync_id);
+
+    const accountRuns = d.messageSyncRuns
+        .filter((item) => item.account_id === run.account_id)
+        .sort((left, right) => right.started_at.localeCompare(left.started_at));
+    const keepIds = new Set(accountRuns.slice(0, MAX_MESSAGE_SYNC_RUNS_PER_ACCOUNT).map((item) => item.sync_id));
+    d.messageSyncRuns = d.messageSyncRuns.filter((item) => item.account_id !== run.account_id || keepIds.has(item.sync_id));
+    flush();
+    return run;
+}
+
+export function getMessageStats(accountId: string): StoredMessageStats {
+    const messages = get().messages.filter((item) => item.account_id === accountId);
+    const visibleMessages = messages.filter((item) => !item.hidden);
+    const visibleThreadKeys = new Set(visibleMessages.map((item) => `${item.thread_type}:${item.thread_id}`));
+    const groupThreadIds = new Set(
+        visibleMessages.filter((item) => item.thread_type === "group").map((item) => item.thread_id),
+    );
+    const userThreadIds = new Set(
+        visibleMessages.filter((item) => item.thread_type === "user").map((item) => item.thread_id),
+    );
+    const runs = loadMessageSyncRuns(accountId, MAX_MESSAGE_SYNC_RUNS_PER_ACCOUNT);
+    const lastMessage = visibleMessages
+        .slice()
+        .sort((left, right) => getMessageSortValue(right) - getMessageSortValue(left))[0];
+    const lastSynced = messages
+        .slice()
+        .sort((left, right) => right.synced_at.localeCompare(left.synced_at))[0];
+
+    return {
+        total: messages.length,
+        visible: visibleMessages.length,
+        hidden: messages.length - visibleMessages.length,
+        pinned: visibleMessages.filter((item) => item.pinned).length,
+        threads: visibleThreadKeys.size,
+        groups: groupThreadIds.size,
+        users: userThreadIds.size,
+        inbound: visibleMessages.filter((item) => item.direction === "inbound").length,
+        outbound: visibleMessages.filter((item) => item.direction === "outbound").length,
+        lastMessageAt: lastMessage?.sent_at,
+        lastSyncedAt: lastSynced?.synced_at,
+        lastRun: runs[0],
+        lastError: runs.find((item) => item.status === "failed" || item.status === "partial"),
+    };
 }
 
 function phase1Id(prefix: string): string {

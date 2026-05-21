@@ -17,5 +17,5 @@ export default defineConfig([
             "no-extra-boolean-cast": "off",
         },
     },
-    globalIgnores(["dist/*", "ui/server.js", ".venv/*", "mcp/dist/*"]),
+    globalIgnores(["dist/*", "ui/server.js", ".venv/*", "mcp/dist/*", "tmp-work/**"]),
 ]);

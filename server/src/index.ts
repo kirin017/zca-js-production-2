@@ -7,6 +7,7 @@ import proxyRouter, { API_METHODS } from "./routes/proxy.ts";
 import listenRouter from "./routes/listen.ts";
 import proxiesRouter from "./routes/proxies.ts";
 import accountManagerRouter from "./routes/account-manager.ts";
+import messagesRouter from "./routes/messages.ts";
 import payosRouter from "./routes/payos.ts";
 import phase1Router from "./routes/zalo-phase1.ts";
 import { UI_HTML } from "./ui.ts";
@@ -28,7 +29,7 @@ import { streamSSE } from "hono/streaming";
 import { Zalo } from "../../dist/index.js";
 import { addSession, getStoredLogins, buildZaloOptions, resolveSessionIdentity } from "./sessions.ts";
 import { restoreProxies } from "./proxies.ts";
-import { loadMethodStatus, removeStoredSession, saveMethodStatus, type MethodStatusMap } from "./store.ts";
+import { loadMethodStatus, saveMethodStatus, type MethodStatusMap } from "./store.ts";
 
 async function restoreSessions() {
     const stored = getStoredLogins();
@@ -58,9 +59,7 @@ async function restoreSessions() {
             console.log(`  Restored session: ${s.accountId} (uid=${ownId})`);
         } catch (err) {
             console.warn(`  Failed to restore session "${s.accountId}": ${err instanceof Error ? err.message : String(err)}`);
-            if (removeStoredSession(s.accountId)) {
-                console.warn(`  Removed invalid stored session "${s.accountId}" from data store.`);
-            }
+            console.warn(`  Keeping stored session "${s.accountId}" so it can be retried or refreshed by QR login.`);
         }
     }
 }
@@ -72,6 +71,7 @@ app.route("/proxies", proxiesRouter);
 app.route("/api", proxyRouter);
 app.route("/api", listenRouter);
 app.route("/ui/accounts/manage", accountManagerRouter);
+app.route("/messages", messagesRouter);
 app.route("/payos", payosRouter);
 app.route("/phase1", phase1Router);
 
@@ -840,6 +840,7 @@ app.get("/", (c) =>
         ui: "/ui",
         docs: "/docs",
         accounts: "/accounts",
+        messages: "/messages/{accountId}",
         phase1: "/phase1/dashboard",
     }),
 );
