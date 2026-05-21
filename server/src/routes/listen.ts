@@ -3,13 +3,16 @@ import { streamSSE } from "hono/streaming";
 import { sessionMiddleware } from "../middleware/session.ts";
 import type { API } from "../../../dist/apis.js";
 import { releaseListener, retainListener } from "../listener-manager.ts";
+import { normalizeStoredMessage, normalizeStoredMessages } from "../messages.ts";
 import { getSession } from "../sessions.ts";
 import {
     getZaloAccount,
     makePhase1Id,
     saveConversationEvent,
+    saveSyncedMessages,
     saveNotification,
     type Phase1ThreadType,
+    type StoredMessageThreadType,
 } from "../store.ts";
 
 const LISTENER_EVENTS = [
@@ -100,6 +103,27 @@ function getAttachments(payload: Record<string, unknown>): unknown[] | undefined
     return value === undefined ? undefined : [value];
 }
 
+function listenerThreadType(value: unknown): StoredMessageThreadType | undefined {
+    if (value === 1 || String(value).toLowerCase() === "group") return "group";
+    if (value === 0 || String(value).toLowerCase() === "user") return "user";
+    return undefined;
+}
+
+function recordStoredListenerMessages(accountId: string, event: string, args: unknown[]): void {
+    if (event !== "message" && event !== "old_messages") return;
+
+    const session = getSession(accountId);
+    if (event === "message") {
+        const message = normalizeStoredMessage(accountId, session?.ownId, args[0]);
+        if (message) saveSyncedMessages([message]);
+        return;
+    }
+
+    const rawMessages = Array.isArray(args[0]) ? args[0] : [];
+    const messages = normalizeStoredMessages(accountId, session?.ownId, rawMessages, listenerThreadType(args[1]));
+    if (messages.length) saveSyncedMessages(messages);
+}
+
 function recordPhase1ListenerEvent(accountId: string, event: string, payload: unknown): void {
     if (!isRecord(payload)) return;
     if (event !== "message" && event !== "group_event" && event !== "friend_event") return;
@@ -183,6 +207,7 @@ app.get("/:accountId/listen", async (c) => {
 
         for (const event of LISTENER_EVENTS) {
             const fn = (...args: unknown[]) => {
+                recordStoredListenerMessages(accountId, event, args);
                 recordPhase1ListenerEvent(accountId, event, args.length === 1 ? args[0] : args);
                 send(event, args.length === 1 ? args[0] : args);
             };

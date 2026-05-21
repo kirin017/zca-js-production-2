@@ -1,0 +1,127 @@
+# Frontend Audit
+
+This file satisfies the local frontend audit skill requirement. The detailed redesign audit is in `docs/FRONTEND_REDESIGN_AUDIT.md`.
+
+## Requested Scope
+
+Redesign the existing frontend into a modern, responsive, production-ready product UI while preserving current Zalo account, API tester, listener, Chat AI, MCP, Phase 1, dataset, and history workflows.
+
+## Files Inspected
+
+- `server/src/ui.ts`
+- `server/src/index.ts`
+- `server/src/routes/*.ts`
+- `ui/public/index.html`
+- `ui/server.ts`
+- `package.json`
+- `ui/package.json`
+- `server/package.json`
+- `.codex/skills/frontend-audit.md`
+- `.codex/skills/design-system-builder.md`
+- `.codex/skills/responsive-ui.md`
+
+## Current Patterns And Constraints
+
+- Frontend is server-rendered as embedded HTML strings, not a bundled SPA.
+- Main `/ui` uses Tailwind CDN plus inline CSS and vanilla JS.
+- Compact `ui/` app uses inline CSS variables and vanilla JS.
+- Existing business logic is tightly coupled to DOM IDs and inline `onclick` handlers, so redesign should keep IDs and handlers stable.
+- Existing generated/dynamic HTML in JS uses many Tailwind class strings; broad visual improvements should be made through CSS overrides and targeted structural classes.
+
+## Primary Workflows Affected
+
+- Login by cookie or QR.
+- Select Zalo account.
+- Probe/call API methods and inspect responses.
+- Connect listener and filter event stream.
+- Chat with AI and inspect MCP tool calls/results.
+- Manage account data, proxies, bot state, friends, and groups.
+- Use Phase 1 growth/CRM workflows.
+- Save/export datasets.
+
+## Risks
+
+- Breaking DOM IDs would break existing handlers.
+- Over-aggressive class rewrites could break dynamic render functions.
+- Credentialed flows cannot be fully exercised without real Zalo credentials.
+- The main UI is dense; mobile support should prioritize access and scanability over showing every desktop control at once.
+
+## Implementation Plan
+
+1. Add production design tokens and shared CSS utilities.
+2. Upgrade app shell, navigation, responsive panes, cards, inputs, buttons, tables, modals, drawers, empty states, and focus states.
+3. Keep DOM IDs and business logic intact.
+4. Apply the same product visual language to `ui/public/index.html`.
+5. Run lint/build and browser QA at desktop, tablet, and mobile viewports.
+
+## Non-Goals
+
+- Do not run credentialed integration tests.
+- Do not replace the monolithic HTML architecture with React/Vue.
+- Do not remove API methods, Phase 1 actions, listener behavior, or MCP integrations.
+
+## Simplification Pass Addendum
+
+Date: 2026-05-21
+
+Requested scope: reduce unnecessary, duplicated, unfinished, or low-value product surface area while preserving the core product value.
+
+Files inspected for this pass:
+
+- `server/src/ui.ts`
+- `server/src/index.ts`
+- `server/src/routes/*.ts`
+- `ui/public/index.html`
+- `ui/server.ts`
+- Existing frontend audit, product UX, redesign, and polish docs.
+
+Findings:
+
+- The primary `/ui` navigation exposed eight peer tabs even though MCP, Data, and History are secondary utilities.
+- MCP controls appeared in Chat AI, the tools drawer, Account Manager, and a standalone tab.
+- Data export was useful but should be reached from Chat/Phase 1 export flows rather than primary navigation.
+- API history belongs to API testing rather than the product-level nav.
+- Sidebar proxy setup was expanded by default, making first-run account login feel more technical than necessary.
+- Phase 1 mixed operator workflows with advanced admin/integration pages.
+
+Implementation direction:
+
+- Keep API, Chat AI, Listener, Accounts, and Campaigns as primary navigation.
+- Hide MCP, Data, and History from primary navigation by default while keeping them reachable from contextual actions and behind the `?advanced=1` or `localStorage.zca_show_advanced_ui=1` advanced flag.
+- Collapse proxy controls by default.
+- Hide Phase 1 Accounts, CRM Sync, and manual queue-action creation by default.
+- Preserve all backend routes, DOM IDs, and business logic.
+
+## Campaign UI Redesign Addendum
+
+Date: 2026-05-21
+
+Requested scope: redesign the Campaign section so it is more modern, clean, responsive, and easy to use while preserving Phase 1 business logic and API behavior.
+
+Files inspected:
+
+- `AGENTS.md`
+- `.codex/skills/frontend-audit.md`
+- `.codex/skills/design-system-builder.md`
+- `.codex/skills/responsive-ui.md`
+- `server/src/ui.ts`
+- `server/src/routes/zalo-phase1.ts`
+- Browser state for `/ui` -> Campaigns at desktop and mobile viewports.
+
+Primary workflows affected:
+
+- Campaign dashboard monitoring.
+- Lead import, filtering, and lead table review.
+- Group link import, group scoring, group/member filtering, batch friend requests, and batch direct messages.
+- Message campaign queue creation, approval, run-next controls, and action queue review.
+
+Risks:
+
+- Phase 1 UI is tightly coupled to DOM IDs and inline handlers.
+- Campaign actions can enqueue or run real Zalo mutations.
+- Real credentialed flows are not safe to exercise without explicit user direction.
+
+Implementation direction:
+
+- Improve Campaign shell/header, dashboard hierarchy, search/filter ergonomics, table wrappers, result panels, and responsive layout.
+- Keep backend routes, request bodies, DOM IDs, and existing action handlers stable.

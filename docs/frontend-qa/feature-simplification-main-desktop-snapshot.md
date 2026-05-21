@@ -1,0 +1,41 @@
+- generic [active] [ref=e1] [box=0,0,1905,968]:
+  - banner [ref=e2] [box=0,0,1905,68]:
+    - generic [ref=e3] [box=24,14,330,39]:
+      - generic [ref=e4] [box=24,15,38,38]: Z
+      - generic [ref=e5] [box=74,14,280,39]:
+        - generic [ref=e6] [box=74,14,280,19]: ZCA Operations Console
+        - generic [ref=e7] [box=74,35,280,19]: Accounts, API testing, AI tools, and CRM workflows
+    - generic [ref=e8] [box=1796,17,85,34]: Online
+  - generic [ref=e10] [box=0,68,1905,900]:
+    - complementary [ref=e11] [box=0,68,280,900]:
+      - generic [ref=e12] [box=0,68,279,59]:
+        - generic [ref=e13] [box=16,87,61,20]: Tài khoản
+        - button "+ Đăng nhập" [ref=e14] [cursor=pointer] [box=177,80,86,34]
+      - generic [ref=e16] [cursor=pointer] [box=8,135,263,70]:
+        - generic [ref=e17] [box=17,144,221,52]
+        - button "Xóa" [ref=e21] [box=242,153,20,34]
+      - button "🌐 Proxy ▼" [ref=e23] [cursor=pointer] [box=0,869,279,40]:
+        - generic [ref=e24] [box=16,879,58,20]: 🌐 Proxy
+        - generic [ref=e25] [box=253,881,10,16]: ▼
+      - button "↻ Làm mới tài khoản" [ref=e27] [cursor=pointer] [box=12,922,255,34]
+    - main [ref=e28] [box=280,68,1625,900]:
+      - generic [ref=e29] [box=280,68,1625,60]:
+        - button "API" [ref=e30] [cursor=pointer] [box=296,79,55,38]
+        - button "Chat AI" [ref=e31] [cursor=pointer] [box=359,79,80,38]
+        - button "Listener" [ref=e32] [cursor=pointer] [box=447,79,84,38]
+        - button "Accounts" [ref=e33] [cursor=pointer] [box=539,79,92,38]
+        - button "Campaigns" [ref=e34] [cursor=pointer] [box=639,79,104,38]
+      - generic [ref=e35] [box=280,128,1625,840]:
+        - generic [ref=e36] [box=280,128,360,840]
+        - generic [ref=e510] [box=640,128,1265,840]
+  - generic [ref=e518] [box=1906,53,559,61]:
+    - generic [ref=e520] [box=1922,71,65,20]: Raw JSON
+    - button "Đóng" [ref=e521] [cursor=pointer] [box=2393,65,56,36]
+  - generic [ref=e523] [box=1905,0,480,953]:
+    - generic [ref=e524] [box=1906,0,479,63]:
+      - heading "MCP Tools" [level=2] [ref=e525] [box=1924,20,362,23]
+      - generic [ref=e526] [box=2296,21,31,21]: —
+      - button "×" [ref=e527] [cursor=pointer] [box=2337,14,30,34]
+    - generic [ref=e528] [box=1924,75,443,38]:
+      - img [ref=e529] [box=1934,87,14,14]
+      - textbox "Tìm tool…" [ref=e532] [box=1924,75,443,38]

@@ -3,32 +3,47 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Zalo AI</title>
+  <title>Bảng điều khiển Zalo AI</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%2309090b'/%3E%3Cpath d='M18 20h28L27 44h20' fill='none' stroke='%233b82f6' stroke-width='7' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='45' cy='19' r='5' fill='%2314b8a6'/%3E%3C/svg%3E">
   <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
   <style>
 :root {
-  --bg: #0f1117;
-  --surface: #1a1d27;
-  --surface2: #22263a;
-  --border: #2d3144;
-  --text: #e2e8f0;
-  --dim: #94a3b8;
-  --primary: #6366f1;
+  color-scheme: dark;
+  --bg: #09090b;
+  --surface: #121418;
+  --surface2: #1a1f29;
+  --surface3: #222936;
+  --border: rgba(255,255,255,.1);
+  --border-strong: rgba(255,255,255,.16);
+  --text: #f8fafc;
+  --dim: #9aa6b5;
+  --muted: #697586;
+  --primary: #3b82f6;
+  --primary2: #14b8a6;
   --green: #22c55e;
-  --red: #ef4444;
+  --red: #f43f5e;
   --yellow: #f59e0b;
   --blue: #3b82f6;
   --pink: #ec4899;
-  --purple: #a855f7;
+  --purple: #8b5cf6;
   --teal: #14b8a6;
   --cyan: #06b6d4;
   --orange: #f97316;
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 18px;
+  --shadow-card: 0 18px 55px rgba(0,0,0,.28);
+  --focus-ring: 0 0 0 3px rgba(59,130,246,.24);
 }
 * { box-sizing: border-box; margin: 0; padding: 0; }
 body {
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-  background: var(--bg); color: var(--text);
-  height: 100vh; display: flex; flex-direction: column; overflow: hidden;
+  font-family: Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  background:
+    radial-gradient(circle at 16% 0%, rgba(20,184,166,.15), transparent 34rem),
+    radial-gradient(circle at 88% 2%, rgba(59,130,246,.16), transparent 30rem),
+    var(--bg);
+  color: var(--text);
+  height: 100dvh; display: flex; flex-direction: column; overflow: hidden;
 }
 
 /* ── Screens ── */
@@ -38,14 +53,15 @@ body {
 /* ─────────── QR Screen ─────────── */
 #qr-screen {
   align-items: center; justify-content: center; gap: 28px;
-  background: radial-gradient(ellipse at 50% 30%, #1a1d3a 0%, var(--bg) 70%);
+  padding: 28px;
 }
-.qr-logo { font-size: 28px; font-weight: 800; letter-spacing: -1px; }
-.qr-logo span { color: var(--primary); }
+.qr-logo { display: flex; flex-direction: column; align-items: center; gap: 5px; font-size: 28px; font-weight: 800; }
+.qr-logo span { color: #93c5fd; }
+.qr-logo small { color: var(--dim); font-size: 13px; font-weight: 500; }
 .qr-box {
-  background: white; border-radius: 20px; padding: 20px;
+  background: white; border-radius: 24px; padding: 20px;
   width: 240px; height: 240px; display: flex; align-items: center; justify-content: center;
-  box-shadow: 0 0 60px rgba(99,102,241,0.25);
+  box-shadow: 0 0 0 1px rgba(255,255,255,.08), 0 32px 90px rgba(0,0,0,.34), 0 0 60px rgba(20,184,166,.2);
   position: relative;
 }
 .qr-box img { width: 200px; height: 200px; object-fit: contain; display: none; }
@@ -67,7 +83,7 @@ body {
 .qr-scanned-card {
   display: none; align-items: center; gap: 12px;
   background: var(--surface); border: 1px solid var(--green);
-  border-radius: 14px; padding: 14px 20px;
+  border-radius: var(--radius-md); padding: 14px 20px; box-shadow: var(--shadow-card);
 }
 .qr-scanned-card img { width: 44px; height: 44px; border-radius: 50%; object-fit: cover; }
 .qr-scanned-card .name { font-weight: 600; }
@@ -85,10 +101,11 @@ body {
 
 header {
   display: flex; align-items: center; gap: 10px;
-  padding: 10px 20px; background: var(--surface);
+  padding: 12px 20px; background: rgba(18,20,24,.88);
   border-bottom: 1px solid var(--border); flex-shrink: 0;
+  backdrop-filter: blur(16px);
 }
-.logo { font-weight: 800; font-size: 15px; letter-spacing: -0.4px; }
+.logo { font-weight: 800; font-size: 15px; }
 .logo em { font-style: normal; color: var(--primary); }
 .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--red); transition: background 0.3s; flex-shrink: 0; }
 .dot.on { background: var(--green); }
@@ -99,29 +116,32 @@ header {
 }
 .spacer { flex: 1; }
 .tab-bar {
-  display: flex; background: var(--surface); border-bottom: 1px solid var(--border);
-  flex-shrink: 0; padding: 0 20px; gap: 4px;
+  display: flex; background: rgba(18,20,24,.82); border-bottom: 1px solid var(--border);
+  flex-shrink: 0; padding: 8px 20px 0; gap: 6px; overflow-x: auto;
 }
 .tab {
-  padding: 10px 18px; font-size: 13px; font-weight: 500; color: var(--dim);
-  cursor: pointer; border-bottom: 2px solid transparent; transition: all 0.15s;
-  user-select: none;
+  min-height: 40px; padding: 0 16px; display: inline-flex; align-items: center;
+  font-size: 13px; font-weight: 600; color: var(--dim);
+  cursor: pointer; border: 1px solid transparent; border-radius: 12px 12px 0 0;
+  transition: all 0.15s; user-select: none; white-space: nowrap;
 }
-.tab.active { color: var(--primary); border-bottom-color: var(--primary); }
+.tab:hover { color: var(--text); background: rgba(255,255,255,.045); }
+.tab.active { color: #bfdbfe; border-color: var(--border); border-bottom-color: var(--bg); background: rgba(59,130,246,.14); }
 .tab-content { display: none; flex: 1; flex-direction: column; overflow: hidden; }
 .tab-content.active { display: flex; }
 
 /* ─────────── Chat Tab ─────────── */
 #msgs {
-  flex: 1; overflow-y: auto; padding: 20px;
+  flex: 1; overflow-y: auto; padding: 22px;
   display: flex; flex-direction: column; gap: 16px;
 }
 .msg { display: flex; flex-direction: column; max-width: 76%; gap: 6px; }
 .msg.user { align-self: flex-end; align-items: flex-end; }
 .msg.assistant { align-self: flex-start; }
 .bubble {
-  padding: 10px 15px; border-radius: 16px;
+  padding: 11px 15px; border-radius: 18px;
   font-size: 14px; line-height: 1.65; white-space: pre-wrap; word-break: break-word;
+  box-shadow: 0 12px 34px rgba(0,0,0,.16);
 }
 .msg.user .bubble { background: var(--primary); color: #fff; border-bottom-right-radius: 4px; }
 .msg.assistant .bubble { background: var(--surface); border: 1px solid var(--border); border-bottom-left-radius: 4px; }
@@ -161,26 +181,30 @@ header {
 .typing span:nth-child(3) { animation-delay: .36s; }
 @keyframes bop { 0%,80%,100% { transform: translateY(0); } 40% { transform: translateY(-7px); } }
 .input-bar {
-  display: flex; gap: 8px; padding: 12px 20px;
-  background: var(--surface); border-top: 1px solid var(--border); flex-shrink: 0;
+  display: flex; gap: 10px; padding: 14px 20px;
+  background: rgba(18,20,24,.88); border-top: 1px solid var(--border); flex-shrink: 0;
+  backdrop-filter: blur(16px);
 }
 textarea {
   flex: 1; background: var(--surface2); border: 1px solid var(--border);
-  border-radius: 10px; padding: 10px 14px; color: var(--text);
+  border-radius: var(--radius-sm); padding: 10px 14px; color: var(--text);
   font-size: 14px; resize: none; outline: none; font-family: inherit;
   line-height: 1.5; max-height: 160px; transition: border-color 0.2s;
 }
-textarea:focus { border-color: var(--primary); }
+textarea:focus { border-color: var(--primary); box-shadow: var(--focus-ring); }
 textarea::placeholder { color: var(--dim); }
 button {
-  cursor: pointer; border: none; border-radius: 8px;
+  cursor: pointer; border: none; border-radius: var(--radius-sm);
   padding: 8px 16px; font-size: 13px; font-weight: 600;
-  transition: opacity 0.15s;
+  min-height: 38px; transition: opacity 0.15s, background-color .15s, transform .15s, border-color .15s;
 }
-button:hover { opacity: 0.82; }
+button:hover { opacity: 0.9; }
+button:active { transform: translateY(1px); }
+button:focus-visible, .tab:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
 button:disabled { opacity: 0.4; cursor: default; }
 .btn-p { background: var(--primary); color: #fff; }
 .btn-g { background: transparent; border: 1px solid var(--border); color: var(--dim); }
+.btn-g:hover { color: var(--text); background: rgba(255,255,255,.045); }
 
 /* ─────────── Events Tab ─────────── */
 #events-tab {
@@ -189,12 +213,12 @@ button:disabled { opacity: 0.4; cursor: default; }
 #events-tab.active { display: flex; }
 .event-controls {
   display: flex; gap: 6px; flex-wrap: wrap;
-  padding: 12px 20px; background: var(--surface);
+  padding: 14px 20px; background: rgba(18,20,24,.88);
   border-bottom: 1px solid var(--border); flex-shrink: 0; align-items: center;
 }
 .event-controls span { font-size: 12px; color: var(--dim); margin-right: 4px; }
 .filter-btn {
-  font-size: 11px; padding: 4px 10px; border-radius: 999px;
+  font-size: 11px; padding: 4px 10px; border-radius: 999px; min-height: 28px;
   border: 1px solid var(--border); background: var(--surface2); color: var(--dim);
   cursor: pointer; font-weight: 500; transition: all 0.15s;
 }
@@ -206,7 +230,8 @@ button:disabled { opacity: 0.4; cursor: default; }
 }
 .ev-card {
   background: var(--surface); border: 1px solid var(--border);
-  border-radius: 12px; overflow: hidden; animation: fadeIn .2s ease;
+  border-radius: var(--radius-md); overflow: hidden; animation: fadeIn .2s ease;
+  box-shadow: 0 12px 36px rgba(0,0,0,.14);
 }
 @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; } }
 .ev-head {
@@ -229,7 +254,11 @@ button:disabled { opacity: 0.4; cursor: default; }
   color: #a5f3fc; white-space: pre-wrap; word-break: break-all;
   max-height: 300px; overflow-y: auto;
 }
-.ev-empty { text-align: center; color: var(--dim); font-size: 13px; padding: 60px 0; }
+.ev-empty, .tp-empty, .chat-empty {
+  text-align: center; color: var(--dim); font-size: 13px; padding: 28px;
+  border: 1px dashed var(--border-strong); border-radius: var(--radius-lg);
+  background: rgba(255,255,255,.028);
+}
 
 /* badge colors */
 .badge-message    { background: rgba(59,130,246,.2);  color: #93c5fd; }
@@ -249,7 +278,7 @@ button:disabled { opacity: 0.4; cursor: default; }
 /* ── Tools Panel (slide-out) ── */
 .tools-overlay {
   display: none; position: fixed; inset: 0; z-index: 100;
-  background: rgba(0,0,0,.45); animation: fadeIn .15s;
+  background: rgba(0,0,0,.62); animation: fadeIn .15s; backdrop-filter: blur(4px);
 }
 .tools-overlay.show { display: block; }
 .tools-panel {
@@ -258,6 +287,7 @@ button:disabled { opacity: 0.4; cursor: default; }
   border-left: 1px solid var(--border);
   display: flex; flex-direction: column;
   transform: translateX(100%); transition: transform .25s cubic-bezier(.4,0,.2,1);
+  box-shadow: 0 24px 90px rgba(0,0,0,.42);
 }
 .tools-panel.open { transform: translateX(0); }
 .tools-panel-hd {
@@ -294,9 +324,9 @@ button:disabled { opacity: 0.4; cursor: default; }
 }
 .tp-card {
   background: var(--bg); border: 1px solid var(--border);
-  border-radius: 10px; overflow: hidden; transition: border-color .15s;
+  border-radius: var(--radius-sm); overflow: hidden; transition: border-color .15s, background-color .15s;
 }
-.tp-card:hover { border-color: var(--primary); }
+.tp-card:hover { border-color: var(--primary); background: rgba(255,255,255,.035); }
 .tp-card-head {
   display: flex; align-items: center; gap: 8px;
   padding: 10px 14px; cursor: pointer; user-select: none;
@@ -319,7 +349,7 @@ button:disabled { opacity: 0.4; cursor: default; }
   color: #93c5fd; white-space: pre-wrap; word-break: break-all;
   max-height: 200px; overflow-y: auto;
 }
-.tp-empty { text-align: center; color: var(--dim); font-size: 13px; padding: 40px 0; }
+.tp-empty { margin: 12px; }
 
 /* ── Agent Status ── */
 .agent-status {
@@ -388,16 +418,227 @@ button:disabled { opacity: 0.4; cursor: default; }
 /* scrollbars */
 ::-webkit-scrollbar { width: 4px; }
 ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 99px; }
+
+@media (max-width: 760px) {
+  body { overflow: auto; }
+  #app-screen.active { min-height: 100dvh; }
+  header { flex-wrap: wrap; padding: 12px; }
+  .hbadge { order: 4; }
+  .spacer { display: none; }
+  header .btn-g { flex: 1; min-width: 132px; }
+  .tab-bar { padding: 8px 12px 0; }
+  #msgs { padding: 14px 12px; }
+  .msg { max-width: 92%; }
+  .input-bar { padding: 12px; align-items: stretch; }
+  .input-bar textarea { min-height: 44px; }
+  .event-controls { padding: 12px; }
+  #event-list { padding: 12px; }
+  .ev-head { align-items: flex-start; flex-wrap: wrap; }
+  .ev-preview { max-width: 100%; white-space: normal; }
+  .ev-time { margin-left: 0; }
+  .tools-panel { width: 100vw; max-width: 100vw; }
+}
+
+@media (max-width: 460px) {
+  #qr-screen { justify-content: flex-start; padding-top: 54px; }
+  .qr-box { width: min(240px, 82vw); height: min(240px, 82vw); }
+  .qr-box img { width: min(200px, 68vw); height: min(200px, 68vw); }
+  .input-bar { flex-direction: column; }
+  .input-bar button { width: 100%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Second-pass premium polish */
+:root {
+  --bg: #070a0f;
+  --surface: #10151e;
+  --surface2: #151b26;
+  --surface3: #1c2431;
+  --border: rgba(148,163,184,.14);
+  --border-strong: rgba(203,213,225,.20);
+  --text: #fbfdff;
+  --dim: #a8b3c2;
+  --muted: #748196;
+  --primary: #2f7df6;
+  --primary2: #18c7b6;
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 18px;
+  --shadow-card: inset 0 1px 0 rgba(255,255,255,.055), 0 18px 52px rgba(0,0,0,.26);
+  --focus-ring: 0 0 0 3px rgba(94,161,255,.26);
+}
+
+body {
+  background:
+    linear-gradient(180deg, rgba(255,255,255,.018), rgba(255,255,255,0) 24rem),
+    radial-gradient(ellipse at 16% 0%, rgba(24,199,182,.12), transparent 34rem),
+    radial-gradient(ellipse at 88% 0%, rgba(47,125,246,.14), transparent 32rem),
+    var(--bg);
+}
+
+.qr-logo {
+  letter-spacing: .005em;
+  text-shadow: 0 18px 54px rgba(47,125,246,.26);
+}
+.qr-logo span {
+  background: linear-gradient(135deg, #60a5fa, #5eead4);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.qr-box {
+  border-radius: 28px;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.65), 0 32px 90px rgba(0,0,0,.38), 0 0 70px rgba(24,199,182,.18);
+}
+.qr-status {
+  color: var(--dim);
+  background: rgba(255,255,255,.035);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 8px 14px;
+  max-width: min(360px, calc(100vw - 40px));
+}
+
+header {
+  min-height: 62px;
+  background:
+    linear-gradient(180deg, rgba(255,255,255,.075), rgba(255,255,255,.018)),
+    rgba(11,16,24,.88);
+  box-shadow: inset 0 -1px 0 rgba(255,255,255,.05), 0 18px 60px rgba(0,0,0,.28);
+}
+.logo {
+  font-size: 16px;
+  letter-spacing: .005em;
+}
+.logo em { color: #60a5fa; }
+.dot {
+  box-shadow: 0 0 0 4px rgba(244,63,94,.12);
+}
+.dot.on {
+  box-shadow: 0 0 0 4px rgba(34,197,94,.12);
+}
+.hbadge,
+.filter-btn,
+.btn-g {
+  background: rgba(255,255,255,.045);
+  border-color: var(--border);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.035);
+}
+
+.tab-bar {
+  min-height: 58px;
+  align-items: center;
+  padding: 9px 20px;
+  gap: 8px;
+  background: rgba(11,16,24,.72);
+  overflow-y: hidden;
+}
+.tab {
+  min-height: 40px;
+  border-radius: 999px;
+  border-color: transparent;
+  background: rgba(255,255,255,.028);
+}
+.tab.active {
+  color: #fff;
+  border-color: rgba(94,161,255,.44);
+  background: linear-gradient(135deg, rgba(47,125,246,.92), rgba(24,199,182,.42));
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.18), 0 12px 28px rgba(47,125,246,.26);
+}
+
+.bubble,
+.typing,
+.ev-card,
+.tp-card,
+.qr-scanned-card {
+  box-shadow: var(--shadow-card);
+}
+.msg.assistant .bubble,
+.ev-card,
+.tp-card {
+  background:
+    linear-gradient(180deg, rgba(255,255,255,.045), rgba(255,255,255,.014)),
+    var(--surface);
+}
+.msg.user .bubble,
+.btn-p,
+.btn-retry {
+  background: linear-gradient(135deg, var(--primary), #1d9bd8);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.20), 0 12px 28px rgba(47,125,246,.22);
+}
+.input-bar,
+.event-controls,
+.agent-status {
+  background:
+    linear-gradient(180deg, rgba(255,255,255,.04), rgba(255,255,255,.012)),
+    rgba(12,17,25,.88);
+}
+textarea,
+.tools-search input {
+  background: rgba(255,255,255,.045);
+  border-color: var(--border);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.035);
+}
+.filter-btn.on {
+  color: #dbeafe;
+  border-color: rgba(94,161,255,.44);
+  background: rgba(47,125,246,.18);
+}
+.ev-empty,
+.tp-empty,
+.chat-empty {
+  background:
+    linear-gradient(180deg, rgba(255,255,255,.04), rgba(255,255,255,.015)),
+    rgba(255,255,255,.018);
+  border-color: rgba(148,163,184,.22);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.045);
+}
+.tools-panel {
+  background:
+    linear-gradient(180deg, rgba(255,255,255,.055), rgba(255,255,255,.014)),
+    rgba(11,16,24,.98);
+}
+.tp-card:hover,
+.ev-card:hover {
+  transform: translateY(-1px);
+  border-color: rgba(94,161,255,.44);
+}
+
+@media (max-width: 760px) {
+  header {
+    min-height: 60px;
+    gap: 8px;
+  }
+  .tab-bar { padding: 9px 12px; }
+  .tab { min-height: 40px; }
+}
+
+@media (max-width: 460px) {
+  .qr-status {
+    border-radius: 16px;
+  }
+  header .btn-g {
+    min-height: 38px;
+  }
+}
 </style>
 </head>
 <body>
 
 <!-- ══════════════════ QR LOGIN SCREEN ══════════════════ -->
 <div id="qr-screen" class="screen active">
-  <div class="qr-logo">Zalo<span>AI</span></div>
+  <div class="qr-logo">Zalo<span>AI</span><small>Bảng điều khiển vận hành</small></div>
 
   <div class="qr-box" id="qrBox">
-    <img id="qrImg" alt="QR code">
+    <img id="qrImg" alt="Mã QR">
     <div class="qr-placeholder" id="qrPlaceholder">
       <div class="spinner"></div>
       <div>Đang tạo QR…</div>
@@ -424,13 +665,13 @@ button:disabled { opacity: 0.4; cursor: default; }
     <div class="hstatus" id="hStatus">Đang kết nối MCP…</div>
     <div class="hbadge" id="hModel">deepseek-v4-flash</div>
     <div class="spacer"></div>
-    <button class="btn-g" style="font-size:12px;padding:5px 12px" onclick="openToolsPanel()">🔧 Tools</button>
+    <button class="btn-g" style="font-size:12px;padding:5px 12px" onclick="openToolsPanel()">🔧 Công cụ</button>
     <button class="btn-g" style="font-size:12px;padding:5px 12px" onclick="clearChat()">Xóa chat</button>
   </header>
 
   <div class="tab-bar">
     <div class="tab active" id="tab-chat" onclick="switchTab('chat')">💬 Chat AI</div>
-    <div class="tab" id="tab-events" onclick="switchTab('events')">📡 Listener</div>
+    <div class="tab" id="tab-events" onclick="switchTab('events')">📡 Sự kiện</div>
   </div>
 
   <div class="agent-status" id="agentStatus">
@@ -455,13 +696,13 @@ button:disabled { opacity: 0.4; cursor: default; }
     <div class="event-controls">
       <span>Lọc:</span>
       <button class="filter-btn on" data-f="all" onclick="toggleFilter(this)">Tất cả</button>
-      <button class="filter-btn" data-f="message" onclick="toggleFilter(this)">message</button>
-      <button class="filter-btn" data-f="reaction" onclick="toggleFilter(this)">reaction</button>
-      <button class="filter-btn" data-f="typing" onclick="toggleFilter(this)">typing</button>
-      <button class="filter-btn" data-f="undo" onclick="toggleFilter(this)">undo</button>
-      <button class="filter-btn" data-f="friend_event" onclick="toggleFilter(this)">friend</button>
-      <button class="filter-btn" data-f="group_event" onclick="toggleFilter(this)">group</button>
-      <button class="filter-btn" data-f="seen_messages" onclick="toggleFilter(this)">seen</button>
+      <button class="filter-btn" data-f="message" onclick="toggleFilter(this)">Tin nhắn</button>
+      <button class="filter-btn" data-f="reaction" onclick="toggleFilter(this)">Cảm xúc</button>
+      <button class="filter-btn" data-f="typing" onclick="toggleFilter(this)">Đang gõ</button>
+      <button class="filter-btn" data-f="undo" onclick="toggleFilter(this)">Thu hồi</button>
+      <button class="filter-btn" data-f="friend_event" onclick="toggleFilter(this)">Bạn bè</button>
+      <button class="filter-btn" data-f="group_event" onclick="toggleFilter(this)">Nhóm</button>
+      <button class="filter-btn" data-f="seen_messages" onclick="toggleFilter(this)">Đã xem</button>
       <button class="btn-g event-clear" onclick="clearEvents()">Xóa</button>
     </div>
     <div id="event-list">
@@ -474,13 +715,13 @@ button:disabled { opacity: 0.4; cursor: default; }
 <div class="tools-overlay" id="toolsOverlay" onclick="closeToolsPanel()"></div>
 <div class="tools-panel" id="toolsPanel">
   <div class="tools-panel-hd">
-    <h2>MCP Tools</h2>
+    <h2>Công cụ MCP</h2>
     <span class="tp-count" id="toolsCount">—</span>
     <button class="tools-close" onclick="closeToolsPanel()">&times;</button>
   </div>
   <div class="tools-search">
     <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-    <input type="text" id="toolsSearch" placeholder="Tìm tool…" oninput="filterTools(this.value)">
+    <input type="text" id="toolsSearch" placeholder="Tìm công cụ…" oninput="filterTools(this.value)">
   </div>
   <div id="toolsList"></div>
 </div>
@@ -565,6 +806,7 @@ startQR();
 function enterApp() {
   $('qr-screen').classList.remove('active');
   $('app-screen').classList.add('active');
+  renderChatEmpty();
   pollStatus();
   startEventStream();
 }
@@ -574,7 +816,7 @@ async function pollStatus() {
     const d = await fetch('/api/status').then(r => r.json());
     const mcp = d.hasMcp;
     $('dot').className = 'dot' + (mcp ? ' on' : '');
-    $('hStatus').textContent = mcp ? `${d.toolCount} tools` : 'Đang kết nối MCP…';
+    $('hStatus').textContent = mcp ? `${d.toolCount} công cụ` : 'Đang kết nối MCP…';
     if (mcp && !toolsData.length) fetchTools();
     if (!mcp) setTimeout(pollStatus, 2000);
   } catch { setTimeout(pollStatus, 3000); }
@@ -594,7 +836,17 @@ function switchTab(name) {
 let history = [];
 let busy = false;
 
-function clearChat() { history = []; $('msgs').innerHTML = ''; }
+function renderChatEmpty() {
+  if (history.length || $('chatEmpty')) return;
+  $('msgs').innerHTML = '<div class="chat-empty" id="chatEmpty">Chưa có hội thoại. Nhập yêu cầu Zalo hoặc hỏi AI để bắt đầu.</div>';
+}
+
+function removeChatEmpty() {
+  const empty = $('chatEmpty');
+  if (empty) empty.remove();
+}
+
+function clearChat() { history = []; $('msgs').innerHTML = ''; renderChatEmpty(); }
 
 async function sendMsg() {
   const text = $('inp').value.trim();
@@ -631,7 +883,7 @@ async function sendMsg() {
         if (!part.startsWith('data: ')) continue;
         const ev = JSON.parse(part.slice(6));
         if (ev.type === 'tool_call') {
-          setAgentStatus('calling', '⚡', 'Gọi tool: ' + toolLabel(ev.name));
+          setAgentStatus('calling', '⚡', 'Gọi công cụ: ' + toolLabel(ev.name));
           addToolBlock(cont, ev.name, ev.args);
         }
         else if (ev.type === 'tool_result') {
@@ -710,15 +962,18 @@ function toolLabel(name) {
 }
 
 function addBubble(role, text) {
+  removeChatEmpty();
   const w = mk('div', `msg ${role}`), b = mk('div', 'bubble');
   b.textContent = text; w.appendChild(b); $('msgs').appendChild(w); scrollMsgs(); return w;
 }
 
 function addAssistant() {
+  removeChatEmpty();
   const w = mk('div', 'msg assistant'); $('msgs').appendChild(w); scrollMsgs(); return w;
 }
 
 function addTyping() {
+  removeChatEmpty();
   const w = mk('div', 'typing-w');
   w.innerHTML = '<div class="typing"><span></span><span></span><span></span></div>';
   $('msgs').appendChild(w); scrollMsgs(); return w;
@@ -829,7 +1084,7 @@ function getPreview(ev) {
     if (ev.type === 'typing') return (d.uid || d.userId || '') + ' đang gõ…';
     if (ev.type === 'friend_event') return d.type || '';
     if (ev.type === 'group_event') return d.type || '';
-    if (ev.type === '_connected') return 'Listener đã kết nối';
+    if (ev.type === '_connected') return 'Bộ lắng nghe sự kiện đã kết nối';
     if (ev.type === '_disconnected') return `Mất kết nối (code ${ev.code})`;
     if (ev.type === '_error') return escHtml(ev.error || '');
   } catch {}
@@ -859,7 +1114,7 @@ async function fetchTools() {
 function renderTools(list) {
   const el = $('toolsList');
   if (!list.length) {
-    el.innerHTML = '<div class="tp-empty">Không tìm thấy tool</div>';
+    el.innerHTML = '<div class="tp-empty">Không tìm thấy công cụ</div>';
     return;
   }
   el.innerHTML = list.map(t => {
@@ -872,7 +1127,7 @@ function renderTools(list) {
       </div>
       <div class="tp-card-body">
         <div class="tp-card-desc">${escHtml(t.description || 'Không có mô tả')}</div>
-        ${params ? `<div class="tp-card-params-label">Parameters</div><div class="tp-card-params">${escHtml(params)}</div>` : ''}
+        ${params ? `<div class="tp-card-params-label">Tham số</div><div class="tp-card-params">${escHtml(params)}</div>` : ''}
       </div>
     </div>`;
   }).join('');
