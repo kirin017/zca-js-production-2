@@ -902,6 +902,24 @@ async function main() {
                 inputSchema: { type: "object", properties: {} },
             },
             {
+                name: "conversation_get_recent_messages",
+                description:
+                    "[Hội thoại] Đồng bộ/lấy tin nhắn gần đây từ preload conversation. Truyền thread_id_local_msg_id nếu muốn lấy tiếp từ mốc local đã lưu.",
+                inputSchema: {
+                    type: "object",
+                    properties: {
+                        thread_id_local_msg_id: {
+                            type: "object",
+                            additionalProperties: {
+                                oneOf: [{ type: "string" }, { type: "number" }],
+                            },
+                            description:
+                                "Map threadId -> localMsgId/actionId cuối cùng đã có. Để trống {} để Zalo trả batch gần đây.",
+                        },
+                    },
+                },
+            },
+            {
                 name: "conversation_add_unread",
                 description: "[Hội thoại] Đánh dấu hội thoại là chưa đọc",
                 inputSchema: {
@@ -1106,6 +1124,8 @@ async function main() {
         conversation_get_archived: () => api.getArchivedChatList(),
         conversation_get_auto_delete: () => api.getAutoDeleteChat(),
         conversation_get_unread: () => api.getUnreadMark(),
+        conversation_get_recent_messages: (a) =>
+            api.getRecentMessages((a.thread_id_local_msg_id ?? {}) as Record<string, string | number>),
         conversation_add_unread: (a) => api.addUnreadMark(a.thread_id as string, tt(a.type)),
         conversation_remove_unread: (a) => api.removeUnreadMark(a.thread_id as string, tt(a.type)),
         conversation_get_labels: () => api.getLabels(),

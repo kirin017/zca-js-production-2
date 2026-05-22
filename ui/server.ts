@@ -8,7 +8,7 @@ import { readFileSync } from "fs";
 const OLLAMA_BASE = "https://ollama.com/api";
 const OLLAMA_KEY = "2e741e09c13f46b3a02a7e8fc9a53001.gHXQvO2YG_lD9d7WOMLnr5DS";
 const MODEL = "deepseek-v4-flash";
-const PORT = 3000;
+const PORT = Number(process.env.PORT ?? 3000);
 const MCP_DIST = join(import.meta.dir, "../mcp/dist/index.js");
 const PUBLIC_HTML = join(import.meta.dir, "public/index.html");
 
@@ -17,7 +17,7 @@ const PUBLIC_HTML = join(import.meta.dir, "public/index.html");
 type AppState = "idle" | "qr_pending" | "logged_in";
 
 let appState: AppState = "idle";
-let zaloApi: API | null = null; // eslint-disable-line @typescript-eslint/no-unused-vars -- kept for future API calls
+let zaloApi: API | null = null;
 let mcpClient: Client | null = null;
 let ollamaTools: OllamaTool[] = [];
 let savedCreds: { cookie: unknown; imei: string; userAgent: string } | null = null;
@@ -248,6 +248,33 @@ Bun.serve({
                     parameters: t.function.parameters,
                 })),
             );
+        }
+
+        if (pathname === "/api/recent-messages" && req.method === "POST") {
+            if (!zaloApi) {
+                return Response.json({ error: "Chưa đăng nhập Zalo" }, { status: 401 });
+            }
+
+            const body = (await req.json().catch(() => ({}))) as {
+                threadIdLocalMsgId?: Record<string, string | number>;
+            };
+            const data = await zaloApi.getRecentMessages(body.threadIdLocalMsgId ?? {});
+
+            return Response.json({
+                lastActionId: data.lastActionId,
+                lastActionIdOther: data.lastActionIdOther,
+                more: data.more,
+                counts: {
+                    msgs: data.msgs.length,
+                    groupMsgs: data.groupMsgs.length,
+                    pageMsgs: data.pageMsgs.length,
+                    clearUnreads: data.clearUnreads.length,
+                },
+                msgs: data.msgs,
+                groupMsgs: data.groupMsgs,
+                pageMsgs: data.pageMsgs,
+                clearUnreads: data.clearUnreads,
+            });
         }
 
         // QR login SSE — client subscribes here, QR starts automatically
