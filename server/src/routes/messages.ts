@@ -66,6 +66,35 @@ function makeSyncRun(accountId: string, body: z.infer<typeof SyncBodySchema>): S
     };
 }
 
+function makeRecentSyncRun(accountId: string): StoredMessageSyncRun {
+    return {
+        sync_id: `msg_sync_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
+        account_id: accountId,
+        mode: "recent",
+        status: "running",
+        requested_limit: 0,
+        scanned_threads: 0,
+        fetched: 0,
+        inserted: 0,
+        updated: 0,
+        duplicates: 0,
+        errors: [],
+        started_at: new Date().toISOString(),
+    };
+}
+
+function parseThreadIdLocalMsgId(value: unknown): Record<string, string | number> {
+    if (!value || typeof value !== "object" || Array.isArray(value)) return {};
+
+    const result: Record<string, string | number> = {};
+    for (const [key, rawValue] of Object.entries(value)) {
+        if (typeof rawValue === "string" || typeof rawValue === "number") {
+            result[key] = rawValue;
+        }
+    }
+    return result;
+}
+
 function uniqueTargets(targets: SyncTarget[], maxThreads: number): SyncTarget[] {
     const seen = new Set<string>();
     const result: SyncTarget[] = [];
@@ -237,6 +266,68 @@ app.post("/:accountId/sync", async (c) => {
                 stats: getMessageStats(accountId),
             },
         }, run.status === "failed" ? 422 : 200);
+    } catch (err) {
+        run.status = "failed";
+        run.finished_at = new Date().toISOString();
+        run.errors.push({ message: err instanceof Error ? err.message : String(err) });
+        saveMessageSyncRun(run);
+        return c.json({ ok: false, error: run.errors.at(-1)?.message, data: run }, 500);
+    }
+});
+
+app.post("/:accountId/sync/recent", async (c) => {
+    const accountId = c.req.param("accountId");
+    const api = c.get("api");
+    const session = getSession(accountId);
+
+    let body: unknown;
+    try { body = await c.req.json(); } catch { body = {}; }
+
+    const threadIdLocalMsgId = parseThreadIdLocalMsgId(
+        body && typeof body === "object" && !Array.isArray(body)
+            ? (body as { threadIdLocalMsgId?: unknown }).threadIdLocalMsgId
+            : undefined,
+    );
+    const run = makeRecentSyncRun(accountId);
+    saveMessageSyncRun(run);
+
+    try {
+        const response = await api.getRecentMessages(threadIdLocalMsgId);
+        const userMessages = normalizeStoredMessages(accountId, session?.ownId, response.msgs, "user");
+        const groupMessages = normalizeStoredMessages(accountId, session?.ownId, response.groupMsgs, "group");
+        const pageMessages = normalizeStoredMessages(accountId, session?.ownId, response.pageMsgs);
+        const normalized = [...userMessages, ...groupMessages, ...pageMessages];
+        const saved = saveSyncedMessages(normalized);
+        const threadKeys = new Set(normalized.map((message) => `${message.thread_type}:${message.thread_id}`));
+
+        run.status = "success";
+        run.scanned_threads = threadKeys.size;
+        run.fetched = normalized.length;
+        run.inserted = saved.inserted;
+        run.updated = saved.updated;
+        run.duplicates = saved.duplicates;
+        run.finished_at = new Date().toISOString();
+        run.recent_counts = {
+            msgs: response.msgs.length,
+            groupMsgs: response.groupMsgs.length,
+            pageMsgs: response.pageMsgs.length,
+            clearUnreads: response.clearUnreads.length,
+        };
+        run.cursor = {
+            lastActionId: response.lastActionId,
+            lastActionIdOther: response.lastActionIdOther,
+        };
+        saveMessageSyncRun(run);
+
+        return c.json({
+            ok: true,
+            data: {
+                run,
+                counts: run.recent_counts,
+                more: response.more,
+                stats: getMessageStats(accountId),
+            },
+        });
     } catch (err) {
         run.status = "failed";
         run.finished_at = new Date().toISOString();

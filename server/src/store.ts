@@ -319,7 +319,7 @@ export type StoredConversationEvent = {
 
 export type StoredMessageThreadType = "user" | "group";
 export type StoredMessageDirection = "inbound" | "outbound";
-export type StoredMessageSyncMode = "thread" | "groups" | "known_threads";
+export type StoredMessageSyncMode = "thread" | "groups" | "known_threads" | "recent";
 export type StoredMessageSyncStatus = "running" | "success" | "partial" | "failed";
 
 export type StoredSyncedMessage = {
@@ -373,6 +373,12 @@ export type StoredMessageSyncRun = {
     errors: StoredMessageSyncError[];
     started_at: string;
     finished_at?: string;
+    recent_counts?: {
+        msgs: number;
+        groupMsgs: number;
+        pageMsgs: number;
+        clearUnreads: number;
+    };
     cursor?: {
         lastActionId?: string;
         lastActionIdOther?: string;

@@ -24,6 +24,15 @@ import {
     formatPaymentSummary,
     refreshManagedPayment,
 } from "./payos.ts";
+import {
+    appendResearchItems,
+    detectResearchCommand,
+    getResearchCommandPrefixes,
+    isResearchCaptureEnabled,
+    shouldReplyOnAutoCapture,
+    shouldReplyOnCommandCapture,
+    type ResearchItem,
+} from "./research-sheets.ts";
 
 type ConversationTurn = {
     role: "user" | "assistant";
@@ -155,6 +164,146 @@ function getMessageTextContent(message: Message): string {
 function extractUrls(text: string): string[] {
     const matches = text.match(/https?:\/\/[^\s<>"')\]]+/g) ?? [];
     return Array.from(new Set(matches.map((item) => item.replace(/[),.;!?]+$/g, ""))));
+}
+
+function stripResearchCommand(text: string): string {
+    const trimmed = text.trim();
+    const lower = trimmed.toLowerCase();
+    const prefixes = getResearchCommandPrefixes();
+    const matched = prefixes.find((prefix) => lower === prefix || lower.startsWith(`${prefix} `));
+    return matched ? trimmed.slice(matched.length).trim() : trimmed;
+}
+
+function inferResearchType(url: string, text: string): string {
+    const normalizedText = normalizeLookup(text);
+    let hostname = "";
+    try {
+        hostname = new URL(url).hostname.toLowerCase();
+    } catch {
+        return "Other";
+    }
+
+    if (hostname.includes("github.com")) return "GitHub Repo";
+    if (hostname.includes("facebook.com") || hostname.includes("fb.watch")) return "Facebook Post";
+    if (hostname.includes("youtube.com") || hostname.includes("youtu.be") || hostname.includes("tiktok.com")) return "Video";
+    if (hostname.includes("drive.google.com") || hostname.includes("docs.google.com")) return "Google Drive";
+    if (/bao gia|quote|quotation|pricing|bang gia/.test(normalizedText)) return "Quote/Bao gia";
+    if (/\.(pdf)(?:$|[?#])/i.test(url)) return "PDF";
+    if (/\.(png|jpe?g|webp|gif)(?:$|[?#])/i.test(url)) return "Image";
+    return "Article";
+}
+
+function inferResearchDepartment(text: string, url: string): string {
+    const normalized = normalizeLookup(`${text} ${url}`);
+    const rules: Array<[RegExp, string]> = [
+        [/(kho van|logistic|shipping|ship|giao hang|van chuyen|fulfill|warehouse)/, "Kho van"],
+        [/(bao gia|bang gia|quote|quotation|pricing|gia si|gia von|supplier|nha cung cap)/, "Bao gia"],
+        [/(marketing|ads|quang cao|facebook|tiktok|koc|kol|seo|content|campaign|creative)/, "Marketing"],
+        [/(github|repo|code|source|api|backend|frontend|bug|pull request|sdk)/, "Code"],
+        [/(tech|technical|system|infra|server|database|ai|automation|tool|mcp)/, "Tech"],
+        [/(sales|ban hang|crm|khach hang|lead|deal)/, "Sales"],
+        [/(van hanh|operation|ops|quy trinh|process|sop)/, "Van hanh"],
+        [/(tai chinh|finance|ke toan|invoice|hoa don|payment|thanh toan)/, "Tai chinh"],
+    ];
+    return rules.find(([pattern]) => pattern.test(normalized))?.[1] ?? "Khac";
+}
+
+function extractResearchTags(text: string, url: string, department: string, documentType: string): string[] {
+    const tags = new Set<string>();
+    tags.add(department);
+    tags.add(documentType);
+
+    for (const match of text.match(/#[\p{L}\p{N}_-]+/gu) ?? []) {
+        tags.add(match.slice(1));
+    }
+
+    try {
+        const hostname = new URL(url).hostname.replace(/^www\./, "");
+        if (hostname) tags.add(hostname);
+    } catch {
+        // ignore invalid URL when adding host tag
+    }
+
+    return Array.from(tags).slice(0, 12);
+}
+
+function inferResearchTitle(text: string, url: string): string {
+    const content = stripResearchCommand(text);
+    const firstUsefulLine = content
+        .split(/\r?\n/)
+        .map((line) => line.replace(url, "").trim())
+        .find((line) => line && !/^https?:\/\//i.test(line));
+    if (firstUsefulLine) return preview(firstUsefulLine, 120);
+
+    try {
+        const parsed = new URL(url);
+        const path = decodeURIComponent(parsed.pathname.replace(/^\/+|\/+$/g, ""));
+        return preview(path || parsed.hostname.replace(/^www\./, ""), 120);
+    } catch {
+        return preview(url, 120);
+    }
+}
+
+function buildResearchItems(runtime: BotRuntime, message: Message, text: string): ResearchItem[] {
+    const urls = extractUrls(text);
+    if (!urls.length) return [];
+
+    const now = new Date().toISOString();
+    return urls.map((url) => {
+        const documentType = inferResearchType(url, text);
+        const department = inferResearchDepartment(text, url);
+        return {
+            createdAt: now,
+            accountId: runtime.accountId,
+            threadType: formatThreadType(message.type),
+            threadId: message.threadId,
+            senderId: message.data.uidFrom,
+            senderName: message.data.dName || undefined,
+            title: inferResearchTitle(text, url),
+            url,
+            documentType,
+            department,
+            tags: extractResearchTags(text, url, department, documentType),
+            status: "Inbox",
+            priority: "Medium",
+            summary: "",
+            sourceText: preview(stripResearchCommand(text), 500),
+        };
+    });
+}
+
+async function captureResearchIfNeeded(runtime: BotRuntime, message: Message, text: string): Promise<{
+    captured: boolean;
+    command: boolean;
+    count: number;
+    replyText?: string;
+}> {
+    const command = detectResearchCommand(text);
+    if (!command && !isResearchCaptureEnabled()) return { captured: false, command, count: 0 };
+
+    const items = buildResearchItems(runtime, message, text);
+    if (!items.length) {
+        return {
+            captured: false,
+            command,
+            count: 0,
+            replyText: command ? "Chua thay link nao de luu vao research sheet." : undefined,
+        };
+    }
+
+    await appendResearchItems(items);
+    const replyText = [
+        `Da luu ${items.length} link vao research sheet.`,
+        ...items.slice(0, 3).map((item) => `- ${item.title} [${item.department} / ${item.documentType}]`),
+        items.length > 3 ? `- ... va ${items.length - 3} link khac` : "",
+    ].filter(Boolean).join("\n");
+
+    return {
+        captured: true,
+        command,
+        count: items.length,
+        replyText,
+    };
 }
 
 function extractLastGroupLink(text: string): string | undefined {
@@ -1203,6 +1352,62 @@ async function processIncomingMessage(runtime: BotRuntime, message: Message): Pr
         await runtime.api.sendTypingEvent(message.threadId, message.type).catch(() => {
             // ignore typing failures
         });
+
+        try {
+            const researchCapture = await captureResearchIfNeeded(runtime, message, messageText);
+            if (researchCapture.captured) {
+                writeBotLog(runtime, "info", "research_link_captured", "Da luu link research vao Google Sheet", {
+                    threadId: message.threadId,
+                    threadType: message.type,
+                    meta: {
+                        count: researchCapture.count,
+                        command: researchCapture.command,
+                    },
+                });
+            }
+
+            const shouldReply = researchCapture.command
+                ? shouldReplyOnCommandCapture()
+                : shouldReplyOnAutoCapture();
+            if (researchCapture.replyText && shouldReply) {
+                await sendReply(runtime.api, message, researchCapture.replyText);
+            }
+
+            if (researchCapture.command) {
+                const replyText = researchCapture.replyText || "Da xu ly lenh luu research.";
+                appendThreadTurn(runtime, threadKey, {
+                    role: "user",
+                    content: messageText,
+                    createdAt: new Date().toISOString(),
+                    senderId: message.data.uidFrom,
+                    senderName: message.data.dName || undefined,
+                });
+                appendThreadTurn(runtime, threadKey, {
+                    role: "assistant",
+                    content: replyText,
+                    createdAt: new Date().toISOString(),
+                });
+                const snapshotContext = resolveSnapshotContext(runtime, message, getThreadHistory(runtime, threadKey));
+                persistThreadMemory(runtime, message);
+                updateUserMemory(runtime, message, messageText, replyText, snapshotContext);
+                runtime.processedMessages += 1;
+                runtime.lastReplyAt = new Date().toISOString();
+                runtime.lastError = undefined;
+                return;
+            }
+        } catch (error) {
+            const errorMessage = error instanceof Error ? error.message : String(error);
+            writeBotLog(runtime, "warn", "research_link_capture_failed", errorMessage, {
+                threadId: message.threadId,
+                threadType: message.type,
+                meta: {
+                    inputPreview: preview(messageText),
+                },
+            });
+            if (detectResearchCommand(messageText)) {
+                return;
+            }
+        }
 
         const threadHistory = getThreadHistory(runtime, threadKey);
         const exportSnapshotContext = resolveSnapshotContext(runtime, message, threadHistory);

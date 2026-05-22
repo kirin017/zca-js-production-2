@@ -69,10 +69,27 @@ Tuy chon:
   - Mac dinh: `15`
 - `PAYOS_QR_IMAGE_SIZE`
   - Mac dinh: `720`
+- `RESEARCH_BOT_ENABLED`
+  - Mac dinh: `true` neu da cau hinh Google Sheet/service account
+- `RESEARCH_SHEET_ID`
+  - ID cua Google Sheet dung lam research inbox
+- `RESEARCH_SHEET_NAME`
+  - Mac dinh: `Research Inbox`
+- `GOOGLE_SERVICE_ACCOUNT_PATH` hoac `GOOGLE_SERVICE_ACCOUNT_JSON`
+  - Service account co quyen edit Google Sheet
+- `RESEARCH_COMMAND_PREFIXES`
+  - Mac dinh: `/luu,/lưu,/save,/research`
+- `RESEARCH_REPLY_ON_AUTO`
+  - Mac dinh: `false`; auto-capture link nhung khong spam reply vao nhom
+- `RESEARCH_REPLY_ON_COMMAND`
+  - Mac dinh: `false`; bot luu im lang, khong nhan tin xac nhan vao Zalo
 
 ## Hanh vi
 
 - Bot lang nghe tin nhan moi qua `api.listener`.
+- Neu cau hinh research inbox, bot se luu cac URL trong tin nhan vao Google Sheet theo cot:
+  `Created At`, `Account ID`, `Thread Type`, `Thread ID`, `Sender`, `Title`, `URL`, `Type`, `Department`, `Tags`, `Status`, `Priority`, `Summary`, `Source Text`.
+- Co the luu thu cong bang `/luu <link va ghi chu>` hoac `/research <link va ghi chu>`. Tin nhan co link cung duoc auto-capture khi `RESEARCH_BOT_ENABLED=true`. Mac dinh bot chi luu vao Sheet va khong nhan tin xac nhan vao Zalo.
 - Moi thread phai gui `start` de bat AI.
 - Gui `stop` de tat AI va xoa memory cua thread do.
 - Neu thread chua bat AI, bot se nhac cach dung mot lan.

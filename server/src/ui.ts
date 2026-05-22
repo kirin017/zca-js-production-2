@@ -1823,6 +1823,8 @@ export const UI_HTML = /* html */ `<!DOCTYPE html>
           <button onclick="refreshMessages()" class="text-xs px-3 py-2 rounded border border-gray-700 text-gray-300 hover:text-white hover:border-gray-500">Làm mới</button>
           <button onclick="syncMessages()" id="messageSyncBtn"
             class="text-xs px-4 py-2 rounded bg-indigo-700 hover:bg-indigo-600 text-white font-semibold">Đồng bộ</button>
+          <button onclick="syncRecentMessages()" id="messageRecentSyncBtn"
+            class="text-xs px-4 py-2 rounded bg-cyan-700 hover:bg-cyan-600 text-white font-semibold">Đồng bộ gần đây</button>
         </div>
 
         <div class="space-y-3">
@@ -1907,7 +1909,8 @@ export const UI_HTML = /* html */ `<!DOCTYPE html>
             <section class="bg-gray-900 border border-gray-800 rounded-xl p-4">
               <h3 class="text-sm font-semibold text-white">Ghi chú vận hành</h3>
               <p class="mt-2 text-xs leading-relaxed text-gray-500">
-                API hiện hỗ trợ đọc lịch sử cũ cho nhóm. Tin nhắn DM được lưu khi listener nhận sự kiện message hoặc old_messages.
+                Đồng bộ dùng lịch sử nhóm theo cursor. Đồng bộ gần đây dùng getRecentMessages/preloadconvers để lấy batch mới nếu Zalo còn delta.
+                Tin nhắn DM vẫn được lưu tốt nhất qua listener message hoặc old_messages.
               </p>
             </section>
           </aside>
@@ -3516,11 +3519,18 @@ function renderMessageRuns() {
   }
 
   el.innerHTML = messageRuns.map((run) => {
+    const isRecent = run.mode === 'recent';
+    const recentCounts = run.recent_counts || {};
+    const recentTotal = (recentCounts.msgs || 0) + (recentCounts.groupMsgs || 0) + (recentCounts.pageMsgs || 0);
     const errors = Array.isArray(run.errors) && run.errors.length
       ? '<div class="mt-2 space-y-1">' + run.errors.slice(0, 3).map((err) =>
           '<div class="text-xs text-red-300">' + escHtml((err.thread_id ? err.thread_id + ': ' : '') + err.message) + '</div>'
         ).join('') + '</div>'
       : '';
+    const metricOneLabel = isRecent ? 'API trả' : 'Quét';
+    const metricOneValue = isRecent ? recentTotal : run.scanned_threads;
+    const metricThreeLabel = isRecent ? 'Clear' : 'Trùng';
+    const metricThreeValue = isRecent ? (recentCounts.clearUnreads || 0) : run.duplicates;
     return '<div class="p-4">' +
       '<div class="flex items-start justify-between gap-3">' +
         '<div class="min-w-0">' +
@@ -3530,9 +3540,9 @@ function renderMessageRuns() {
         messageRunStatusBadge(run.status) +
       '</div>' +
       '<div class="mt-3 grid grid-cols-3 gap-2 text-xs">' +
-        '<div class="rounded-lg bg-gray-950 border border-gray-800 px-2 py-1.5"><div class="text-gray-500">Quét</div><div class="text-white">' + messageNum(run.scanned_threads) + '</div></div>' +
+        '<div class="rounded-lg bg-gray-950 border border-gray-800 px-2 py-1.5"><div class="text-gray-500">' + metricOneLabel + '</div><div class="text-white">' + messageNum(metricOneValue) + '</div></div>' +
         '<div class="rounded-lg bg-gray-950 border border-gray-800 px-2 py-1.5"><div class="text-gray-500">Mới</div><div class="text-emerald-300">' + messageNum(run.inserted) + '</div></div>' +
-        '<div class="rounded-lg bg-gray-950 border border-gray-800 px-2 py-1.5"><div class="text-gray-500">Trùng</div><div class="text-gray-300">' + messageNum(run.duplicates) + '</div></div>' +
+        '<div class="rounded-lg bg-gray-950 border border-gray-800 px-2 py-1.5"><div class="text-gray-500">' + metricThreeLabel + '</div><div class="text-gray-300">' + messageNum(metricThreeValue) + '</div></div>' +
       '</div>' +
       errors +
     '</div>';
@@ -3657,6 +3667,38 @@ async function syncMessages() {
     setMessageStatus('Đồng bộ lỗi: ' + e.message, 'text-red-400');
   } finally {
     if (btn) { btn.disabled = false; btn.textContent = 'Đồng bộ'; }
+    await refreshMessages();
+  }
+}
+
+async function syncRecentMessages() {
+  const accountId = getMessageAccountId();
+  if (!accountId) { alert('Chọn tài khoản trước.'); return; }
+
+  const btn = document.getElementById('messageRecentSyncBtn');
+  if (btn) { btn.disabled = true; btn.textContent = 'Đang lấy gần đây...'; }
+  setMessageStatus('Đang gọi getRecentMessages để lấy batch gần đây...', 'text-cyan-400');
+
+  try {
+    const r = await fetch('/messages/' + encodeURIComponent(accountId) + '/sync/recent', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ threadIdLocalMsgId: {} }),
+    });
+    const d = await r.json();
+    if (!r.ok || !d.ok) throw new Error(d.error || d.data?.errors?.[0]?.message || 'Đồng bộ gần đây thất bại');
+    const run = d.data?.run || {};
+    const counts = d.data?.counts || {};
+    setMessageStatus(
+      'Đồng bộ gần đây xong: API trả ' + messageNum((counts.msgs || 0) + (counts.groupMsgs || 0) + (counts.pageMsgs || 0)) +
+      ' tin, lưu mới ' + messageNum(run.inserted) + ', cập nhật ' + messageNum(run.updated) +
+      ', trùng ' + messageNum(run.duplicates) + ', clearUnreads ' + messageNum(counts.clearUnreads || 0) + '.',
+      'text-emerald-400',
+    );
+  } catch (e) {
+    setMessageStatus('Đồng bộ gần đây lỗi: ' + e.message, 'text-red-400');
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = 'Đồng bộ gần đây'; }
     await refreshMessages();
   }
 }
