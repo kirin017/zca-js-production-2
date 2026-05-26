@@ -3190,6 +3190,7 @@ let chatInboxRefreshTimer = null;
 const chatInboxListenerSources = {};
 const chatInboxListenerStatus = {};
 const chatInboxSavedCrmEventIds = {};
+const chatInboxCrmSavePromises = {};
 const chatSessionsByAccount = {};
 const activeChatSessionIds = {};
 
@@ -3526,11 +3527,22 @@ async function saveSelectedChatToCrm() {
     setChatWorkspaceStatus('Chưa có tin nhắn để lưu CRM.', 'text-red-400');
     return;
   }
+  const savedEventKey = [
+    latest.message_id || '',
+    latest.account_id || chatInboxSelected.account_id || '',
+    latest.thread_type || chatInboxSelected.thread_type || '',
+    latest.thread_id || chatInboxSelected.thread_id || '',
+    latest.timestamp || latest.sent_at || latest.synced_at || '',
+  ].join('|');
+  if (chatInboxCrmSavePromises[savedEventKey]) {
+    setChatWorkspaceStatus('Đang lưu CRM, vui lòng chờ...', 'text-cyan-400');
+    await chatInboxCrmSavePromises[savedEventKey];
+    return;
+  }
   setChatWorkspaceStatus('Đang lưu sự kiện và đồng bộ CRM...', 'text-cyan-400');
-  const savedEventKey = String(latest.message_id || '');
   let event = {};
   let localSaved = false;
-  try {
+  const savePromise = (async () => {
     const cachedEventId = savedEventKey ? chatInboxSavedCrmEventIds[savedEventKey] : '';
     if (cachedEventId) {
       event = { event_id: cachedEventId, account_id: latest.account_id };
@@ -3572,8 +3584,14 @@ async function saveSelectedChatToCrm() {
       return;
     }
     setChatWorkspaceStatus('Đã lưu hội thoại vào CRM.', 'text-emerald-400');
+  })();
+  chatInboxCrmSavePromises[savedEventKey] = savePromise;
+  try {
+    await savePromise;
   } catch (e) {
     setChatWorkspaceStatus((localSaved ? 'Đã lưu nội bộ; đồng bộ CRM ngoài lỗi: ' : 'Lưu CRM lỗi: ') + e.message, 'text-red-400');
+  } finally {
+    delete chatInboxCrmSavePromises[savedEventKey];
   }
 }
 
