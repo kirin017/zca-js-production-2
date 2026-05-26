@@ -1832,14 +1832,14 @@ export const UI_HTML = /* html */ `<!DOCTYPE html>
             <option value="">Tất cả tài khoản</option>
           </select>
           <div class="chat-segments" role="tablist" aria-label="Trạng thái xử lý">
-            <button id="chatInboxStatus-unhandled" onclick="setChatInboxFilter('status', 'unhandled')" class="active" aria-selected="true">Chưa xử lý</button>
-            <button id="chatInboxStatus-handled" onclick="setChatInboxFilter('status', 'handled')" aria-selected="false">Đã xử lý</button>
-            <button id="chatInboxStatus-all" onclick="setChatInboxFilter('status', 'all')" aria-selected="false">Tất cả</button>
+            <button id="chatInboxStatus-unhandled" role="tab" onclick="setChatInboxFilter('status', 'unhandled')" class="active" aria-selected="true">Chưa xử lý</button>
+            <button id="chatInboxStatus-handled" role="tab" onclick="setChatInboxFilter('status', 'handled')" aria-selected="false">Đã xử lý</button>
+            <button id="chatInboxStatus-all" role="tab" onclick="setChatInboxFilter('status', 'all')" aria-selected="false">Tất cả</button>
           </div>
           <div class="chat-segments" role="tablist" aria-label="Loại hội thoại">
-            <button id="chatInboxType-all" onclick="setChatInboxFilter('threadType', '')" class="active" aria-selected="true">Tất cả</button>
-            <button id="chatInboxType-user" onclick="setChatInboxFilter('threadType', 'user')" aria-selected="false">DM</button>
-            <button id="chatInboxType-group" onclick="setChatInboxFilter('threadType', 'group')" aria-selected="false">Nhóm</button>
+            <button id="chatInboxType-all" role="tab" onclick="setChatInboxFilter('threadType', '')" class="active" aria-selected="true">Tất cả</button>
+            <button id="chatInboxType-user" role="tab" onclick="setChatInboxFilter('threadType', 'user')" aria-selected="false">DM</button>
+            <button id="chatInboxType-group" role="tab" onclick="setChatInboxFilter('threadType', 'group')" aria-selected="false">Nhóm</button>
           </div>
           <input id="chatInboxSearch" oninput="debouncedRefreshChatInbox()" class="chat-field" placeholder="Tìm hội thoại, nội dung, ID..." />
           <div id="chatListenerAccounts" class="chat-listener-list"></div>
@@ -3166,6 +3166,8 @@ function switchTab(name) {
     renderChatListenerAccounts();
     startChatInboxListeners();
     refreshChatInbox();
+  } else {
+    stopChatInboxListeners();
   }
   if (name === 'data') refreshDataTab();
   if (name === 'messages') refreshMessages();
@@ -3187,6 +3189,7 @@ let chatInboxMessages = [];
 let chatInboxRefreshTimer = null;
 const chatInboxListenerSources = {};
 const chatInboxListenerStatus = {};
+const chatInboxSavedCrmEventIds = {};
 const chatSessionsByAccount = {};
 const activeChatSessionIds = {};
 
@@ -3274,6 +3277,7 @@ function renderChatConversationList() {
   if (!list) return;
   if (!chatInboxConversations.length) {
     list.innerHTML = '<div class="p-5 text-sm text-gray-500">Chưa có hội thoại phù hợp.</div>';
+    bindChatConversationRows();
     return;
   }
   const selectedKey = chatThreadKey(chatInboxSelected);
@@ -3284,9 +3288,8 @@ function renderChatConversationList() {
     const active = key && key === selectedKey ? ' active' : '';
     const preview = item.latest_message?.message_text || item.latest_message?.message_type || 'Không có nội dung xem trước';
     const handled = item.handled ? 'Đã xử lý' : ('Chưa xử lý ' + (item.unhandled_count || 0));
-    return '<button class="chat-conversation-row' + active + '" onclick="selectChatConversation(' +
-      "'" + escHtml(item.account_id) + "','" + escHtml(item.thread_type) + "','" + escHtml(item.thread_id) + "'" +
-      ')">' +
+    return '<button class="chat-conversation-row' + active + '" data-account-id="' + escHtml(item.account_id) +
+      '" data-thread-type="' + escHtml(item.thread_type) + '" data-thread-id="' + escHtml(item.thread_id) + '">' +
       '<div class="chat-row-top">' +
         '<div class="chat-row-title">' + escHtml(chatThreadLabel(item)) + '</div>' +
         '<div class="text-xs text-gray-500">' + escHtml(formatDateTime(item.latest_message_at)) + '</div>' +
@@ -3299,6 +3302,20 @@ function renderChatConversationList() {
       '<div class="chat-row-preview">' + escHtml(preview) + '</div>' +
     '</button>';
   }).join('');
+  bindChatConversationRows();
+}
+
+function bindChatConversationRows() {
+  const list = document.getElementById('chatConversationList');
+  if (!list || list.dataset.bound === '1') return;
+  list.addEventListener('click', (event) => {
+    const row = event.target.closest('.chat-conversation-row');
+    if (!row || !list.contains(row)) return;
+    const { accountId, threadType, threadId } = row.dataset;
+    if (!accountId || !threadType || !threadId) return;
+    selectChatConversation(accountId, threadType, threadId);
+  });
+  list.dataset.bound = '1';
 }
 
 async function selectChatConversation(accountId, threadType, threadId) {
@@ -3510,28 +3527,53 @@ async function saveSelectedChatToCrm() {
     return;
   }
   setChatWorkspaceStatus('Đang lưu sự kiện và đồng bộ CRM...', 'text-cyan-400');
+  const savedEventKey = String(latest.message_id || '');
+  let event = {};
+  let localSaved = false;
   try {
-    const saved = await phase1Post('/webhooks/zalo-event', {
-      event_id: latest.message_id,
-      event_type: 'chat_inbox_message',
-      account_id: latest.account_id,
-      thread_id: latest.thread_id,
-      thread_type: latest.thread_type,
-      direction: latest.direction,
-      sender_id: latest.sender_id,
-      sender_name: latest.sender_name,
-      message_text: latest.message_text,
-      sent_at: latest.sent_at,
-      raw: latest.raw,
+    const cachedEventId = savedEventKey ? chatInboxSavedCrmEventIds[savedEventKey] : '';
+    if (cachedEventId) {
+      event = { event_id: cachedEventId, account_id: latest.account_id };
+      localSaved = true;
+    } else {
+      const saved = await phase1Post('/webhooks/zalo-event', {
+        event_id: latest.message_id,
+        event_type: 'chat_inbox_message',
+        account_id: latest.account_id,
+        thread_id: latest.thread_id,
+        thread_type: latest.thread_type,
+        direction: latest.direction,
+        sender_id: latest.sender_id,
+        sender_name: latest.sender_name,
+        message_text: latest.message_text,
+        sent_at: latest.sent_at,
+        raw: latest.raw,
+      });
+      event = saved?.event || {};
+      localSaved = true;
+      if (savedEventKey && event.event_id) chatInboxSavedCrmEventIds[savedEventKey] = event.event_id;
+    }
+    const syncResponse = await fetch('/phase1/zalo-crm/sync-conversation', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        event_id: event.event_id,
+        account_id: event.account_id || latest.account_id,
+      }),
     });
-    const event = saved?.event || {};
-    await phase1Post('/zalo-crm/sync-conversation', {
-      event_id: event.event_id,
-      account_id: event.account_id || latest.account_id,
-    });
+    const syncData = await syncResponse.json().catch(() => ({}));
+    if (!syncResponse.ok || syncData.ok === false) {
+      const message = syncData.error || syncData.message || ('HTTP ' + syncResponse.status);
+      if (syncResponse.status === 424 || String(message).includes('ZALOCRM_BASE_URL not configured')) {
+        setChatWorkspaceStatus('Đã lưu nội bộ; CRM chưa cấu hình.', 'text-amber-400');
+      } else {
+        setChatWorkspaceStatus('Đã lưu nội bộ; đồng bộ CRM ngoài lỗi: ' + message, 'text-red-400');
+      }
+      return;
+    }
     setChatWorkspaceStatus('Đã lưu hội thoại vào CRM.', 'text-emerald-400');
   } catch (e) {
-    setChatWorkspaceStatus('Lưu CRM lỗi: ' + e.message, 'text-red-400');
+    setChatWorkspaceStatus((localSaved ? 'Đã lưu nội bộ; đồng bộ CRM ngoài lỗi: ' : 'Lưu CRM lỗi: ') + e.message, 'text-red-400');
   }
 }
 
@@ -3576,6 +3618,19 @@ function startChatInboxListeners() {
     delete chatInboxListenerSources[accountId];
     delete chatInboxListenerStatus[accountId];
   });
+}
+
+function stopChatInboxListeners() {
+  Object.keys(chatInboxListenerSources).forEach((accountId) => {
+    try {
+      chatInboxListenerSources[accountId].close();
+    } catch {}
+    delete chatInboxListenerSources[accountId];
+  });
+  Object.keys(chatInboxListenerStatus).forEach((accountId) => {
+    delete chatInboxListenerStatus[accountId];
+  });
+  renderChatListenerAccounts();
 }
 let activeChatSessionId = '';
 let chatHistoryPanelOpen = false;
