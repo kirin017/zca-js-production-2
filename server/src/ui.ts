@@ -3536,7 +3536,11 @@ async function saveSelectedChatToCrm() {
   ].join('|');
   if (chatInboxCrmSavePromises[savedEventKey]) {
     setChatWorkspaceStatus('Đang lưu CRM, vui lòng chờ...', 'text-cyan-400');
-    await chatInboxCrmSavePromises[savedEventKey];
+    try {
+      await chatInboxCrmSavePromises[savedEventKey];
+    } catch (e) {
+      setChatWorkspaceStatus('Lưu CRM lỗi: ' + e.message, 'text-red-400');
+    }
     return;
   }
   setChatWorkspaceStatus('Đang lưu sự kiện và đồng bộ CRM...', 'text-cyan-400');
