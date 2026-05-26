@@ -887,6 +887,9 @@ export const UI_HTML = /* html */ `<!DOCTYPE html>
       gap: 8px !important;
       padding: 12px !important;
     }
+    #panel-chat {
+      overflow-y: auto;
+    }
     .chat-inbox-shell {
       grid-template-columns: 1fr;
       height: auto;
@@ -894,6 +897,7 @@ export const UI_HTML = /* html */ `<!DOCTYPE html>
     }
     .chat-filter-rail {
       max-height: 220px;
+      overflow-y: auto;
       border-right: 0;
       border-bottom: 1px solid var(--border-soft);
     }
@@ -7370,8 +7374,10 @@ function clearChatMsgs() {
 }
 
 function toggleChatHistoryPanel() {
+  const panel = document.getElementById('chatHistoryPanel');
+  if (!panel) return;
   chatHistoryPanelOpen = !chatHistoryPanelOpen;
-  document.getElementById('chatHistoryPanel').classList.toggle('hidden', !chatHistoryPanelOpen);
+  panel.classList.toggle('hidden', !chatHistoryPanelOpen);
   renderChatSessionList();
 }
 
@@ -7757,13 +7763,15 @@ function onChatKey(e) {
 async function sendChat() {
   const accountId = chatAccountId;
   const inputEl = document.getElementById('chatInput');
+  const sendBtn = document.getElementById('chatSendBtn');
+  if (!inputEl || !sendBtn) return;
   const text = inputEl.value.trim();
   if (!text || chatBusy) return;
   if (!accountId) { alert('Chưa có tài khoản nào. Đăng nhập trước.'); return; }
 
   inputEl.value = '';
   chatBusy = true;
-  document.getElementById('chatSendBtn').disabled = true;
+  sendBtn.disabled = true;
 
   appendChatBubble('user', text);
   chatHistory.push({ role: 'user', content: text });
@@ -7853,7 +7861,7 @@ async function sendChat() {
     clearAgentStatus();
   }
   chatBusy = false;
-  document.getElementById('chatSendBtn').disabled = false;
+  if (sendBtn) sendBtn.disabled = false;
   scrollChat();
 }
 
@@ -8258,7 +8266,10 @@ function setAgentStatus(cls, icon, text) {
 }
 function clearAgentStatus() {
   const el = document.getElementById('agentStatus');
-  if (!el) return;
+  const iconEl = document.getElementById('asIcon');
+  const textEl = document.getElementById('asText');
+  const dotsEl = document.getElementById('asDots');
+  if (!el || !iconEl || !textEl || !dotsEl) return;
   el.className = 'agent-status';
 }
 
