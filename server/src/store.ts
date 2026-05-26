@@ -1071,7 +1071,7 @@ export function updateMessageThreadState(
         pinned: patch.pinned ?? existing?.pinned,
         tags: patch.tags ?? existing?.tags,
         note: patch.note ?? existing?.note,
-        handled_by: patch.handled_by ?? existing?.handled_by,
+        handled_by: patch.handled === false ? undefined : patch.handled_by ?? existing?.handled_by,
         handled_at: patch.handled === true ? now : patch.handled === false ? undefined : existing?.handled_at,
         updated_at: now,
     };
@@ -1121,8 +1121,16 @@ export function loadMessageConversations(filters: StoredMessageConversationFilte
                 .slice()
                 .sort((left, right) => getMessageSortValue(right) - getMessageSortValue(left))[0];
             const latestInboundAt = latestInbound ? getMessageTime(latestInbound) : undefined;
-            const handled =
-                !!state?.handled && (!state.handled_at || !latestInboundAt || latestInboundAt <= state.handled_at);
+            const handledAt = state?.handled_at;
+            const unhandledCount = handledAt
+                ? inbound.filter((item) => {
+                      const inboundAt = getMessageTime(item);
+                      return !inboundAt || inboundAt > handledAt;
+                  }).length
+                : state?.handled
+                  ? 0
+                  : inbound.length;
+            const handled = !!state?.handled && unhandledCount === 0;
 
             return {
                 account_id: latest.account_id,
@@ -1136,7 +1144,7 @@ export function loadMessageConversations(filters: StoredMessageConversationFilte
                 message_count: sorted.length,
                 inbound_count: inbound.length,
                 outbound_count: outbound.length,
-                unhandled_count: handled ? 0 : inbound.length,
+                unhandled_count: unhandledCount,
                 latest_message: latest,
                 latest_message_at: getMessageTime(latest),
                 latest_inbound_at: latestInboundAt,
@@ -1146,7 +1154,7 @@ export function loadMessageConversations(filters: StoredMessageConversationFilte
         })
         .filter((summary) => {
             if (filters.status === "handled" && !summary.handled) return false;
-            if (filters.status === "unhandled" && summary.handled) return false;
+            if (filters.status === "unhandled" && summary.unhandled_count === 0) return false;
             if (filters.pinned !== undefined && !!summary.pinned !== filters.pinned) return false;
             return conversationMatchesQuery(summary, filters.q);
         })
