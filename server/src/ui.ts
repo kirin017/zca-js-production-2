@@ -621,9 +621,7 @@ export const UI_HTML = /* html */ `<!DOCTYPE html>
     box-shadow: 0 10px 30px rgba(0,0,0,.16);
   }
 
-  #panel-api > div:first-child { width: min(360px, 38vw) !important; }
   #panel-data > div:first-child { width: min(380px, 38vw) !important; }
-  #responseOutput { border-radius: 0; }
   #loginModal { backdrop-filter: blur(6px); }
   #loginModal > div {
     width: min(520px, calc(100vw - 32px)) !important;
@@ -634,7 +632,6 @@ export const UI_HTML = /* html */ `<!DOCTYPE html>
 
   @media (max-width: 1024px) {
     .app-sidebar { width: 248px !important; }
-    #panel-api > div:first-child { width: 320px !important; }
     .app-tabs { padding-left: 10px; padding-right: 10px; }
   }
 
@@ -664,8 +661,7 @@ export const UI_HTML = /* html */ `<!DOCTYPE html>
     .app-main { min-height: 680px; }
     .app-tabs { padding-top: 8px; }
     .app-tabs button { min-height: 44px; padding: 0 12px !important; }
-    #panel-api, #panel-data { flex-direction: column; }
-    #panel-api > div:first-child,
+    #panel-data { flex-direction: column; }
     #panel-data > div:first-child {
       width: 100% !important;
       max-height: 48dvh;
@@ -833,11 +829,9 @@ export const UI_HTML = /* html */ `<!DOCTYPE html>
     box-shadow: inset 0 1px 0 rgba(255,255,255,.18), 0 12px 28px rgba(47,125,246,.26);
   }
 
-  #panel-api > div:first-child,
   #panel-data > div:first-child {
     background: linear-gradient(180deg, rgba(255,255,255,.022), rgba(255,255,255,.008));
   }
-  #panel-api > div:nth-child(2) > div:first-child,
   #panel-data > div:nth-child(2) > div:first-child,
   #panel-chat > div:first-child,
   #panel-listener > div:first-child,
@@ -849,7 +843,6 @@ export const UI_HTML = /* html */ `<!DOCTYPE html>
       rgba(12,17,25,.88) !important;
     border-color: var(--border-soft) !important;
   }
-  #responseOutput,
   #eventLog,
   #chatMsgs,
   #dataPreviewWrap,
@@ -1014,7 +1007,6 @@ export const UI_HTML = /* html */ `<!DOCTYPE html>
       min-height: 40px;
       padding: 0 13px !important;
     }
-    #panel-api > div:first-child,
     #panel-data > div:first-child {
       max-height: 42dvh;
     }
@@ -1476,7 +1468,7 @@ export const UI_HTML = /* html */ `<!DOCTYPE html>
     <span class="brand-mark">Z</span>
     <div>
       <div class="brand-title">Bảng điều khiển ZCA</div>
-      <div class="brand-subtitle">Quản lý tài khoản, thử API, AI và quy trình CRM</div>
+      <div class="brand-subtitle">Quản lý tài khoản, AI và quy trình CRM</div>
     </div>
   </div>
   <div id="serverStatus" class="flex items-center gap-2 text-sm text-gray-400">
@@ -1534,87 +1526,19 @@ export const UI_HTML = /* html */ `<!DOCTYPE html>
 
     <!-- Tabs -->
     <div class="app-tabs flex border-b border-gray-800 bg-gray-900 px-4 shrink-0">
-      <button onclick="switchTab('api')"      id="tab-api"      class="core-tab tab-active px-4 py-3 text-sm">API</button>
-      <button onclick="switchTab('chat')"     id="tab-chat"     class="core-tab px-4 py-3 text-sm text-gray-400 hover:text-white">Trợ lý AI</button>
-      <button onclick="switchTab('listener')" id="tab-listener" class="core-tab px-4 py-3 text-sm text-gray-400 hover:text-white">Sự kiện</button>
-      <button onclick="switchTab('manage')"   id="tab-manage"   class="core-tab px-4 py-3 text-sm text-gray-400 hover:text-white">Tài khoản</button>
+      <button onclick="switchTab('manage')"   id="tab-manage"   class="core-tab tab-active px-4 py-3 text-sm">Tài khoản</button>
       <button onclick="switchTab('messages')" id="tab-messages" class="core-tab px-4 py-3 text-sm text-gray-400 hover:text-white">Tin nhắn</button>
       <button onclick="switchTab('phase1')"   id="tab-phase1"   class="core-tab px-4 py-3 text-sm text-gray-400 hover:text-white">Chiến dịch</button>
+      <button onclick="switchTab('chat')"     id="tab-chat"     class="core-tab px-4 py-3 text-sm text-gray-400 hover:text-white">Trợ lý AI</button>
+      <button onclick="switchTab('listener')" id="tab-listener" class="core-tab px-4 py-3 text-sm text-gray-400 hover:text-white">Sự kiện</button>
       <button onclick="switchTab('mcp')"      id="tab-mcp"      class="advanced-nav hidden px-4 py-3 text-sm text-gray-400 hover:text-white">MCP</button>
       <button onclick="switchTab('data')"     id="tab-data"     class="advanced-nav hidden px-4 py-3 text-sm text-gray-400 hover:text-white">Dữ liệu</button>
       <button onclick="switchTab('history')"  id="tab-history"  class="advanced-nav hidden px-4 py-3 text-sm text-gray-400 hover:text-white">Lịch sử</button>
     </div>
 
-    <!-- ── API TAB ── -->
-    <div id="panel-api" class="flex flex-1 overflow-hidden">
-
-      <!-- Left: method picker + args -->
-      <div class="w-[340px] shrink-0 flex flex-col border-r border-gray-800 overflow-hidden">
-
-        <!-- Account + Probe bar -->
-        <div class="px-3 pt-3 pb-2 border-b border-gray-800 space-y-2 shrink-0">
-          <select id="selectedAccount" onchange="syncAccountSelectors(this.value)" class="w-full bg-gray-800 border border-gray-700 rounded px-3 py-1.5 text-sm focus:outline-none focus:border-indigo-500">
-            <option value="">-- Chọn tài khoản --</option>
-          </select>
-          <div class="flex gap-1.5">
-            <input id="methodSearch" type="text" placeholder="Tìm API..." oninput="filterMethods()"
-              class="flex-1 bg-gray-800 border border-gray-700 rounded px-2 py-1.5 text-sm focus:outline-none focus:border-indigo-500" />
-            <button onclick="probeAll()" id="probeBtn"
-              class="bg-gray-700 hover:bg-gray-600 text-white text-xs px-2.5 rounded font-medium whitespace-nowrap">🔍 Kiểm tra</button>
-          </div>
-          <!-- Status filter tabs -->
-          <div class="flex gap-1 text-xs flex-wrap" id="statusFilters">
-            <button onclick="setStatusFilter('all')"   id="sf-all"   class="sf-btn sf-active">Tất cả <span id="cnt-all"  class="text-gray-500"></span></button>
-            <button onclick="setStatusFilter('ok')"    id="sf-ok"    class="sf-btn">✅ OK <span id="cnt-ok"   class="text-gray-500"></span></button>
-            <button onclick="setStatusFilter('args')"  id="sf-args"  class="sf-btn">⚠️ Cần tham số <span id="cnt-args" class="text-gray-500"></span></button>
-            <button onclick="setStatusFilter('error')" id="sf-error" class="sf-btn">❌ Lỗi <span id="cnt-error" class="text-gray-500"></span></button>
-          </div>
-        </div>
-
-        <!-- Method list -->
-        <div id="methodList" class="flex-1 overflow-y-auto"></div>
-
-        <!-- Selected method + args -->
-        <div class="shrink-0 border-t border-gray-800">
-          <div id="selectedMethodBar" class="hidden px-3 py-2 bg-indigo-950 border-b border-indigo-800 flex items-center gap-2">
-            <span id="smStatus" class="text-sm w-5 text-center">⬜</span>
-            <span id="smName" class="text-sm mono font-semibold text-white"></span>
-            <span id="smBadge" class="text-xs text-gray-400 ml-auto"></span>
-          </div>
-          <div class="px-3 py-2 space-y-1.5">
-            <div class="flex items-center justify-between">
-              <label class="text-xs text-gray-400">Tham số <span class="text-gray-600">(mảng JSON)</span></label>
-              <button onclick="clearArgs()" class="text-xs text-gray-500 hover:text-white">Xóa</button>
-            </div>
-            <textarea id="argsInput" rows="5" placeholder="[]"
-              class="w-full bg-gray-800 border border-gray-700 rounded px-2 py-1.5 text-sm resize-none focus:outline-none focus:border-indigo-500 text-green-300 mono"></textarea>
-            <p id="argsError" class="text-xs text-red-400 hidden"></p>
-            <p id="methodHint" class="text-xs text-indigo-300/70 hidden leading-relaxed"></p>
-          </div>
-          <div class="px-3 pb-3">
-            <button onclick="sendRequest()" id="sendBtn"
-              class="w-full bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 rounded py-2 text-sm font-semibold">
-              <span id="sendBtnText">▶ Gửi</span>
-            </button>
-            <p class="text-center text-xs text-gray-600 mt-1">Ctrl+Enter</p>
-          </div>
-        </div>
-      </div>
-
-      <!-- Response -->
-      <div class="flex-1 flex flex-col overflow-hidden min-w-0">
-        <div class="px-4 py-2 border-b border-gray-800 flex items-center justify-between bg-gray-900 shrink-0">
-          <span class="text-xs text-gray-400">Kết quả</span>
-          <div class="flex items-center gap-3">
-            <span id="responseStatus" class="text-xs hidden"></span>
-            <span id="responseTime" class="text-xs text-gray-500"></span>
-            <button onclick="switchTab('history')" class="utility-action text-xs px-3 py-1">Lịch sử</button>
-            <button onclick="copyResponse()" class="text-xs text-gray-500 hover:text-white">Sao chép</button>
-          </div>
-        </div>
-        <pre id="responseOutput" class="flex-1 overflow-y-auto p-4 text-sm text-gray-300 bg-gray-950 leading-relaxed">// Kết quả sẽ hiển thị ở đây</pre>
-      </div>
-    </div>
+    <select id="selectedAccount" class="hidden" aria-hidden="true" tabindex="-1">
+      <option value="">-- Chọn tài khoản --</option>
+    </select>
 
     <!-- ── LISTENER TAB ── -->
     <div id="panel-listener" class="hidden flex-1 flex flex-col overflow-hidden">
@@ -1691,7 +1615,7 @@ export const UI_HTML = /* html */ `<!DOCTYPE html>
     </div>
 
     <!-- ── ACCOUNT MANAGER TAB ── -->
-    <div id="panel-manage" class="hidden flex-1 flex-col overflow-hidden">
+    <div id="panel-manage" class="flex flex-1 flex-col overflow-hidden">
       <div class="shrink-0 border-b border-gray-800 bg-gray-900 px-4 py-3 flex items-center gap-3 flex-wrap">
         <select id="manageAccount" onchange="loadAccountManager()"
           class="bg-gray-800 border border-gray-700 rounded px-3 py-1.5 text-sm focus:outline-none focus:border-indigo-500">
@@ -2955,7 +2879,7 @@ const ADVANCED_UI_ENABLED = (() => {
   }
 })();
 const ADVANCED_TABS = new Set(['mcp', 'data', 'history']);
-const CORE_TABS = new Set(['api', 'listener', 'chat', 'manage', 'messages', 'phase1']);
+const CORE_TABS = new Set(['listener', 'chat', 'manage', 'messages', 'phase1']);
 
 function getTabClass(tab, active) {
   const roleClass = ADVANCED_TABS.has(tab) ? 'advanced-nav' : 'core-tab';
@@ -2978,12 +2902,14 @@ function applyFeatureFlags() {
 }
 
 function switchTab(name) {
-  ['api','listener','history','chat','manage','messages','phase1','mcp','data'].forEach(t => {
+  if (name === 'api') name = 'manage';
+  ['listener','history','chat','manage','messages','phase1','mcp','data'].forEach(t => {
     const panel = document.getElementById('panel-' + t);
     if (!panel) return;
     panel.classList.toggle('hidden', t !== name);
     if (CORE_TABS.has(t) || t === 'mcp' || t === 'data') panel.classList.toggle('flex', t === name);
-    document.getElementById('tab-' + t).className = getTabClass(t, t === name);
+    const tab = document.getElementById('tab-' + t);
+    if (tab) tab.className = getTabClass(t, t === name);
   });
   if (name === 'phase1') initPhase1();
   if (name === 'mcp') refreshMcpTab();
@@ -4530,8 +4456,10 @@ const STATUS_ICON = { unknown:'⬜', probing:'⏳', ok:'✅', error:'❌', args:
 const STATUS_COLOR = { unknown:'text-gray-500', probing:'text-yellow-400', ok:'text-green-400', error:'text-red-400', args:'text-yellow-500' };
 
 function renderMethodList() {
-  const q = document.getElementById('methodSearch').value.toLowerCase();
+  const searchEl = document.getElementById('methodSearch');
   const el = document.getElementById('methodList');
+  if (!searchEl || !el) return;
+  const q = searchEl.value.toLowerCase();
   const counts = { all:0, ok:0, error:0, args:0, unknown:0 };
 
   ALL_METHODS.forEach(m => {
@@ -4579,6 +4507,7 @@ function renderMethodList() {
 }
 
 function selectMethod(name) {
+  if (!document.getElementById('argsInput')) return;
   currentMethod = name;
   const st = methodStatus[name] || { status: 'unknown' };
   document.getElementById('selectedMethodBar').classList.remove('hidden');
@@ -4610,7 +4539,10 @@ function setStatusFilter(f) {
   renderMethodList();
 }
 
-function clearArgs() { document.getElementById('argsInput').value = ''; }
+function clearArgs() {
+  const argsInput = document.getElementById('argsInput');
+  if (argsInput) argsInput.value = '';
+}
 
 // ── Probe ──────────────────────────────────────────────────
 let probing = false;
@@ -4656,6 +4588,7 @@ async function probeAll() {
 
 // ── Send API request ───────────────────────────────────────
 async function sendRequest() {
+  if (!document.getElementById('sendBtn')) return;
   const accountId = document.getElementById('selectedAccount').value;
   const method    = currentMethod;
   const argsRaw   = document.getElementById('argsInput').value.trim();
@@ -4717,11 +4650,13 @@ async function sendRequest() {
 
 function showArgError(msg) {
   const e = document.getElementById('argsError');
+  if (!e) return;
   e.textContent = msg; e.classList.remove('hidden');
 }
 
 function copyResponse() {
-  navigator.clipboard.writeText(document.getElementById('responseOutput').textContent);
+  const output = document.getElementById('responseOutput');
+  if (output) navigator.clipboard.writeText(output.textContent);
 }
 
 // ── History ────────────────────────────────────────────────
@@ -4746,10 +4681,10 @@ function addHistory(entry) {
 
 function renderHistory() {
   const el = document.getElementById('historyList');
+  if (!el) return;
   if (!history.length) { el.innerHTML = '<p class="text-xs text-gray-500">Chưa có lịch sử.</p>'; return; }
   el.innerHTML = history.map((h, i) => \`
-    <div class="bg-gray-900 border border-gray-800 rounded p-3 cursor-pointer hover:border-gray-700"
-         onclick="loadHistory(\${i})">
+    <div class="bg-gray-900 border border-gray-800 rounded p-3">
       <div class="flex items-center justify-between">
         <span class="text-sm mono \${h.response.ok?'text-green-400':'text-red-400'}">\${h.method}</span>
         <span class="text-xs text-gray-500">\${escHtml(getAccountPrimaryLabel(getAccountById(h.accountId) || { accountId: h.accountId }))} · \${h.ms}ms</span>
@@ -4761,6 +4696,7 @@ function renderHistory() {
 
 function loadHistory(i) {
   const h = history[i];
+  if (!document.getElementById('argsInput')) return;
   syncAccountSelectors(h.accountId);
   selectMethod(h.method);
   document.getElementById('argsInput').value = h.body.args ? JSON.stringify(h.body.args, null, 2) : '';
@@ -6279,7 +6215,7 @@ function renderPhase1Queue() {
           : '';
     return '<tr' + trCls + '>' +
       '<td class="mono text-cyan-300 min-w-[190px]">' + escHtml(action.action_id || '—') + '</td>' +
-      '<td><button onclick="openPhase1ActionApi(&quot;' + escHtml(action.action_id) + '&quot;)" class="text-indigo-300 hover:underline">' + escHtml(action.type || '—') + '</button></td>' +
+      '<td><span class="text-gray-300">' + escHtml(action.type || '—') + '</span></td>' +
       '<td><button onclick="setPhase1QueueCampaignFilter(&quot;' + escHtml(action.campaign_id || '') + '&quot;)" class="text-gray-300 hover:text-white mono max-w-[180px] truncate block">' + escHtml(action.campaign_id || '—') + '</button><div class="text-xs text-gray-600">' + escHtml(action.template_id || '') + '</div></td>' +
       '<td>' + escHtml(phase1AccountLabel(action.account_id)) + '<div class="text-xs text-gray-600 mono">' + escHtml(action.account_id || '') + '</div></td>' +
       '<td><div>' + escHtml(action.target_type || '—') + '</div><div class="text-xs text-gray-500 mono max-w-[220px] truncate">' + escHtml(action.target_id || '—') + '</div></td>' +
@@ -6391,34 +6327,7 @@ async function runPhase1NextForAccount() {
 
 function openPhase1ActionApi(actionId) {
   const action = phase1FindAction(actionId);
-  if (!action) return;
-  const map = {
-    resolve_phone: 'findUser',
-    inspect_group: 'getGroupLinkInfo',
-    join_group: 'joinGroupLink',
-    scan_group_member: 'getGroupInfo',
-    send_message: 'sendMessage',
-    send_friend_request: 'sendFriendRequest',
-    invite_group: 'inviteUserToGroups',
-    post_group: 'sendMessage',
-    update_profile: 'updateProfile',
-  };
-  const method = map[action.type] || '';
-  if (!method) return;
-  switchTab('api');
-  syncAccountSelectors(action.account_id || '');
-  selectMethod(method);
-  const payload = action.payload || {};
-  let args = [];
-  if (action.type === 'resolve_phone') args = [action.target_id];
-  else if (action.type === 'inspect_group') args = [{ link: action.target_id }];
-  else if (action.type === 'join_group') args = [payload.group_link || action.target_id];
-  else if (action.type === 'scan_group_member') args = [action.target_id];
-  else if (action.type === 'send_message' || action.type === 'post_group') args = [{ msg: payload.message || payload.msg || '' }, action.target_id, action.target_type === 'group' ? 1 : 0];
-  else if (action.type === 'send_friend_request') args = [payload.message || payload.msg || '', action.target_id];
-  else if (action.type === 'invite_group') args = [payload.user_id || action.target_id, payload.group_ids || payload.group_id || []];
-  else if (action.type === 'update_profile') args = [payload];
-  document.getElementById('argsInput').value = JSON.stringify(args, null, 2);
+  if (action) openPhase1Drawer('JSON thao tác', action.action_id || actionId, action);
 }
 
 function openPhase1Drawer(title, meta, data) {
@@ -8112,7 +8021,6 @@ function closeToolsPanel() {
 }
 
 // ── Init ───────────────────────────────────────────────────
-renderMethodList();
 renderHistory();
 renderMessageStats();
 renderMessageList();
@@ -8122,7 +8030,6 @@ restoreChatHistories();
 restoreDataSets();
 refreshDataTab();
 applyFeatureFlags();
-loadMethodStatus();
 refreshAccounts();
 refreshProxies();
 </script>
