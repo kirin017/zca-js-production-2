@@ -1,17 +1,22 @@
 import { Hono } from "hono";
 import { z } from "zod";
 import type { API } from "../../../dist/apis.js";
-import { normalizeStoredMessages } from "../messages.ts";
+import { suggestConversationReply } from "../chat.ts";
+import { normalizeStoredMessage, normalizeStoredMessages } from "../messages.ts";
 import { sessionMiddleware } from "../middleware/session.ts";
 import { getSession } from "../sessions.ts";
 import {
     getAccountSnapshot,
+    getMessageThreadState,
     getMessageStats,
     hideStoredMessage,
+    loadMessageConversations,
     loadMessageSyncRuns,
     loadMessages,
     saveMessageSyncRun,
     saveSyncedMessages,
+    updateMessageThreadState,
+    type StoredMessageConversationFilters,
     updateStoredMessage,
     type StoredMessageSyncRun,
     type StoredMessageThreadType,
@@ -35,16 +40,46 @@ const UpdateMessageSchema = z.object({
     note: z.string().max(500).optional(),
 });
 
-const app = new Hono<MessagesEnv>();
+const ThreadStateSchema = z.object({
+    handled: z.boolean().optional(),
+    pinned: z.boolean().optional(),
+    tags: z.array(z.string().trim().min(1).max(40)).max(12).optional(),
+    note: z.string().trim().max(500).optional(),
+    handledBy: z.string().trim().max(120).optional(),
+});
 
-app.use("/:accountId", sessionMiddleware);
-app.use("/:accountId/*", sessionMiddleware);
+const SendTextSchema = z.object({
+    text: z.string().trim().min(1).max(5000),
+});
+
+const AiSuggestSchema = z.object({
+    instruction: z.string().trim().max(1000).optional(),
+});
+
+const app = new Hono<MessagesEnv>();
 
 function parseBoolean(value: string | undefined): boolean | undefined {
     if (value === undefined) return undefined;
     if (["1", "true", "yes", "on"].includes(value.toLowerCase())) return true;
     if (["0", "false", "no", "off"].includes(value.toLowerCase())) return false;
     return undefined;
+}
+
+function parseThreadTypeParam(value: string): StoredMessageThreadType | null {
+    if (value === "user" || value === "group") return value;
+    return null;
+}
+
+function parseLimit(value: string | undefined, fallback: number): number {
+    const parsed = Number(value ?? fallback);
+    if (!Number.isFinite(parsed)) return fallback;
+    return Math.max(1, Math.min(500, Math.floor(parsed)));
+}
+
+function parseOffset(value: string | undefined): number {
+    const parsed = Number(value ?? 0);
+    if (!Number.isFinite(parsed)) return 0;
+    return Math.max(0, Math.floor(parsed));
 }
 
 function makeSyncRun(accountId: string, body: z.infer<typeof SyncBodySchema>): StoredMessageSyncRun {
@@ -146,6 +181,104 @@ async function getSyncTargets(api: API, accountId: string, body: z.infer<typeof 
     return getGroupTargets(api, accountId, body.maxThreads);
 }
 
+app.get("/inbox/conversations", (c) => {
+    const threadType = c.req.query("threadType");
+    const status = c.req.query("status");
+    const limit = parseLimit(c.req.query("limit"), 50);
+    const offset = parseOffset(c.req.query("offset"));
+    const filters: StoredMessageConversationFilters = {
+        accountId: c.req.query("accountId"),
+        threadType: threadType === "user" || threadType === "group" ? threadType : undefined,
+        status: status === "handled" || status === "unhandled" || status === "all" ? status : undefined,
+        q: c.req.query("q"),
+        pinned: parseBoolean(c.req.query("pinned")),
+        limit,
+        offset,
+    };
+    const result = loadMessageConversations(filters);
+    return c.json({ ok: true, data: { ...result, limit, offset } });
+});
+
+app.get("/:accountId/thread/:threadType/:threadId", (c) => {
+    const accountId = c.req.param("accountId");
+    const threadType = parseThreadTypeParam(c.req.param("threadType"));
+    if (!threadType) return c.json({ ok: false, error: "Invalid threadType" }, 400);
+
+    const limit = parseLimit(c.req.query("limit"), 100);
+    const offset = parseOffset(c.req.query("offset"));
+    const result = loadMessages({
+        accountId,
+        threadType,
+        threadId: c.req.param("threadId"),
+        includeHidden: parseBoolean(c.req.query("includeHidden")),
+        limit,
+        offset,
+    });
+    return c.json({
+        ok: true,
+        data: {
+            ...result,
+            state: getMessageThreadState(accountId, threadType, c.req.param("threadId")),
+            limit,
+            offset,
+        },
+    });
+});
+
+app.patch("/:accountId/thread/:threadType/:threadId", async (c) => {
+    const accountId = c.req.param("accountId");
+    const threadType = parseThreadTypeParam(c.req.param("threadType"));
+    if (!threadType) return c.json({ ok: false, error: "Invalid threadType" }, 400);
+
+    let body: unknown;
+    try { body = await c.req.json(); } catch { return c.json({ ok: false, error: "Invalid JSON body" }, 400); }
+
+    const parsed = ThreadStateSchema.safeParse(body);
+    if (!parsed.success) return c.json({ ok: false, error: parsed.error.flatten() }, 400);
+
+    const { handledBy, ...patch } = parsed.data;
+    const updated = updateMessageThreadState(accountId, threadType, c.req.param("threadId"), {
+        ...patch,
+        handled_by: handledBy,
+    });
+    return c.json({ ok: true, data: updated });
+});
+
+app.post("/:accountId/thread/:threadType/:threadId/ai-suggest", async (c) => {
+    const accountId = c.req.param("accountId");
+    const threadType = parseThreadTypeParam(c.req.param("threadType"));
+    if (!threadType) return c.json({ ok: false, error: "Invalid threadType" }, 400);
+
+    let body: unknown = {};
+    try { body = await c.req.json(); } catch { body = {}; }
+
+    const parsed = AiSuggestSchema.safeParse(body);
+    if (!parsed.success) return c.json({ ok: false, error: parsed.error.flatten() }, 400);
+
+    try {
+        const messages = loadMessages({
+            accountId,
+            threadType,
+            threadId: c.req.param("threadId"),
+            includeHidden: false,
+            limit: 30,
+        }).items.slice().reverse();
+        const text = await suggestConversationReply({
+            accountId,
+            threadId: c.req.param("threadId"),
+            threadType,
+            messages,
+            instruction: parsed.data.instruction,
+        });
+        return c.json({ ok: true, data: { text } });
+    } catch (err) {
+        return c.json({ ok: false, error: err instanceof Error ? err.message : String(err) }, 500);
+    }
+});
+
+app.use("/:accountId", sessionMiddleware);
+app.use("/:accountId/*", sessionMiddleware);
+
 async function fetchGroupHistory(api: API, groupId: string, limit: number): Promise<{
     messages: unknown[];
     cursor?: { lastActionId?: string; lastActionIdOther?: string };
@@ -206,6 +339,55 @@ async function syncTarget(api: API, accountId: string, target: SyncTarget, limit
 app.get("/:accountId/stats", (c) => {
     const accountId = c.req.param("accountId");
     return c.json({ ok: true, data: getMessageStats(accountId) });
+});
+
+app.post("/:accountId/thread/:threadType/:threadId/send", async (c) => {
+    const accountId = c.req.param("accountId");
+    const threadType = parseThreadTypeParam(c.req.param("threadType"));
+    if (!threadType) return c.json({ ok: false, error: "Invalid threadType" }, 400);
+
+    let body: unknown;
+    try { body = await c.req.json(); } catch { return c.json({ ok: false, error: "Invalid JSON body" }, 400); }
+
+    const parsed = SendTextSchema.safeParse(body);
+    if (!parsed.success) return c.json({ ok: false, error: parsed.error.flatten() }, 400);
+
+    const api = c.get("api");
+    const threadId = c.req.param("threadId");
+    const threadTypeCode = threadType === "group" ? 1 : 0;
+    try {
+        const response = await api.sendMessage({ msg: parsed.data.text }, threadId, threadTypeCode);
+        const sentAt = new Date().toISOString();
+        const rawResponse = response && typeof response === "object" && !Array.isArray(response)
+            ? response as Record<string, unknown>
+            : {};
+        const messagePayload = rawResponse.message && typeof rawResponse.message === "object" && !Array.isArray(rawResponse.message)
+            ? rawResponse.message as Record<string, unknown>
+            : rawResponse;
+        const normalized = normalizeStoredMessage(
+            accountId,
+            getSession(accountId)?.ownId,
+            {
+                isSelf: true,
+                threadId,
+                type: threadTypeCode,
+                data: {
+                    ...messagePayload,
+                    idTo: threadId,
+                    uidFrom: "0",
+                    msg: parsed.data.text,
+                    content: parsed.data.text,
+                    ts: Date.now(),
+                },
+            },
+            threadType,
+            sentAt,
+        );
+        const saved = normalized ? saveSyncedMessages([normalized]) : undefined;
+        return c.json({ ok: true, data: { response, message: saved?.items[0] } });
+    } catch (err) {
+        return c.json({ ok: false, error: err instanceof Error ? err.message : String(err) }, 500);
+    }
 });
 
 app.get("/:accountId/sync-runs", (c) => {

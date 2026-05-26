@@ -4,6 +4,7 @@ import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js"
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { loadSessions } from "./store.ts";
+import type { StoredMessageThreadType, StoredSyncedMessage } from "./store.ts";
 import { type PaymentToolContext } from "./payos.ts";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -194,6 +195,14 @@ export interface AgentLoopContext {
     payment?: PaymentToolContext;
 }
 
+export interface ConversationReplySuggestionInput {
+    accountId: string;
+    threadId: string;
+    threadType: StoredMessageThreadType;
+    messages: StoredSyncedMessage[];
+    instruction?: string;
+}
+
 async function callOllama(
     messages: ChatMessage[],
     tools: OllamaTool[],
@@ -220,6 +229,31 @@ async function callOllama(
         total_tokens: (json.prompt_eval_count ?? 0) + (json.eval_count ?? 0),
     };
     return { message: json.message, usage };
+}
+
+export async function suggestConversationReply(input: ConversationReplySuggestionInput): Promise<string> {
+    const recentMessages = input.messages.slice(-20);
+    const transcript = recentMessages
+        .map((message) => {
+            const speaker = message.direction === "outbound" ? "Shop" : (message.sender_name ?? message.sender_id ?? "Khach");
+            const text = message.message_text?.trim() || "[Tin nhan khong co noi dung text]";
+            return `${speaker}: ${text}`;
+        })
+        .join("\n");
+    const instruction = input.instruction?.trim();
+    const prompt = [
+        "Hay goi y mot cau tra loi ngan gon bang tieng Viet cho nhan vien cham soc khach hang Zalo.",
+        "Giu gioi dieu lich su, tu nhien, ro y. Khong tu gui tin nhan Zalo.",
+        instruction ? `Yeu cau bo sung: ${instruction}` : undefined,
+        `Loai hoi thoai: ${input.threadType}. Account: ${input.accountId}. Thread: ${input.threadId}.`,
+        "Noi dung gan day:",
+        transcript || "(Chua co tin nhan)",
+        "Chi tra ve phan noi dung tin nhan de nhan vien co the gui.",
+    ]
+        .filter(Boolean)
+        .join("\n");
+    const { message } = await callOllama([{ role: "user", content: prompt }], []);
+    return message.content.trim();
 }
 
 export async function* agentLoop(
