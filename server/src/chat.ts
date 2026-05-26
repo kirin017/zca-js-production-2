@@ -203,6 +203,20 @@ export interface ConversationReplySuggestionInput {
     instruction?: string;
 }
 
+function parseFiniteDate(value: string | undefined): number | undefined {
+    if (!value) return undefined;
+    const parsed = Date.parse(value);
+    return Number.isFinite(parsed) ? parsed : undefined;
+}
+
+function getMessageTimeValue(message: StoredSyncedMessage): number {
+    const timestamp = Number(message.timestamp);
+    return parseFiniteDate(message.sent_at)
+        ?? (Number.isFinite(timestamp) ? timestamp : undefined)
+        ?? parseFiniteDate(message.synced_at)
+        ?? 0;
+}
+
 async function callOllama(
     messages: ChatMessage[],
     tools: OllamaTool[],
@@ -232,7 +246,10 @@ async function callOllama(
 }
 
 export async function suggestConversationReply(input: ConversationReplySuggestionInput): Promise<string> {
-    const recentMessages = input.messages.slice(-20);
+    const recentMessages = input.messages
+        .slice()
+        .sort((left, right) => getMessageTimeValue(left) - getMessageTimeValue(right))
+        .slice(-20);
     const transcript = recentMessages
         .map((message) => {
             const speaker = message.direction === "outbound" ? "Shop" : (message.sender_name ?? message.sender_id ?? "Khach");

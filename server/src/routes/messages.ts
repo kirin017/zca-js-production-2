@@ -250,7 +250,14 @@ app.post("/:accountId/thread/:threadType/:threadId/ai-suggest", async (c) => {
     if (!threadType) return c.json({ ok: false, error: "Invalid threadType" }, 400);
 
     let body: unknown = {};
-    try { body = await c.req.json(); } catch { body = {}; }
+    const rawBody = await c.req.text();
+    if (rawBody.trim()) {
+        try {
+            body = JSON.parse(rawBody);
+        } catch {
+            return c.json({ ok: false, error: "Invalid JSON body" }, 400);
+        }
+    }
 
     const parsed = AiSuggestSchema.safeParse(body);
     if (!parsed.success) return c.json({ ok: false, error: parsed.error.flatten() }, 400);
@@ -262,7 +269,7 @@ app.post("/:accountId/thread/:threadType/:threadId/ai-suggest", async (c) => {
             threadId: c.req.param("threadId"),
             includeHidden: false,
             limit: 30,
-        }).items.slice().reverse();
+        }).items;
         const text = await suggestConversationReply({
             accountId,
             threadId: c.req.param("threadId"),
