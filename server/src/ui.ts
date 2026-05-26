@@ -299,6 +299,213 @@ export const UI_HTML = /* html */ `<!DOCTYPE html>
   .chat-meta span { display:flex; align-items:center; gap:3px; }
   .chat-total { margin-top:4px; padding:6px 12px; background:#111827; border:1px solid #1e293b; border-radius:8px; font-size:12px; color:#94a3b8; display:flex; gap:16px; flex-wrap:wrap; }
 
+  /* Chat inbox operations shell */
+  .chat-inbox-shell {
+    display: grid;
+    grid-template-columns: 280px minmax(300px, 380px) minmax(0, 1fr);
+    min-height: 0;
+    height: 100%;
+    background: var(--app-bg);
+  }
+  .chat-filter-rail,
+  .chat-conversation-list,
+  .chat-workspace {
+    min-height: 0;
+    overflow: hidden;
+    border-color: var(--border-soft);
+  }
+  .chat-filter-rail {
+    border-right: 1px solid var(--border-soft);
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    background: rgba(12,17,25,.78);
+  }
+  .chat-conversation-list {
+    border-right: 1px solid var(--border-soft);
+    display: flex;
+    flex-direction: column;
+    background: rgba(10,15,23,.9);
+  }
+  .chat-workspace {
+    display: flex;
+    flex-direction: column;
+    background:
+      radial-gradient(ellipse at top left, rgba(47,125,246,.055), transparent 34rem),
+      var(--app-bg-soft);
+  }
+  .chat-rail-head,
+  .chat-list-head,
+  .chat-workspace-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .chat-list-head {
+    padding: 14px;
+    border-bottom: 1px solid var(--border-soft);
+  }
+  .chat-rail-title,
+  .chat-list-title {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--text-strong);
+  }
+  .chat-rail-subtitle {
+    margin-top: 2px;
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+  .chat-field {
+    width: 100%;
+    border: 1px solid var(--border-soft);
+    background: rgba(255,255,255,.045);
+    border-radius: 10px;
+    padding: 9px 10px;
+    color: var(--text);
+    font-size: 13px;
+  }
+  .chat-field:focus {
+    border-color: rgba(94,161,255,.54);
+    box-shadow: var(--focus-ring);
+    outline: 0;
+  }
+  .chat-field::placeholder { color: var(--text-subtle); }
+  .chat-segments {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .chat-segments button {
+    border: 1px solid var(--border-soft);
+    background: rgba(255,255,255,.035);
+    color: var(--text-muted);
+    border-radius: 999px;
+    padding: 7px 10px;
+    font-size: 12px;
+    min-height: 34px;
+  }
+  .chat-segments button:hover {
+    color: var(--text-strong);
+    border-color: rgba(94,161,255,.32);
+    background: rgba(255,255,255,.06);
+  }
+  .chat-segments button.active {
+    color: #fff;
+    border-color: rgba(94,161,255,.45);
+    background: rgba(47,125,246,.24);
+  }
+  .chat-listener-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    overflow: auto;
+    min-height: 0;
+  }
+  .chat-listener-card {
+    border: 1px solid var(--border-soft);
+    background: rgba(255,255,255,.035);
+    border-radius: 12px;
+    padding: 10px;
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+  .chat-conversation-items {
+    overflow: auto;
+    min-height: 0;
+    flex: 1;
+  }
+  .chat-conversation-row {
+    width: 100%;
+    text-align: left;
+    display: block;
+    border-bottom: 1px solid var(--border-soft);
+    padding: 12px 14px;
+    background: transparent;
+    color: var(--text);
+  }
+  .chat-conversation-row:hover,
+  .chat-conversation-row.active {
+    background: rgba(47,125,246,.12);
+  }
+  .chat-row-top {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+  .chat-row-title {
+    flex: 1;
+    min-width: 0;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text-strong);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .chat-row-preview {
+    margin-top: 6px;
+    color: var(--text-muted);
+    font-size: 12px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .chat-badge {
+    display: inline-flex;
+    align-items: center;
+    border: 1px solid var(--border-soft);
+    border-radius: 999px;
+    padding: 2px 7px;
+    font-size: 11px;
+    color: var(--text-muted);
+  }
+  .chat-message-list {
+    flex: 1;
+    overflow: auto;
+    padding: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .chat-message-bubble {
+    max-width: min(680px, 78%);
+    border: 1px solid var(--border-soft);
+    border-radius: 14px;
+    padding: 10px 12px;
+    font-size: 13px;
+    line-height: 1.5;
+  }
+  .chat-message-bubble.inbound {
+    align-self: flex-start;
+    background: rgba(255,255,255,.045);
+  }
+  .chat-message-bubble.outbound {
+    align-self: flex-end;
+    background: rgba(47,125,246,.16);
+    border-color: rgba(94,161,255,.35);
+  }
+  .chat-composer {
+    border-top: 1px solid var(--border-soft);
+    padding: 12px;
+    display: grid;
+    gap: 8px;
+    background: rgba(12,17,25,.88);
+  }
+  .chat-composer textarea {
+    min-height: 84px;
+    resize: vertical;
+  }
+  .chat-empty-workspace {
+    margin: auto;
+    text-align: center;
+    padding: 24px;
+    color: var(--text-muted);
+  }
+
   /* Phase 1 operations UI */
   .phase1-subtab { padding:8px 12px; border-radius:8px; color:#94a3b8; font-size:13px; border:1px solid transparent; }
   .phase1-subtab:hover { color:#fff; background:#1f2937; }
@@ -633,6 +840,9 @@ export const UI_HTML = /* html */ `<!DOCTYPE html>
   @media (max-width: 1024px) {
     .app-sidebar { width: 248px !important; }
     .app-tabs { padding-left: 10px; padding-right: 10px; }
+    .chat-inbox-shell {
+      grid-template-columns: 240px minmax(280px, 340px) minmax(0, 1fr);
+    }
   }
 
   @media (max-width: 820px) {
@@ -677,6 +887,24 @@ export const UI_HTML = /* html */ `<!DOCTYPE html>
       gap: 8px !important;
       padding: 12px !important;
     }
+    .chat-inbox-shell {
+      grid-template-columns: 1fr;
+      height: auto;
+      min-height: 100%;
+    }
+    .chat-filter-rail {
+      max-height: 220px;
+      border-right: 0;
+      border-bottom: 1px solid var(--border-soft);
+    }
+    .chat-conversation-list {
+      min-height: 280px;
+      border-right: 0;
+      border-bottom: 1px solid var(--border-soft);
+    }
+    .chat-workspace {
+      min-height: 520px;
+    }
     #chatMsgs { padding: 12px !important; }
     .phase1-card-hd { align-items: flex-start; }
     .phase1-card-hd .ml-auto { margin-left: 0 !important; }
@@ -693,6 +921,16 @@ export const UI_HTML = /* html */ `<!DOCTYPE html>
     .tools-panel { width: 100vw; max-width: 100vw; }
     #loginModal { align-items: flex-start; padding: 12px; overflow-y: auto; }
     #loginModal > div { max-height: calc(100dvh - 24px); }
+    .chat-list-head,
+    .chat-rail-head {
+      align-items: flex-start;
+      flex-direction: column;
+    }
+    .chat-list-head .utility-action,
+    .chat-rail-head .utility-action {
+      width: 100%;
+      justify-content: center;
+    }
     textarea { min-height: 42px; }
     button { min-height: 40px; }
   }
@@ -1576,41 +1814,48 @@ export const UI_HTML = /* html */ `<!DOCTYPE html>
       </div>
     </div>
 
-    <!-- ── CHAT AI TAB ── -->
+    <!-- ── CHAT INBOX TAB ── -->
     <div id="panel-chat" class="hidden flex-1 flex-col overflow-hidden">
-      <div class="shrink-0 border-b border-gray-800 bg-gray-900 px-4 py-2.5 flex items-center gap-3 flex-wrap">
-        <select id="chatAccount" onchange="syncAccountSelectors(this.value)"
-          class="bg-gray-800 border border-gray-700 rounded px-3 py-1.5 text-sm focus:outline-none focus:border-indigo-500">
-          <option value="">-- Chọn tài khoản chat --</option>
-        </select>
-        <span id="chatAccountName" class="text-xs text-gray-500"></span>
-        <span id="chatSessionName" class="text-xs text-indigo-300"></span>
-        <span id="chatMcpBadge" class="text-xs text-gray-500">Công cụ AI: chưa chọn tài khoản</span>
-        <button id="chatMcpBtn" onclick="toggleChatMcp()" class="hidden text-xs px-2 py-1 rounded bg-indigo-700 hover:bg-indigo-600 text-white font-medium">Kết nối Zalo MCP</button>
-        <div class="ml-auto flex gap-2 chat-toolbar-primary">
-          <button onclick="startNewChatSession()" class="utility-action chat-primary-action text-xs px-3 py-1">Chat mới</button>
-          <button onclick="toggleChatHistoryPanel()" class="utility-action text-xs px-3 py-1">Lịch sử</button>
-          <button onclick="switchTab('data')" class="utility-action text-xs px-3 py-1">Dữ liệu</button>
-          <button onclick="openToolsPanel()" class="utility-action text-xs px-3 py-1">Công cụ</button>
-          <button onclick="deleteActiveChatSession()" class="advanced-only hidden text-xs text-red-300 hover:text-white px-2 py-1 border border-red-900 rounded">Xóa chat này</button>
-        </div>
-      </div>
-      <div id="agentStatus" class="agent-status">
-        <span class="as-icon" id="asIcon"></span>
-        <span class="as-text" id="asText"></span>
-        <span class="as-dots" id="asDots"></span>
-      </div>
-      <div id="chatHistoryPanel" class="hidden shrink-0 border-b border-gray-800 bg-gray-900/70 px-4 py-3">
-        <div id="chatSessionList" class="space-y-2 max-h-48 overflow-y-auto"></div>
-      </div>
-      <div id="chatMsgs" class="flex-1 overflow-y-auto p-4 space-y-3 bg-gray-950"></div>
-      <div class="shrink-0 border-t border-gray-800 bg-gray-900 p-3 flex gap-2 items-end">
-        <textarea id="chatInput" rows="2"
-          placeholder="Nhập tin nhắn... (Ctrl+Enter để gửi, Shift+Enter xuống dòng)"
-          onkeydown="onChatKey(event)"
-          class="flex-1 bg-gray-800 border border-gray-700 rounded px-3 py-2 text-sm resize-none focus:outline-none focus:border-indigo-500"></textarea>
-        <button onclick="sendChat()" id="chatSendBtn"
-          class="bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white text-sm font-semibold px-4 py-2 rounded">Gửi</button>
+      <div class="chat-inbox-shell">
+        <aside class="chat-filter-rail">
+          <div class="chat-rail-head">
+            <div>
+              <div class="chat-rail-title">Inbox</div>
+              <div id="chatInboxMeta" class="chat-rail-subtitle">Đang tải hội thoại...</div>
+            </div>
+            <button onclick="refreshChatInbox()" class="utility-action text-xs px-3 py-1.5">Làm mới</button>
+          </div>
+          <select id="chatInboxAccountFilter" onchange="setChatInboxFilter('accountId', this.value)" class="chat-field">
+            <option value="">Tất cả tài khoản</option>
+          </select>
+          <div class="chat-segments" role="tablist" aria-label="Trạng thái xử lý">
+            <button id="chatInboxStatus-unhandled" onclick="setChatInboxFilter('status', 'unhandled')" class="active">Chưa xử lý</button>
+            <button id="chatInboxStatus-handled" onclick="setChatInboxFilter('status', 'handled')">Đã xử lý</button>
+            <button id="chatInboxStatus-all" onclick="setChatInboxFilter('status', 'all')">Tất cả</button>
+          </div>
+          <div class="chat-segments" role="tablist" aria-label="Loại hội thoại">
+            <button id="chatInboxType-all" onclick="setChatInboxFilter('threadType', '')" class="active">Tất cả</button>
+            <button id="chatInboxType-user" onclick="setChatInboxFilter('threadType', 'user')">DM</button>
+            <button id="chatInboxType-group" onclick="setChatInboxFilter('threadType', 'group')">Nhóm</button>
+          </div>
+          <input id="chatInboxSearch" oninput="debouncedRefreshChatInbox()" class="chat-field" placeholder="Tìm hội thoại, nội dung, ID..." />
+          <div id="chatListenerAccounts" class="chat-listener-list"></div>
+        </aside>
+
+        <section class="chat-conversation-list">
+          <div class="chat-list-head">
+            <div class="chat-list-title">Hội thoại</div>
+            <button onclick="syncRecentForSelectedChatAccount()" class="utility-action text-xs px-3 py-1.5">Đồng bộ gần đây</button>
+          </div>
+          <div id="chatConversationList" class="chat-conversation-items"></div>
+        </section>
+
+        <section id="chatConversationWorkspace" class="chat-workspace">
+          <div class="chat-empty-workspace">
+            <div class="text-lg font-semibold text-white">Chọn một hội thoại</div>
+            <div class="text-sm text-gray-500 mt-2">Tin nhắn realtime và dữ liệu đã lưu sẽ hiển thị tại đây.</div>
+          </div>
+        </section>
       </div>
     </div>
 
@@ -2913,7 +3158,10 @@ function switchTab(name) {
   });
   if (name === 'phase1') initPhase1();
   if (name === 'mcp') refreshMcpTab();
-  if (name === 'chat') updateChatMcpStatus();
+  if (name === 'chat') {
+    updateChatMcpStatus();
+    refreshChatInbox();
+  }
   if (name === 'data') refreshDataTab();
   if (name === 'messages') refreshMessages();
   if (name !== 'manage') stopManageBotLogsPolling();
@@ -2929,6 +3177,39 @@ let chatAccountId = '';
 let accountsCache = [];
 const chatSessionsByAccount = {};
 const activeChatSessionIds = {};
+
+function refreshChatInbox() {
+  const meta = document.getElementById('chatInboxMeta');
+  const list = document.getElementById('chatConversationList');
+  const listeners = document.getElementById('chatListenerAccounts');
+  if (meta) meta.textContent = 'Chưa tải dữ liệu hội thoại';
+  if (list && !list.innerHTML.trim()) {
+    list.innerHTML = '<div class="p-5 text-sm text-gray-500">Chưa có hội thoại phù hợp.</div>';
+  }
+  if (listeners && !listeners.innerHTML.trim()) {
+    listeners.innerHTML = '<div class="chat-listener-card">Chưa có listener đang hiển thị.</div>';
+  }
+}
+
+function setChatInboxFilter(key, value) {
+  if (key === 'status') {
+    document.querySelectorAll('[id^="chatInboxStatus-"]').forEach((el) => el.classList.remove('active'));
+    document.getElementById('chatInboxStatus-' + value)?.classList.add('active');
+  }
+  if (key === 'threadType') {
+    document.querySelectorAll('[id^="chatInboxType-"]').forEach((el) => el.classList.remove('active'));
+    document.getElementById('chatInboxType-' + (value || 'all'))?.classList.add('active');
+  }
+  refreshChatInbox();
+}
+
+function debouncedRefreshChatInbox() {
+  refreshChatInbox();
+}
+
+function syncRecentForSelectedChatAccount() {
+  refreshChatInbox();
+}
 let activeChatSessionId = '';
 let chatHistoryPanelOpen = false;
 let dataSets = [];
@@ -3226,7 +3507,7 @@ async function refreshAccounts() {
                  document.getElementById('phase1NewActionAccount'),
                  document.getElementById('phase1QueueAccountFilter')];
 
-  sels.forEach(sel => {
+  sels.filter(Boolean).forEach(sel => {
     const cur = sel.value;
     sel.innerHTML = '<option value="">-- Chọn tài khoản --</option>';
     if (accountsCache.length) accountsCache.forEach(a => {
@@ -7586,6 +7867,7 @@ function fmtNum(n) {
 }
 
 function appendMeta(toolEl, text) {
+  if (!toolEl) return;
   const meta = toolEl.querySelector('.tool-meta');
   if (!meta) return;
   meta.classList.remove('hidden');
@@ -7594,7 +7876,11 @@ function appendMeta(toolEl, text) {
   meta.appendChild(span);
 }
 
-function scrollChat() { const el = document.getElementById('chatMsgs'); el.scrollTop = el.scrollHeight; }
+function scrollChat() {
+  const el = document.getElementById('chatMsgs');
+  if (!el) return;
+  el.scrollTop = el.scrollHeight;
+}
 
 function renderChatMessages() {
   const msgs = document.getElementById('chatMsgs');
@@ -7616,6 +7902,7 @@ function renderChatMessages() {
 
 function appendChatBubble(role, text, options = {}) {
   const msgs = document.getElementById('chatMsgs');
+  if (!msgs) return null;
   const wrap = document.createElement('div');
   wrap.className = 'flex ' + (role === 'user' ? 'justify-end' : 'justify-start');
   const b = document.createElement('div');
@@ -7636,12 +7923,14 @@ function appendChatBubble(role, text, options = {}) {
 
 function appendChatAssistantBlock() {
   const msgs = document.getElementById('chatMsgs');
+  if (!msgs) return null;
   const wrap = document.createElement('div');
   wrap.className = 'flex flex-col gap-2 items-start'; msgs.appendChild(wrap); scrollChat(); return wrap;
 }
 
 function appendChatTyping() {
   const msgs = document.getElementById('chatMsgs');
+  if (!msgs) return null;
   const w = document.createElement('div');
   w.className = 'flex items-center gap-1.5 bg-gray-800 border border-gray-700 rounded-xl px-4 py-2 w-fit';
   w.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-gray-400 animate-bounce"></span>' +
@@ -7651,6 +7940,7 @@ function appendChatTyping() {
 }
 
 function appendChatTool(cont, name, args) {
+  if (!cont) return null;
   const block = document.createElement('div');
   block.dataset.tn = name;
   block.className = 'bg-gray-900 border border-yellow-700/40 rounded-lg overflow-hidden text-xs w-full max-w-lg';
@@ -7672,6 +7962,7 @@ function appendChatTool(cont, name, args) {
 }
 
 function fillChatToolResult(cont, name, raw) {
+  if (!cont) return null;
   const blocks = [...cont.querySelectorAll('[data-tn]')].reverse();
   for (const b of blocks) {
     if (b.dataset.tn !== name) continue;
@@ -7711,6 +8002,7 @@ async function updateChatMcpStatus() {
   const accountId = chatAccountId;
   const badge = document.getElementById('chatMcpBadge');
   const btn = document.getElementById('chatMcpBtn');
+  if (!badge || !btn) return;
   if (!accountId) { badge.textContent = 'Chưa có tài khoản'; badge.className = 'text-xs text-gray-500'; btn.classList.add('hidden'); return; }
   try {
     const d = await fetch('/ui/mcp/status').then(r => r.json());
@@ -7734,6 +8026,7 @@ async function toggleChatMcp() {
   const accountId = chatAccountId;
   if (!accountId) return;
   const btn = document.getElementById('chatMcpBtn');
+  if (!btn) return;
   btn.disabled = true; btn.textContent = '⏳ Đang kết nối...';
   try {
     const r = await fetch('/ui/mcp/connect', {
@@ -7954,13 +8247,19 @@ function toolLabel(name) { return TOOL_LABELS[name] || name; }
 
 function setAgentStatus(cls, icon, text) {
   const el = document.getElementById('agentStatus');
+  const iconEl = document.getElementById('asIcon');
+  const textEl = document.getElementById('asText');
+  const dotsEl = document.getElementById('asDots');
+  if (!el || !iconEl || !textEl || !dotsEl) return;
   el.className = 'agent-status show ' + cls;
-  document.getElementById('asIcon').textContent = icon;
-  document.getElementById('asText').textContent = text;
-  document.getElementById('asDots').innerHTML = DOTS;
+  iconEl.textContent = icon;
+  textEl.textContent = text;
+  dotsEl.innerHTML = DOTS;
 }
 function clearAgentStatus() {
-  document.getElementById('agentStatus').className = 'agent-status';
+  const el = document.getElementById('agentStatus');
+  if (!el) return;
+  el.className = 'agent-status';
 }
 
 // ── Tools Panel ───────────────────────────────────────────────
