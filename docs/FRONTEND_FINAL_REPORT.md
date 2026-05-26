@@ -365,3 +365,93 @@ Known limitations:
 - Historical DM fetch is not exposed by the current SDK; DM messages are persisted from listener `message` and
   `old_messages` events.
 - Real credentialed Zalo sync was not executed.
+
+## Chat Inbox Operations Pass
+
+Date: 2026-05-26
+
+Request summary:
+
+- Replace the separate message-management tab with a Chat inbox that can receive, store, send, and manage messages
+  across accounts.
+- Keep stored-message access usable without requiring a live Zalo login.
+- Remove the now-unnecessary primary `Tin nhắn` tab and keep Chat as the message operations surface.
+
+Implementation summary:
+
+- Added stored conversation summaries, per-thread handled state, recent message loading, and AI suggestion support.
+- Added message inbox routes for conversation lists, thread detail, handled-state updates, AI suggestions, sync, and send.
+- Rebuilt the Chat tab as a three-pane inbox with account filters, thread filters, listener controls, conversation list,
+  empty/loading/error states, thread workspace, composer, AI reply draft, and CRM handoff.
+- Hardened frontend event handling by removing dynamic inline conversation row handlers, closing Chat-owned listener
+  streams when leaving the tab, and guarding concurrent CRM saves.
+- Removed the primary `Tin nhắn` tab from the dashboard while preserving the underlying message APIs.
+
+Files changed:
+
+- `server/src/store.ts`
+- `server/src/routes/messages.ts`
+- `server/src/chat.ts`
+- `server/src/ui.ts`
+- `server/src/index.ts`
+- `server/src/bot.ts`
+- `server/src/routes/listen.ts`
+- `scripts/check-chat-inbox-store.ts`
+- `scripts/check-chat-inbox-routes.ts`
+- `docs/CHAT_INBOX_SPEC.md`
+- `docs/CHAT_INBOX_PLAN.md`
+- `docs/FRONTEND_FINAL_REPORT.md`
+- `docs/frontend-qa/chat-inbox-mobile.png`
+- `docs/frontend-qa/chat-inbox-tablet.png`
+- `docs/frontend-qa/chat-inbox-desktop.png`
+
+Routes and states checked:
+
+- `http://localhost:3434/ui`
+- Chat tab open from the dashboard.
+- No-account empty state.
+- Account filter, status filter, thread-type filter, search input, sync action, listener account rail, conversation
+  list empty state, and thread workspace empty state.
+- Primary navigation no longer exposes `Tin nhắn`.
+
+Viewport coverage:
+
+- Mobile: 390x844.
+- Tablet: 768x1024.
+- Desktop: 1440x900.
+
+Playwright/browser QA status:
+
+- Codex in-app browser was unavailable in this session (`iab` browser not available), so Playwright MCP was used as
+  the real-browser fallback.
+- Playwright opened `/ui`, activated Chat, and captured screenshots at all required viewports.
+- No console errors or page errors were reported. The existing Tailwind CDN production warning remains pre-existing.
+- No page-level horizontal overflow was detected at the checked viewports.
+- Screenshots captured:
+  - `docs/frontend-qa/chat-inbox-mobile.png`
+  - `docs/frontend-qa/chat-inbox-tablet.png`
+  - `docs/frontend-qa/chat-inbox-desktop.png`
+
+Commands run and results:
+
+- `node --experimental-strip-types scripts/check-chat-inbox-store.ts`: passed.
+- `node --experimental-strip-types scripts/check-chat-inbox-routes.ts`: passed.
+- Cached Bun binary `bun run lint`: passed.
+- Cached Bun binary `bun run build:esm`: passed.
+- Cached Bun binary `bun run build`: passed.
+
+Accessibility and production checks:
+
+- Chat filters use semantic buttons/select/input controls with visible focus states from the existing design system.
+- Status and thread filters expose `role="tab"` and `aria-selected`.
+- Empty states are visible when no accounts or conversations exist.
+- Error-state copy is present for conversation load, thread load, send, sync, listener, AI suggestion, and CRM failures.
+- Mobile/tablet/desktop layouts were checked for clipping, overlap, and page-level overflow.
+
+Known limitations:
+
+- Real Zalo login, listener streaming, message send, historical group sync, and CRM external sync require credentials or
+  external service configuration and were not exercised.
+- The Chat workspace composer appears after a real conversation is selected; the no-account QA state only verifies the
+  empty workspace.
+- The existing Tailwind CDN production warning remains until the app moves to a build-time CSS pipeline.
