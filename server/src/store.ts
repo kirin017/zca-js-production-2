@@ -1120,9 +1120,9 @@ export function loadMessageConversations(filters: StoredMessageConversationFilte
             const latestOutbound = outbound
                 .slice()
                 .sort((left, right) => getMessageSortValue(right) - getMessageSortValue(left))[0];
+            const latestInboundAt = latestInbound ? getMessageTime(latestInbound) : undefined;
             const handled =
-                !!state?.handled &&
-                (!state.handled_at || !latestInbound?.sent_at || latestInbound.sent_at <= state.handled_at);
+                !!state?.handled && (!state.handled_at || !latestInboundAt || latestInboundAt <= state.handled_at);
 
             return {
                 account_id: latest.account_id,
@@ -1139,7 +1139,7 @@ export function loadMessageConversations(filters: StoredMessageConversationFilte
                 unhandled_count: handled ? 0 : inbound.length,
                 latest_message: latest,
                 latest_message_at: getMessageTime(latest),
-                latest_inbound_at: latestInbound ? getMessageTime(latestInbound) : undefined,
+                latest_inbound_at: latestInboundAt,
                 latest_outbound_at: latestOutbound ? getMessageTime(latestOutbound) : undefined,
                 thread_label: latest.sender_name,
             } satisfies StoredMessageConversationSummary;

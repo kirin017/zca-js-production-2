@@ -10,7 +10,7 @@ try {
     const { loadMessageConversations, saveSyncedMessages, updateMessageThreadState } = await import("../server/src/store.ts");
     const accountId = "account-1";
     const threadId = "thread-1";
-    const now = new Date(Date.now() - 60_000).toISOString();
+    const now = "2020-01-01T00:00:00.000Z";
 
     saveSyncedMessages([
         {
@@ -51,7 +51,6 @@ try {
             sender_name: "Sender One",
             message_text: "newer inbound",
             timestamp: Date.parse(later),
-            sent_at: later,
             synced_at: later,
             updated_at: later,
         },
