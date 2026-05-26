@@ -13,6 +13,7 @@ import {
     loadMessageConversations,
     loadMessageSyncRuns,
     loadMessages,
+    loadRecentMessagesByTime,
     saveMessageSyncRun,
     saveSyncedMessages,
     updateMessageThreadState,
@@ -263,7 +264,7 @@ app.post("/:accountId/thread/:threadType/:threadId/ai-suggest", async (c) => {
     if (!parsed.success) return c.json({ ok: false, error: parsed.error.flatten() }, 400);
 
     try {
-        const messages = loadMessages({
+        const messages = loadRecentMessagesByTime({
             accountId,
             threadType,
             threadId: c.req.param("threadId"),

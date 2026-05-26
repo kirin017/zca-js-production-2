@@ -872,6 +872,20 @@ export function loadMessages(filters: StoredMessageFilters = {}): StoredMessageL
     };
 }
 
+export function loadRecentMessagesByTime(filters: StoredMessageFilters = {}): StoredMessageListResult {
+    const limit = normalizeMessageLimit(filters.limit);
+    const offset = Math.max(0, Math.floor(filters.offset ?? 0));
+    const matches = get()
+        .messages
+        .filter((message) => messageMatchesFilters(message, filters))
+        .sort((left, right) => getMessageSortValue(right) - getMessageSortValue(left));
+
+    return {
+        items: matches.slice(offset, offset + limit),
+        total: matches.length,
+    };
+}
+
 export function getStoredMessage(accountId: string, messageId: string): StoredSyncedMessage | undefined {
     return get().messages.find((item) => item.account_id === accountId && item.message_id === messageId);
 }
