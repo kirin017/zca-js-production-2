@@ -427,6 +427,49 @@ export type StoredMessageStats = {
     lastError?: StoredMessageSyncRun;
 };
 
+export type StoredMessageThreadState = {
+    account_id: string;
+    thread_id: string;
+    thread_type: StoredMessageThreadType;
+    handled: boolean;
+    pinned?: boolean;
+    tags?: string[];
+    note?: string;
+    handled_at?: string;
+    handled_by?: string;
+    updated_at: string;
+};
+
+export type StoredMessageConversationSummary = {
+    account_id: string;
+    thread_id: string;
+    thread_type: StoredMessageThreadType;
+    thread_key: string;
+    handled: boolean;
+    pinned?: boolean;
+    tags?: string[];
+    note?: string;
+    message_count: number;
+    inbound_count: number;
+    outbound_count: number;
+    unhandled_count: number;
+    latest_message?: StoredSyncedMessage;
+    latest_message_at?: string;
+    latest_inbound_at?: string;
+    latest_outbound_at?: string;
+    thread_label?: string;
+};
+
+export type StoredMessageConversationFilters = {
+    accountId?: string;
+    threadType?: StoredMessageThreadType;
+    status?: "unhandled" | "handled" | "all";
+    q?: string;
+    pinned?: boolean;
+    limit?: number;
+    offset?: number;
+};
+
 export type StoredCustomerStageHistory = {
     history_id: string;
     customer_id: string;
@@ -461,6 +504,7 @@ type StoreData = {
     botUserMemories: StoredBotUserMemory[];
     messages: StoredSyncedMessage[];
     messageSyncRuns: StoredMessageSyncRun[];
+    messageThreadStates: StoredMessageThreadState[];
     zaloAccounts: StoredZaloAccount[];
     profileSets: StoredProfileSet[];
     leadSources: StoredLeadSource[];
@@ -484,6 +528,7 @@ function emptyStoreData(): StoreData {
         botUserMemories: [],
         messages: [],
         messageSyncRuns: [],
+        messageThreadStates: [],
         zaloAccounts: [],
         profileSets: [],
         leadSources: [],
@@ -510,6 +555,7 @@ function normalizeStoreData(raw: unknown): StoreData {
         botUserMemories: Array.isArray(data.botUserMemories) ? data.botUserMemories : [],
         messages: Array.isArray(data.messages) ? data.messages : [],
         messageSyncRuns: Array.isArray(data.messageSyncRuns) ? data.messageSyncRuns : [],
+        messageThreadStates: Array.isArray(data.messageThreadStates) ? data.messageThreadStates : [],
         zaloAccounts: Array.isArray(data.zaloAccounts) ? data.zaloAccounts : [],
         profileSets: Array.isArray(data.profileSets) ? data.profileSets : [],
         leadSources: Array.isArray(data.leadSources) ? data.leadSources : [],
@@ -955,6 +1001,163 @@ export function getMessageStats(accountId: string): StoredMessageStats {
         lastSyncedAt: lastSynced?.synced_at,
         lastRun: runs[0],
         lastError: runs.find((item) => item.status === "failed" || item.status === "partial"),
+    };
+}
+
+function threadKey(accountId: string, threadType: StoredMessageThreadType, threadId: string): string {
+    return `${accountId}:${threadType}:${threadId}`;
+}
+
+function getThreadState(
+    data: StoreData,
+    accountId: string,
+    threadType: StoredMessageThreadType,
+    threadId: string,
+): StoredMessageThreadState | undefined {
+    return data.messageThreadStates.find(
+        (item) => item.account_id === accountId && item.thread_type === threadType && item.thread_id === threadId,
+    );
+}
+
+function getMessageTime(message: StoredSyncedMessage): string | undefined {
+    return message.sent_at ?? (message.timestamp ? new Date(message.timestamp).toISOString() : undefined) ?? message.synced_at;
+}
+
+function conversationMatchesQuery(summary: StoredMessageConversationSummary, q?: string): boolean {
+    const query = q?.trim().toLowerCase();
+    if (!query) return true;
+
+    const latest = summary.latest_message;
+    const haystack = [
+        summary.account_id,
+        summary.thread_id,
+        summary.thread_type,
+        summary.thread_label,
+        latest?.sender_name,
+        latest?.sender_id,
+        latest?.message_text,
+        summary.tags?.join(" "),
+        summary.note,
+    ]
+        .filter(Boolean)
+        .join(" ")
+        .toLowerCase();
+
+    return haystack.includes(query);
+}
+
+export function getMessageThreadState(
+    accountId: string,
+    threadType: StoredMessageThreadType,
+    threadId: string,
+): StoredMessageThreadState | undefined {
+    return getThreadState(get(), accountId, threadType, threadId);
+}
+
+export function updateMessageThreadState(
+    accountId: string,
+    threadType: StoredMessageThreadType,
+    threadId: string,
+    patch: Partial<Pick<StoredMessageThreadState, "handled" | "pinned" | "tags" | "note" | "handled_by">>,
+): StoredMessageThreadState {
+    const d = get();
+    const now = new Date().toISOString();
+    const existing = getThreadState(d, accountId, threadType, threadId);
+    const next: StoredMessageThreadState = {
+        account_id: accountId,
+        thread_id: threadId,
+        thread_type: threadType,
+        handled: patch.handled ?? existing?.handled ?? false,
+        pinned: patch.pinned ?? existing?.pinned,
+        tags: patch.tags ?? existing?.tags,
+        note: patch.note ?? existing?.note,
+        handled_by: patch.handled_by ?? existing?.handled_by,
+        handled_at: patch.handled === true ? now : patch.handled === false ? undefined : existing?.handled_at,
+        updated_at: now,
+    };
+
+    d.messageThreadStates = upsertBy(
+        d.messageThreadStates,
+        next,
+        (item) => item.account_id === accountId && item.thread_type === threadType && item.thread_id === threadId,
+    );
+    flush();
+    return next;
+}
+
+export function loadMessageConversations(filters: StoredMessageConversationFilters = {}): Omit<
+    StoredMessageListResult,
+    "items"
+> & {
+    items: StoredMessageConversationSummary[];
+} {
+    const data = get();
+    const limit = normalizeMessageLimit(filters.limit);
+    const offset = Math.max(0, Math.floor(filters.offset ?? 0));
+    const grouped = new Map<string, StoredSyncedMessage[]>();
+
+    for (const message of data.messages) {
+        if (message.hidden) continue;
+        if (filters.accountId && message.account_id !== filters.accountId) continue;
+        if (filters.threadType && message.thread_type !== filters.threadType) continue;
+
+        const key = threadKey(message.account_id, message.thread_type, message.thread_id);
+        const list = grouped.get(key) ?? [];
+        list.push(message);
+        grouped.set(key, list);
+    }
+
+    const summaries = Array.from(grouped.values())
+        .map((messages) => {
+            const sorted = messages.slice().sort((left, right) => getMessageSortValue(right) - getMessageSortValue(left));
+            const latest = sorted[0];
+            const state = getThreadState(data, latest.account_id, latest.thread_type, latest.thread_id);
+            const inbound = sorted.filter((item) => item.direction === "inbound");
+            const outbound = sorted.filter((item) => item.direction === "outbound");
+            const latestInbound = inbound
+                .slice()
+                .sort((left, right) => getMessageSortValue(right) - getMessageSortValue(left))[0];
+            const latestOutbound = outbound
+                .slice()
+                .sort((left, right) => getMessageSortValue(right) - getMessageSortValue(left))[0];
+            const handled =
+                !!state?.handled &&
+                (!state.handled_at || !latestInbound?.sent_at || latestInbound.sent_at <= state.handled_at);
+
+            return {
+                account_id: latest.account_id,
+                thread_id: latest.thread_id,
+                thread_type: latest.thread_type,
+                thread_key: threadKey(latest.account_id, latest.thread_type, latest.thread_id),
+                handled,
+                pinned: state?.pinned,
+                tags: state?.tags,
+                note: state?.note,
+                message_count: sorted.length,
+                inbound_count: inbound.length,
+                outbound_count: outbound.length,
+                unhandled_count: handled ? 0 : inbound.length,
+                latest_message: latest,
+                latest_message_at: getMessageTime(latest),
+                latest_inbound_at: latestInbound ? getMessageTime(latestInbound) : undefined,
+                latest_outbound_at: latestOutbound ? getMessageTime(latestOutbound) : undefined,
+                thread_label: latest.sender_name,
+            } satisfies StoredMessageConversationSummary;
+        })
+        .filter((summary) => {
+            if (filters.status === "handled" && !summary.handled) return false;
+            if (filters.status === "unhandled" && summary.handled) return false;
+            if (filters.pinned !== undefined && !!summary.pinned !== filters.pinned) return false;
+            return conversationMatchesQuery(summary, filters.q);
+        })
+        .sort((left, right) => {
+            if (!!left.pinned !== !!right.pinned) return left.pinned ? -1 : 1;
+            return String(right.latest_message_at ?? "").localeCompare(String(left.latest_message_at ?? ""));
+        });
+
+    return {
+        items: summaries.slice(offset, offset + limit),
+        total: summaries.length,
     };
 }
 
