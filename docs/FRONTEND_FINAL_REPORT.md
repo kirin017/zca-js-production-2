@@ -530,3 +530,73 @@ Known limitations:
 - The local QA data had no resolved leads, so the lead-picker empty state was verified; the member-building helper covers
   resolved lead IDs through non-credentialed checks.
 - Group avatar upload and first-message automation are intentionally out of scope for this pass.
+
+## Campaign Create Group Scanned Members Pass
+
+Date: 2026-05-27
+
+Request summary:
+
+- Make the create-group workflow use `Thành viên nhóm đã quét` so operators can create groups from members collected in
+  the Campaign group-scanning workflow instead of handling Zalo UID manually.
+
+Implementation summary:
+
+- Added a `Chọn thành viên nhóm đã quét` picker to the existing `Tạo nhóm Zalo` card.
+- The picker reads `phase1Data.groupMembers`, shows member name, source group ID, CRM stage, and UID, and preserves
+  selected rows while sources refresh.
+- Renamed the resolved lead source to `Chọn khách đã dò Zalo` for clearer product language.
+- Updated create-group member building so it merges selected resolved leads, selected scanned group members, and manual
+  IDs with deduplication.
+- Extended the non-credentialed verification script to cover scanned member extraction and cross-source deduplication.
+
+Files changed:
+
+- `server/src/ui.ts`
+- `scripts/check-campaign-create-group.ts`
+- `docs/superpowers/specs/2026-05-27-campaign-create-group-scanned-members-design.md`
+- `docs/superpowers/plans/2026-05-27-campaign-create-group-scanned-members.md`
+- `docs/FRONTEND_FINAL_REPORT.md`
+- `docs/frontend-qa/campaign-create-group-scanned-members-mobile.png`
+- `docs/frontend-qa/campaign-create-group-scanned-members-tablet.png`
+- `docs/frontend-qa/campaign-create-group-scanned-members-desktop.png`
+
+Routes and states checked:
+
+- `http://localhost:3434/ui`
+- `Chiến dịch` primary tab.
+- `Khách tiềm năng` Campaign subtab.
+- Scanned group member picker populated from local `groupMembers` data.
+- Preview state after selecting a scanned member and entering duplicate manual IDs.
+
+Viewport coverage:
+
+- Mobile: 390x844.
+- Tablet: 768x1024.
+- Desktop: 1440x900.
+
+Playwright/browser QA status:
+
+- Playwright MCP opened `/ui`, switched to `Chiến dịch` → `Khách tiềm năng`, and scrolled the scanned-member picker into
+  view for screenshots.
+- Local data exposed 160 scanned member checkbox rows in the create-group picker.
+- No console errors or page errors were reported. The existing Tailwind CDN production warning remains pre-existing.
+- No page-level horizontal overflow was detected at the checked viewports.
+- Screenshots captured:
+  - `docs/frontend-qa/campaign-create-group-scanned-members-mobile.png`
+  - `docs/frontend-qa/campaign-create-group-scanned-members-tablet.png`
+  - `docs/frontend-qa/campaign-create-group-scanned-members-desktop.png`
+
+Commands run and results:
+
+- `node --experimental-strip-types scripts/check-campaign-create-group.ts`: passed.
+- `npx eslint server/src/ui.ts scripts/check-campaign-create-group.ts`: passed.
+- Cached Bun binary `bun run lint`: passed.
+- Cached Bun binary `bun run build:esm`: passed.
+- Cached Bun binary `bun run build`: passed.
+
+Known limitations:
+
+- Real group creation was not clicked during QA because it mutates a live Zalo account.
+- The picker currently shows up to 160 unique scanned member UIDs in the create-group card; larger member operations
+  should continue to use the dedicated Groups/member table workflows.
