@@ -1130,6 +1130,125 @@ function buildFriendRequestStats(accountId?: string) {
     };
 }
 
+function inviteGroupIds(action: StoredActionQueueItem): string[] {
+    return toStringArray(action.payload?.group_ids ?? action.payload?.group_id);
+}
+
+function inviteActionTimestamp(action: StoredActionQueueItem): string {
+    return action.executed_at ?? action.started_at ?? action.approved_at ?? action.updated_at ?? action.created_at;
+}
+
+function isQuotaLikeInviteError(action: StoredActionQueueItem): boolean {
+    const text = `${action.error ?? ""} ${action.reason ?? ""}`;
+    return /MAX_QUOTA|quota|rate|too many|quá nhiều|limit/i.test(text);
+}
+
+function buildGroupInviteStats(accountId?: string, recentLimit = 50) {
+    recoverStaleRunningActions();
+
+    const today = todayPrefix();
+    const actions = loadActionQueue().filter((action) =>
+        action.type === "invite_group" && (!accountId || action.account_id === accountId)
+    );
+    const failedStatuses = new Set<Phase1ActionStatus>(["failed", "blocked"]);
+    const isFailed = (action: StoredActionQueueItem) => failedStatuses.has(action.status);
+    const accountsById = new Map(listMergedAccounts().map((account) => [account.account_id, account]));
+    const accountIds = new Set<string>([
+        ...Array.from(accountsById.keys()).filter((id) => !accountId || id === accountId),
+        ...actions.map((action) => action.account_id),
+    ]);
+    const accounts = Array.from(accountIds)
+        .map((id) => {
+            const account = accountsById.get(id) ?? getZaloAccount(id);
+            const accountActions = actions.filter((action) => action.account_id === id);
+            const sentToday = accountActions.filter((action) =>
+                action.status === "success" && !!action.executed_at?.startsWith(today)
+            ).length;
+            const failedToday = accountActions.filter((action) =>
+                isFailed(action) && !!(action.executed_at ?? action.updated_at)?.startsWith(today)
+            ).length;
+            const quotaErrors = accountActions.filter(isQuotaLikeInviteError).length;
+            const lastFailed = accountActions
+                .filter((action) => isFailed(action) && (action.error || action.reason))
+                .sort((left, right) => inviteActionTimestamp(right).localeCompare(inviteActionTimestamp(left)))[0];
+            const lastActionAt = accountActions
+                .map(inviteActionTimestamp)
+                .sort((left, right) => right.localeCompare(left))[0];
+            const dailyLimit = account ? getDailyLimit(account, "invite_group") : DEFAULT_DAILY_LIMITS.invite_group;
+
+            return {
+                account_id: id,
+                display_name: account?.display_name,
+                own_id: account?.own_id,
+                status: account?.status ?? "unknown",
+                session_active: !!getSession(id),
+                daily_limit: dailyLimit,
+                sent_today: sentToday,
+                failed_today: failedToday,
+                remaining_today: Math.max(0, dailyLimit - sentToday),
+                total: accountActions.length,
+                by_status: countBy(accountActions.map((action) => action.status)),
+                queued: accountActions.filter((action) => action.status === "queued").length,
+                approved: accountActions.filter((action) => action.status === "approved").length,
+                running: accountActions.filter((action) => action.status === "running").length,
+                success: accountActions.filter((action) => action.status === "success").length,
+                failed: accountActions.filter(isFailed).length,
+                quota_errors: quotaErrors,
+                last_action_at: lastActionAt,
+                last_error: lastFailed?.error ?? lastFailed?.reason,
+            };
+        })
+        .sort((left, right) =>
+            Number(right.total || 0) - Number(left.total || 0)
+            || String(right.last_action_at ?? "").localeCompare(String(left.last_action_at ?? ""))
+            || left.account_id.localeCompare(right.account_id)
+        );
+    const recent = actions
+        .slice()
+        .sort((left, right) => inviteActionTimestamp(right).localeCompare(inviteActionTimestamp(left)))
+        .slice(0, Math.min(Math.floor(positiveNumber(recentLimit, 50)), 200))
+        .map((action) => {
+            const account = accountsById.get(action.account_id) ?? getZaloAccount(action.account_id);
+            return {
+                action_id: action.action_id,
+                account_id: action.account_id,
+                display_name: account?.display_name,
+                status: action.status,
+                target_uid: action.target_id,
+                target_group_ids: inviteGroupIds(action),
+                source_group_id: typeof action.payload?.source_group_id === "string" ? action.payload.source_group_id : undefined,
+                campaign_id: action.campaign_id,
+                created_at: action.created_at,
+                approved_at: action.approved_at,
+                started_at: action.started_at,
+                executed_at: action.executed_at,
+                updated_at: action.updated_at,
+                error: action.error,
+                reason: action.reason,
+                quota_like_error: isQuotaLikeInviteError(action),
+            };
+        });
+
+    return {
+        total: actions.length,
+        by_status: countBy(actions.map((action) => action.status)),
+        pending: actions.filter((action) => action.status === "queued" || action.status === "approved").length,
+        running: actions.filter((action) => action.status === "running").length,
+        success: actions.filter((action) => action.status === "success").length,
+        failed: actions.filter(isFailed).length,
+        quota_errors: actions.filter(isQuotaLikeInviteError).length,
+        today: {
+            sent: actions.filter((action) => action.status === "success" && !!action.executed_at?.startsWith(today)).length,
+            failed: actions.filter((action) => isFailed(action) && !!(action.executed_at ?? action.updated_at)?.startsWith(today)).length,
+            quota_errors: actions.filter((action) =>
+                isQuotaLikeInviteError(action) && !!(action.executed_at ?? action.updated_at)?.startsWith(today)
+            ).length,
+        },
+        accounts,
+        recent,
+    };
+}
+
 function messageCampaignContentHash(message: string, attachments: string[]): string | undefined {
     return contentHash({ message, attachments });
 }
@@ -1374,6 +1493,7 @@ function buildDashboard() {
     const notifications = loadNotifications();
     const groupScanProgress = buildGroupScanProgress();
     const friendRequestStats = buildFriendRequestStats();
+    const groupInviteStats = buildGroupInviteStats(undefined, 25);
     const messageCampaignStats = buildMessageCampaignStats();
 
     const stageItems: Phase1CustomerStage[] = [
@@ -1407,6 +1527,7 @@ function buildDashboard() {
             by_type: countBy(actions.map((action) => action.type)),
         },
         friend_requests: friendRequestStats,
+        group_invites: groupInviteStats,
         message_campaigns: messageCampaignStats,
         inbox: {
             inbound_total: events.filter((event) => event.direction === "inbound").length,
@@ -1959,6 +2080,12 @@ app.get("/group-members.csv", (c) => {
 app.get("/friend-requests/stats", (c) => {
     const accountId = c.req.query("account_id") ?? c.req.query("accountId");
     return c.json({ ok: true, data: buildFriendRequestStats(accountId) });
+});
+
+app.get("/group-invites/stats", (c) => {
+    const accountId = c.req.query("account_id") ?? c.req.query("accountId");
+    const limit = Math.floor(positiveNumber(c.req.query("limit"), 50));
+    return c.json({ ok: true, data: buildGroupInviteStats(accountId, limit) });
 });
 
 app.get("/message-campaigns", (c) => c.json({ ok: true, data: buildMessageCampaignStats() }));

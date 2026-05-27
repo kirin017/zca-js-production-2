@@ -680,3 +680,76 @@ Known limitations:
 - `MAX_QUOTA_INVITE_STRANGER_PHONEID` is enforced by Zalo; the app can limit, preview, queue, delay, and stop batches,
   but it cannot bypass that quota.
 - The existing Tailwind CDN production warning remains until the app moves to a build-time CSS pipeline.
+
+## Campaign Group Invite Dashboard Pass
+
+Date: 2026-05-27
+
+Request summary:
+
+- Add a dashboard to track invitation status and see which account sent or queued each group invite.
+
+Implementation summary:
+
+- Added `GET /phase1/group-invites/stats` to summarize `invite_group` action queue items.
+- The stats endpoint returns overall pending/running/success/failed/quota counts, today counts, per-account daily
+  capacity, latest account errors, and recent invite rows.
+- Added `Dashboard lời mời nhóm` to `Chiến dịch` -> `Nhóm`.
+- The dashboard shows KPI cards, per-account cards, an account filter, refresh action, and a recent invite table with
+  account, target group, target UID, status, timestamp, and error/quota notes.
+
+Files changed:
+
+- `server/src/routes/zalo-phase1.ts`
+- `server/src/ui.ts`
+- `scripts/check-campaign-group-invite.ts`
+- `docs/FRONTEND_FINAL_REPORT.md`
+- `docs/frontend-qa/campaign-group-invite-dashboard-mobile.png`
+- `docs/frontend-qa/campaign-group-invite-dashboard-tablet.png`
+- `docs/frontend-qa/campaign-group-invite-dashboard-desktop.png`
+- `docs/frontend-qa/campaign-group-invite-dashboard-card-mobile.png`
+- `docs/frontend-qa/campaign-group-invite-dashboard-card-tablet.png`
+- `docs/frontend-qa/campaign-group-invite-dashboard-card-desktop.png`
+
+Routes and states checked:
+
+- `http://localhost:3434/ui`
+- `Chiến dịch` primary tab.
+- `Nhóm` Campaign subtab.
+- Group invite dashboard populated from local action queue data.
+- Stats endpoint smoke check: `GET /phase1/group-invites/stats?limit=5`.
+
+Viewport coverage:
+
+- Mobile: 390x844.
+- Tablet: 768x1024.
+- Desktop: 1440x900.
+
+Playwright/browser QA status:
+
+- Playwright MCP opened `/ui`, switched to `Chiến dịch` -> `Nhóm`, verified the dashboard rendered, and captured
+  screenshots at all required viewports.
+- The local data set showed 20 group invite actions: 8 `success` and 12 `approved`, grouped under account `Mai Linh`.
+- No console errors were reported. The existing Tailwind CDN production warning remains pre-existing.
+- No page-level horizontal overflow was detected at the checked viewports.
+
+Commands run and results:
+
+- `node --experimental-strip-types scripts/check-campaign-group-invite.ts`: passed.
+- `node --experimental-strip-types scripts/check-campaign-create-group.ts`: passed.
+- `npx eslint server/src/ui.ts server/src/routes/zalo-phase1.ts scripts/check-campaign-group-invite.ts`: passed.
+- Cached Bun binary `bun run lint`: passed.
+- Cached Bun binary `bun run build:esm`: passed.
+- Cached Bun binary `bun run build`: passed.
+
+Accessibility and production checks:
+
+- Dashboard controls use labeled select/button elements and existing visible focus styles.
+- Statuses use existing Campaign badges and result colors.
+- Recent invite rows are inside the existing horizontally scrollable table wrapper for mobile safety.
+
+Known limitations:
+
+- Dashboard status reflects local `invite_group` action queue state. Zalo does not provide a separate accepted/joined
+  confirmation in this workflow.
+- Real new group invites were not executed during this QA pass.

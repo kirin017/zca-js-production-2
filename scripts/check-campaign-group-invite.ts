@@ -80,9 +80,15 @@ assert.deepEqual(
 );
 
 assert.match(routeSource, /app\.post\("\/group-invites\/batch"/, "group invite batch route is missing");
+assert.match(routeSource, /app\.get\("\/group-invites\/stats"/, "group invite stats route is missing");
+assert.match(routeSource, /function buildGroupInviteStats/, "group invite stats builder is missing");
 assert.match(routeSource, /type:\s*"invite_group"/, "route should create invite_group queue actions");
 assert.match(routeSource, /dry_run|dryRun/, "route should support dry-run preview");
 assert.match(routeSource, /executeActionsSequentialWithDelay/, "route should execute queued invites sequentially with delay");
 assert.match(routeSource, /retry\|rate\|too many\|spam\|limit\|quota/i, "quota errors should stop delayed execution");
+assert.match(uiSource, /phase1InviteStatsCards/, "invite dashboard KPI cards are missing");
+assert.match(uiSource, /phase1InviteRecentTbody/, "invite dashboard recent table is missing");
+assert.match(uiSource, /function refreshPhase1GroupInviteStats/, "invite dashboard refresh helper is missing");
+assert.match(uiSource, /function renderPhase1GroupInviteDashboard/, "invite dashboard renderer is missing");
 
 console.log("campaign group invite checks passed");
