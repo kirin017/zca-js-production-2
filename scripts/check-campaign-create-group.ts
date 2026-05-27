@@ -33,16 +33,19 @@ function extractFunction(name: string): string {
 const helpers = Function(`
 ${extractFunction("parsePhase1CreateGroupManualIds")}
 ${extractFunction("getPhase1CreateGroupResolvedLeadIds")}
+${extractFunction("getPhase1CreateGroupScannedMemberIds")}
 ${extractFunction("buildPhase1CreateGroupMembers")}
 return {
     parsePhase1CreateGroupManualIds,
     getPhase1CreateGroupResolvedLeadIds,
+    getPhase1CreateGroupScannedMemberIds,
     buildPhase1CreateGroupMembers,
 };
 `)() as {
     parsePhase1CreateGroupManualIds: (text: unknown) => string[];
     getPhase1CreateGroupResolvedLeadIds: (leads: unknown) => string[];
-    buildPhase1CreateGroupMembers: (selectedIds: unknown, manualText: unknown) => string[];
+    getPhase1CreateGroupScannedMemberIds: (members: unknown) => string[];
+    buildPhase1CreateGroupMembers: (selectedLeadIds: unknown, selectedMemberIds: unknown, manualText: unknown) => string[];
 };
 
 assert.deepEqual(
@@ -64,16 +67,29 @@ assert.deepEqual(
 );
 
 assert.deepEqual(
-    helpers.buildPhase1CreateGroupMembers(
-        ["lead-1", "lead-2", "lead-1", "", null],
-        "manual-1, lead-2; manual-2\nmanual-1",
-    ),
-    ["lead-1", "lead-2", "manual-1", "manual-2"],
-    "member builder should merge and deduplicate while preserving first-seen order",
+    helpers.getPhase1CreateGroupScannedMemberIds([
+        { zalo_uid: "member-1", group_id: "group-a", name: "A" },
+        { zalo_uid: " ", group_id: "group-a", name: "blank" },
+        { group_id: "group-a", name: "missing" },
+        { zalo_uid: " member-2 ", group_id: "group-b", name: "B" },
+        null,
+    ]),
+    ["member-1", "member-2"],
+    "scanned member helper should ignore unresolved members and blanks",
 );
 
 assert.deepEqual(
-    helpers.buildPhase1CreateGroupMembers([], " , ; \n "),
+    helpers.buildPhase1CreateGroupMembers(
+        ["lead-1", "lead-2", "lead-1", "", null],
+        ["member-1", "lead-2", "member-2", "member-1"],
+        "manual-1, member-2; manual-2\nmanual-1",
+    ),
+    ["lead-1", "lead-2", "member-1", "member-2", "manual-1", "manual-2"],
+    "member builder should merge lead, scanned member, and manual IDs while preserving first-seen order",
+);
+
+assert.deepEqual(
+    helpers.buildPhase1CreateGroupMembers([], [], " , ; \n "),
     [],
     "member builder should ignore blank manual entries",
 );
