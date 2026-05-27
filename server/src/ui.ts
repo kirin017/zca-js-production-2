@@ -2300,6 +2300,35 @@ export const UI_HTML = /* html */ `<!DOCTYPE html>
             </div>
 
             <div class="phase1-card">
+              <div class="phase1-card-hd">
+                <div>
+                  <h3 class="text-sm font-semibold text-white">Tạo nhóm Zalo</h3>
+                  <p class="campaign-card-subtitle">Tạo nhóm từ lead đã có Zalo UID và ID nhập thủ công.</p>
+                </div>
+              </div>
+              <div class="phase1-card-bd space-y-3">
+                <div>
+                  <label class="phase1-label">Tên nhóm</label>
+                  <input id="phase1CreateGroupName" class="phase1-field" placeholder="Nhóm khách VIP tháng 5" oninput="updatePhase1CreateGroupPreview()" />
+                </div>
+                <div>
+                  <label class="phase1-label">Chọn lead đã có UID</label>
+                  <div id="phase1CreateGroupLeadList" class="max-h-56 overflow-y-auto rounded-xl border border-gray-800 bg-gray-950 divide-y divide-gray-800"></div>
+                </div>
+                <div>
+                  <label class="phase1-label">Thêm Zalo user ID thủ công</label>
+                  <textarea id="phase1CreateGroupManualIds" rows="4" class="phase1-field resize-y mono" placeholder="USER_ID_1&#10;USER_ID_2, USER_ID_3" oninput="updatePhase1CreateGroupPreview()"></textarea>
+                </div>
+                <div id="phase1CreateGroupPreview" class="text-xs text-gray-500">Chưa chọn thành viên.</div>
+                <div class="campaign-button-row">
+                  <button onclick="createPhase1ZaloGroup()" class="phase1-btn">Tạo nhóm</button>
+                  <button onclick="renderPhase1CreateGroupLeadPicker()" class="phase1-btn secondary">Làm mới lead</button>
+                </div>
+                <div id="phase1CreateGroupResult" class="campaign-result-panel"></div>
+              </div>
+            </div>
+
+            <div class="phase1-card">
               <div class="phase1-card-hd flex-wrap">
                 <div>
                   <h3 class="text-sm font-semibold text-white">Khách từ số điện thoại</h3>
@@ -5598,6 +5627,31 @@ function phase1ParseLines(text) {
     .filter(Boolean);
 }
 
+function parsePhase1CreateGroupManualIds(text) {
+  return String(text || '')
+    .split(/[\\n,;\\t ]+/)
+    .map((item) => item.trim())
+    .filter(Boolean);
+}
+
+function getPhase1CreateGroupResolvedLeadIds(leads) {
+  return (Array.isArray(leads) ? leads : [])
+    .map((lead) => String(lead?.zalo_uid || '').trim())
+    .filter(Boolean);
+}
+
+function buildPhase1CreateGroupMembers(selectedIds, manualText) {
+  const seen = new Set();
+  const members = [];
+  [...(Array.isArray(selectedIds) ? selectedIds : []), ...parsePhase1CreateGroupManualIds(manualText)].forEach((id) => {
+    const value = String(id || '').trim();
+    if (!value || seen.has(value)) return;
+    seen.add(value);
+    members.push(value);
+  });
+  return members;
+}
+
 function phase1ParseCsvKeywords(text) {
   return String(text || '')
     .split(/[\\n,;]+/)
@@ -6074,7 +6128,10 @@ async function convertPhase1Phones() {
 
 function renderPhase1Leads() {
   const tbody = document.getElementById('phase1LeadsTbody');
-  if (!tbody) return;
+  if (!tbody) {
+    renderPhase1CreateGroupLeadPicker();
+    return;
+  }
   const resolvedFilter = document.getElementById('phase1LeadResolvedFilter')?.value || 'all';
   const stageFilter = document.getElementById('phase1LeadStageFilter')?.value || '';
   const sourceFilter = (document.getElementById('phase1LeadSourceFilter')?.value || '').trim().toLowerCase();
@@ -6102,6 +6159,7 @@ function renderPhase1Leads() {
   }).sort((a, b) => String(b.updated_at || '').localeCompare(String(a.updated_at || '')));
   if (!rows.length) {
     tbody.innerHTML = phase1EmptyRow(9, 'Không có khách SĐT phù hợp.');
+    renderPhase1CreateGroupLeadPicker();
     return;
   }
   tbody.innerHTML = rows.slice(0, 1000).map((lead) =>
@@ -6117,6 +6175,122 @@ function renderPhase1Leads() {
       '<td><button onclick="prefillPhase1Stage(&quot;' + escHtml(lead.zalo_uid || lead.phone || '') + '&quot;, &quot;' + escHtml(lead.stage || 'new_lead') + '&quot;)" class="phase1-btn secondary">Cập nhật giai đoạn</button></td>' +
     '</tr>'
   ).join('');
+  renderPhase1CreateGroupLeadPicker();
+}
+
+function getPhase1CreateGroupSelectedLeadIds() {
+  return Array.from(document.querySelectorAll('.phase1-create-group-lead:checked'))
+    .map((item) => String(item.value || '').trim())
+    .filter(Boolean);
+}
+
+function setPhase1CreateGroupResult(message, cls = 'text-gray-500', isHtml = false) {
+  const el = document.getElementById('phase1CreateGroupResult');
+  if (!el) return;
+  el.className = 'campaign-result-panel ' + cls;
+  if (isHtml) {
+    el.innerHTML = message;
+  } else {
+    el.textContent = message;
+  }
+}
+
+function updatePhase1CreateGroupPreview() {
+  const el = document.getElementById('phase1CreateGroupPreview');
+  if (!el) return;
+  const members = buildPhase1CreateGroupMembers(
+    getPhase1CreateGroupSelectedLeadIds(),
+    document.getElementById('phase1CreateGroupManualIds')?.value || '',
+  );
+  el.textContent = members.length
+    ? 'Sẵn sàng tạo nhóm với ' + phase1Num(members.length) + ' thành viên duy nhất.'
+    : 'Chưa chọn thành viên.';
+}
+
+function renderPhase1CreateGroupLeadPicker() {
+  const el = document.getElementById('phase1CreateGroupLeadList');
+  if (!el) return;
+  const selected = new Set(getPhase1CreateGroupSelectedLeadIds());
+  const seen = new Set();
+  const leads = (Array.isArray(phase1Data.phoneLeads) ? phase1Data.phoneLeads : [])
+    .filter((lead) => {
+      const uid = String(lead?.zalo_uid || '').trim();
+      if (!uid || seen.has(uid)) return false;
+      seen.add(uid);
+      return true;
+    })
+    .sort((a, b) => String(b.updated_at || '').localeCompare(String(a.updated_at || '')));
+  if (!leads.length) {
+    el.innerHTML = '<div class="px-3 py-4 text-xs text-gray-500">Chưa có lead nào đã dò ra Zalo UID.</div>';
+    updatePhase1CreateGroupPreview();
+    return;
+  }
+  el.innerHTML = leads.slice(0, 120).map((lead) => {
+    const uid = String(lead.zalo_uid || '').trim();
+    const checked = selected.has(uid) ? ' checked' : '';
+    const title = lead.profile_name || lead.phone || uid;
+    const meta = [lead.phone, lead.segment, uid].filter(Boolean).join(' · ');
+    return '<label class="flex items-start gap-2 px-3 py-2 text-xs hover:bg-gray-900/80 cursor-pointer">' +
+      '<input type="checkbox" class="phase1-create-group-lead mt-1 accent-indigo-500" value="' + escHtml(uid) + '"' + checked + ' onchange="updatePhase1CreateGroupPreview()" />' +
+      '<span class="min-w-0">' +
+        '<span class="block text-gray-200 truncate">' + escHtml(title) + '</span>' +
+        '<span class="block text-gray-500 mono truncate">' + escHtml(meta || uid) + '</span>' +
+      '</span>' +
+    '</label>';
+  }).join('');
+  updatePhase1CreateGroupPreview();
+}
+
+async function createPhase1ZaloGroup() {
+  const accountId = document.getElementById('phase1LeadAccount')?.value || document.getElementById('selectedAccount')?.value || '';
+  const name = (document.getElementById('phase1CreateGroupName')?.value || '').trim();
+  const members = buildPhase1CreateGroupMembers(
+    getPhase1CreateGroupSelectedLeadIds(),
+    document.getElementById('phase1CreateGroupManualIds')?.value || '',
+  );
+  if (!accountId) {
+    setPhase1CreateGroupResult('Chọn tài khoản để tạo nhóm.', 'text-amber-300');
+    return;
+  }
+  if (!name) {
+    setPhase1CreateGroupResult('Nhập tên nhóm.', 'text-amber-300');
+    return;
+  }
+  if (!members.length) {
+    setPhase1CreateGroupResult('Chọn lead đã có UID hoặc nhập thêm Zalo user ID.', 'text-amber-300');
+    return;
+  }
+  setPhase1CreateGroupResult('Đang tạo nhóm với ' + phase1Num(members.length) + ' thành viên...', 'text-cyan-300');
+  try {
+    const r = await fetch('/api/' + encodeURIComponent(accountId) + '/createGroup', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ args: [{ name, members }] }),
+    });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok || d.ok === false) throw new Error(d.error || ('HTTP ' + r.status));
+    const data = d.data || {};
+    const successMembers = Array.isArray(data.sucessMembers)
+      ? data.sucessMembers
+      : Array.isArray(data.successMembers)
+        ? data.successMembers
+        : [];
+    const errorMembers = Array.isArray(data.errorMembers) ? data.errorMembers : [];
+    const successCount = successMembers.length || Math.max(0, members.length - errorMembers.length);
+    setPhase1CreateGroupResult(
+      '<div class="space-y-1">' +
+        '<div class="text-emerald-300 font-semibold">Đã tạo nhóm' + (data.groupId ? ': <span class="mono">' + escHtml(data.groupId) + '</span>' : '.') + '</div>' +
+        '<div>Thành viên thành công: ' + phase1Num(successCount) + ' · lỗi: ' + phase1Num(errorMembers.length) + '</div>' +
+        (errorMembers.length ? '<div class="text-amber-300 mono break-all">Lỗi: ' + escHtml(errorMembers.join(', ')) + '</div>' : '') +
+      '</div>',
+      'text-gray-300',
+      true,
+    );
+    setPhase1Status('Đã tạo nhóm Zalo' + (data.groupId ? ': ' + data.groupId : '.'), 'text-emerald-400');
+  } catch (e) {
+    setPhase1CreateGroupResult('Tạo nhóm lỗi: ' + e.message, 'text-red-300');
+    setPhase1Status('Tạo nhóm lỗi: ' + e.message, 'text-red-400');
+  }
 }
 
 async function refreshPhase1Groups() {
