@@ -299,6 +299,213 @@ export const UI_HTML = /* html */ `<!DOCTYPE html>
   .chat-meta span { display:flex; align-items:center; gap:3px; }
   .chat-total { margin-top:4px; padding:6px 12px; background:#111827; border:1px solid #1e293b; border-radius:8px; font-size:12px; color:#94a3b8; display:flex; gap:16px; flex-wrap:wrap; }
 
+  /* Chat inbox operations shell */
+  .chat-inbox-shell {
+    display: grid;
+    grid-template-columns: 280px minmax(300px, 380px) minmax(0, 1fr);
+    min-height: 0;
+    height: 100%;
+    background: var(--app-bg);
+  }
+  .chat-filter-rail,
+  .chat-conversation-list,
+  .chat-workspace {
+    min-height: 0;
+    overflow: hidden;
+    border-color: var(--border-soft);
+  }
+  .chat-filter-rail {
+    border-right: 1px solid var(--border-soft);
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    background: rgba(12,17,25,.78);
+  }
+  .chat-conversation-list {
+    border-right: 1px solid var(--border-soft);
+    display: flex;
+    flex-direction: column;
+    background: rgba(10,15,23,.9);
+  }
+  .chat-workspace {
+    display: flex;
+    flex-direction: column;
+    background:
+      radial-gradient(ellipse at top left, rgba(47,125,246,.055), transparent 34rem),
+      var(--app-bg-soft);
+  }
+  .chat-rail-head,
+  .chat-list-head,
+  .chat-workspace-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .chat-list-head {
+    padding: 14px;
+    border-bottom: 1px solid var(--border-soft);
+  }
+  .chat-rail-title,
+  .chat-list-title {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--text-strong);
+  }
+  .chat-rail-subtitle {
+    margin-top: 2px;
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+  .chat-field {
+    width: 100%;
+    border: 1px solid var(--border-soft);
+    background: rgba(255,255,255,.045);
+    border-radius: 10px;
+    padding: 9px 10px;
+    color: var(--text);
+    font-size: 13px;
+  }
+  .chat-field:focus {
+    border-color: rgba(94,161,255,.54);
+    box-shadow: var(--focus-ring);
+    outline: 0;
+  }
+  .chat-field::placeholder { color: var(--text-subtle); }
+  .chat-segments {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .chat-segments button {
+    border: 1px solid var(--border-soft);
+    background: rgba(255,255,255,.035);
+    color: var(--text-muted);
+    border-radius: 999px;
+    padding: 7px 10px;
+    font-size: 12px;
+    min-height: 34px;
+  }
+  .chat-segments button:hover {
+    color: var(--text-strong);
+    border-color: rgba(94,161,255,.32);
+    background: rgba(255,255,255,.06);
+  }
+  .chat-segments button.active {
+    color: #fff;
+    border-color: rgba(94,161,255,.45);
+    background: rgba(47,125,246,.24);
+  }
+  .chat-listener-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    overflow: auto;
+    min-height: 0;
+  }
+  .chat-listener-card {
+    border: 1px solid var(--border-soft);
+    background: rgba(255,255,255,.035);
+    border-radius: 12px;
+    padding: 10px;
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+  .chat-conversation-items {
+    overflow: auto;
+    min-height: 0;
+    flex: 1;
+  }
+  .chat-conversation-row {
+    width: 100%;
+    text-align: left;
+    display: block;
+    border-bottom: 1px solid var(--border-soft);
+    padding: 12px 14px;
+    background: transparent;
+    color: var(--text);
+  }
+  .chat-conversation-row:hover,
+  .chat-conversation-row.active {
+    background: rgba(47,125,246,.12);
+  }
+  .chat-row-top {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+  .chat-row-title {
+    flex: 1;
+    min-width: 0;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text-strong);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .chat-row-preview {
+    margin-top: 6px;
+    color: var(--text-muted);
+    font-size: 12px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .chat-badge {
+    display: inline-flex;
+    align-items: center;
+    border: 1px solid var(--border-soft);
+    border-radius: 999px;
+    padding: 2px 7px;
+    font-size: 11px;
+    color: var(--text-muted);
+  }
+  .chat-message-list {
+    flex: 1;
+    overflow: auto;
+    padding: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .chat-message-bubble {
+    max-width: min(680px, 78%);
+    border: 1px solid var(--border-soft);
+    border-radius: 14px;
+    padding: 10px 12px;
+    font-size: 13px;
+    line-height: 1.5;
+  }
+  .chat-message-bubble.inbound {
+    align-self: flex-start;
+    background: rgba(255,255,255,.045);
+  }
+  .chat-message-bubble.outbound {
+    align-self: flex-end;
+    background: rgba(47,125,246,.16);
+    border-color: rgba(94,161,255,.35);
+  }
+  .chat-composer {
+    border-top: 1px solid var(--border-soft);
+    padding: 12px;
+    display: grid;
+    gap: 8px;
+    background: rgba(12,17,25,.88);
+  }
+  .chat-composer textarea {
+    min-height: 84px;
+    resize: vertical;
+  }
+  .chat-empty-workspace {
+    margin: auto;
+    text-align: center;
+    padding: 24px;
+    color: var(--text-muted);
+  }
+
   /* Phase 1 operations UI */
   .phase1-subtab { padding:8px 12px; border-radius:8px; color:#94a3b8; font-size:13px; border:1px solid transparent; }
   .phase1-subtab:hover { color:#fff; background:#1f2937; }
@@ -633,6 +840,9 @@ export const UI_HTML = /* html */ `<!DOCTYPE html>
   @media (max-width: 1024px) {
     .app-sidebar { width: 248px !important; }
     .app-tabs { padding-left: 10px; padding-right: 10px; }
+    .chat-inbox-shell {
+      grid-template-columns: 240px minmax(280px, 340px) minmax(0, 1fr);
+    }
   }
 
   @media (max-width: 820px) {
@@ -677,6 +887,28 @@ export const UI_HTML = /* html */ `<!DOCTYPE html>
       gap: 8px !important;
       padding: 12px !important;
     }
+    #panel-chat {
+      overflow-y: auto;
+    }
+    .chat-inbox-shell {
+      grid-template-columns: 1fr;
+      height: auto;
+      min-height: 100%;
+    }
+    .chat-filter-rail {
+      max-height: 220px;
+      overflow-y: auto;
+      border-right: 0;
+      border-bottom: 1px solid var(--border-soft);
+    }
+    .chat-conversation-list {
+      min-height: 280px;
+      border-right: 0;
+      border-bottom: 1px solid var(--border-soft);
+    }
+    .chat-workspace {
+      min-height: 520px;
+    }
     #chatMsgs { padding: 12px !important; }
     .phase1-card-hd { align-items: flex-start; }
     .phase1-card-hd .ml-auto { margin-left: 0 !important; }
@@ -693,6 +925,16 @@ export const UI_HTML = /* html */ `<!DOCTYPE html>
     .tools-panel { width: 100vw; max-width: 100vw; }
     #loginModal { align-items: flex-start; padding: 12px; overflow-y: auto; }
     #loginModal > div { max-height: calc(100dvh - 24px); }
+    .chat-list-head,
+    .chat-rail-head {
+      align-items: flex-start;
+      flex-direction: column;
+    }
+    .chat-list-head .utility-action,
+    .chat-rail-head .utility-action {
+      width: 100%;
+      justify-content: center;
+    }
     textarea { min-height: 42px; }
     button { min-height: 40px; }
   }
@@ -1527,7 +1769,6 @@ export const UI_HTML = /* html */ `<!DOCTYPE html>
     <!-- Tabs -->
     <div class="app-tabs flex border-b border-gray-800 bg-gray-900 px-4 shrink-0">
       <button onclick="switchTab('manage')"   id="tab-manage"   class="core-tab tab-active px-4 py-3 text-sm">Tài khoản</button>
-      <button onclick="switchTab('messages')" id="tab-messages" class="core-tab px-4 py-3 text-sm text-gray-400 hover:text-white">Tin nhắn</button>
       <button onclick="switchTab('phase1')"   id="tab-phase1"   class="core-tab px-4 py-3 text-sm text-gray-400 hover:text-white">Chiến dịch</button>
       <button onclick="switchTab('chat')"     id="tab-chat"     class="core-tab px-4 py-3 text-sm text-gray-400 hover:text-white">Trợ lý AI</button>
       <button onclick="switchTab('listener')" id="tab-listener" class="core-tab px-4 py-3 text-sm text-gray-400 hover:text-white">Sự kiện</button>
@@ -1576,41 +1817,48 @@ export const UI_HTML = /* html */ `<!DOCTYPE html>
       </div>
     </div>
 
-    <!-- ── CHAT AI TAB ── -->
+    <!-- ── CHAT INBOX TAB ── -->
     <div id="panel-chat" class="hidden flex-1 flex-col overflow-hidden">
-      <div class="shrink-0 border-b border-gray-800 bg-gray-900 px-4 py-2.5 flex items-center gap-3 flex-wrap">
-        <select id="chatAccount" onchange="syncAccountSelectors(this.value)"
-          class="bg-gray-800 border border-gray-700 rounded px-3 py-1.5 text-sm focus:outline-none focus:border-indigo-500">
-          <option value="">-- Chọn tài khoản chat --</option>
-        </select>
-        <span id="chatAccountName" class="text-xs text-gray-500"></span>
-        <span id="chatSessionName" class="text-xs text-indigo-300"></span>
-        <span id="chatMcpBadge" class="text-xs text-gray-500">Công cụ AI: chưa chọn tài khoản</span>
-        <button id="chatMcpBtn" onclick="toggleChatMcp()" class="hidden text-xs px-2 py-1 rounded bg-indigo-700 hover:bg-indigo-600 text-white font-medium">Kết nối Zalo MCP</button>
-        <div class="ml-auto flex gap-2 chat-toolbar-primary">
-          <button onclick="startNewChatSession()" class="utility-action chat-primary-action text-xs px-3 py-1">Chat mới</button>
-          <button onclick="toggleChatHistoryPanel()" class="utility-action text-xs px-3 py-1">Lịch sử</button>
-          <button onclick="switchTab('data')" class="utility-action text-xs px-3 py-1">Dữ liệu</button>
-          <button onclick="openToolsPanel()" class="utility-action text-xs px-3 py-1">Công cụ</button>
-          <button onclick="deleteActiveChatSession()" class="advanced-only hidden text-xs text-red-300 hover:text-white px-2 py-1 border border-red-900 rounded">Xóa chat này</button>
-        </div>
-      </div>
-      <div id="agentStatus" class="agent-status">
-        <span class="as-icon" id="asIcon"></span>
-        <span class="as-text" id="asText"></span>
-        <span class="as-dots" id="asDots"></span>
-      </div>
-      <div id="chatHistoryPanel" class="hidden shrink-0 border-b border-gray-800 bg-gray-900/70 px-4 py-3">
-        <div id="chatSessionList" class="space-y-2 max-h-48 overflow-y-auto"></div>
-      </div>
-      <div id="chatMsgs" class="flex-1 overflow-y-auto p-4 space-y-3 bg-gray-950"></div>
-      <div class="shrink-0 border-t border-gray-800 bg-gray-900 p-3 flex gap-2 items-end">
-        <textarea id="chatInput" rows="2"
-          placeholder="Nhập tin nhắn... (Ctrl+Enter để gửi, Shift+Enter xuống dòng)"
-          onkeydown="onChatKey(event)"
-          class="flex-1 bg-gray-800 border border-gray-700 rounded px-3 py-2 text-sm resize-none focus:outline-none focus:border-indigo-500"></textarea>
-        <button onclick="sendChat()" id="chatSendBtn"
-          class="bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white text-sm font-semibold px-4 py-2 rounded">Gửi</button>
+      <div class="chat-inbox-shell">
+        <aside class="chat-filter-rail">
+          <div class="chat-rail-head">
+            <div>
+              <div class="chat-rail-title">Inbox</div>
+              <div id="chatInboxMeta" class="chat-rail-subtitle">Đang tải hội thoại...</div>
+            </div>
+            <button onclick="refreshChatInbox()" class="utility-action text-xs px-3 py-1.5">Làm mới</button>
+          </div>
+          <select id="chatInboxAccountFilter" onchange="setChatInboxFilter('accountId', this.value)" class="chat-field">
+            <option value="">Tất cả tài khoản</option>
+          </select>
+          <div class="chat-segments" role="tablist" aria-label="Trạng thái xử lý">
+            <button id="chatInboxStatus-unhandled" role="tab" onclick="setChatInboxFilter('status', 'unhandled')" class="active" aria-selected="true">Chưa xử lý</button>
+            <button id="chatInboxStatus-handled" role="tab" onclick="setChatInboxFilter('status', 'handled')" aria-selected="false">Đã xử lý</button>
+            <button id="chatInboxStatus-all" role="tab" onclick="setChatInboxFilter('status', 'all')" aria-selected="false">Tất cả</button>
+          </div>
+          <div class="chat-segments" role="tablist" aria-label="Loại hội thoại">
+            <button id="chatInboxType-all" role="tab" onclick="setChatInboxFilter('threadType', '')" class="active" aria-selected="true">Tất cả</button>
+            <button id="chatInboxType-user" role="tab" onclick="setChatInboxFilter('threadType', 'user')" aria-selected="false">DM</button>
+            <button id="chatInboxType-group" role="tab" onclick="setChatInboxFilter('threadType', 'group')" aria-selected="false">Nhóm</button>
+          </div>
+          <input id="chatInboxSearch" oninput="debouncedRefreshChatInbox()" class="chat-field" placeholder="Tìm hội thoại, nội dung, ID..." />
+          <div id="chatListenerAccounts" class="chat-listener-list"></div>
+        </aside>
+
+        <section class="chat-conversation-list">
+          <div class="chat-list-head">
+            <div class="chat-list-title">Hội thoại</div>
+            <button onclick="syncRecentForSelectedChatAccount()" class="utility-action text-xs px-3 py-1.5">Đồng bộ gần đây</button>
+          </div>
+          <div id="chatConversationList" class="chat-conversation-items"></div>
+        </section>
+
+        <section id="chatConversationWorkspace" class="chat-workspace">
+          <div class="chat-empty-workspace">
+            <div class="text-lg font-semibold text-white">Chọn một hội thoại</div>
+            <div class="text-sm text-gray-500 mt-2">Tin nhắn realtime và dữ liệu đã lưu sẽ hiển thị tại đây.</div>
+          </div>
+        </section>
       </div>
     </div>
 
@@ -2052,6 +2300,39 @@ export const UI_HTML = /* html */ `<!DOCTYPE html>
             </div>
 
             <div class="phase1-card">
+              <div class="phase1-card-hd">
+                <div>
+                  <h3 class="text-sm font-semibold text-white">Tạo nhóm Zalo</h3>
+                  <p class="campaign-card-subtitle">Tạo nhóm từ khách đã dò Zalo, thành viên nhóm đã quét và ID nhập thủ công.</p>
+                </div>
+              </div>
+              <div class="phase1-card-bd space-y-3">
+                <div>
+                  <label class="phase1-label">Tên nhóm</label>
+                  <input id="phase1CreateGroupName" class="phase1-field" placeholder="Nhóm khách VIP tháng 5" oninput="updatePhase1CreateGroupPreview()" />
+                </div>
+                <div>
+                  <label class="phase1-label">Chọn khách đã dò Zalo</label>
+                  <div id="phase1CreateGroupLeadList" class="max-h-56 overflow-y-auto rounded-xl border border-gray-800 bg-gray-950 divide-y divide-gray-800"></div>
+                </div>
+                <div>
+                  <label class="phase1-label">Chọn thành viên nhóm đã quét</label>
+                  <div id="phase1CreateGroupMemberList" class="max-h-56 overflow-y-auto rounded-xl border border-gray-800 bg-gray-950 divide-y divide-gray-800"></div>
+                </div>
+                <div>
+                  <label class="phase1-label">Thêm Zalo user ID thủ công</label>
+                  <textarea id="phase1CreateGroupManualIds" rows="4" class="phase1-field resize-y mono" placeholder="USER_ID_1&#10;USER_ID_2, USER_ID_3" oninput="updatePhase1CreateGroupPreview()"></textarea>
+                </div>
+                <div id="phase1CreateGroupPreview" class="text-xs text-gray-500">Chưa chọn thành viên.</div>
+                <div class="campaign-button-row">
+                  <button onclick="createPhase1ZaloGroup()" class="phase1-btn">Tạo nhóm</button>
+                  <button onclick="renderPhase1CreateGroupSources()" class="phase1-btn secondary">Làm mới nguồn</button>
+                </div>
+                <div id="phase1CreateGroupResult" class="campaign-result-panel"></div>
+              </div>
+            </div>
+
+            <div class="phase1-card">
               <div class="phase1-card-hd flex-wrap">
                 <div>
                   <h3 class="text-sm font-semibold text-white">Khách từ số điện thoại</h3>
@@ -2221,6 +2502,56 @@ export const UI_HTML = /* html */ `<!DOCTYPE html>
                     <button onclick="runPhase1FriendBatch()" class="phase1-btn">Chạy hàng loạt</button>
                   </div>
                   <div id="phase1FriendResult" class="campaign-result-panel whitespace-pre-wrap"></div>
+                </div>
+              </div>
+
+              <div class="phase1-card">
+                <div class="phase1-card-hd">
+                  <div>
+                    <h3 class="text-sm font-semibold text-white">Mời vào nhóm hiện có</h3>
+                    <p class="campaign-card-subtitle">Xem thử trước, sau đó xếp hàng mời có giới hạn để tránh chạm quota.</p>
+                  </div>
+                </div>
+                <div class="phase1-card-bd space-y-3">
+                  <div class="grid gap-3 md:grid-cols-2">
+                    <div>
+                      <label class="phase1-label">Tài khoản mời</label>
+                      <select id="phase1InviteAccount" class="phase1-field"></select>
+                    </div>
+                    <div>
+                      <label class="phase1-label">ID nhóm đích</label>
+                      <input id="phase1InviteTargetGroupId" class="phase1-field mono" placeholder="4213078906177653637" />
+                    </div>
+                    <div>
+                      <label class="phase1-label">ID nhóm nguồn đã quét</label>
+                      <input id="phase1InviteSourceGroupId" class="phase1-field mono" placeholder="2698441238118406729" />
+                    </div>
+                    <div>
+                      <label class="phase1-label">Giới hạn</label>
+                      <input id="phase1InviteLimit" type="number" min="1" class="phase1-field" value="5" />
+                    </div>
+                    <div>
+                      <label class="phase1-label">Độ trễ (ms)</label>
+                      <input id="phase1InviteDelay" type="number" min="30000" class="phase1-field" value="60000" />
+                    </div>
+                    <div>
+                      <label class="phase1-label">Dao động (ms)</label>
+                      <input id="phase1InviteJitter" type="number" min="0" class="phase1-field" value="15000" />
+                    </div>
+                    <div>
+                      <label class="phase1-label">Mã chiến dịch</label>
+                      <input id="phase1InviteCampaign" class="phase1-field" placeholder="invite_campaign_may" />
+                    </div>
+                  </div>
+                  <div>
+                    <label class="phase1-label">Danh sách UID thủ công</label>
+                    <textarea id="phase1InviteUids" rows="5" class="phase1-field resize-y mono" placeholder="1234567890&#10;2345678901"></textarea>
+                  </div>
+                  <div class="campaign-button-row">
+                    <button onclick="dryRunPhase1GroupInviteBatch()" class="phase1-btn secondary">Xem thử</button>
+                    <button onclick="runPhase1GroupInviteBatch()" class="phase1-btn">Chạy hàng loạt</button>
+                  </div>
+                  <div id="phase1InviteResult" class="campaign-result-panel whitespace-pre-wrap"></div>
                 </div>
               </div>
 
@@ -2879,7 +3210,7 @@ const ADVANCED_UI_ENABLED = (() => {
   }
 })();
 const ADVANCED_TABS = new Set(['mcp', 'data', 'history']);
-const CORE_TABS = new Set(['listener', 'chat', 'manage', 'messages', 'phase1']);
+const CORE_TABS = new Set(['listener', 'chat', 'manage', 'phase1']);
 
 function getTabClass(tab, active) {
   const roleClass = ADVANCED_TABS.has(tab) ? 'advanced-nav' : 'core-tab';
@@ -2907,13 +3238,20 @@ function switchTab(name) {
     const panel = document.getElementById('panel-' + t);
     if (!panel) return;
     panel.classList.toggle('hidden', t !== name);
-    if (CORE_TABS.has(t) || t === 'mcp' || t === 'data') panel.classList.toggle('flex', t === name);
+    if (CORE_TABS.has(t) || t === 'messages' || t === 'mcp' || t === 'data') panel.classList.toggle('flex', t === name);
     const tab = document.getElementById('tab-' + t);
     if (tab) tab.className = getTabClass(t, t === name);
   });
   if (name === 'phase1') initPhase1();
   if (name === 'mcp') refreshMcpTab();
-  if (name === 'chat') updateChatMcpStatus();
+  if (name === 'chat') {
+    renderChatInboxAccounts();
+    renderChatListenerAccounts();
+    startChatInboxListeners();
+    refreshChatInbox();
+  } else {
+    stopChatInboxListeners();
+  }
   if (name === 'data') refreshDataTab();
   if (name === 'messages') refreshMessages();
   if (name !== 'manage') stopManageBotLogsPolling();
@@ -2927,8 +3265,478 @@ function switchTab(name) {
 // ── Accounts ───────────────────────────────────────────────
 let chatAccountId = '';
 let accountsCache = [];
+let chatInboxFilter = { accountId: '', status: 'unhandled', threadType: '', q: '' };
+let chatInboxConversations = [];
+let chatInboxSelected = null;
+let chatInboxMessages = [];
+let chatInboxRefreshTimer = null;
+const chatInboxListenerSources = {};
+const chatInboxListenerStatus = {};
+const chatInboxSavedCrmEventIds = {};
+const chatInboxCrmSavePromises = {};
 const chatSessionsByAccount = {};
 const activeChatSessionIds = {};
+
+function chatThreadKey(item) {
+  if (!item) return '';
+  return [item.account_id || item.accountId || '', item.thread_type || item.threadType || '', item.thread_id || item.threadId || ''].join(':');
+}
+
+function chatIsActive() {
+  return !document.getElementById('panel-chat')?.classList.contains('hidden');
+}
+
+function chatThreadLabel(item) {
+  return item?.thread_label || item?.latest_message?.sender_name || item?.thread_id || item?.threadId || 'Không rõ hội thoại';
+}
+
+function renderChatInboxAccounts() {
+  const select = document.getElementById('chatInboxAccountFilter');
+  if (!select) return;
+  const current = chatInboxFilter.accountId || select.value || '';
+  select.innerHTML = '<option value="">Tất cả tài khoản</option>' + accountsCache.map((account) => {
+    const label = getAccountPrimaryLabel(account);
+    const suffix = account.displayName && account.ownId ? ' (' + account.ownId + ')' : '';
+    return '<option value="' + escHtml(account.accountId) + '">' + escHtml(label + suffix) + '</option>';
+  }).join('');
+  select.value = accountsCache.some((account) => account.accountId === current) ? current : '';
+  chatInboxFilter.accountId = select.value;
+}
+
+function renderChatListenerAccounts() {
+  const el = document.getElementById('chatListenerAccounts');
+  if (!el) return;
+  if (!accountsCache.length) {
+    el.innerHTML = '<div class="chat-listener-card">Chưa có tài khoản để bật realtime.</div>';
+    return;
+  }
+  el.innerHTML = accountsCache.map((account) => {
+    const status = chatInboxListenerStatus[account.accountId] || (chatInboxListenerSources[account.accountId] ? 'connecting' : 'idle');
+    const label = getAccountPrimaryLabel(account);
+    return '<div class="chat-listener-card">' +
+      '<div class="font-medium text-gray-200 truncate">' + escHtml(label) + '</div>' +
+      '<div class="text-xs text-gray-500 truncate">' + escHtml(account.accountId) + '</div>' +
+      '<div class="text-xs text-cyan-300 mt-1">Listener: ' + escHtml(status) + '</div>' +
+    '</div>';
+  }).join('');
+}
+
+async function chatJsonRequest(url, options) {
+  const r = await fetch(url, options);
+  const d = await r.json();
+  if (!r.ok || d.ok === false) throw new Error(d.error || ('HTTP ' + r.status));
+  return d.data;
+}
+
+async function refreshChatInbox() {
+  const meta = document.getElementById('chatInboxMeta');
+  const list = document.getElementById('chatConversationList');
+  if (!list) return;
+  if (meta) meta.textContent = 'Đang tải hội thoại...';
+  try {
+    chatInboxFilter.q = (document.getElementById('chatInboxSearch')?.value || '').trim();
+    const params = new URLSearchParams();
+    if (chatInboxFilter.accountId) params.set('accountId', chatInboxFilter.accountId);
+    if (chatInboxFilter.status) params.set('status', chatInboxFilter.status);
+    if (chatInboxFilter.threadType) params.set('threadType', chatInboxFilter.threadType);
+    if (chatInboxFilter.q) params.set('q', chatInboxFilter.q);
+    params.set('limit', '50');
+    const data = await chatJsonRequest('/messages/inbox/conversations?' + params.toString());
+    chatInboxConversations = Array.isArray(data?.items) ? data.items : [];
+    renderChatConversationList();
+    if (meta) {
+      const total = Number(data?.total || chatInboxConversations.length);
+      meta.textContent = total.toLocaleString('vi-VN') + ' hội thoại';
+    }
+  } catch (e) {
+    if (meta) meta.textContent = 'Tải inbox lỗi: ' + e.message;
+    if (!chatInboxConversations.length) {
+      list.innerHTML = '<div class="p-5 text-sm text-red-400">Không tải được inbox: ' + escHtml(e.message) + '</div>';
+    }
+  }
+}
+
+function renderChatConversationList() {
+  const list = document.getElementById('chatConversationList');
+  if (!list) return;
+  if (!chatInboxConversations.length) {
+    list.innerHTML = '<div class="p-5 text-sm text-gray-500">Chưa có hội thoại phù hợp.</div>';
+    bindChatConversationRows();
+    return;
+  }
+  const selectedKey = chatThreadKey(chatInboxSelected);
+  list.innerHTML = chatInboxConversations.map((item) => {
+    const account = getAccountById(item.account_id);
+    const accountLabel = account ? getAccountPrimaryLabel(account) : item.account_id;
+    const key = chatThreadKey(item);
+    const active = key && key === selectedKey ? ' active' : '';
+    const preview = item.latest_message?.message_text || item.latest_message?.message_type || 'Không có nội dung xem trước';
+    const handled = item.handled ? 'Đã xử lý' : ('Chưa xử lý ' + (item.unhandled_count || 0));
+    return '<button class="chat-conversation-row' + active + '" data-account-id="' + escHtml(item.account_id) +
+      '" data-thread-type="' + escHtml(item.thread_type) + '" data-thread-id="' + escHtml(item.thread_id) + '">' +
+      '<div class="chat-row-top">' +
+        '<div class="chat-row-title">' + escHtml(chatThreadLabel(item)) + '</div>' +
+        '<div class="text-xs text-gray-500">' + escHtml(formatDateTime(item.latest_message_at)) + '</div>' +
+      '</div>' +
+      '<div class="chat-row-top mt-1">' +
+        '<span class="chat-badge">' + escHtml(item.thread_type === 'group' ? 'Nhóm' : 'DM') + '</span>' +
+        '<span class="chat-badge">' + escHtml(handled) + '</span>' +
+        '<span class="text-xs text-gray-500 truncate">' + escHtml(accountLabel) + '</span>' +
+      '</div>' +
+      '<div class="chat-row-preview">' + escHtml(preview) + '</div>' +
+    '</button>';
+  }).join('');
+  bindChatConversationRows();
+}
+
+function bindChatConversationRows() {
+  const list = document.getElementById('chatConversationList');
+  if (!list || list.dataset.bound === '1') return;
+  list.addEventListener('click', (event) => {
+    const row = event.target.closest('.chat-conversation-row');
+    if (!row || !list.contains(row)) return;
+    const { accountId, threadType, threadId } = row.dataset;
+    if (!accountId || !threadType || !threadId) return;
+    selectChatConversation(accountId, threadType, threadId);
+  });
+  list.dataset.bound = '1';
+}
+
+async function selectChatConversation(accountId, threadType, threadId) {
+  const selected = { account_id: accountId, thread_type: threadType, thread_id: threadId };
+  chatInboxSelected = selected;
+  renderChatConversationList();
+  const workspace = document.getElementById('chatConversationWorkspace');
+  if (workspace) workspace.innerHTML = '<div class="chat-empty-workspace"><div class="text-sm text-gray-400">Đang tải hội thoại...</div></div>';
+  try {
+    const url = '/messages/' + encodeURIComponent(accountId) + '/thread/' + encodeURIComponent(threadType) + '/' +
+      encodeURIComponent(threadId) + '?limit=100';
+    const data = await chatJsonRequest(url);
+    chatInboxMessages = Array.isArray(data?.items) ? data.items : [];
+    chatInboxSelected = { ...selected, state: data?.state || null };
+    renderChatWorkspace(data || {});
+  } catch (e) {
+    if (workspace) {
+      workspace.innerHTML = '<div class="chat-empty-workspace"><div class="text-sm text-red-400">Tải hội thoại lỗi: ' +
+        escHtml(e.message) + '</div></div>';
+    }
+  }
+}
+
+function renderChatWorkspace(state) {
+  const workspace = document.getElementById('chatConversationWorkspace');
+  if (!workspace || !chatInboxSelected) return;
+  const account = getAccountById(chatInboxSelected.account_id);
+  const summary = chatInboxConversations.find((item) => chatThreadKey(item) === chatThreadKey(chatInboxSelected));
+  const handled = !!(state?.state?.handled || chatInboxSelected.state?.handled || summary?.handled);
+  const title = chatThreadLabel(summary || chatInboxSelected);
+  workspace.innerHTML = '<div class="chat-workspace-head">' +
+      '<div class="min-w-0">' +
+        '<div class="text-base font-semibold text-white truncate">' + escHtml(title) + '</div>' +
+        '<div class="text-xs text-gray-500 truncate">' + escHtml(account ? getAccountPrimaryLabel(account) : chatInboxSelected.account_id) +
+          ' · ' + escHtml(chatInboxSelected.thread_type === 'group' ? 'Nhóm' : 'DM') +
+          ' · ' + escHtml(chatInboxSelected.thread_id) + '</div>' +
+      '</div>' +
+      '<div class="flex gap-2 flex-wrap justify-end">' +
+        '<button onclick="toggleChatConversationHandled()" class="utility-action text-xs px-3 py-1.5">' +
+          escHtml(handled ? 'Đánh dấu chưa xử lý' : 'Đánh dấu đã xử lý') + '</button>' +
+        '<button onclick="saveSelectedChatToCrm()" class="utility-action text-xs px-3 py-1.5">Lưu CRM</button>' +
+      '</div>' +
+    '</div>' +
+    '<div id="chatInboxStatusText" class="px-4 py-2 text-xs text-gray-500 border-b border-gray-800">Sẵn sàng.</div>' +
+    '<div id="chatMessageTimeline" class="chat-message-list"></div>' +
+    '<div class="chat-composer">' +
+      '<textarea id="chatInboxComposer" rows="3" placeholder="Nhập phản hồi..."></textarea>' +
+      '<div class="flex items-center gap-2 flex-wrap">' +
+        '<button onclick="suggestChatReply()" class="utility-action text-xs px-3 py-1.5">AI gợi ý</button>' +
+        '<button onclick="sendChatInboxReply()" class="utility-action text-xs px-3 py-1.5">Gửi</button>' +
+      '</div>' +
+    '</div>';
+  renderChatMessageTimeline();
+}
+
+function setChatInboxFilter(key, value) {
+  chatInboxFilter[key] = value;
+  if (key === 'status') {
+    document.querySelectorAll('[id^="chatInboxStatus-"]').forEach((el) => {
+      const active = el.id === 'chatInboxStatus-' + value;
+      el.classList.toggle('active', active);
+      el.setAttribute('aria-selected', active ? 'true' : 'false');
+    });
+  }
+  if (key === 'threadType') {
+    const idValue = value || 'all';
+    document.querySelectorAll('[id^="chatInboxType-"]').forEach((el) => {
+      const active = el.id === 'chatInboxType-' + idValue;
+      el.classList.toggle('active', active);
+      el.setAttribute('aria-selected', active ? 'true' : 'false');
+    });
+  }
+  if (key === 'accountId') renderChatInboxAccounts();
+  refreshChatInbox();
+}
+
+function debouncedRefreshChatInbox() {
+  chatInboxFilter.q = (document.getElementById('chatInboxSearch')?.value || '').trim();
+  clearTimeout(chatInboxRefreshTimer);
+  chatInboxRefreshTimer = setTimeout(refreshChatInbox, 250);
+}
+
+function renderChatMessageTimeline() {
+  const timeline = document.getElementById('chatMessageTimeline');
+  if (!timeline) return;
+  const items = chatInboxMessages.slice().sort((left, right) => {
+    const leftTime = left.timestamp || Date.parse(left.sent_at || left.synced_at || '') || 0;
+    const rightTime = right.timestamp || Date.parse(right.sent_at || right.synced_at || '') || 0;
+    return leftTime - rightTime;
+  });
+  if (!items.length) {
+    timeline.innerHTML = '<div class="text-sm text-gray-500 p-4">Chưa có tin nhắn trong hội thoại này.</div>';
+    return;
+  }
+  timeline.innerHTML = items.map((msg) => {
+    const direction = msg.direction === 'outbound' ? 'outbound' : 'inbound';
+    const sender = msg.sender_name || (direction === 'outbound' ? 'Bạn' : msg.sender_id || 'Khách');
+    const text = msg.message_text || msg.message_type || '[Không có nội dung text]';
+    return '<div class="chat-message-bubble ' + direction + '">' +
+      '<div class="text-xs text-gray-400 mb-1">' + escHtml(sender) + ' · ' + escHtml(formatDateTime(msg.sent_at || msg.synced_at)) + '</div>' +
+      '<div class="text-sm whitespace-pre-wrap">' + escHtml(text) + '</div>' +
+    '</div>';
+  }).join('');
+  timeline.scrollTop = timeline.scrollHeight;
+}
+
+function setChatWorkspaceStatus(message, cls) {
+  const el = document.getElementById('chatInboxStatusText');
+  if (!el) return;
+  el.textContent = message;
+  el.className = 'px-4 py-2 text-xs border-b border-gray-800 ' + (cls || 'text-gray-500');
+}
+
+async function toggleChatConversationHandled() {
+  if (!chatInboxSelected) return;
+  const current = !!chatInboxSelected.state?.handled;
+  setChatWorkspaceStatus('Đang cập nhật trạng thái...', 'text-cyan-400');
+  try {
+    const url = '/messages/' + encodeURIComponent(chatInboxSelected.account_id) + '/thread/' +
+      encodeURIComponent(chatInboxSelected.thread_type) + '/' + encodeURIComponent(chatInboxSelected.thread_id);
+    await chatJsonRequest(url, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ handled: !current }),
+    });
+    await refreshChatInbox();
+    await selectChatConversation(chatInboxSelected.account_id, chatInboxSelected.thread_type, chatInboxSelected.thread_id);
+  } catch (e) {
+    setChatWorkspaceStatus('Cập nhật trạng thái lỗi: ' + e.message, 'text-red-400');
+  }
+}
+
+async function sendChatInboxReply() {
+  if (!chatInboxSelected) return;
+  const composer = document.getElementById('chatInboxComposer');
+  const text = (composer?.value || '').trim();
+  if (!text) return;
+  setChatWorkspaceStatus('Đang gửi phản hồi...', 'text-cyan-400');
+  try {
+    const url = '/messages/' + encodeURIComponent(chatInboxSelected.account_id) + '/thread/' +
+      encodeURIComponent(chatInboxSelected.thread_type) + '/' + encodeURIComponent(chatInboxSelected.thread_id) + '/send';
+    await chatJsonRequest(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text }),
+    });
+    if (composer) composer.value = '';
+    await refreshChatInbox();
+    await selectChatConversation(chatInboxSelected.account_id, chatInboxSelected.thread_type, chatInboxSelected.thread_id);
+  } catch (e) {
+    setChatWorkspaceStatus('Gửi lỗi: ' + e.message, 'text-red-400');
+  }
+}
+
+async function suggestChatReply() {
+  if (!chatInboxSelected) return;
+  setChatWorkspaceStatus('Đang tạo gợi ý AI...', 'text-cyan-400');
+  try {
+    const url = '/messages/' + encodeURIComponent(chatInboxSelected.account_id) + '/thread/' +
+      encodeURIComponent(chatInboxSelected.thread_type) + '/' + encodeURIComponent(chatInboxSelected.thread_id) + '/ai-suggest';
+    const data = await chatJsonRequest(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({}),
+    });
+    const composer = document.getElementById('chatInboxComposer');
+    if (composer) composer.value = data?.text || '';
+    setChatWorkspaceStatus('Đã điền gợi ý AI. Kiểm tra trước khi gửi.', 'text-emerald-400');
+  } catch (e) {
+    setChatWorkspaceStatus('AI gợi ý lỗi: ' + e.message, 'text-red-400');
+  }
+}
+
+async function syncRecentForSelectedChatAccount() {
+  const accountId = chatInboxSelected?.account_id || chatInboxFilter.accountId ||
+    document.getElementById('selectedAccount')?.value || accountsCache[0]?.accountId || '';
+  const meta = document.getElementById('chatInboxMeta');
+  if (!accountId) {
+    if (meta) meta.textContent = 'Chưa có tài khoản để đồng bộ.';
+    return;
+  }
+  if (meta) meta.textContent = 'Đang đồng bộ gần đây cho ' + accountId + '...';
+  try {
+    const data = await chatJsonRequest('/messages/' + encodeURIComponent(accountId) + '/sync/recent', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ threadIdLocalMsgId: {} }),
+    });
+    const run = data?.run || {};
+    if (meta) {
+      meta.textContent = 'Đồng bộ xong: mới ' + Number(run.inserted || 0).toLocaleString('vi-VN') +
+        ', cập nhật ' + Number(run.updated || 0).toLocaleString('vi-VN') + '.';
+    }
+    await refreshChatInbox();
+  } catch (e) {
+    if (meta) meta.textContent = 'Đồng bộ lỗi: ' + e.message;
+  }
+}
+
+async function saveSelectedChatToCrm() {
+  if (!chatInboxSelected) return;
+  const latest = chatInboxMessages.slice().sort((left, right) => {
+    const leftTime = left.timestamp || Date.parse(left.sent_at || left.synced_at || '') || 0;
+    const rightTime = right.timestamp || Date.parse(right.sent_at || right.synced_at || '') || 0;
+    return rightTime - leftTime;
+  })[0];
+  if (!latest) {
+    setChatWorkspaceStatus('Chưa có tin nhắn để lưu CRM.', 'text-red-400');
+    return;
+  }
+  const savedEventKey = [
+    latest.message_id || '',
+    latest.account_id || chatInboxSelected.account_id || '',
+    latest.thread_type || chatInboxSelected.thread_type || '',
+    latest.thread_id || chatInboxSelected.thread_id || '',
+    latest.timestamp || latest.sent_at || latest.synced_at || '',
+  ].join('|');
+  if (chatInboxCrmSavePromises[savedEventKey]) {
+    setChatWorkspaceStatus('Đang lưu CRM, vui lòng chờ...', 'text-cyan-400');
+    try {
+      await chatInboxCrmSavePromises[savedEventKey];
+    } catch (e) {
+      setChatWorkspaceStatus('Lưu CRM lỗi: ' + e.message, 'text-red-400');
+    }
+    return;
+  }
+  setChatWorkspaceStatus('Đang lưu sự kiện và đồng bộ CRM...', 'text-cyan-400');
+  let event = {};
+  let localSaved = false;
+  const savePromise = (async () => {
+    const cachedEventId = savedEventKey ? chatInboxSavedCrmEventIds[savedEventKey] : '';
+    if (cachedEventId) {
+      event = { event_id: cachedEventId, account_id: latest.account_id };
+      localSaved = true;
+    } else {
+      const saved = await phase1Post('/webhooks/zalo-event', {
+        event_id: latest.message_id,
+        event_type: 'chat_inbox_message',
+        account_id: latest.account_id,
+        thread_id: latest.thread_id,
+        thread_type: latest.thread_type,
+        direction: latest.direction,
+        sender_id: latest.sender_id,
+        sender_name: latest.sender_name,
+        message_text: latest.message_text,
+        sent_at: latest.sent_at,
+        raw: latest.raw,
+      });
+      event = saved?.event || {};
+      localSaved = true;
+      if (savedEventKey && event.event_id) chatInboxSavedCrmEventIds[savedEventKey] = event.event_id;
+    }
+    const syncResponse = await fetch('/phase1/zalo-crm/sync-conversation', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        event_id: event.event_id,
+        account_id: event.account_id || latest.account_id,
+      }),
+    });
+    const syncData = await syncResponse.json().catch(() => ({}));
+    if (!syncResponse.ok || syncData.ok === false) {
+      const message = syncData.error || syncData.message || ('HTTP ' + syncResponse.status);
+      if (syncResponse.status === 424 || String(message).includes('ZALOCRM_BASE_URL not configured')) {
+        setChatWorkspaceStatus('Đã lưu nội bộ; CRM chưa cấu hình.', 'text-amber-400');
+      } else {
+        setChatWorkspaceStatus('Đã lưu nội bộ; đồng bộ CRM ngoài lỗi: ' + message, 'text-red-400');
+      }
+      return;
+    }
+    setChatWorkspaceStatus('Đã lưu hội thoại vào CRM.', 'text-emerald-400');
+  })();
+  chatInboxCrmSavePromises[savedEventKey] = savePromise;
+  try {
+    await savePromise;
+  } catch (e) {
+    setChatWorkspaceStatus((localSaved ? 'Đã lưu nội bộ; đồng bộ CRM ngoài lỗi: ' : 'Lưu CRM lỗi: ') + e.message, 'text-red-400');
+  } finally {
+    delete chatInboxCrmSavePromises[savedEventKey];
+  }
+}
+
+function parseChatInboxEventData(raw) {
+  if (!raw) return null;
+  try { return JSON.parse(raw); } catch { return raw; }
+}
+
+function startChatInboxListeners() {
+  if (!chatIsActive()) return;
+  accountsCache.forEach((account) => {
+    if (!account?.accountId || chatInboxListenerSources[account.accountId]) return;
+    chatInboxListenerStatus[account.accountId] = 'connecting';
+    renderChatListenerAccounts();
+    const source = new EventSource('/api/' + encodeURIComponent(account.accountId) + '/listen');
+    chatInboxListenerSources[account.accountId] = source;
+    source.onopen = () => {
+      chatInboxListenerStatus[account.accountId] = 'online';
+      renderChatListenerAccounts();
+    };
+    source.onerror = () => {
+      chatInboxListenerStatus[account.accountId] = 'error';
+      renderChatListenerAccounts();
+    };
+    ['ready', 'ping', 'message', 'old_messages', 'group_event', 'friend_event'].forEach((eventName) => {
+      source.addEventListener(eventName, (event) => {
+        parseChatInboxEventData(event.data);
+        if (eventName === 'message' || eventName === 'old_messages' || eventName === 'group_event' || eventName === 'friend_event') {
+          chatInboxListenerStatus[account.accountId] = 'online · ' + eventName;
+          renderChatListenerAccounts();
+          refreshChatInbox();
+          if (chatInboxSelected?.account_id === account.accountId) {
+            selectChatConversation(chatInboxSelected.account_id, chatInboxSelected.thread_type, chatInboxSelected.thread_id);
+          }
+        }
+      });
+    });
+  });
+  Object.keys(chatInboxListenerSources).forEach((accountId) => {
+    if (accountsCache.some((account) => account.accountId === accountId)) return;
+    chatInboxListenerSources[accountId].close();
+    delete chatInboxListenerSources[accountId];
+    delete chatInboxListenerStatus[accountId];
+  });
+}
+
+function stopChatInboxListeners() {
+  Object.keys(chatInboxListenerSources).forEach((accountId) => {
+    try {
+      chatInboxListenerSources[accountId].close();
+    } catch {}
+    delete chatInboxListenerSources[accountId];
+  });
+  Object.keys(chatInboxListenerStatus).forEach((accountId) => {
+    delete chatInboxListenerStatus[accountId];
+  });
+  renderChatListenerAccounts();
+}
 let activeChatSessionId = '';
 let chatHistoryPanelOpen = false;
 let dataSets = [];
@@ -3024,7 +3832,7 @@ function getAccountSecondaryLabel(account) {
 }
 
 function syncAccountSelectors(accountId) {
-  ['selectedAccount', 'listenerAccount', 'manageAccount', 'chatAccount', 'messageAccount', 'phase1ApplyAccount', 'phase1LeadAccount', 'phase1GroupAccount', 'phase1FriendAccount', 'phase1MessageAccount', 'phase1NewActionAccount', 'phase1QueueAccountFilter'].forEach(id => {
+  ['selectedAccount', 'listenerAccount', 'manageAccount', 'chatAccount', 'messageAccount', 'phase1ApplyAccount', 'phase1LeadAccount', 'phase1GroupAccount', 'phase1FriendAccount', 'phase1InviteAccount', 'phase1MessageAccount', 'phase1NewActionAccount', 'phase1QueueAccountFilter'].forEach(id => {
     const el = document.getElementById(id);
     if (el) el.value = accountId || '';
   });
@@ -3226,7 +4034,7 @@ async function refreshAccounts() {
                  document.getElementById('phase1NewActionAccount'),
                  document.getElementById('phase1QueueAccountFilter')];
 
-  sels.forEach(sel => {
+  sels.filter(Boolean).forEach(sel => {
     const cur = sel.value;
     sel.innerHTML = '<option value="">-- Chọn tài khoản --</option>';
     if (accountsCache.length) accountsCache.forEach(a => {
@@ -3252,6 +4060,14 @@ async function refreshAccounts() {
   if (manageData) renderManageOverview();
   renderManageAccountsBoard();
   renderPhase1AccountOptions();
+  if (document.getElementById('panel-chat')) {
+    renderChatInboxAccounts();
+    renderChatListenerAccounts();
+    if (!document.getElementById('panel-chat')?.classList.contains('hidden')) {
+      startChatInboxListeners();
+      refreshChatInbox();
+    }
+  }
   if (!document.getElementById('panel-messages')?.classList.contains('hidden')) {
     refreshMessages();
   }
@@ -4865,6 +5681,41 @@ function phase1ParseLines(text) {
     .filter(Boolean);
 }
 
+function parsePhase1CreateGroupManualIds(text) {
+  return String(text || '')
+    .split(/[\\n,;\\t ]+/)
+    .map((item) => item.trim())
+    .filter(Boolean);
+}
+
+function getPhase1CreateGroupResolvedLeadIds(leads) {
+  return (Array.isArray(leads) ? leads : [])
+    .map((lead) => String(lead?.zalo_uid || '').trim())
+    .filter(Boolean);
+}
+
+function getPhase1CreateGroupScannedMemberIds(members) {
+  return (Array.isArray(members) ? members : [])
+    .map((member) => String(member?.zalo_uid || '').trim())
+    .filter(Boolean);
+}
+
+function buildPhase1CreateGroupMembers(selectedLeadIds, selectedMemberIds, manualText) {
+  const seen = new Set();
+  const members = [];
+  [
+    ...(Array.isArray(selectedLeadIds) ? selectedLeadIds : []),
+    ...(Array.isArray(selectedMemberIds) ? selectedMemberIds : []),
+    ...parsePhase1CreateGroupManualIds(manualText),
+  ].forEach((id) => {
+    const value = String(id || '').trim();
+    if (!value || seen.has(value)) return;
+    seen.add(value);
+    members.push(value);
+  });
+  return members;
+}
+
 function phase1ParseCsvKeywords(text) {
   return String(text || '')
     .split(/[\\n,;]+/)
@@ -4956,7 +5807,7 @@ function renderPhase1AccountOptions() {
     '<option value="' + escHtml(item.id) + '">' + escHtml(item.label || item.id) + '</option>'
   ).join('');
 
-  ['phase1ApplyAccount','phase1LeadAccount','phase1GroupAccount','phase1FriendAccount','phase1MessageAccount','phase1NewActionAccount'].forEach((id) => {
+  ['phase1ApplyAccount','phase1LeadAccount','phase1GroupAccount','phase1FriendAccount','phase1InviteAccount','phase1MessageAccount','phase1NewActionAccount'].forEach((id) => {
     const el = document.getElementById(id);
     if (!el) return;
     const cur = el.value;
@@ -5341,7 +6192,10 @@ async function convertPhase1Phones() {
 
 function renderPhase1Leads() {
   const tbody = document.getElementById('phase1LeadsTbody');
-  if (!tbody) return;
+  if (!tbody) {
+    renderPhase1CreateGroupSources();
+    return;
+  }
   const resolvedFilter = document.getElementById('phase1LeadResolvedFilter')?.value || 'all';
   const stageFilter = document.getElementById('phase1LeadStageFilter')?.value || '';
   const sourceFilter = (document.getElementById('phase1LeadSourceFilter')?.value || '').trim().toLowerCase();
@@ -5369,6 +6223,7 @@ function renderPhase1Leads() {
   }).sort((a, b) => String(b.updated_at || '').localeCompare(String(a.updated_at || '')));
   if (!rows.length) {
     tbody.innerHTML = phase1EmptyRow(9, 'Không có khách SĐT phù hợp.');
+    renderPhase1CreateGroupSources();
     return;
   }
   tbody.innerHTML = rows.slice(0, 1000).map((lead) =>
@@ -5384,6 +6239,169 @@ function renderPhase1Leads() {
       '<td><button onclick="prefillPhase1Stage(&quot;' + escHtml(lead.zalo_uid || lead.phone || '') + '&quot;, &quot;' + escHtml(lead.stage || 'new_lead') + '&quot;)" class="phase1-btn secondary">Cập nhật giai đoạn</button></td>' +
     '</tr>'
   ).join('');
+  renderPhase1CreateGroupSources();
+}
+
+function getPhase1CreateGroupSelectedLeadIds() {
+  return Array.from(document.querySelectorAll('.phase1-create-group-lead:checked'))
+    .map((item) => String(item.value || '').trim())
+    .filter(Boolean);
+}
+
+function getPhase1CreateGroupSelectedMemberIds() {
+  return Array.from(document.querySelectorAll('.phase1-create-group-member:checked'))
+    .map((item) => String(item.value || '').trim())
+    .filter(Boolean);
+}
+
+function setPhase1CreateGroupResult(message, cls = 'text-gray-500', isHtml = false) {
+  const el = document.getElementById('phase1CreateGroupResult');
+  if (!el) return;
+  el.className = 'campaign-result-panel ' + cls;
+  if (isHtml) {
+    el.innerHTML = message;
+  } else {
+    el.textContent = message;
+  }
+}
+
+function updatePhase1CreateGroupPreview() {
+  const el = document.getElementById('phase1CreateGroupPreview');
+  if (!el) return;
+  const members = buildPhase1CreateGroupMembers(
+    getPhase1CreateGroupSelectedLeadIds(),
+    getPhase1CreateGroupSelectedMemberIds(),
+    document.getElementById('phase1CreateGroupManualIds')?.value || '',
+  );
+  el.textContent = members.length
+    ? 'Sẵn sàng tạo nhóm với ' + phase1Num(members.length) + ' thành viên duy nhất.'
+    : 'Chưa chọn thành viên.';
+}
+
+function renderPhase1CreateGroupLeadPicker() {
+  const el = document.getElementById('phase1CreateGroupLeadList');
+  if (!el) return;
+  const selected = new Set(getPhase1CreateGroupSelectedLeadIds());
+  const seen = new Set();
+  const leads = (Array.isArray(phase1Data.phoneLeads) ? phase1Data.phoneLeads : [])
+    .filter((lead) => {
+      const uid = String(lead?.zalo_uid || '').trim();
+      if (!uid || seen.has(uid)) return false;
+      seen.add(uid);
+      return true;
+    })
+    .sort((a, b) => String(b.updated_at || '').localeCompare(String(a.updated_at || '')));
+  if (!leads.length) {
+    el.innerHTML = '<div class="px-3 py-4 text-xs text-gray-500">Chưa có lead nào đã dò ra Zalo UID.</div>';
+    updatePhase1CreateGroupPreview();
+    return;
+  }
+  el.innerHTML = leads.slice(0, 120).map((lead) => {
+    const uid = String(lead.zalo_uid || '').trim();
+    const checked = selected.has(uid) ? ' checked' : '';
+    const title = lead.profile_name || lead.phone || uid;
+    const meta = [lead.phone, lead.segment, uid].filter(Boolean).join(' · ');
+    return '<label class="flex items-start gap-2 px-3 py-2 text-xs hover:bg-gray-900/80 cursor-pointer">' +
+      '<input type="checkbox" class="phase1-create-group-lead mt-1 accent-indigo-500" value="' + escHtml(uid) + '"' + checked + ' onchange="updatePhase1CreateGroupPreview()" />' +
+      '<span class="min-w-0">' +
+        '<span class="block text-gray-200 truncate">' + escHtml(title) + '</span>' +
+        '<span class="block text-gray-500 mono truncate">' + escHtml(meta || uid) + '</span>' +
+      '</span>' +
+    '</label>';
+  }).join('');
+  updatePhase1CreateGroupPreview();
+}
+
+function renderPhase1CreateGroupMemberPicker() {
+  const el = document.getElementById('phase1CreateGroupMemberList');
+  if (!el) return;
+  const selected = new Set(getPhase1CreateGroupSelectedMemberIds());
+  const seen = new Set();
+  const members = (Array.isArray(phase1Data.groupMembers) ? phase1Data.groupMembers : [])
+    .filter((member) => {
+      const uid = String(member?.zalo_uid || '').trim();
+      if (!uid || seen.has(uid)) return false;
+      seen.add(uid);
+      return true;
+    })
+    .sort((a, b) => String(b.updated_at || '').localeCompare(String(a.updated_at || '')));
+  if (!members.length) {
+    el.innerHTML = '<div class="px-3 py-4 text-xs text-gray-500">Chưa có thành viên nhóm đã quét. Vào tab Nhóm để quét thành viên trước.</div>';
+    updatePhase1CreateGroupPreview();
+    return;
+  }
+  el.innerHTML = members.slice(0, 160).map((member) => {
+    const uid = String(member.zalo_uid || '').trim();
+    const checked = selected.has(uid) ? ' checked' : '';
+    const title = member.name || uid;
+    const meta = [member.group_id, member.stage ? phase1UiLabel(member.stage) : '', uid].filter(Boolean).join(' · ');
+    return '<label class="flex items-start gap-2 px-3 py-2 text-xs hover:bg-gray-900/80 cursor-pointer">' +
+      '<input type="checkbox" class="phase1-create-group-member mt-1 accent-indigo-500" value="' + escHtml(uid) + '"' + checked + ' onchange="updatePhase1CreateGroupPreview()" />' +
+      '<span class="min-w-0">' +
+        '<span class="block text-gray-200 truncate">' + escHtml(title) + '</span>' +
+        '<span class="block text-gray-500 mono truncate">' + escHtml(meta || uid) + '</span>' +
+      '</span>' +
+    '</label>';
+  }).join('');
+  updatePhase1CreateGroupPreview();
+}
+
+function renderPhase1CreateGroupSources() {
+  renderPhase1CreateGroupLeadPicker();
+  renderPhase1CreateGroupMemberPicker();
+}
+
+async function createPhase1ZaloGroup() {
+  const accountId = document.getElementById('phase1LeadAccount')?.value || document.getElementById('selectedAccount')?.value || '';
+  const name = (document.getElementById('phase1CreateGroupName')?.value || '').trim();
+  const members = buildPhase1CreateGroupMembers(
+    getPhase1CreateGroupSelectedLeadIds(),
+    getPhase1CreateGroupSelectedMemberIds(),
+    document.getElementById('phase1CreateGroupManualIds')?.value || '',
+  );
+  if (!accountId) {
+    setPhase1CreateGroupResult('Chọn tài khoản để tạo nhóm.', 'text-amber-300');
+    return;
+  }
+  if (!name) {
+    setPhase1CreateGroupResult('Nhập tên nhóm.', 'text-amber-300');
+    return;
+  }
+  if (!members.length) {
+    setPhase1CreateGroupResult('Chọn khách đã dò Zalo, thành viên nhóm đã quét hoặc nhập thêm Zalo user ID.', 'text-amber-300');
+    return;
+  }
+  setPhase1CreateGroupResult('Đang tạo nhóm với ' + phase1Num(members.length) + ' thành viên...', 'text-cyan-300');
+  try {
+    const r = await fetch('/api/' + encodeURIComponent(accountId) + '/createGroup', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ args: [{ name, members }] }),
+    });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok || d.ok === false) throw new Error(d.error || ('HTTP ' + r.status));
+    const data = d.data || {};
+    const successMembers = Array.isArray(data.sucessMembers)
+      ? data.sucessMembers
+      : Array.isArray(data.successMembers)
+        ? data.successMembers
+        : [];
+    const errorMembers = Array.isArray(data.errorMembers) ? data.errorMembers : [];
+    const successCount = successMembers.length || Math.max(0, members.length - errorMembers.length);
+    setPhase1CreateGroupResult(
+      '<div class="space-y-1">' +
+        '<div class="text-emerald-300 font-semibold">Đã tạo nhóm' + (data.groupId ? ': <span class="mono">' + escHtml(data.groupId) + '</span>' : '.') + '</div>' +
+        '<div>Thành viên thành công: ' + phase1Num(successCount) + ' · lỗi: ' + phase1Num(errorMembers.length) + '</div>' +
+        (errorMembers.length ? '<div class="text-amber-300 mono break-all">Lỗi: ' + escHtml(errorMembers.join(', ')) + '</div>' : '') +
+      '</div>',
+      'text-gray-300',
+      true,
+    );
+    setPhase1Status('Đã tạo nhóm Zalo' + (data.groupId ? ': ' + data.groupId : '.'), 'text-emerald-400');
+  } catch (e) {
+    setPhase1CreateGroupResult('Tạo nhóm lỗi: ' + e.message, 'text-red-300');
+    setPhase1Status('Tạo nhóm lỗi: ' + e.message, 'text-red-400');
+  }
 }
 
 async function refreshPhase1Groups() {
@@ -5547,6 +6565,7 @@ function renderPhase1Groups() {
         '<button onclick="prefillPhase1GroupScore(&quot;' + escHtml(identifier) + '&quot;)" class="phase1-btn secondary">Chấm điểm</button>' +
         '<button onclick="scanPhase1GroupMembers(&quot;' + escHtml(identifier) + '&quot;)" class="phase1-btn secondary">Quét thành viên</button>' +
         (group.group_id ? '<button onclick="prefillPhase1FriendBatchGroup(&quot;' + escHtml(group.group_id) + '&quot;)" class="phase1-btn secondary">Kết bạn</button>' : '') +
+        (group.group_id ? '<button onclick="prefillPhase1InviteBatchGroup(&quot;' + escHtml(group.group_id) + '&quot;)" class="phase1-btn secondary">Nguồn mời</button>' : '') +
         (group.group_id ? '<button onclick="prefillPhase1MessageBatchGroup(&quot;' + escHtml(group.group_id) + '&quot;)" class="phase1-btn secondary">Nhắn tin</button>' : '') +
       '</td>' +
     '</tr>';
@@ -5585,6 +6604,56 @@ function prefillPhase1FriendBatchUid(uid) {
   textarea.value = Array.from(values).join('\\n');
   const result = document.getElementById('phase1FriendResult');
   if (result) result.textContent = 'Đã thêm UID ' + uid + ' vào danh sách gửi.';
+}
+
+function prefillPhase1InviteBatchGroup(groupId) {
+  const input = document.getElementById('phase1InviteSourceGroupId');
+  if (input) input.value = groupId || '';
+  const memberFilter = document.getElementById('phase1MemberGroupFilter');
+  if (memberFilter && groupId) memberFilter.value = groupId;
+  const account = document.getElementById('phase1InviteAccount');
+  const groupAccount = document.getElementById('phase1GroupAccount');
+  const selectedAccount = document.getElementById('selectedAccount');
+  if (account && !account.value) account.value = groupAccount?.value || selectedAccount?.value || '';
+  const result = document.getElementById('phase1InviteResult');
+  if (result) result.textContent = 'Đã chọn nhóm nguồn ' + groupId + '. Nhập ID nhóm đích rồi bấm Xem thử trước khi mời.';
+}
+
+function prefillPhase1InviteBatchUid(uid) {
+  const textarea = document.getElementById('phase1InviteUids');
+  if (!textarea || !uid) return;
+  const values = new Set(parsePhase1InviteManualUids(textarea.value));
+  values.add(uid);
+  textarea.value = Array.from(values).join('\\n');
+  const result = document.getElementById('phase1InviteResult');
+  if (result) result.textContent = 'Đã thêm UID ' + uid + ' vào danh sách mời vào nhóm.';
+}
+
+function parsePhase1InviteManualUids(text) {
+  return String(text || '')
+    .split(/[\\n,;\\t ]+/)
+    .map((item) => item.trim())
+    .filter(Boolean);
+}
+
+function buildPhase1InviteGroupUids(sourceMembers, sourceGroupId, manualText) {
+  const selectedSourceGroupId = String(sourceGroupId || '').trim();
+  const seen = new Set();
+  const uids = [];
+  function add(uid) {
+    const value = String(uid || '').trim();
+    if (!value || seen.has(value)) return;
+    seen.add(value);
+    uids.push(value);
+  }
+  if (selectedSourceGroupId && Array.isArray(sourceMembers)) {
+    sourceMembers.forEach((member) => {
+      if (!member || String(member.group_id || '') !== selectedSourceGroupId) return;
+      add(member.zalo_uid);
+    });
+  }
+  parsePhase1InviteManualUids(manualText).forEach(add);
+  return uids;
 }
 
 function prefillPhase1MessageBatchGroup(groupId) {
@@ -5726,6 +6795,88 @@ async function runPhase1FriendBatch() {
   } catch (e) {
     document.getElementById('phase1FriendResult').textContent = 'Gửi hàng loạt lỗi: ' + e.message;
     setPhase1Status('Gửi kết bạn hàng loạt lỗi: ' + e.message, 'text-red-400');
+  }
+}
+
+function buildPhase1GroupInviteBody(run) {
+  const accountId = document.getElementById('phase1InviteAccount').value || document.getElementById('phase1GroupAccount').value || document.getElementById('selectedAccount').value;
+  if (!accountId) throw new Error('Chọn tài khoản mời.');
+  const targetGroupId = document.getElementById('phase1InviteTargetGroupId').value.trim();
+  if (!targetGroupId) throw new Error('Nhập ID nhóm đích.');
+  const sourceGroupId = document.getElementById('phase1InviteSourceGroupId').value.trim();
+  const manualUids = parsePhase1InviteManualUids(document.getElementById('phase1InviteUids').value);
+  const previewUids = buildPhase1InviteGroupUids(phase1Data.groupMembers || [], sourceGroupId, document.getElementById('phase1InviteUids').value);
+  if (!sourceGroupId && !previewUids.length) throw new Error('Nhập UID hoặc chọn nhóm nguồn đã quét.');
+  return {
+    account_id: accountId,
+    target_group_id: targetGroupId,
+    source_group_id: sourceGroupId || undefined,
+    uids: manualUids.length ? manualUids : undefined,
+    limit: Number(document.getElementById('phase1InviteLimit').value || 5),
+    delay_ms: Number(document.getElementById('phase1InviteDelay').value || 60000),
+    jitter_ms: Number(document.getElementById('phase1InviteJitter').value || 15000),
+    campaign_id: document.getElementById('phase1InviteCampaign').value.trim() || undefined,
+    dry_run: !run,
+    run: !!run,
+  };
+}
+
+function renderPhase1GroupInviteResult(data, dryRun) {
+  const el = document.getElementById('phase1InviteResult');
+  if (!el) return;
+  const rate = data.rate_limit || {};
+  const lines = [
+    dryRun ? 'Xem thử OK, chưa mời vào nhóm.' : 'Đã tạo danh sách mời vào nhóm.',
+    'Nguồn: ' + phase1UiLabel(data.source || 'uids') + (data.source_group_id ? (' / nhóm nguồn=' + data.source_group_id) : ''),
+    'Nhóm đích: ' + (data.target_group_id || '—'),
+    'Yêu cầu: ' + phase1Num(data.requested) + ', đã chọn/xếp hàng: ' + phase1Num(data.selected ?? data.enqueued),
+    'Độ trễ: ' + phase1Num(rate.delay_ms) + 'ms, dao động: ' + phase1Num(rate.jitter_ms) + 'ms, còn hôm nay: ' + phase1Num(rate.remaining_today),
+  ];
+  if (Array.isArray(data.uids) && data.uids.length) {
+    lines.push('UID xem trước: ' + data.uids.slice(0, 10).join(', ') + (data.uids.length > 10 ? ', ...' : ''));
+  }
+  if (Array.isArray(data.executed) && data.executed.length) {
+    const success = data.executed.filter((item) => item.status === 'success').length;
+    const failed = data.executed.find((item) => item.status === 'failed');
+    lines.push('Đã chạy: ' + phase1Num(data.executed.length) + ', thành công: ' + phase1Num(success));
+    if (failed?.error) {
+      lines.push('Lỗi dừng batch: ' + failed.error);
+      if (/quota|limit|MAX_QUOTA/i.test(failed.error)) {
+        lines.push('Zalo đang giới hạn quota mời người lạ. Nên giảm batch, đợi cooldown hoặc ưu tiên mời bạn bè/UID đã tương tác.');
+      }
+    }
+  } else if (Array.isArray(data.actions) && data.actions.length) {
+    lines.push('Thao tác đã duyệt: ' + data.actions.slice(0, 5).map((item) => item.action_id).join(', ') + (data.actions.length > 5 ? ', ...' : ''));
+  }
+  el.textContent = lines.join('\\n');
+}
+
+async function dryRunPhase1GroupInviteBatch() {
+  try {
+    const data = await phase1Post('/group-invites/batch', buildPhase1GroupInviteBody(false));
+    renderPhase1GroupInviteResult(data, true);
+    setPhase1Status('Xem thử danh sách mời vào nhóm OK.', 'text-emerald-400');
+  } catch (e) {
+    document.getElementById('phase1InviteResult').textContent = 'Xem thử lỗi: ' + e.message;
+    setPhase1Status('Xem thử danh sách mời vào nhóm lỗi: ' + e.message, 'text-red-400');
+  }
+}
+
+async function runPhase1GroupInviteBatch() {
+  try {
+    const body = buildPhase1GroupInviteBody(true);
+    const delayMs = Math.max(Number(body.delay_ms || 0), 30000);
+    const limit = Number(body.limit || 0);
+    const minutes = limit > 1 ? Math.ceil(((limit - 1) * delayMs) / 60000) : 0;
+    if (!confirm('Mời thật tối đa ' + limit + ' UID vào nhóm ' + body.target_group_id + '? Thời gian ước tính tối thiểu ' + minutes + ' phút. Nếu Zalo báo quota, batch sẽ tự dừng.')) return;
+    document.getElementById('phase1InviteResult').textContent = 'Đang mời vào nhóm theo lô...';
+    const data = await phase1Post('/group-invites/batch', body);
+    renderPhase1GroupInviteResult(data, false);
+    await refreshPhase1Queue();
+    setPhase1Status('Đã xử lý batch mời vào nhóm.', 'text-emerald-400');
+  } catch (e) {
+    document.getElementById('phase1InviteResult').textContent = 'Mời vào nhóm lỗi: ' + e.message;
+    setPhase1Status('Mời vào nhóm lỗi: ' + e.message, 'text-red-400');
   }
 }
 
@@ -5873,7 +7024,10 @@ async function enrichPhase1GroupMemberGender() {
 
 function renderPhase1GroupMembers() {
   const tbody = document.getElementById('phase1MembersTbody');
-  if (!tbody) return;
+  if (!tbody) {
+    renderPhase1CreateGroupMemberPicker();
+    return;
+  }
   const groupFilter = (document.getElementById('phase1MemberGroupFilter')?.value || '').trim().toLowerCase();
   const searchFilter = (document.getElementById('phase1MemberSearchFilter')?.value || '').trim().toLowerCase();
   let rows = Array.isArray(phase1Data.groupMembers) ? phase1Data.groupMembers.slice() : [];
@@ -5894,6 +7048,7 @@ function renderPhase1GroupMembers() {
   if (result) result.textContent = 'Hiển thị ' + phase1Num(rows.length) + ' thành viên' + (groupFilter ? (' cho bộ lọc nhóm "' + groupFilter + '"') : '') + (searchFilter ? (' · tìm "' + searchFilter + '"') : '') + '.';
   if (!rows.length) {
     tbody.innerHTML = phase1EmptyRow(8, 'Chưa có thành viên đã quét.');
+    renderPhase1CreateGroupMemberPicker();
     return;
   }
   tbody.innerHTML = rows.slice(0, 2000).map((member) =>
@@ -5908,9 +7063,11 @@ function renderPhase1GroupMembers() {
       '<td class="space-x-2 whitespace-nowrap">' +
         '<button onclick="prefillPhase1MessageBatchUid(&quot;' + escHtml(member.zalo_uid || '') + '&quot;)" class="phase1-btn secondary">Nhắn UID</button>' +
         '<button onclick="prefillPhase1FriendBatchUid(&quot;' + escHtml(member.zalo_uid || '') + '&quot;)" class="phase1-btn secondary">Kết bạn UID</button>' +
+        '<button onclick="prefillPhase1InviteBatchUid(&quot;' + escHtml(member.zalo_uid || '') + '&quot;)" class="phase1-btn secondary">Mời nhóm</button>' +
       '</td>' +
     '</tr>'
   ).join('');
+  renderPhase1CreateGroupMemberPicker();
 }
 
 async function refreshPhase1FriendStats() {
@@ -7089,8 +8246,10 @@ function clearChatMsgs() {
 }
 
 function toggleChatHistoryPanel() {
+  const panel = document.getElementById('chatHistoryPanel');
+  if (!panel) return;
   chatHistoryPanelOpen = !chatHistoryPanelOpen;
-  document.getElementById('chatHistoryPanel').classList.toggle('hidden', !chatHistoryPanelOpen);
+  panel.classList.toggle('hidden', !chatHistoryPanelOpen);
   renderChatSessionList();
 }
 
@@ -7476,13 +8635,15 @@ function onChatKey(e) {
 async function sendChat() {
   const accountId = chatAccountId;
   const inputEl = document.getElementById('chatInput');
+  const sendBtn = document.getElementById('chatSendBtn');
+  if (!inputEl || !sendBtn) return;
   const text = inputEl.value.trim();
   if (!text || chatBusy) return;
   if (!accountId) { alert('Chưa có tài khoản nào. Đăng nhập trước.'); return; }
 
   inputEl.value = '';
   chatBusy = true;
-  document.getElementById('chatSendBtn').disabled = true;
+  sendBtn.disabled = true;
 
   appendChatBubble('user', text);
   chatHistory.push({ role: 'user', content: text });
@@ -7572,7 +8733,7 @@ async function sendChat() {
     clearAgentStatus();
   }
   chatBusy = false;
-  document.getElementById('chatSendBtn').disabled = false;
+  if (sendBtn) sendBtn.disabled = false;
   scrollChat();
 }
 
@@ -7586,6 +8747,7 @@ function fmtNum(n) {
 }
 
 function appendMeta(toolEl, text) {
+  if (!toolEl) return;
   const meta = toolEl.querySelector('.tool-meta');
   if (!meta) return;
   meta.classList.remove('hidden');
@@ -7594,7 +8756,11 @@ function appendMeta(toolEl, text) {
   meta.appendChild(span);
 }
 
-function scrollChat() { const el = document.getElementById('chatMsgs'); el.scrollTop = el.scrollHeight; }
+function scrollChat() {
+  const el = document.getElementById('chatMsgs');
+  if (!el) return;
+  el.scrollTop = el.scrollHeight;
+}
 
 function renderChatMessages() {
   const msgs = document.getElementById('chatMsgs');
@@ -7616,6 +8782,7 @@ function renderChatMessages() {
 
 function appendChatBubble(role, text, options = {}) {
   const msgs = document.getElementById('chatMsgs');
+  if (!msgs) return null;
   const wrap = document.createElement('div');
   wrap.className = 'flex ' + (role === 'user' ? 'justify-end' : 'justify-start');
   const b = document.createElement('div');
@@ -7636,12 +8803,14 @@ function appendChatBubble(role, text, options = {}) {
 
 function appendChatAssistantBlock() {
   const msgs = document.getElementById('chatMsgs');
+  if (!msgs) return null;
   const wrap = document.createElement('div');
   wrap.className = 'flex flex-col gap-2 items-start'; msgs.appendChild(wrap); scrollChat(); return wrap;
 }
 
 function appendChatTyping() {
   const msgs = document.getElementById('chatMsgs');
+  if (!msgs) return null;
   const w = document.createElement('div');
   w.className = 'flex items-center gap-1.5 bg-gray-800 border border-gray-700 rounded-xl px-4 py-2 w-fit';
   w.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-gray-400 animate-bounce"></span>' +
@@ -7651,6 +8820,7 @@ function appendChatTyping() {
 }
 
 function appendChatTool(cont, name, args) {
+  if (!cont) return null;
   const block = document.createElement('div');
   block.dataset.tn = name;
   block.className = 'bg-gray-900 border border-yellow-700/40 rounded-lg overflow-hidden text-xs w-full max-w-lg';
@@ -7672,6 +8842,7 @@ function appendChatTool(cont, name, args) {
 }
 
 function fillChatToolResult(cont, name, raw) {
+  if (!cont) return null;
   const blocks = [...cont.querySelectorAll('[data-tn]')].reverse();
   for (const b of blocks) {
     if (b.dataset.tn !== name) continue;
@@ -7711,6 +8882,7 @@ async function updateChatMcpStatus() {
   const accountId = chatAccountId;
   const badge = document.getElementById('chatMcpBadge');
   const btn = document.getElementById('chatMcpBtn');
+  if (!badge || !btn) return;
   if (!accountId) { badge.textContent = 'Chưa có tài khoản'; badge.className = 'text-xs text-gray-500'; btn.classList.add('hidden'); return; }
   try {
     const d = await fetch('/ui/mcp/status').then(r => r.json());
@@ -7734,6 +8906,7 @@ async function toggleChatMcp() {
   const accountId = chatAccountId;
   if (!accountId) return;
   const btn = document.getElementById('chatMcpBtn');
+  if (!btn) return;
   btn.disabled = true; btn.textContent = '⏳ Đang kết nối...';
   try {
     const r = await fetch('/ui/mcp/connect', {
@@ -7954,13 +9127,22 @@ function toolLabel(name) { return TOOL_LABELS[name] || name; }
 
 function setAgentStatus(cls, icon, text) {
   const el = document.getElementById('agentStatus');
+  const iconEl = document.getElementById('asIcon');
+  const textEl = document.getElementById('asText');
+  const dotsEl = document.getElementById('asDots');
+  if (!el || !iconEl || !textEl || !dotsEl) return;
   el.className = 'agent-status show ' + cls;
-  document.getElementById('asIcon').textContent = icon;
-  document.getElementById('asText').textContent = text;
-  document.getElementById('asDots').innerHTML = DOTS;
+  iconEl.textContent = icon;
+  textEl.textContent = text;
+  dotsEl.innerHTML = DOTS;
 }
 function clearAgentStatus() {
-  document.getElementById('agentStatus').className = 'agent-status';
+  const el = document.getElementById('agentStatus');
+  const iconEl = document.getElementById('asIcon');
+  const textEl = document.getElementById('asText');
+  const dotsEl = document.getElementById('asDots');
+  if (!el || !iconEl || !textEl || !dotsEl) return;
+  el.className = 'agent-status';
 }
 
 // ── Tools Panel ───────────────────────────────────────────────

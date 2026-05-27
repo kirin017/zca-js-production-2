@@ -365,3 +365,318 @@ Known limitations:
 - Historical DM fetch is not exposed by the current SDK; DM messages are persisted from listener `message` and
   `old_messages` events.
 - Real credentialed Zalo sync was not executed.
+
+## Chat Inbox Operations Pass
+
+Date: 2026-05-26
+
+Request summary:
+
+- Replace the separate message-management tab with a Chat inbox that can receive, store, send, and manage messages
+  across accounts.
+- Keep stored-message access usable without requiring a live Zalo login.
+- Remove the now-unnecessary primary `Tin nhắn` tab and keep Chat as the message operations surface.
+
+Implementation summary:
+
+- Added stored conversation summaries, per-thread handled state, recent message loading, and AI suggestion support.
+- Added message inbox routes for conversation lists, thread detail, handled-state updates, AI suggestions, sync, and send.
+- Rebuilt the Chat tab as a three-pane inbox with account filters, thread filters, listener controls, conversation list,
+  empty/loading/error states, thread workspace, composer, AI reply draft, and CRM handoff.
+- Hardened frontend event handling by removing dynamic inline conversation row handlers, closing Chat-owned listener
+  streams when leaving the tab, and guarding concurrent CRM saves.
+- Removed the primary `Tin nhắn` tab from the dashboard while preserving the underlying message APIs.
+
+Files changed:
+
+- `server/src/store.ts`
+- `server/src/routes/messages.ts`
+- `server/src/chat.ts`
+- `server/src/ui.ts`
+- `server/src/index.ts`
+- `server/src/bot.ts`
+- `server/src/routes/listen.ts`
+- `scripts/check-chat-inbox-store.ts`
+- `scripts/check-chat-inbox-routes.ts`
+- `docs/CHAT_INBOX_SPEC.md`
+- `docs/CHAT_INBOX_PLAN.md`
+- `docs/FRONTEND_FINAL_REPORT.md`
+- `docs/frontend-qa/chat-inbox-mobile.png`
+- `docs/frontend-qa/chat-inbox-tablet.png`
+- `docs/frontend-qa/chat-inbox-desktop.png`
+
+Routes and states checked:
+
+- `http://localhost:3434/ui`
+- Chat tab open from the dashboard.
+- No-account empty state.
+- Account filter, status filter, thread-type filter, search input, sync action, listener account rail, conversation
+  list empty state, and thread workspace empty state.
+- Primary navigation no longer exposes `Tin nhắn`.
+
+Viewport coverage:
+
+- Mobile: 390x844.
+- Tablet: 768x1024.
+- Desktop: 1440x900.
+
+Playwright/browser QA status:
+
+- Codex in-app browser was unavailable in this session (`iab` browser not available), so Playwright MCP was used as
+  the real-browser fallback.
+- Playwright opened `/ui`, activated Chat, and captured screenshots at all required viewports.
+- No console errors or page errors were reported. The existing Tailwind CDN production warning remains pre-existing.
+- No page-level horizontal overflow was detected at the checked viewports.
+- Screenshots captured:
+  - `docs/frontend-qa/chat-inbox-mobile.png`
+  - `docs/frontend-qa/chat-inbox-tablet.png`
+  - `docs/frontend-qa/chat-inbox-desktop.png`
+
+Commands run and results:
+
+- `node --experimental-strip-types scripts/check-chat-inbox-store.ts`: passed.
+- `node --experimental-strip-types scripts/check-chat-inbox-routes.ts`: passed.
+- Cached Bun binary `bun run lint`: passed.
+- Cached Bun binary `bun run build:esm`: passed.
+- Cached Bun binary `bun run build`: passed.
+
+Accessibility and production checks:
+
+- Chat filters use semantic buttons/select/input controls with visible focus states from the existing design system.
+- Status and thread filters expose `role="tab"` and `aria-selected`.
+- Empty states are visible when no accounts or conversations exist.
+- Error-state copy is present for conversation load, thread load, send, sync, listener, AI suggestion, and CRM failures.
+- Mobile/tablet/desktop layouts were checked for clipping, overlap, and page-level overflow.
+
+Known limitations:
+
+- Real Zalo login, listener streaming, message send, historical group sync, and CRM external sync require credentials or
+  external service configuration and were not exercised.
+- The Chat workspace composer appears after a real conversation is selected; the no-account QA state only verifies the
+  empty workspace.
+- The existing Tailwind CDN production warning remains until the app moves to a build-time CSS pipeline.
+
+## Campaign Create Group Pass
+
+Date: 2026-05-27
+
+Request summary:
+
+- Add a Campaign workflow for creating a new Zalo group from selected resolved leads plus manually entered Zalo user
+  IDs.
+
+Implementation summary:
+
+- Added a `Tạo nhóm Zalo` card to `Chiến dịch` → `Khách tiềm năng`.
+- The form accepts a group name, selected leads that already have `zalo_uid`, and extra manual Zalo user IDs.
+- Member IDs are parsed from common separators, deduplicated, and previewed before submit.
+- Submit reuses the existing proxy route `POST /api/:accountId/createGroup`; no new backend store or route was added.
+- Added a non-credentialed verification script for member parsing and deduplication behavior.
+
+Files changed:
+
+- `server/src/ui.ts`
+- `scripts/check-campaign-create-group.ts`
+- `docs/superpowers/specs/2026-05-27-campaign-create-group-design.md`
+- `docs/superpowers/plans/2026-05-27-campaign-create-group.md`
+- `docs/FRONTEND_FINAL_REPORT.md`
+- `docs/frontend-qa/campaign-create-group-mobile.png`
+- `docs/frontend-qa/campaign-create-group-tablet.png`
+- `docs/frontend-qa/campaign-create-group-desktop.png`
+
+Routes and states checked:
+
+- `http://localhost:3434/ui`
+- `Chiến dịch` primary tab.
+- `Khách tiềm năng` Campaign subtab.
+- Empty resolved-lead state for the create-group picker.
+- Manual-ID preview state with duplicate IDs.
+
+Viewport coverage:
+
+- Mobile: 390x844.
+- Tablet: 768x1024.
+- Desktop: 1440x900.
+
+Playwright/browser QA status:
+
+- Playwright MCP opened `/ui`, switched to `Chiến dịch` → `Khách tiềm năng`, and scrolled the create-group card into
+  view for screenshots.
+- No console errors or page errors were reported. The existing Tailwind CDN production warning remains pre-existing.
+- No page-level horizontal overflow was detected at the checked viewports.
+- Screenshots captured:
+  - `docs/frontend-qa/campaign-create-group-mobile.png`
+  - `docs/frontend-qa/campaign-create-group-tablet.png`
+  - `docs/frontend-qa/campaign-create-group-desktop.png`
+
+Commands run and results:
+
+- `node --experimental-strip-types scripts/check-campaign-create-group.ts`: passed.
+- `npx eslint server/src/ui.ts`: passed.
+- Cached Bun binary `bun run lint`: passed.
+- Cached Bun binary `bun run build:esm`: passed.
+- Cached Bun binary `bun run build`: passed.
+
+Accessibility and production checks:
+
+- The new workflow uses labeled inputs, textarea, checkbox rows, semantic buttons, existing visible focus styles, and
+  the existing Campaign empty/result panels.
+- Error messages are shown in-place for missing account, missing group name, no members, and API failures.
+- The form preserves entered data on validation or API failure so the operator can retry.
+
+Known limitations:
+
+- Real group creation was not clicked during QA because it mutates a live Zalo account.
+- The local QA data had no resolved leads, so the lead-picker empty state was verified; the member-building helper covers
+  resolved lead IDs through non-credentialed checks.
+- Group avatar upload and first-message automation are intentionally out of scope for this pass.
+
+## Campaign Create Group Scanned Members Pass
+
+Date: 2026-05-27
+
+Request summary:
+
+- Make the create-group workflow use `Thành viên nhóm đã quét` so operators can create groups from members collected in
+  the Campaign group-scanning workflow instead of handling Zalo UID manually.
+
+Implementation summary:
+
+- Added a `Chọn thành viên nhóm đã quét` picker to the existing `Tạo nhóm Zalo` card.
+- The picker reads `phase1Data.groupMembers`, shows member name, source group ID, CRM stage, and UID, and preserves
+  selected rows while sources refresh.
+- Renamed the resolved lead source to `Chọn khách đã dò Zalo` for clearer product language.
+- Updated create-group member building so it merges selected resolved leads, selected scanned group members, and manual
+  IDs with deduplication.
+- Extended the non-credentialed verification script to cover scanned member extraction and cross-source deduplication.
+
+Files changed:
+
+- `server/src/ui.ts`
+- `scripts/check-campaign-create-group.ts`
+- `docs/superpowers/specs/2026-05-27-campaign-create-group-scanned-members-design.md`
+- `docs/superpowers/plans/2026-05-27-campaign-create-group-scanned-members.md`
+- `docs/FRONTEND_FINAL_REPORT.md`
+- `docs/frontend-qa/campaign-create-group-scanned-members-mobile.png`
+- `docs/frontend-qa/campaign-create-group-scanned-members-tablet.png`
+- `docs/frontend-qa/campaign-create-group-scanned-members-desktop.png`
+
+Routes and states checked:
+
+- `http://localhost:3434/ui`
+- `Chiến dịch` primary tab.
+- `Khách tiềm năng` Campaign subtab.
+- Scanned group member picker populated from local `groupMembers` data.
+- Preview state after selecting a scanned member and entering duplicate manual IDs.
+
+Viewport coverage:
+
+- Mobile: 390x844.
+- Tablet: 768x1024.
+- Desktop: 1440x900.
+
+Playwright/browser QA status:
+
+- Playwright MCP opened `/ui`, switched to `Chiến dịch` → `Khách tiềm năng`, and scrolled the scanned-member picker into
+  view for screenshots.
+- Local data exposed 160 scanned member checkbox rows in the create-group picker.
+- No console errors or page errors were reported. The existing Tailwind CDN production warning remains pre-existing.
+- No page-level horizontal overflow was detected at the checked viewports.
+- Screenshots captured:
+  - `docs/frontend-qa/campaign-create-group-scanned-members-mobile.png`
+  - `docs/frontend-qa/campaign-create-group-scanned-members-tablet.png`
+  - `docs/frontend-qa/campaign-create-group-scanned-members-desktop.png`
+
+Commands run and results:
+
+- `node --experimental-strip-types scripts/check-campaign-create-group.ts`: passed.
+- `npx eslint server/src/ui.ts scripts/check-campaign-create-group.ts`: passed.
+- Cached Bun binary `bun run lint`: passed.
+- Cached Bun binary `bun run build:esm`: passed.
+- Cached Bun binary `bun run build`: passed.
+
+Known limitations:
+
+- Real group creation was not clicked during QA because it mutates a live Zalo account.
+- The picker currently shows up to 160 unique scanned member UIDs in the create-group card; larger member operations
+  should continue to use the dedicated Groups/member table workflows.
+
+## Campaign Group Invite Pass
+
+Date: 2026-05-27
+
+Request summary:
+
+- Add a Campaign workflow for inviting users into an existing Zalo group.
+- Account for Zalo-side quota errors such as `MAX_QUOTA_INVITE_STRANGER_PHONEID`.
+
+Implementation summary:
+
+- Added `POST /phase1/group-invites/batch` with dry-run preview, daily `invite_group` quota metadata, low default limit,
+  delay/jitter controls, approved action-queue creation, and optional sequential execution.
+- Extended action execution stop rules so quota errors stop remaining delayed batch actions.
+- Added a `Mời vào nhóm hiện có` card in `Chiến dịch` -> `Nhóm`.
+- Added shortcuts from group rows to prefill a source group and from scanned member rows to append a UID.
+- Added a non-credentialed verification script for invite UID parsing, source-group filtering, deduplication, and static
+  route coverage.
+
+Files changed:
+
+- `server/src/routes/zalo-phase1.ts`
+- `server/src/ui.ts`
+- `scripts/check-campaign-group-invite.ts`
+- `docs/superpowers/specs/2026-05-27-campaign-invite-group-design.md`
+- `docs/superpowers/plans/2026-05-27-campaign-invite-group.md`
+- `docs/FRONTEND_FINAL_REPORT.md`
+- `docs/frontend-qa/campaign-group-invite-mobile.png`
+- `docs/frontend-qa/campaign-group-invite-tablet.png`
+- `docs/frontend-qa/campaign-group-invite-desktop.png`
+- `docs/frontend-qa/campaign-group-invite-card-mobile.png`
+- `docs/frontend-qa/campaign-group-invite-card-tablet.png`
+- `docs/frontend-qa/campaign-group-invite-card-desktop.png`
+
+Routes and states checked:
+
+- `http://localhost:3434/ui`
+- `Chiến dịch` primary tab.
+- `Nhóm` Campaign subtab.
+- Invite-card default state.
+- Browser dry-run state with target group ID and two manual UID values; no real Zalo invite was executed.
+
+Viewport coverage:
+
+- Mobile: 390x844.
+- Tablet: 768x1024.
+- Desktop: 1440x900.
+
+Playwright/browser QA status:
+
+- Playwright MCP opened `/ui`, switched to `Chiến dịch` -> `Nhóm`, scrolled the invite card into view, and captured
+  screenshots at all required viewports.
+- No console errors were reported. The existing Tailwind CDN production warning remains pre-existing.
+- No page-level horizontal overflow was detected at the checked viewports.
+- Dry-run returned the expected preview result without mutating Zalo.
+
+Commands run and results:
+
+- `node --experimental-strip-types scripts/check-campaign-group-invite.ts`: passed.
+- `node --experimental-strip-types scripts/check-campaign-create-group.ts`: passed.
+- `npx eslint server/src/ui.ts server/src/routes/zalo-phase1.ts scripts/check-campaign-group-invite.ts`: passed.
+- Cached Bun binary `bun run lint`: passed.
+- Cached Bun binary `bun run build:esm`: passed.
+- Cached Bun binary `bun run build`: passed.
+
+Accessibility and production checks:
+
+- The new workflow uses labeled inputs, textarea, semantic buttons, existing visible focus styles, and the existing
+  Campaign result panel pattern.
+- Missing account, missing target group, missing UID/source, daily quota, dry-run, action IDs, and quota-stop feedback
+  have explicit UI/backend messages.
+- Mobile, tablet, and desktop layouts were checked for clipping, overlap, and page-level overflow.
+
+Known limitations:
+
+- Real group invites were not executed during QA because they mutate a live Zalo account and can consume quota.
+- `MAX_QUOTA_INVITE_STRANGER_PHONEID` is enforced by Zalo; the app can limit, preview, queue, delay, and stop batches,
+  but it cannot bypass that quota.
+- The existing Tailwind CDN production warning remains until the app moves to a build-time CSS pipeline.

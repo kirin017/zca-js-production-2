@@ -125,3 +125,38 @@ Implementation direction:
 
 - Improve Campaign shell/header, dashboard hierarchy, search/filter ergonomics, table wrappers, result panels, and responsive layout.
 - Keep backend routes, request bodies, DOM IDs, and existing action handlers stable.
+
+## Chat Inbox Operations Addendum
+
+Date: 2026-05-26
+
+Current UI problem:
+
+- The `Chat` tab is still structured as an AI assistant panel with a single account selector, MCP controls, message transcript, and composer.
+- Task 3 needs the tab to become an operations inbox shell with account/status/type filters, conversation list, listener status area, and an empty conversation workspace before Task 4 wires data fetching.
+- Legacy chat helper functions still assume old DOM nodes exist, so simply removing the old panel can make the Chat tab throw immediate console errors.
+
+Affected files:
+
+- `server/src/ui.ts`
+- `docs/FRONTEND_AUDIT.md`
+
+Severity:
+
+- High for the Chat workflow because the current structure does not support the planned multi-account inbox.
+- Medium implementation risk because the frontend is inline HTML/CSS/JS with DOM IDs referenced by existing helpers.
+
+Proposed fix:
+
+- Replace the visible `panel-chat` markup with the three-region inbox layout from Task 3.
+- Add inbox CSS using existing app tokens such as `--app-bg`, `--app-bg-soft`, `--border-soft`, `--text`, `--text-muted`, and `--text-strong`.
+- Keep required IDs and handler names stable for Task 4.
+- Add small null guards to legacy Chat helper functions so switching to the Chat tab does not crash while behavior wiring is still pending.
+
+Implementation order:
+
+1. Append this audit addendum before changing frontend code.
+2. Replace the Chat panel markup with the filter rail, conversation list, and workspace regions.
+3. Add the inbox layout, list, message, composer, and responsive CSS.
+4. Add compatibility null guards around old Chat helper DOM access.
+5. Run lint, ESM build, and static ID checks.
