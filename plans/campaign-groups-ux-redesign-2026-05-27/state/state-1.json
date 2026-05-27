@@ -1,0 +1,15 @@
+{
+  "iteration": 1,
+  "status": "passed",
+  "score": 8,
+  "server": {
+    "url": "http://localhost:3324/ui",
+    "pid": 11532
+  },
+  "evidence": [
+    "docs/frontend-qa/campaign-groups-redesign-mobile.png",
+    "docs/frontend-qa/campaign-groups-redesign-tablet.png",
+    "docs/frontend-qa/campaign-groups-redesign-desktop.png",
+    "docs/frontend-qa/campaign-groups-redesign-console.log"
+  ]
+}

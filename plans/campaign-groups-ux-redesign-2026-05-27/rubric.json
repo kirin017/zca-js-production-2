@@ -1,0 +1,32 @@
+{
+  "locked": true,
+  "target_score": 7,
+  "target_min": 6,
+  "criteria": [
+    {
+      "id": "workflow_clarity",
+      "weight": 2,
+      "description": "The screen separates source intake, inspection, member scanning, review, and follow-up actions into clear task areas."
+    },
+    {
+      "id": "density_hierarchy",
+      "weight": 2,
+      "description": "Primary next actions are visually obvious and secondary or advanced controls no longer compete equally."
+    },
+    {
+      "id": "functional_preservation",
+      "weight": 2,
+      "description": "Existing DOM IDs, inline handlers, tables, filters, and result panels for group workflows are preserved."
+    },
+    {
+      "id": "responsive_usability",
+      "weight": 1,
+      "description": "The redesigned screen has no page-level horizontal overflow at 390, 768, and 1440 widths, with controls usable on mobile."
+    },
+    {
+      "id": "validation_reporting",
+      "weight": 1,
+      "description": "Validation commands, browser coverage, limitations, and changed files are documented."
+    }
+  ]
+}

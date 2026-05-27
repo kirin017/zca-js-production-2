@@ -753,3 +753,51 @@ Known limitations:
 - Dashboard status reflects local `invite_group` action queue state. Zalo does not provide a separate accepted/joined
   confirmation in this workflow.
 - Real new group invites were not executed during this QA pass.
+
+## Campaign Groups UX Redesign
+
+Date: 2026-05-27
+
+Request summary:
+
+- Redesign `Chiến dịch` -> `Nhóm` because the group workflow was too crowded and hard to use.
+- Preserve the existing message inbox tab and keep the removed `Trợ lý AI` tab from returning during the rebase.
+
+Implementation summary:
+
+- Rebuilt the Groups tab as a workbench with a source hero, progress strip, source/import card, workflow rail,
+  collapsed scoring and follow-up sections, invite dashboard, and review tables.
+- Preserved group invite dashboard controls, invite batch form, friend batch form, message batch form, member filters,
+  row shortcuts, and existing DOM IDs/handlers.
+- Kept inbox under `Tin nhắn`; verified `tab-chat`, `panel-chat`, and visible `Trợ lý AI` text are absent.
+- Kept the CRM save action in the inbox workspace while avoiding the old AI assistant tab.
+
+Files changed:
+
+- `server/src/ui.ts`
+- `docs/FRONTEND_AUDIT.md`
+- `docs/FRONTEND_FINAL_REPORT.md`
+- `docs/frontend-qa/campaign-groups-redesign-mobile.png`
+- `docs/frontend-qa/campaign-groups-redesign-tablet.png`
+- `docs/frontend-qa/campaign-groups-redesign-desktop.png`
+- `docs/frontend-qa/campaign-groups-redesign-console.log`
+
+Browser QA status:
+
+- Checked `http://localhost:3324/ui` after restarting the local Node server.
+- Verified the `Tin nhắn` inbox shell, `Chiến dịch` -> `Nhóm` workbench, invite stats IDs, invite form IDs, friend/message follow-up IDs, and member table IDs.
+- Viewports checked: 390x844, 768x1024, 1440x900.
+- No page-level horizontal overflow was detected in the checked viewports.
+- Playwright reported no console errors; the existing Tailwind CDN warning remains pre-existing.
+
+Commands run and results:
+
+- `node --experimental-strip-types --check server/src/ui.ts`: passed.
+- `npm run lint`: passed.
+- `npm run build:esm`: passed.
+- `npm run build`: failed at `prebuild` because `bun` is not available in PATH on this machine.
+
+Known limitations:
+
+- Real Zalo group/member invite actions were not executed during QA because they mutate live accounts and can consume quota.
+- Full package build still requires Bun to be installed or available in PATH.
