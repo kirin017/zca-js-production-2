@@ -600,3 +600,83 @@ Known limitations:
 - Real group creation was not clicked during QA because it mutates a live Zalo account.
 - The picker currently shows up to 160 unique scanned member UIDs in the create-group card; larger member operations
   should continue to use the dedicated Groups/member table workflows.
+
+## Campaign Group Invite Pass
+
+Date: 2026-05-27
+
+Request summary:
+
+- Add a Campaign workflow for inviting users into an existing Zalo group.
+- Account for Zalo-side quota errors such as `MAX_QUOTA_INVITE_STRANGER_PHONEID`.
+
+Implementation summary:
+
+- Added `POST /phase1/group-invites/batch` with dry-run preview, daily `invite_group` quota metadata, low default limit,
+  delay/jitter controls, approved action-queue creation, and optional sequential execution.
+- Extended action execution stop rules so quota errors stop remaining delayed batch actions.
+- Added a `Mời vào nhóm hiện có` card in `Chiến dịch` -> `Nhóm`.
+- Added shortcuts from group rows to prefill a source group and from scanned member rows to append a UID.
+- Added a non-credentialed verification script for invite UID parsing, source-group filtering, deduplication, and static
+  route coverage.
+
+Files changed:
+
+- `server/src/routes/zalo-phase1.ts`
+- `server/src/ui.ts`
+- `scripts/check-campaign-group-invite.ts`
+- `docs/superpowers/specs/2026-05-27-campaign-invite-group-design.md`
+- `docs/superpowers/plans/2026-05-27-campaign-invite-group.md`
+- `docs/FRONTEND_FINAL_REPORT.md`
+- `docs/frontend-qa/campaign-group-invite-mobile.png`
+- `docs/frontend-qa/campaign-group-invite-tablet.png`
+- `docs/frontend-qa/campaign-group-invite-desktop.png`
+- `docs/frontend-qa/campaign-group-invite-card-mobile.png`
+- `docs/frontend-qa/campaign-group-invite-card-tablet.png`
+- `docs/frontend-qa/campaign-group-invite-card-desktop.png`
+
+Routes and states checked:
+
+- `http://localhost:3434/ui`
+- `Chiến dịch` primary tab.
+- `Nhóm` Campaign subtab.
+- Invite-card default state.
+- Browser dry-run state with target group ID and two manual UID values; no real Zalo invite was executed.
+
+Viewport coverage:
+
+- Mobile: 390x844.
+- Tablet: 768x1024.
+- Desktop: 1440x900.
+
+Playwright/browser QA status:
+
+- Playwright MCP opened `/ui`, switched to `Chiến dịch` -> `Nhóm`, scrolled the invite card into view, and captured
+  screenshots at all required viewports.
+- No console errors were reported. The existing Tailwind CDN production warning remains pre-existing.
+- No page-level horizontal overflow was detected at the checked viewports.
+- Dry-run returned the expected preview result without mutating Zalo.
+
+Commands run and results:
+
+- `node --experimental-strip-types scripts/check-campaign-group-invite.ts`: passed.
+- `node --experimental-strip-types scripts/check-campaign-create-group.ts`: passed.
+- `npx eslint server/src/ui.ts server/src/routes/zalo-phase1.ts scripts/check-campaign-group-invite.ts`: passed.
+- Cached Bun binary `bun run lint`: passed.
+- Cached Bun binary `bun run build:esm`: passed.
+- Cached Bun binary `bun run build`: passed.
+
+Accessibility and production checks:
+
+- The new workflow uses labeled inputs, textarea, semantic buttons, existing visible focus styles, and the existing
+  Campaign result panel pattern.
+- Missing account, missing target group, missing UID/source, daily quota, dry-run, action IDs, and quota-stop feedback
+  have explicit UI/backend messages.
+- Mobile, tablet, and desktop layouts were checked for clipping, overlap, and page-level overflow.
+
+Known limitations:
+
+- Real group invites were not executed during QA because they mutate a live Zalo account and can consume quota.
+- `MAX_QUOTA_INVITE_STRANGER_PHONEID` is enforced by Zalo; the app can limit, preview, queue, delay, and stop batches,
+  but it cannot bypass that quota.
+- The existing Tailwind CDN production warning remains until the app moves to a build-time CSS pipeline.
