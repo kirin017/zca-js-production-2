@@ -2374,6 +2374,37 @@ export const UI_HTML = /* html */ `<!DOCTYPE html>
 
         <section id="phase1-view-groups" class="campaign-view phase1-view hidden space-y-4">
           <div id="phase1GroupProgress" class="grid gap-3 md:grid-cols-3"></div>
+          <div class="phase1-card">
+            <div class="phase1-card-hd flex-wrap">
+              <div>
+                <h3 class="text-sm font-semibold text-white">Dashboard lời mời nhóm</h3>
+                <p class="campaign-card-subtitle">Theo dõi lời mời đã gửi, đang chờ, lỗi quota và tài khoản thực hiện.</p>
+              </div>
+              <div class="campaign-filter-bar">
+                <select id="phase1InviteStatsAccount" onchange="refreshPhase1GroupInviteStats()" class="phase1-field w-auto py-1.5">
+                  <option value="">Tài khoản: tất cả</option>
+                </select>
+                <button onclick="refreshPhase1GroupInviteStats()" class="phase1-btn secondary">Làm mới</button>
+              </div>
+            </div>
+            <div id="phase1InviteStatsCards" class="phase1-card-bd grid gap-3 md:grid-cols-2 xl:grid-cols-4"></div>
+            <div id="phase1InviteAccountStats" class="px-4 pb-4 grid gap-3 md:grid-cols-2 xl:grid-cols-3"></div>
+            <div class="campaign-table-wrap max-h-[24rem]">
+              <table class="phase1-table">
+                <thead>
+                  <tr>
+                    <th>Tài khoản</th>
+                    <th>Nhóm đích</th>
+                    <th>UID được mời</th>
+                    <th>Trạng thái</th>
+                    <th>Cập nhật</th>
+                    <th>Lỗi / ghi chú</th>
+                  </tr>
+                </thead>
+                <tbody id="phase1InviteRecentTbody"></tbody>
+              </table>
+            </div>
+          </div>
           <div class="campaign-workflow-grid">
             <div class="campaign-stack">
               <div class="phase1-card">
@@ -3755,6 +3786,7 @@ let phase1Data = {
   queue: [],
   queueStats: null,
   friendStats: null,
+  groupInviteStats: null,
   messageCampaignStats: null,
   notifications: [],
   crmConfig: null,
@@ -5820,6 +5852,12 @@ function renderPhase1AccountOptions() {
     queueAccount.innerHTML = filter;
     if (accounts.some((item) => item.id === cur)) queueAccount.value = cur;
   }
+  const inviteStatsAccount = document.getElementById('phase1InviteStatsAccount');
+  if (inviteStatsAccount) {
+    const cur = inviteStatsAccount.value;
+    inviteStatsAccount.innerHTML = filter;
+    if (accounts.some((item) => item.id === cur)) inviteStatsAccount.value = cur;
+  }
 }
 
 function switchPhase1View(name) {
@@ -5863,6 +5901,7 @@ async function refreshPhase1All() {
     ['queue', phase1Request('/action-queue')],
     ['queueStats', phase1Request('/action-queue/stats')],
     ['friendStats', phase1Request('/friend-requests/stats')],
+    ['groupInviteStats', phase1Request('/group-invites/stats')],
     ['messageCampaignStats', phase1Request('/message-campaigns')],
     ['notifications', phase1Request('/notifications')],
     ['crmConfig', phase1Request('/zalo-crm/config')],
@@ -5881,6 +5920,7 @@ async function refreshPhase1All() {
   renderPhase1Leads();
   renderPhase1Groups();
   renderPhase1GroupProgress();
+  renderPhase1GroupInviteDashboard();
   renderPhase1GroupMembers();
   renderPhase1Queue();
   renderPhase1FriendQueueStats();
@@ -6106,8 +6146,10 @@ async function refreshPhase1DashboardOnly() {
     phase1Data.dashboard = await phase1Request('/dashboard');
     phase1Data.groupProgress = phase1Data.dashboard?.group_candidates?.progress || phase1Data.groupProgress;
     phase1Data.friendStats = phase1Data.dashboard?.friend_requests || phase1Data.friendStats;
+    phase1Data.groupInviteStats = phase1Data.dashboard?.group_invites || phase1Data.groupInviteStats;
     renderPhase1Dashboard();
     renderPhase1GroupProgress();
+    renderPhase1GroupInviteDashboard();
     renderPhase1FriendQueueStats();
   } catch {}
 }
@@ -6409,8 +6451,10 @@ async function refreshPhase1Groups() {
     phase1Data.groups = await phase1Request('/group-candidates');
     phase1Data.groupProgress = await phase1Request('/group-candidates/progress');
     phase1Data.groupMembers = await phase1Request('/group-members');
+    phase1Data.groupInviteStats = await phase1Request(phase1GroupInviteStatsPath());
     renderPhase1Groups();
     renderPhase1GroupProgress();
+    renderPhase1GroupInviteDashboard();
     renderPhase1GroupMembers();
   } catch (e) {
     setPhase1Status('Tải nhóm tiềm năng lỗi: ' + e.message, 'text-red-400');
@@ -6446,6 +6490,98 @@ function renderPhase1GroupProgress() {
       '<div class="mt-2 text-2xl font-semibold text-white">' + phase1Num(progress.pending_actions) + '</div>' +
       '<div class="mt-2 text-xs text-gray-500">Đang chờ / đang chạy ' + phase1Num(progress.running_actions) + ' / đã vào ' + phase1Num(progress.joined_groups) + '</div>' +
     '</div>';
+}
+
+function phase1GroupInviteStatsPath() {
+  const accountId = document.getElementById('phase1InviteStatsAccount')?.value || '';
+  return '/group-invites/stats?limit=100' + (accountId ? ('&account_id=' + encodeURIComponent(accountId)) : '');
+}
+
+async function refreshPhase1GroupInviteStats() {
+  try {
+    phase1Data.groupInviteStats = await phase1Request(phase1GroupInviteStatsPath());
+    renderPhase1GroupInviteDashboard();
+    setPhase1Status('Đã cập nhật dashboard lời mời nhóm.', 'text-emerald-400');
+  } catch (e) {
+    setPhase1Status('Tải dashboard lời mời nhóm lỗi: ' + e.message, 'text-red-400');
+  }
+}
+
+function renderPhase1GroupInviteDashboard() {
+  const cardsEl = document.getElementById('phase1InviteStatsCards');
+  const accountsEl = document.getElementById('phase1InviteAccountStats');
+  const tbody = document.getElementById('phase1InviteRecentTbody');
+  if (!cardsEl || !accountsEl || !tbody) return;
+  const stats = phase1Data.groupInviteStats || phase1Data.dashboard?.group_invites || {};
+  const accounts = Array.isArray(stats.accounts) ? stats.accounts : [];
+  const recent = Array.isArray(stats.recent) ? stats.recent : [];
+  if (!stats.total && !accounts.length) {
+    cardsEl.innerHTML = '<div class="text-sm text-gray-500 md:col-span-2 xl:col-span-4">Chưa có dữ liệu lời mời nhóm.</div>';
+    accountsEl.innerHTML = '';
+    tbody.innerHTML = phase1EmptyRow(6, 'Chưa có lời mời nhóm nào.');
+    return;
+  }
+
+  cardsEl.innerHTML =
+    '<div class="rounded-lg border border-gray-800 bg-gray-950 p-3">' +
+      '<div class="text-xs uppercase tracking-[0.12em] text-gray-500">Đang chờ</div>' +
+      '<div class="mt-2 text-2xl font-semibold text-white">' + phase1Num(stats.pending) + '</div>' +
+      '<div class="mt-1 text-xs text-gray-500">Đã xếp hàng + đã duyệt</div>' +
+    '</div>' +
+    '<div class="rounded-lg border border-gray-800 bg-gray-950 p-3">' +
+      '<div class="text-xs uppercase tracking-[0.12em] text-gray-500">Đang chạy</div>' +
+      '<div class="mt-2 text-2xl font-semibold text-cyan-300">' + phase1Num(stats.running) + '</div>' +
+      '<div class="mt-1 text-xs text-gray-500">Mời tuần tự theo delay</div>' +
+    '</div>' +
+    '<div class="rounded-lg border border-gray-800 bg-gray-950 p-3">' +
+      '<div class="text-xs uppercase tracking-[0.12em] text-gray-500">Đã mời hôm nay</div>' +
+      '<div class="mt-2 text-2xl font-semibold text-emerald-300">' + phase1Num(stats.today?.sent) + '</div>' +
+      '<div class="mt-1 text-xs text-gray-500">Tổng thành công ' + phase1Num(stats.success) + '</div>' +
+    '</div>' +
+    '<div class="rounded-lg border border-gray-800 bg-gray-950 p-3">' +
+      '<div class="text-xs uppercase tracking-[0.12em] text-gray-500">Lỗi quota / giới hạn</div>' +
+      '<div class="mt-2 text-2xl font-semibold text-red-300">' + phase1Num(stats.quota_errors) + '</div>' +
+      '<div class="mt-1 text-xs text-gray-500">Lỗi/bị chặn ' + phase1Num(stats.failed) + '</div>' +
+    '</div>';
+
+  accountsEl.innerHTML = accounts.slice(0, 9).map((account) => {
+    const usedPercent = account.daily_limit ? Math.round((Number(account.sent_today || 0) / Number(account.daily_limit || 1)) * 100) : 0;
+    const lastError = account.last_error ? String(account.last_error) : '';
+    return '<div class="rounded-lg border border-gray-800 bg-gray-950 p-3">' +
+      '<div class="flex items-start gap-2">' +
+        '<div class="min-w-0 flex-1">' +
+          '<div class="truncate text-sm font-medium text-white">' + escHtml(account.display_name || phase1AccountLabel(account.account_id) || account.account_id || 'tài khoản') + '</div>' +
+          '<div class="mono truncate text-xs text-gray-600">' + escHtml(account.account_id || '') + '</div>' +
+        '</div>' +
+        phase1StatusBadge(account.status || 'unknown') +
+      '</div>' +
+      '<div class="mt-3">' + phase1ProgressBar(usedPercent, account.quota_errors ? 'bg-red-500' : 'bg-sky-500') + '</div>' +
+      '<div class="mt-2 text-xs text-gray-500">Hôm nay ' + phase1Num(account.sent_today) + '/' + phase1Num(account.daily_limit) + ' / còn lại ' + phase1Num(account.remaining_today) + '</div>' +
+      '<div class="mt-1 text-xs text-gray-600">Chờ ' + phase1Num(Number(account.queued || 0) + Number(account.approved || 0)) + ' / chạy ' + phase1Num(account.running) + ' / thành công ' + phase1Num(account.success) + ' / lỗi ' + phase1Num(account.failed) + '</div>' +
+      (lastError ? '<div class="mt-2 truncate text-xs text-red-300" title="' + escHtml(lastError) + '">Lỗi gần nhất: ' + escHtml(lastError) + '</div>' : '') +
+      (account.last_action_at ? '<div class="mt-1 text-xs text-gray-600">Cập nhật ' + escHtml(formatDateTime(account.last_action_at)) + '</div>' : '') +
+    '</div>';
+  }).join('');
+
+  if (!accountsEl.innerHTML) {
+    accountsEl.innerHTML = '<div class="text-sm text-gray-500 md:col-span-2 xl:col-span-3">Chưa có tài khoản phù hợp bộ lọc.</div>';
+  }
+  if (!recent.length) {
+    tbody.innerHTML = phase1EmptyRow(6, 'Chưa có lời mời nhóm nào cho bộ lọc hiện tại.');
+    return;
+  }
+  tbody.innerHTML = recent.map((item) => {
+    const errorText = item.error || item.reason || (item.quota_like_error ? 'Có dấu hiệu quota/limit' : '—');
+    const groupText = Array.isArray(item.target_group_ids) && item.target_group_ids.length ? item.target_group_ids.join(', ') : '—';
+    return '<tr>' +
+      '<td class="min-w-[180px]"><div class="truncate text-white">' + escHtml(item.display_name || phase1AccountLabel(item.account_id) || item.account_id || '—') + '</div><div class="mono truncate text-xs text-gray-600">' + escHtml(item.account_id || '—') + '</div></td>' +
+      '<td class="mono text-gray-400">' + escHtml(groupText) + (item.source_group_id ? '<div class="mt-1 text-xs text-gray-600">Nguồn ' + escHtml(item.source_group_id) + '</div>' : '') + '</td>' +
+      '<td class="mono text-cyan-300">' + escHtml(item.target_uid || '—') + '</td>' +
+      '<td>' + phase1StatusBadge(item.status || 'queued') + '</td>' +
+      '<td class="text-gray-500 whitespace-nowrap">' + escHtml(formatDateTime(item.executed_at || item.started_at || item.updated_at || item.created_at)) + '</td>' +
+      '<td class="max-w-xs truncate ' + (item.quota_like_error ? 'text-red-300' : 'text-gray-500') + '" title="' + escHtml(errorText) + '">' + escHtml(errorText) + '</td>' +
+    '</tr>';
+  }).join('');
 }
 
 async function importPhase1Groups() {
@@ -6873,6 +7009,7 @@ async function runPhase1GroupInviteBatch() {
     const data = await phase1Post('/group-invites/batch', body);
     renderPhase1GroupInviteResult(data, false);
     await refreshPhase1Queue();
+    await refreshPhase1GroupInviteStats();
     setPhase1Status('Đã xử lý batch mời vào nhóm.', 'text-emerald-400');
   } catch (e) {
     document.getElementById('phase1InviteResult').textContent = 'Mời vào nhóm lỗi: ' + e.message;
