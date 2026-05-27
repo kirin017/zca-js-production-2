@@ -753,3 +753,63 @@ Known limitations:
 - Dashboard status reflects local `invite_group` action queue state. Zalo does not provide a separate accepted/joined
   confirmation in this workflow.
 - Real new group invites were not executed during this QA pass.
+
+## Chat Inbox Zalo Name Resolution Pass
+
+Date: 2026-05-27
+
+Request summary:
+
+- Fix Chat inbox rows and chat boxes showing numeric UID as the main name instead of the Zalo display name.
+
+Implementation summary:
+
+- Added backend display-name resolution for stored messages and conversation summaries.
+- Conversation labels now prefer known Zalo names from account friend snapshots, group snapshots, scanned group members,
+  and resolved phone leads before falling back to UID.
+- Message timeline sender labels now resolve missing inbound `sender_name` values from the same local data sources.
+- Existing stored messages benefit from the new read-time resolution without requiring re-sync.
+
+Files changed:
+
+- `server/src/store.ts`
+- `scripts/check-chat-inbox-store.ts`
+- `docs/FRONTEND_FINAL_REPORT.md`
+- `docs/frontend-qa/chat-inbox-zalo-names-mobile.png`
+- `docs/frontend-qa/chat-inbox-zalo-names-tablet.png`
+- `docs/frontend-qa/chat-inbox-zalo-names-desktop.png`
+
+Routes and states checked:
+
+- `http://localhost:3434/ui`
+- Chat tab.
+- Conversation list with local data containing `Huyền My` and `Nguyễn Hữu Huy`.
+- Selected chat workspace and message timeline sender labels.
+
+Viewport coverage:
+
+- Mobile: 390x844.
+- Tablet: 768x1024.
+- Desktop: 1440x900.
+
+Playwright/browser QA status:
+
+- Playwright MCP opened `/ui`, switched to Chat, and verified conversation titles are `Huyền My` and
+  `Nguyễn Hữu Huy` instead of UID-only strings.
+- Selected workspace title rendered `Huyền My`; inbound message bubble sender rendered `Huyền My`.
+- No console errors were reported. The existing Tailwind CDN production warning remains pre-existing.
+- No page-level horizontal overflow was detected at the checked viewports.
+
+Commands run and results:
+
+- `node --experimental-strip-types scripts/check-chat-inbox-store.ts`: passed.
+- `node --experimental-strip-types scripts/check-chat-inbox-routes.ts`: passed.
+- `npx eslint server/src/store.ts scripts/check-chat-inbox-store.ts`: passed.
+- Cached Bun binary `bun run lint`: passed.
+- Cached Bun binary `bun run build:esm`: passed.
+- Cached Bun binary `bun run build`: passed.
+
+Known limitations:
+
+- If a UID has never appeared in friends, group members, phone leads, group snapshots, or any named stored message, the
+  UI still falls back to UID because no local Zalo name is available.
