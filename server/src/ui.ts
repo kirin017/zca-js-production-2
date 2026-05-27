@@ -2508,6 +2508,56 @@ export const UI_HTML = /* html */ `<!DOCTYPE html>
               <div class="phase1-card">
                 <div class="phase1-card-hd">
                   <div>
+                    <h3 class="text-sm font-semibold text-white">Mời vào nhóm hiện có</h3>
+                    <p class="campaign-card-subtitle">Xem thử trước, sau đó xếp hàng mời có giới hạn để tránh chạm quota.</p>
+                  </div>
+                </div>
+                <div class="phase1-card-bd space-y-3">
+                  <div class="grid gap-3 md:grid-cols-2">
+                    <div>
+                      <label class="phase1-label">Tài khoản mời</label>
+                      <select id="phase1InviteAccount" class="phase1-field"></select>
+                    </div>
+                    <div>
+                      <label class="phase1-label">ID nhóm đích</label>
+                      <input id="phase1InviteTargetGroupId" class="phase1-field mono" placeholder="4213078906177653637" />
+                    </div>
+                    <div>
+                      <label class="phase1-label">ID nhóm nguồn đã quét</label>
+                      <input id="phase1InviteSourceGroupId" class="phase1-field mono" placeholder="2698441238118406729" />
+                    </div>
+                    <div>
+                      <label class="phase1-label">Giới hạn</label>
+                      <input id="phase1InviteLimit" type="number" min="1" class="phase1-field" value="5" />
+                    </div>
+                    <div>
+                      <label class="phase1-label">Độ trễ (ms)</label>
+                      <input id="phase1InviteDelay" type="number" min="30000" class="phase1-field" value="60000" />
+                    </div>
+                    <div>
+                      <label class="phase1-label">Dao động (ms)</label>
+                      <input id="phase1InviteJitter" type="number" min="0" class="phase1-field" value="15000" />
+                    </div>
+                    <div>
+                      <label class="phase1-label">Mã chiến dịch</label>
+                      <input id="phase1InviteCampaign" class="phase1-field" placeholder="invite_campaign_may" />
+                    </div>
+                  </div>
+                  <div>
+                    <label class="phase1-label">Danh sách UID thủ công</label>
+                    <textarea id="phase1InviteUids" rows="5" class="phase1-field resize-y mono" placeholder="1234567890&#10;2345678901"></textarea>
+                  </div>
+                  <div class="campaign-button-row">
+                    <button onclick="dryRunPhase1GroupInviteBatch()" class="phase1-btn secondary">Xem thử</button>
+                    <button onclick="runPhase1GroupInviteBatch()" class="phase1-btn">Chạy hàng loạt</button>
+                  </div>
+                  <div id="phase1InviteResult" class="campaign-result-panel whitespace-pre-wrap"></div>
+                </div>
+              </div>
+
+              <div class="phase1-card">
+                <div class="phase1-card-hd">
+                  <div>
                     <h3 class="text-sm font-semibold text-white">Gửi tin nhắn hàng loạt</h3>
                     <p class="campaign-card-subtitle">Xếp hàng gửi tin với độ trễ và cơ chế tránh trùng.</p>
                   </div>
@@ -3782,7 +3832,7 @@ function getAccountSecondaryLabel(account) {
 }
 
 function syncAccountSelectors(accountId) {
-  ['selectedAccount', 'listenerAccount', 'manageAccount', 'chatAccount', 'messageAccount', 'phase1ApplyAccount', 'phase1LeadAccount', 'phase1GroupAccount', 'phase1FriendAccount', 'phase1MessageAccount', 'phase1NewActionAccount', 'phase1QueueAccountFilter'].forEach(id => {
+  ['selectedAccount', 'listenerAccount', 'manageAccount', 'chatAccount', 'messageAccount', 'phase1ApplyAccount', 'phase1LeadAccount', 'phase1GroupAccount', 'phase1FriendAccount', 'phase1InviteAccount', 'phase1MessageAccount', 'phase1NewActionAccount', 'phase1QueueAccountFilter'].forEach(id => {
     const el = document.getElementById(id);
     if (el) el.value = accountId || '';
   });
@@ -5757,7 +5807,7 @@ function renderPhase1AccountOptions() {
     '<option value="' + escHtml(item.id) + '">' + escHtml(item.label || item.id) + '</option>'
   ).join('');
 
-  ['phase1ApplyAccount','phase1LeadAccount','phase1GroupAccount','phase1FriendAccount','phase1MessageAccount','phase1NewActionAccount'].forEach((id) => {
+  ['phase1ApplyAccount','phase1LeadAccount','phase1GroupAccount','phase1FriendAccount','phase1InviteAccount','phase1MessageAccount','phase1NewActionAccount'].forEach((id) => {
     const el = document.getElementById(id);
     if (!el) return;
     const cur = el.value;
@@ -6515,6 +6565,7 @@ function renderPhase1Groups() {
         '<button onclick="prefillPhase1GroupScore(&quot;' + escHtml(identifier) + '&quot;)" class="phase1-btn secondary">Chấm điểm</button>' +
         '<button onclick="scanPhase1GroupMembers(&quot;' + escHtml(identifier) + '&quot;)" class="phase1-btn secondary">Quét thành viên</button>' +
         (group.group_id ? '<button onclick="prefillPhase1FriendBatchGroup(&quot;' + escHtml(group.group_id) + '&quot;)" class="phase1-btn secondary">Kết bạn</button>' : '') +
+        (group.group_id ? '<button onclick="prefillPhase1InviteBatchGroup(&quot;' + escHtml(group.group_id) + '&quot;)" class="phase1-btn secondary">Nguồn mời</button>' : '') +
         (group.group_id ? '<button onclick="prefillPhase1MessageBatchGroup(&quot;' + escHtml(group.group_id) + '&quot;)" class="phase1-btn secondary">Nhắn tin</button>' : '') +
       '</td>' +
     '</tr>';
@@ -6553,6 +6604,56 @@ function prefillPhase1FriendBatchUid(uid) {
   textarea.value = Array.from(values).join('\\n');
   const result = document.getElementById('phase1FriendResult');
   if (result) result.textContent = 'Đã thêm UID ' + uid + ' vào danh sách gửi.';
+}
+
+function prefillPhase1InviteBatchGroup(groupId) {
+  const input = document.getElementById('phase1InviteSourceGroupId');
+  if (input) input.value = groupId || '';
+  const memberFilter = document.getElementById('phase1MemberGroupFilter');
+  if (memberFilter && groupId) memberFilter.value = groupId;
+  const account = document.getElementById('phase1InviteAccount');
+  const groupAccount = document.getElementById('phase1GroupAccount');
+  const selectedAccount = document.getElementById('selectedAccount');
+  if (account && !account.value) account.value = groupAccount?.value || selectedAccount?.value || '';
+  const result = document.getElementById('phase1InviteResult');
+  if (result) result.textContent = 'Đã chọn nhóm nguồn ' + groupId + '. Nhập ID nhóm đích rồi bấm Xem thử trước khi mời.';
+}
+
+function prefillPhase1InviteBatchUid(uid) {
+  const textarea = document.getElementById('phase1InviteUids');
+  if (!textarea || !uid) return;
+  const values = new Set(parsePhase1InviteManualUids(textarea.value));
+  values.add(uid);
+  textarea.value = Array.from(values).join('\\n');
+  const result = document.getElementById('phase1InviteResult');
+  if (result) result.textContent = 'Đã thêm UID ' + uid + ' vào danh sách mời vào nhóm.';
+}
+
+function parsePhase1InviteManualUids(text) {
+  return String(text || '')
+    .split(/[\\n,;\\t ]+/)
+    .map((item) => item.trim())
+    .filter(Boolean);
+}
+
+function buildPhase1InviteGroupUids(sourceMembers, sourceGroupId, manualText) {
+  const selectedSourceGroupId = String(sourceGroupId || '').trim();
+  const seen = new Set();
+  const uids = [];
+  function add(uid) {
+    const value = String(uid || '').trim();
+    if (!value || seen.has(value)) return;
+    seen.add(value);
+    uids.push(value);
+  }
+  if (selectedSourceGroupId && Array.isArray(sourceMembers)) {
+    sourceMembers.forEach((member) => {
+      if (!member || String(member.group_id || '') !== selectedSourceGroupId) return;
+      add(member.zalo_uid);
+    });
+  }
+  parsePhase1InviteManualUids(manualText).forEach(add);
+  return uids;
 }
 
 function prefillPhase1MessageBatchGroup(groupId) {
@@ -6694,6 +6795,88 @@ async function runPhase1FriendBatch() {
   } catch (e) {
     document.getElementById('phase1FriendResult').textContent = 'Gửi hàng loạt lỗi: ' + e.message;
     setPhase1Status('Gửi kết bạn hàng loạt lỗi: ' + e.message, 'text-red-400');
+  }
+}
+
+function buildPhase1GroupInviteBody(run) {
+  const accountId = document.getElementById('phase1InviteAccount').value || document.getElementById('phase1GroupAccount').value || document.getElementById('selectedAccount').value;
+  if (!accountId) throw new Error('Chọn tài khoản mời.');
+  const targetGroupId = document.getElementById('phase1InviteTargetGroupId').value.trim();
+  if (!targetGroupId) throw new Error('Nhập ID nhóm đích.');
+  const sourceGroupId = document.getElementById('phase1InviteSourceGroupId').value.trim();
+  const manualUids = parsePhase1InviteManualUids(document.getElementById('phase1InviteUids').value);
+  const previewUids = buildPhase1InviteGroupUids(phase1Data.groupMembers || [], sourceGroupId, document.getElementById('phase1InviteUids').value);
+  if (!sourceGroupId && !previewUids.length) throw new Error('Nhập UID hoặc chọn nhóm nguồn đã quét.');
+  return {
+    account_id: accountId,
+    target_group_id: targetGroupId,
+    source_group_id: sourceGroupId || undefined,
+    uids: manualUids.length ? manualUids : undefined,
+    limit: Number(document.getElementById('phase1InviteLimit').value || 5),
+    delay_ms: Number(document.getElementById('phase1InviteDelay').value || 60000),
+    jitter_ms: Number(document.getElementById('phase1InviteJitter').value || 15000),
+    campaign_id: document.getElementById('phase1InviteCampaign').value.trim() || undefined,
+    dry_run: !run,
+    run: !!run,
+  };
+}
+
+function renderPhase1GroupInviteResult(data, dryRun) {
+  const el = document.getElementById('phase1InviteResult');
+  if (!el) return;
+  const rate = data.rate_limit || {};
+  const lines = [
+    dryRun ? 'Xem thử OK, chưa mời vào nhóm.' : 'Đã tạo danh sách mời vào nhóm.',
+    'Nguồn: ' + phase1UiLabel(data.source || 'uids') + (data.source_group_id ? (' / nhóm nguồn=' + data.source_group_id) : ''),
+    'Nhóm đích: ' + (data.target_group_id || '—'),
+    'Yêu cầu: ' + phase1Num(data.requested) + ', đã chọn/xếp hàng: ' + phase1Num(data.selected ?? data.enqueued),
+    'Độ trễ: ' + phase1Num(rate.delay_ms) + 'ms, dao động: ' + phase1Num(rate.jitter_ms) + 'ms, còn hôm nay: ' + phase1Num(rate.remaining_today),
+  ];
+  if (Array.isArray(data.uids) && data.uids.length) {
+    lines.push('UID xem trước: ' + data.uids.slice(0, 10).join(', ') + (data.uids.length > 10 ? ', ...' : ''));
+  }
+  if (Array.isArray(data.executed) && data.executed.length) {
+    const success = data.executed.filter((item) => item.status === 'success').length;
+    const failed = data.executed.find((item) => item.status === 'failed');
+    lines.push('Đã chạy: ' + phase1Num(data.executed.length) + ', thành công: ' + phase1Num(success));
+    if (failed?.error) {
+      lines.push('Lỗi dừng batch: ' + failed.error);
+      if (/quota|limit|MAX_QUOTA/i.test(failed.error)) {
+        lines.push('Zalo đang giới hạn quota mời người lạ. Nên giảm batch, đợi cooldown hoặc ưu tiên mời bạn bè/UID đã tương tác.');
+      }
+    }
+  } else if (Array.isArray(data.actions) && data.actions.length) {
+    lines.push('Thao tác đã duyệt: ' + data.actions.slice(0, 5).map((item) => item.action_id).join(', ') + (data.actions.length > 5 ? ', ...' : ''));
+  }
+  el.textContent = lines.join('\\n');
+}
+
+async function dryRunPhase1GroupInviteBatch() {
+  try {
+    const data = await phase1Post('/group-invites/batch', buildPhase1GroupInviteBody(false));
+    renderPhase1GroupInviteResult(data, true);
+    setPhase1Status('Xem thử danh sách mời vào nhóm OK.', 'text-emerald-400');
+  } catch (e) {
+    document.getElementById('phase1InviteResult').textContent = 'Xem thử lỗi: ' + e.message;
+    setPhase1Status('Xem thử danh sách mời vào nhóm lỗi: ' + e.message, 'text-red-400');
+  }
+}
+
+async function runPhase1GroupInviteBatch() {
+  try {
+    const body = buildPhase1GroupInviteBody(true);
+    const delayMs = Math.max(Number(body.delay_ms || 0), 30000);
+    const limit = Number(body.limit || 0);
+    const minutes = limit > 1 ? Math.ceil(((limit - 1) * delayMs) / 60000) : 0;
+    if (!confirm('Mời thật tối đa ' + limit + ' UID vào nhóm ' + body.target_group_id + '? Thời gian ước tính tối thiểu ' + minutes + ' phút. Nếu Zalo báo quota, batch sẽ tự dừng.')) return;
+    document.getElementById('phase1InviteResult').textContent = 'Đang mời vào nhóm theo lô...';
+    const data = await phase1Post('/group-invites/batch', body);
+    renderPhase1GroupInviteResult(data, false);
+    await refreshPhase1Queue();
+    setPhase1Status('Đã xử lý batch mời vào nhóm.', 'text-emerald-400');
+  } catch (e) {
+    document.getElementById('phase1InviteResult').textContent = 'Mời vào nhóm lỗi: ' + e.message;
+    setPhase1Status('Mời vào nhóm lỗi: ' + e.message, 'text-red-400');
   }
 }
 
@@ -6880,6 +7063,7 @@ function renderPhase1GroupMembers() {
       '<td class="space-x-2 whitespace-nowrap">' +
         '<button onclick="prefillPhase1MessageBatchUid(&quot;' + escHtml(member.zalo_uid || '') + '&quot;)" class="phase1-btn secondary">Nhắn UID</button>' +
         '<button onclick="prefillPhase1FriendBatchUid(&quot;' + escHtml(member.zalo_uid || '') + '&quot;)" class="phase1-btn secondary">Kết bạn UID</button>' +
+        '<button onclick="prefillPhase1InviteBatchUid(&quot;' + escHtml(member.zalo_uid || '') + '&quot;)" class="phase1-btn secondary">Mời nhóm</button>' +
       '</td>' +
     '</tr>'
   ).join('');

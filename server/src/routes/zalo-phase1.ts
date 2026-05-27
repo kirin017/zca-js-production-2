@@ -110,6 +110,9 @@ const DEFAULT_FRIEND_REQUEST_JITTER_MS = Number(process.env.ZALO_PHASE1_FRIEND_R
 const MIN_DIRECT_MESSAGE_DELAY_MS = Number(process.env.ZALO_PHASE1_MIN_DIRECT_MESSAGE_DELAY_MS ?? 10_000);
 const DEFAULT_DIRECT_MESSAGE_DELAY_MS = Number(process.env.ZALO_PHASE1_DIRECT_MESSAGE_DELAY_MS ?? 15_000);
 const DEFAULT_DIRECT_MESSAGE_JITTER_MS = Number(process.env.ZALO_PHASE1_DIRECT_MESSAGE_JITTER_MS ?? 5_000);
+const MIN_GROUP_INVITE_DELAY_MS = Number(process.env.ZALO_PHASE1_MIN_GROUP_INVITE_DELAY_MS ?? 30_000);
+const DEFAULT_GROUP_INVITE_DELAY_MS = Number(process.env.ZALO_PHASE1_GROUP_INVITE_DELAY_MS ?? 60_000);
+const DEFAULT_GROUP_INVITE_JITTER_MS = Number(process.env.ZALO_PHASE1_GROUP_INVITE_JITTER_MS ?? 15_000);
 
 const app = new Hono();
 
@@ -221,6 +224,16 @@ function resolveDirectMessageDelayMs(value: unknown): number {
 
 function resolveDirectMessageJitterMs(value: unknown): number {
     const requested = Number(value ?? DEFAULT_DIRECT_MESSAGE_JITTER_MS);
+    return Number.isFinite(requested) && requested > 0 ? requested : 0;
+}
+
+function resolveGroupInviteDelayMs(value: unknown): number {
+    const requested = positiveNumber(value, DEFAULT_GROUP_INVITE_DELAY_MS);
+    return Math.max(requested, MIN_GROUP_INVITE_DELAY_MS);
+}
+
+function resolveGroupInviteJitterMs(value: unknown): number {
+    const requested = Number(value ?? DEFAULT_GROUP_INVITE_JITTER_MS);
     return Number.isFinite(requested) && requested > 0 ? requested : 0;
 }
 
@@ -956,7 +969,7 @@ async function executeActionsSequential(actions: StoredActionQueueItem[]): Promi
         if (
             result.status === "failed"
             && typeof result.error === "string"
-            && /thử lại vào|retry|rate|too many|quá nhiều/i.test(result.error)
+            && /thử lại vào|retry|rate|too many|quá nhiều|quota|limit/i.test(result.error)
         ) {
             break;
         }
@@ -976,7 +989,7 @@ async function executeActionsSequentialWithDelay(
         if (
             result.status === "failed"
             && typeof result.error === "string"
-            && /retry|rate|too many|spam|limit/i.test(result.error)
+            && /retry|rate|too many|spam|limit|quota/i.test(result.error)
         ) {
             break;
         }
@@ -2318,6 +2331,134 @@ app.post("/messages/batch", async (c) => {
                 max_same_content_per_day: maxSameContentPerDay,
             },
             attachments: attachmentPaths,
+        },
+    });
+});
+
+app.post("/group-invites/batch", async (c) => {
+    const body = await readJson(c);
+    const accountId = getString(body, "account_id") ?? getString(body, "accountId");
+    if (!accountId) return c.json({ ok: false, error: "account_id required" }, 400);
+
+    const session = getSession(accountId);
+    if (!session) return c.json({ ok: false, error: `No active session for account "${accountId}"` }, 404);
+
+    const targetGroupId = getString(body, "target_group_id") ?? getString(body, "targetGroupId");
+    if (!targetGroupId) return c.json({ ok: false, error: "target_group_id required" }, 400);
+
+    const sourceGroupId = getString(body, "source_group_id") ?? getString(body, "sourceGroupId");
+    const inputUids = normalizeUidList(
+        body.uids
+            ?? body.user_ids
+            ?? body.userIds
+            ?? body.target_ids
+            ?? body.targetIds
+            ?? body.text,
+    );
+    const sourceUids = sourceGroupId
+        ? normalizeUidList(loadGroupMembers(sourceGroupId).map((member) => member.zalo_uid))
+        : [];
+    const rawUids = normalizeUidList([...sourceUids, ...inputUids]);
+    if (!rawUids.length) {
+        return c.json({ ok: false, error: "source_group_id or uids must provide at least one UID" }, 400);
+    }
+
+    const account = getOrCreateAccount(accountId);
+    const dailyLimit = account ? getDailyLimit(account, "invite_group") : DEFAULT_DAILY_LIMITS.invite_group;
+    const today = todayPrefix();
+    const invitedToday = loadActionQueue().filter(
+        (item) =>
+            item.account_id === accountId
+            && item.type === "invite_group"
+            && item.status === "success"
+            && !!item.executed_at?.startsWith(today),
+    ).length;
+    const remainingToday = Math.max(0, dailyLimit - invitedToday);
+    if (remainingToday <= 0) {
+        return c.json({
+            ok: false,
+            error: "Daily group invite limit reached",
+            data: { daily_limit: dailyLimit, invited_today: invitedToday },
+        }, 429);
+    }
+
+    const requestedLimit = Math.floor(positiveNumber(body.limit, Math.min(5, dailyLimit)));
+    const limit = Math.min(requestedLimit, remainingToday, rawUids.length);
+    const uids = rawUids.filter((uid) => uid !== session.ownId).slice(0, limit);
+    if (!uids.length) return c.json({ ok: false, error: "No valid target UID after filtering" }, 400);
+
+    const delayMs = resolveGroupInviteDelayMs(body.delay_ms ?? body.delayMs);
+    const jitterMs = resolveGroupInviteJitterMs(body.jitter_ms ?? body.jitterMs);
+    const campaignId = getString(body, "campaign_id") ?? getString(body, "campaignId");
+    const source = sourceGroupId && inputUids.length ? "mixed" : sourceGroupId ? "group_members" : "uids";
+
+    if (body.dry_run === true || body.dryRun === true) {
+        return c.json({
+            ok: true,
+            data: {
+                mode: "dry_run",
+                requested: rawUids.length,
+                selected: uids.length,
+                source,
+                target_group_id: targetGroupId,
+                source_group_id: sourceGroupId,
+                uids,
+                rate_limit: {
+                    delay_ms: delayMs,
+                    jitter_ms: jitterMs,
+                    min_delay_ms: MIN_GROUP_INVITE_DELAY_MS,
+                    daily_limit: dailyLimit,
+                    remaining_today: remainingToday,
+                },
+            },
+        });
+    }
+
+    const actions = uids.map((uid) =>
+        createAction({
+            type: "invite_group",
+            account_id: accountId,
+            target_type: "user",
+            target_id: uid,
+            campaign_id: campaignId,
+            payload: {
+                group_id: targetGroupId,
+                source_group_id: sourceGroupId,
+                batch_delay_ms: delayMs,
+                batch_jitter_ms: jitterMs,
+            },
+        }),
+    );
+
+    const approvedActions = actions.map((action) =>
+        saveActionQueueItem({
+            ...action,
+            status: "approved",
+            approved_at: nowIso(),
+            updated_at: nowIso(),
+        }),
+    );
+    const executed = body.run === true
+        ? await executeActionsSequentialWithDelay(approvedActions, delayMs, jitterMs)
+        : [];
+
+    return c.json({
+        ok: true,
+        data: {
+            requested: rawUids.length,
+            enqueued: approvedActions.length,
+            source,
+            target_group_id: targetGroupId,
+            source_group_id: sourceGroupId,
+            actions: approvedActions,
+            executed,
+            rate_limit: {
+                delay_ms: delayMs,
+                jitter_ms: jitterMs,
+                min_delay_ms: MIN_GROUP_INVITE_DELAY_MS,
+                daily_limit: dailyLimit,
+                remaining_today: remainingToday,
+            },
         },
     });
 });
