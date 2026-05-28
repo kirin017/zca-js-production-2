@@ -7,7 +7,14 @@ const dataDir = mkdtempSync(join(tmpdir(), "zca-chat-inbox-store-"));
 process.env.DATA_DIR = dataDir;
 
 try {
-    const { getMessageThreadState, loadMessageConversations, saveSyncedMessages, updateMessageThreadState } = await import(
+    const {
+        getMessageThreadState,
+        loadMessageConversations,
+        loadMessages,
+        saveAccountSnapshot,
+        saveSyncedMessages,
+        updateMessageThreadState,
+    } = await import(
         "../server/src/store.ts"
     );
     const accountId = "account-1";
@@ -106,6 +113,72 @@ try {
     assert.equal(unhandledState.handled_at, undefined);
     assert.equal(unhandledState.handled_by, undefined);
     assert.equal(getMessageThreadState(accountId, "user", threadId)?.handled_by, undefined);
+
+    const unnamedFriendId = "friend-with-name";
+    const unnamedGroupId = "group-with-name";
+    const groupSenderId = "group-sender-with-name";
+    saveAccountSnapshot({
+        accountId,
+        ownId: accountId,
+        displayName: "Account One",
+        friends: {
+            total: 2,
+            syncedAt: now,
+            source: "api",
+            items: [
+                { userId: unnamedFriendId, displayName: "Resolved Friend" },
+                { userId: groupSenderId, displayName: "Resolved Group Sender" },
+            ],
+        },
+        groups: {
+            total: 1,
+            syncedAt: now,
+            source: "api",
+            items: [{ groupId: unnamedGroupId, name: "Resolved Group" }],
+        },
+    });
+    saveSyncedMessages([
+        {
+            message_id: "unnamed-friend-message",
+            account_id: accountId,
+            thread_id: unnamedFriendId,
+            thread_type: "user",
+            direction: "inbound",
+            sender_id: unnamedFriendId,
+            message_text: "friend message without sender name",
+            timestamp: Date.parse(now),
+            sent_at: now,
+            synced_at: now,
+            updated_at: now,
+        },
+        {
+            message_id: "unnamed-group-message",
+            account_id: accountId,
+            thread_id: unnamedGroupId,
+            thread_type: "group",
+            direction: "inbound",
+            sender_id: groupSenderId,
+            message_text: "group message without sender name",
+            timestamp: Date.parse(now),
+            sent_at: now,
+            synced_at: now,
+            updated_at: now,
+        },
+    ]);
+
+    conversations = loadMessageConversations({ accountId, status: "all", q: "Resolved Friend" });
+    assert.equal(conversations.total, 1);
+    assert.equal(conversations.items[0]?.thread_label, "Resolved Friend");
+
+    conversations = loadMessageConversations({ accountId, status: "all", q: "Resolved Group" });
+    assert.equal(conversations.total, 1);
+    assert.equal(conversations.items[0]?.thread_label, "Resolved Group");
+
+    const friendMessages = loadMessages({ accountId, threadType: "user", threadId: unnamedFriendId });
+    assert.equal(friendMessages.items[0]?.sender_name, "Resolved Friend");
+
+    const groupMessages = loadMessages({ accountId, threadType: "group", threadId: unnamedGroupId });
+    assert.equal(groupMessages.items[0]?.sender_name, "Resolved Group Sender");
 
     console.log("chat inbox store checks passed");
 } finally {

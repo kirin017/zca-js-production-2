@@ -856,10 +856,10 @@ function comparableMessage(message: StoredSyncedMessage): string {
 }
 
 export function loadMessages(filters: StoredMessageFilters = {}): StoredMessageListResult {
+    const data = get();
     const limit = normalizeMessageLimit(filters.limit);
     const offset = Math.max(0, Math.floor(filters.offset ?? 0));
-    const matches = get()
-        .messages
+    const matches = data.messages
         .filter((message) => messageMatchesFilters(message, filters))
         .sort((left, right) => {
             if (!!left.pinned !== !!right.pinned) return left.pinned ? -1 : 1;
@@ -867,21 +867,21 @@ export function loadMessages(filters: StoredMessageFilters = {}): StoredMessageL
         });
 
     return {
-        items: matches.slice(offset, offset + limit),
+        items: matches.slice(offset, offset + limit).map((message) => withResolvedMessageDisplayName(data, message)),
         total: matches.length,
     };
 }
 
 export function loadRecentMessagesByTime(filters: StoredMessageFilters = {}): StoredMessageListResult {
+    const data = get();
     const limit = normalizeMessageLimit(filters.limit);
     const offset = Math.max(0, Math.floor(filters.offset ?? 0));
-    const matches = get()
-        .messages
+    const matches = data.messages
         .filter((message) => messageMatchesFilters(message, filters))
         .sort((left, right) => getMessageSortValue(right) - getMessageSortValue(left));
 
     return {
-        items: matches.slice(offset, offset + limit),
+        items: matches.slice(offset, offset + limit).map((message) => withResolvedMessageDisplayName(data, message)),
         total: matches.length,
     };
 }
@@ -1037,6 +1037,74 @@ function getMessageTime(message: StoredSyncedMessage): string | undefined {
     return message.sent_at ?? (message.timestamp ? new Date(message.timestamp).toISOString() : undefined) ?? message.synced_at;
 }
 
+function isStoreRecord(value: unknown): value is Record<string, unknown> {
+    return !!value && typeof value === "object" && !Array.isArray(value);
+}
+
+function asDisplayText(value: unknown): string | undefined {
+    if (value === undefined || value === null) return undefined;
+    const text = String(value).trim();
+    return text ? text : undefined;
+}
+
+function pickDisplayNameFromRaw(value: unknown): string | undefined {
+    if (!isStoreRecord(value)) return undefined;
+    for (const key of ["display_name", "displayName", "zalo_name", "zaloName", "dName", "name", "fullName", "nickname"]) {
+        const displayName = asDisplayText(value[key]);
+        if (displayName) return displayName;
+    }
+    return undefined;
+}
+
+function contactDisplayNameFromSnapshot(snapshot: StoredAccountSnapshot | undefined, userId: string): string | undefined {
+    const friend = snapshot?.friends?.items.find((item) => item.userId === userId);
+    return asDisplayText(friend?.displayName)
+        ?? asDisplayText(friend?.zaloName)
+        ?? asDisplayText(friend?.username)
+        ?? (snapshot?.ownId === userId ? asDisplayText(snapshot.displayName) : undefined);
+}
+
+function groupDisplayNameFromSnapshot(snapshot: StoredAccountSnapshot | undefined, groupId: string): string | undefined {
+    const group = snapshot?.groups?.items.find((item) => item.groupId === groupId);
+    return asDisplayText(group?.name);
+}
+
+function resolveContactDisplayName(data: StoreData, accountId: string, userId?: string): string | undefined {
+    if (!userId) return undefined;
+
+    const snapshot = data.accountSnapshots.find((item) => item.accountId === accountId);
+    const fromSnapshot = contactDisplayNameFromSnapshot(snapshot, userId);
+    if (fromSnapshot) return fromSnapshot;
+
+    const member = data.groupMembers.find((item) => item.zalo_uid === userId);
+    const fromMember = asDisplayText(member?.name) ?? pickDisplayNameFromRaw(member?.raw);
+    if (fromMember) return fromMember;
+
+    const lead = data.phoneLeads.find((item) => item.zalo_uid === userId);
+    const fromLead = asDisplayText(lead?.profile_name) ?? pickDisplayNameFromRaw(lead?.raw);
+    if (fromLead) return fromLead;
+
+    const namedMessage = data.messages.find((item) => item.sender_id === userId && !!item.sender_name);
+    return asDisplayText(namedMessage?.sender_name);
+}
+
+function resolveThreadDisplayName(data: StoreData, message: StoredSyncedMessage): string | undefined {
+    const snapshot = data.accountSnapshots.find((item) => item.accountId === message.account_id);
+    if (message.thread_type === "group") {
+        return groupDisplayNameFromSnapshot(snapshot, message.thread_id)
+            ?? resolveContactDisplayName(data, message.account_id, message.sender_id)
+            ?? message.sender_name;
+    }
+    return resolveContactDisplayName(data, message.account_id, message.thread_id)
+        ?? message.sender_name;
+}
+
+function withResolvedMessageDisplayName(data: StoreData, message: StoredSyncedMessage): StoredSyncedMessage {
+    if (message.sender_name || message.direction === "outbound") return message;
+    const senderName = resolveContactDisplayName(data, message.account_id, message.sender_id ?? message.thread_id);
+    return senderName ? { ...message, sender_name: senderName } : message;
+}
+
 function conversationMatchesQuery(summary: StoredMessageConversationSummary, q?: string): boolean {
     const query = q?.trim().toLowerCase();
     if (!query) return true;
@@ -1135,6 +1203,7 @@ export function loadMessageConversations(filters: StoredMessageConversationFilte
                 .slice()
                 .sort((left, right) => getMessageSortValue(right) - getMessageSortValue(left))[0];
             const latestInboundAt = latestInbound ? getMessageTime(latestInbound) : undefined;
+            const resolvedLatest = withResolvedMessageDisplayName(data, latest);
             const handledAt = state?.handled_at;
             const unhandledCount = handledAt
                 ? inbound.filter((item) => {
@@ -1159,11 +1228,11 @@ export function loadMessageConversations(filters: StoredMessageConversationFilte
                 inbound_count: inbound.length,
                 outbound_count: outbound.length,
                 unhandled_count: unhandledCount,
-                latest_message: latest,
+                latest_message: resolvedLatest,
                 latest_message_at: getMessageTime(latest),
                 latest_inbound_at: latestInboundAt,
                 latest_outbound_at: latestOutbound ? getMessageTime(latestOutbound) : undefined,
-                thread_label: latest.sender_name,
+                thread_label: resolveThreadDisplayName(data, latest),
             } satisfies StoredMessageConversationSummary;
         })
         .filter((summary) => {
