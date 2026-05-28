@@ -754,53 +754,65 @@ Known limitations:
   confirmation in this workflow.
 - Real new group invites were not executed during this QA pass.
 
-## Campaign Groups UX Redesign
+## Chat Inbox Zalo Name Resolution Pass
 
 Date: 2026-05-27
 
 Request summary:
 
-- Redesign `Chiến dịch` -> `Nhóm` because the group workflow was too crowded and hard to use.
-- Preserve the existing message inbox tab and keep the removed `Trợ lý AI` tab from returning during the rebase.
+- Fix Chat inbox rows and chat boxes showing numeric UID as the main name instead of the Zalo display name.
 
 Implementation summary:
 
-- Rebuilt the Groups tab as a workbench with a source hero, progress strip, source/import card, workflow rail,
-  collapsed scoring and follow-up sections, invite dashboard, and review tables.
-- Preserved group invite dashboard controls, invite batch form, friend batch form, message batch form, member filters,
-  row shortcuts, and existing DOM IDs/handlers.
-- Kept inbox under `Tin nhắn`; verified `tab-chat`, `panel-chat`, and visible `Trợ lý AI` text are absent.
-- Kept the CRM save action in the inbox workspace while avoiding the old AI assistant tab.
+- Added backend display-name resolution for stored messages and conversation summaries.
+- Conversation labels now prefer known Zalo names from account friend snapshots, group snapshots, scanned group members,
+  and resolved phone leads before falling back to UID.
+- Message timeline sender labels now resolve missing inbound `sender_name` values from the same local data sources.
+- Existing stored messages benefit from the new read-time resolution without requiring re-sync.
 
 Files changed:
 
-- `server/src/ui.ts`
-- `docs/FRONTEND_AUDIT.md`
+- `server/src/store.ts`
+- `scripts/check-chat-inbox-store.ts`
 - `docs/FRONTEND_FINAL_REPORT.md`
-- `docs/frontend-qa/campaign-groups-redesign-mobile.png`
-- `docs/frontend-qa/campaign-groups-redesign-tablet.png`
-- `docs/frontend-qa/campaign-groups-redesign-desktop.png`
-- `docs/frontend-qa/campaign-groups-redesign-console.log`
+- `docs/frontend-qa/chat-inbox-zalo-names-mobile.png`
+- `docs/frontend-qa/chat-inbox-zalo-names-tablet.png`
+- `docs/frontend-qa/chat-inbox-zalo-names-desktop.png`
 
-Browser QA status:
+Routes and states checked:
 
-- Checked `http://localhost:3324/ui` after restarting the local Node server.
-- Verified the `Tin nhắn` inbox shell, `Chiến dịch` -> `Nhóm` workbench, invite stats IDs, invite form IDs, friend/message follow-up IDs, and member table IDs.
-- Viewports checked: 390x844, 768x1024, 1440x900.
-- No page-level horizontal overflow was detected in the checked viewports.
-- Playwright reported no console errors; the existing Tailwind CDN warning remains pre-existing.
+- `http://localhost:3434/ui`
+- Chat tab.
+- Conversation list with local data containing `Huyền My` and `Nguyễn Hữu Huy`.
+- Selected chat workspace and message timeline sender labels.
+
+Viewport coverage:
+
+- Mobile: 390x844.
+- Tablet: 768x1024.
+- Desktop: 1440x900.
+
+Playwright/browser QA status:
+
+- Playwright MCP opened `/ui`, switched to Chat, and verified conversation titles are `Huyền My` and
+  `Nguyễn Hữu Huy` instead of UID-only strings.
+- Selected workspace title rendered `Huyền My`; inbound message bubble sender rendered `Huyền My`.
+- No console errors were reported. The existing Tailwind CDN production warning remains pre-existing.
+- No page-level horizontal overflow was detected at the checked viewports.
 
 Commands run and results:
 
-- `node --experimental-strip-types --check server/src/ui.ts`: passed.
-- `npm run lint`: passed.
-- `npm run build:esm`: passed.
-- `npm run build`: failed at `prebuild` because `bun` is not available in PATH on this machine.
+- `node --experimental-strip-types scripts/check-chat-inbox-store.ts`: passed.
+- `node --experimental-strip-types scripts/check-chat-inbox-routes.ts`: passed.
+- `npx eslint server/src/store.ts scripts/check-chat-inbox-store.ts`: passed.
+- Cached Bun binary `bun run lint`: passed.
+- Cached Bun binary `bun run build:esm`: passed.
+- Cached Bun binary `bun run build`: passed.
 
 Known limitations:
 
-- Real Zalo group/member invite actions were not executed during QA because they mutate live accounts and can consume quota.
-- Full package build still requires Bun to be installed or available in PATH.
+- If a UID has never appeared in friends, group members, phone leads, group snapshots, or any named stored message, the
+  UI still falls back to UID because no local Zalo name is available.
 
 ## Message Contact Identity Fix
 

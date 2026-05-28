@@ -1017,8 +1017,7 @@ export function loadMessages(filters: StoredMessageFilters = {}): StoredMessageL
     const data = get();
     const limit = normalizeMessageLimit(filters.limit);
     const offset = Math.max(0, Math.floor(filters.offset ?? 0));
-    const matches = data
-        .messages
+    const matches = data.messages
         .filter((message) => messageMatchesFilters(message, filters))
         .sort((left, right) => {
             if (!!left.pinned !== !!right.pinned) return left.pinned ? -1 : 1;
@@ -1035,8 +1034,7 @@ export function loadRecentMessagesByTime(filters: StoredMessageFilters = {}): St
     const data = get();
     const limit = normalizeMessageLimit(filters.limit);
     const offset = Math.max(0, Math.floor(filters.offset ?? 0));
-    const matches = data
-        .messages
+    const matches = data.messages
         .filter((message) => messageMatchesFilters(message, filters))
         .sort((left, right) => getMessageSortValue(right) - getMessageSortValue(left));
 
