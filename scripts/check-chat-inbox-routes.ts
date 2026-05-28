@@ -5,6 +5,9 @@ import { join } from "node:path";
 
 const dataDir = mkdtempSync(join(tmpdir(), "zca-chat-inbox-routes-"));
 process.env.DATA_DIR = dataDir;
+process.env.LLM_PROVIDER = "ollama";
+process.env.OLLAMA_API_KEY = "test-ollama-key";
+process.env.OLLAMA_BASE_URL = "https://ollama.com/api";
 const originalFetch = globalThis.fetch;
 let aiFetchCalls = 0;
 const aiRequestBodies: string[] = [];
