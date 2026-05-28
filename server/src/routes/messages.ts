@@ -1,3 +1,7 @@
+import { randomUUID } from "node:crypto";
+import { access, mkdir, readFile, unlink, writeFile } from "node:fs/promises";
+import { basename, dirname, extname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { Hono } from "hono";
 import { z } from "zod";
 import type { API } from "../../../dist/apis.js";
@@ -25,6 +29,19 @@ import {
 
 type MessagesEnv = { Variables: { api: API } };
 type SyncTarget = { threadId: string; threadType: StoredMessageThreadType };
+type BrowserUploadFile = {
+    name: string;
+    type: string;
+    size: number;
+    arrayBuffer: () => Promise<ArrayBuffer>;
+};
+type PersistedMessageFile = {
+    path: string;
+    attachment: Record<string, unknown>;
+};
+
+const __dirname = dirname(fileURLToPath(import.meta.url));
+const MESSAGE_UPLOAD_DIR = join(__dirname, "..", "..", "data", "message-uploads");
 
 const SyncBodySchema = z.object({
     mode: z.enum(["thread", "groups", "known_threads"]).default("groups"),
@@ -53,11 +70,36 @@ const SendTextSchema = z.object({
     text: z.string().trim().min(1).max(5000),
 });
 
+const SendMultipartTextSchema = z.object({
+    text: z.string().trim().max(5000).default(""),
+});
+
 const AiSuggestSchema = z.object({
     instruction: z.string().trim().max(1000).optional(),
 });
 
 const app = new Hono<MessagesEnv>();
+
+app.get("/media/:fileName", async (c) => {
+    const fileName = c.req.param("fileName");
+    if (basename(fileName) !== fileName) return c.text("Invalid media path", 400);
+
+    const filePath = join(MESSAGE_UPLOAD_DIR, fileName);
+    try {
+        await access(filePath);
+        const body = await readFile(filePath);
+        const contentType = mimeFromExtension(fileName);
+        return new Response(body, {
+            headers: {
+                "Content-Type": contentType,
+                "Content-Disposition": `inline; filename="${safeFileName(fileName)}"`,
+                "Cache-Control": "private, max-age=86400",
+            },
+        });
+    } catch {
+        return c.text("Media not found", 404);
+    }
+});
 
 function parseBoolean(value: string | undefined): boolean | undefined {
     if (value === undefined) return undefined;
@@ -81,6 +123,101 @@ function parseOffset(value: string | undefined): number {
     const parsed = Number(value ?? 0);
     if (!Number.isFinite(parsed)) return 0;
     return Math.max(0, Math.floor(parsed));
+}
+
+function isBrowserUploadFile(value: unknown): value is BrowserUploadFile {
+    return !!value
+        && typeof value === "object"
+        && "arrayBuffer" in value
+        && typeof (value as { arrayBuffer?: unknown }).arrayBuffer === "function"
+        && "name" in value
+        && "size" in value;
+}
+
+function safeFileName(value: string): string {
+    const name = basename(value || "attachment").replace(/[^\w.\-() ]+/g, "_").replace(/\s+/g, "_");
+    return name || "attachment";
+}
+
+function normalizeMediaUrl(fileName: string): string {
+    return `/messages/media/${encodeURIComponent(fileName)}`;
+}
+
+function mimeFromExtension(fileName: string): string {
+    const ext = extname(fileName).toLowerCase().replace(".", "");
+    const map: Record<string, string> = {
+        jpg: "image/jpeg",
+        jpeg: "image/jpeg",
+        png: "image/png",
+        webp: "image/webp",
+        gif: "image/gif",
+        mp4: "video/mp4",
+        pdf: "application/pdf",
+        txt: "text/plain; charset=utf-8",
+        csv: "text/csv; charset=utf-8",
+        json: "application/json; charset=utf-8",
+        doc: "application/msword",
+        docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        xls: "application/vnd.ms-excel",
+        xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        ppt: "application/vnd.ms-powerpoint",
+        pptx: "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+        zip: "application/zip",
+        rar: "application/vnd.rar",
+    };
+    return map[ext] ?? "application/octet-stream";
+}
+
+function isImageFile(fileName: string, mimeType: string): boolean {
+    return mimeType.startsWith("image/") || ["jpg", "jpeg", "png", "webp", "gif"].includes(extname(fileName).toLowerCase().slice(1));
+}
+
+function isVideoFile(fileName: string, mimeType: string): boolean {
+    return mimeType.startsWith("video/") || extname(fileName).toLowerCase() === ".mp4";
+}
+
+async function persistMessageUploads(values: unknown[]): Promise<PersistedMessageFile[]> {
+    const files = values.filter(isBrowserUploadFile).filter((file) => file.size > 0);
+    if (!files.length) return [];
+
+    await mkdir(MESSAGE_UPLOAD_DIR, { recursive: true });
+
+    const persisted: PersistedMessageFile[] = [];
+    for (const file of files) {
+        const originalName = safeFileName(file.name || "attachment");
+        const storedName = `${Date.now()}_${randomUUID()}_${originalName}`;
+        const path = join(MESSAGE_UPLOAD_DIR, storedName);
+        const buffer = Buffer.from(await file.arrayBuffer());
+        await writeFile(path, buffer);
+
+        const mimeType = file.type || mimeFromExtension(originalName);
+        const url = normalizeMediaUrl(storedName);
+        const ext = extname(originalName).toLowerCase().replace(".", "");
+        persisted.push({
+            path,
+            attachment: {
+                title: originalName,
+                description: `${file.size} bytes`,
+                href: url,
+                thumb: isImageFile(originalName, mimeType) ? url : "",
+                childnumber: 0,
+                action: "",
+                params: JSON.stringify({
+                    fileSize: String(file.size),
+                    fileExt: ext,
+                    mimeType,
+                    local: true,
+                    video: isVideoFile(originalName, mimeType),
+                }),
+                type: mimeType,
+            },
+        });
+    }
+    return persisted;
+}
+
+async function removePersistedFiles(files: PersistedMessageFile[]) {
+    await Promise.all(files.map((file) => unlink(file.path).catch(() => undefined)));
 }
 
 function makeSyncRun(accountId: string, body: z.infer<typeof SyncBodySchema>): StoredMessageSyncRun {
@@ -354,17 +491,47 @@ app.post("/:accountId/thread/:threadType/:threadId/send", async (c) => {
     const threadType = parseThreadTypeParam(c.req.param("threadType"));
     if (!threadType) return c.json({ ok: false, error: "Invalid threadType" }, 400);
 
-    let body: unknown;
-    try { body = await c.req.json(); } catch { return c.json({ ok: false, error: "Invalid JSON body" }, 400); }
+    const contentType = c.req.header("content-type") ?? "";
+    let text = "";
+    let attachments: PersistedMessageFile[] = [];
 
-    const parsed = SendTextSchema.safeParse(body);
-    if (!parsed.success) return c.json({ ok: false, error: parsed.error.flatten() }, 400);
+    if (contentType.includes("multipart/form-data")) {
+        let form: FormData;
+        try {
+            form = await c.req.formData();
+        } catch {
+            return c.json({ ok: false, error: "Invalid multipart body" }, 400);
+        }
+
+        const parsed = SendMultipartTextSchema.safeParse({ text: form.get("text") ?? "" });
+        if (!parsed.success) return c.json({ ok: false, error: parsed.error.flatten() }, 400);
+        text = parsed.data.text;
+        attachments = await persistMessageUploads([
+            ...form.getAll("attachments"),
+            ...form.getAll("files"),
+        ]);
+    } else {
+        let body: unknown;
+        try { body = await c.req.json(); } catch { return c.json({ ok: false, error: "Invalid JSON body" }, 400); }
+
+        const parsed = SendTextSchema.safeParse(body);
+        if (!parsed.success) return c.json({ ok: false, error: parsed.error.flatten() }, 400);
+        text = parsed.data.text;
+    }
+
+    if (!text && !attachments.length) {
+        return c.json({ ok: false, error: "Text or attachment is required" }, 400);
+    }
 
     const api = c.get("api");
     const threadId = c.req.param("threadId");
     const threadTypeCode = threadType === "group" ? 1 : 0;
     try {
-        const response = await api.sendMessage({ msg: parsed.data.text }, threadId, threadTypeCode);
+        const localAttachments = attachments.map((file) => file.attachment);
+        const response = await api.sendMessage({
+            msg: text,
+            attachments: attachments.length ? attachments.map((file) => file.path) : undefined,
+        }, threadId, threadTypeCode);
         const sentAt = new Date().toISOString();
         const rawResponse = response && typeof response === "object" && !Array.isArray(response)
             ? response as Record<string, unknown>
@@ -383,8 +550,14 @@ app.post("/:accountId/thread/:threadType/:threadId/send", async (c) => {
                     ...messagePayload,
                     idTo: threadId,
                     uidFrom: "0",
-                    msg: parsed.data.text,
-                    content: parsed.data.text,
+                    msg: text,
+                    content: text || localAttachments[0] || "",
+                    attachments: localAttachments.length ? localAttachments : undefined,
+                    msgType: localAttachments.length
+                        ? localAttachments.some((item) => String(item.type || "").startsWith("image/"))
+                            ? "chat.photo"
+                            : "share.file"
+                        : undefined,
                     ts: Date.now(),
                 },
             },
@@ -394,6 +567,7 @@ app.post("/:accountId/thread/:threadType/:threadId/send", async (c) => {
         const saved = normalized ? saveSyncedMessages([normalized]) : undefined;
         return c.json({ ok: true, data: { response, message: saved?.items[0] } });
     } catch (err) {
+        await removePersistedFiles(attachments);
         return c.json({ ok: false, error: err instanceof Error ? err.message : String(err) }, 500);
     }
 });

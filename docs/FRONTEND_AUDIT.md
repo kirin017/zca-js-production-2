@@ -181,3 +181,23 @@ Implementation direction:
 - Move scoring and follow-up actions into disclosures so the default screen is easier to scan.
 - Preserve group invite dashboard, group invite batch form, friend batch form, message batch form, member filters, and CSV/export actions.
 - Validate with browser QA at mobile, tablet, and desktop viewports.
+
+## AI Provider Configuration Addendum
+
+Date: 2026-05-28
+
+Requested scope: make the bot default to OpenRouter and add controls for provider selection, API key management, usage, cost, and token tracking.
+
+Findings:
+
+- The standalone `ui/` app and main server chat both expose AI workflows, but provider/model behavior is not configurable from the UI.
+- Existing chat metadata shows timing and token totals after each answer, but there is no persistent usage ledger or cost summary.
+- API keys must not be embedded in frontend HTML or committed source; management should mask saved keys and allow delete/replace.
+- Adding provider controls affects navigation and settings-level workflows, so the change should stay focused and reuse existing card, field, button, and tab patterns.
+
+Implementation direction:
+
+- Add a compact AI settings panel using existing tokens and form components.
+- Surface provider, model, OpenRouter routing options, masked key state, local usage totals, and remote OpenRouter key usage where available.
+- Keep chat and bot workflows intact while routing model calls through a shared backend provider module.
+- Validate responsive layout at mobile, tablet, and desktop widths and record results in `docs/FRONTEND_FINAL_REPORT.md`.

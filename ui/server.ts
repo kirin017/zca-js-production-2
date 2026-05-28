@@ -4,10 +4,19 @@ import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
 import { join } from "path";
 import { readFileSync } from "fs";
+import {
+    callLlmChat,
+    deleteLlmKey,
+    getLlmConfig,
+    getLlmUsageSummary,
+    getOpenRouterKeyUsage,
+    parseToolArguments,
+    resetLlmUsage,
+    updateLlmConfig,
+    type LlmChatMessage,
+    type LlmTool,
+} from "../server/src/llm.ts";
 
-const OLLAMA_BASE = "https://ollama.com/api";
-const OLLAMA_KEY = "2e741e09c13f46b3a02a7e8fc9a53001.gHXQvO2YG_lD9d7WOMLnr5DS";
-const MODEL = "deepseek-v4-flash";
 const PORT = Number(process.env.PORT ?? 3000);
 const MCP_DIST = join(import.meta.dir, "../mcp/dist/index.js");
 const PUBLIC_HTML = join(import.meta.dir, "public/index.html");
@@ -19,7 +28,7 @@ type AppState = "idle" | "qr_pending" | "logged_in";
 let appState: AppState = "idle";
 let zaloApi: API | null = null;
 let mcpClient: Client | null = null;
-let ollamaTools: OllamaTool[] = [];
+let llmTools: LlmTool[] = [];
 let savedCreds: { cookie: unknown; imei: string; userAgent: string } | null = null;
 let cachedQRImage: string | null = null; // last QR image, sent to late-joining clients
 
@@ -44,14 +53,9 @@ function broadcastEvent(data: unknown) {
 
 // ── MCP ───────────────────────────────────────────────────────────────────────
 
-interface OllamaTool {
-    type: "function";
-    function: { name: string; description: string; parameters: unknown };
-}
-
 async function startMCP(creds: typeof savedCreds) {
     if (!creds) return;
-    if (mcpClient) { try { await mcpClient.close(); } catch { /* ignore */ } mcpClient = null; ollamaTools = []; }
+    if (mcpClient) { try { await mcpClient.close(); } catch { /* ignore */ } mcpClient = null; llmTools = []; }
 
     const env: Record<string, string> = {};
     for (const [k, v] of Object.entries(process.env)) { if (v !== undefined) env[k] = v; }
@@ -64,7 +68,7 @@ async function startMCP(creds: typeof savedCreds) {
     await client.connect(transport);
 
     const { tools } = await client.listTools();
-    ollamaTools = tools.map((t) => ({
+    llmTools = tools.map((t) => ({
         type: "function",
         function: { name: t.name, description: t.description ?? "", parameters: t.inputSchema },
     }));
@@ -156,27 +160,9 @@ async function startQRLogin() {
     }
 }
 
-// ── Ollama / Agent loop ───────────────────────────────────────────────────────
+// ── LLM / Agent loop ─────────────────────────────────────────────────────────
 
-interface ChatMessage {
-    role: "system" | "user" | "assistant" | "tool";
-    content: string;
-    tool_calls?: { function: { name: string; arguments: Record<string, unknown> } }[];
-}
-
-async function callOllama(messages: ChatMessage[]): Promise<ChatMessage> {
-    const body: Record<string, unknown> = { model: MODEL, messages, stream: false };
-    if (ollamaTools.length) body.tools = ollamaTools;
-
-    const res = await fetch(`${OLLAMA_BASE}/chat`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json", Authorization: `Bearer ${OLLAMA_KEY}` },
-        body: JSON.stringify(body),
-    });
-
-    if (!res.ok) throw new Error(`Ollama ${res.status}: ${await res.text()}`);
-    return ((await res.json()) as { message: ChatMessage }).message;
-}
+type ChatMessage = LlmChatMessage;
 
 async function* agentLoop(
     messages: ChatMessage[],
@@ -190,17 +176,68 @@ async function* agentLoop(
         ...messages,
     ];
 
+    const totalTokens = { prompt: 0, completion: 0 };
+    let totalCostCredits = 0;
+    const t0 = Date.now();
+
+    yield { type: "start", ts: t0 };
+
     while (true) {
-        const response = await callOllama(history);
+        const llmResult = await callLlmChat({
+            messages: history,
+            tools: llmTools,
+            source: "standalone-ui",
+        });
+        const response = llmResult.message;
+        const usage = llmResult.usage;
+        totalTokens.prompt += usage.promptTokens;
+        totalTokens.completion += usage.completionTokens;
+        totalCostCredits += usage.costCredits ?? 0;
+
         history.push(response);
 
         if (!response.tool_calls?.length) {
-            yield { type: "done", content: response.content };
+            yield {
+                type: "done",
+                content: response.content,
+                tokens: {
+                    prompt: totalTokens.prompt,
+                    completion: totalTokens.completion,
+                    total: totalTokens.prompt + totalTokens.completion,
+                },
+                costCredits: totalCostCredits,
+                provider: llmResult.provider,
+                routedProvider: llmResult.routedProvider,
+                model: llmResult.model,
+                durationMs: Date.now() - t0,
+            };
             return;
         }
 
+        yield {
+            type: "llm_done",
+            tokens: {
+                prompt_tokens: usage.promptTokens,
+                completion_tokens: usage.completionTokens,
+                total_tokens: usage.totalTokens,
+                reasoning_tokens: usage.reasoningTokens,
+                cached_tokens: usage.cachedTokens,
+            },
+            costCredits: usage.costCredits,
+            provider: llmResult.provider,
+            routedProvider: llmResult.routedProvider,
+            model: llmResult.model,
+            durationMs: llmResult.durationMs,
+        };
+
         for (const tc of response.tool_calls) {
-            const { name, arguments: args } = tc.function;
+            const { name } = tc.function;
+            let args: Record<string, unknown>;
+            try {
+                args = parseToolArguments(tc.function.arguments);
+            } catch (error) {
+                args = { _parseError: error instanceof Error ? error.message : String(error) };
+            }
             yield { type: "tool_call", name, args };
 
             let result: string;
@@ -213,7 +250,7 @@ async function* agentLoop(
             }
 
             yield { type: "tool_result", name, result };
-            history.push({ role: "tool", content: result });
+            history.push({ role: "tool", tool_call_id: tc.id, content: result });
         }
     }
 }
@@ -232,22 +269,62 @@ Bun.serve({
         }
 
         if (pathname === "/api/status" && req.method === "GET") {
+            const llm = getLlmConfig();
             return Response.json({
                 state: appState,
-                toolCount: ollamaTools.length,
-                model: MODEL,
+                toolCount: llmTools.length,
+                model: llm.model,
+                provider: llm.provider,
+                llm,
                 hasMcp: !!mcpClient,
             });
         }
 
         if (pathname === "/api/tools" && req.method === "GET") {
             return Response.json(
-                ollamaTools.map((t) => ({
+                llmTools.map((t) => ({
                     name: t.function.name,
                     description: t.function.description,
                     parameters: t.function.parameters,
                 })),
             );
+        }
+
+        if (pathname === "/api/llm/config" && req.method === "GET") {
+            return Response.json({ ok: true, data: getLlmConfig() });
+        }
+
+        if (pathname === "/api/llm/config" && req.method === "PUT") {
+            const body = await req.json().catch(() => null);
+            if (!body || typeof body !== "object") {
+                return Response.json({ ok: false, error: "Invalid JSON" }, { status: 400 });
+            }
+            return Response.json({ ok: true, data: updateLlmConfig(body as Parameters<typeof updateLlmConfig>[0]) });
+        }
+
+        if (pathname === "/api/llm/key" && req.method === "DELETE") {
+            const provider = new URL(req.url).searchParams.get("provider");
+            return Response.json({ ok: true, data: deleteLlmKey(provider) });
+        }
+
+        if (pathname === "/api/llm/usage" && req.method === "GET") {
+            const limit = Number(new URL(req.url).searchParams.get("limit") ?? 100);
+            return Response.json({ ok: true, data: getLlmUsageSummary(limit) });
+        }
+
+        if (pathname === "/api/llm/usage/reset" && req.method === "POST") {
+            resetLlmUsage();
+            return Response.json({ ok: true, data: getLlmUsageSummary() });
+        }
+
+        if (pathname === "/api/llm/openrouter/key" && req.method === "GET") {
+            try {
+                return Response.json({ ok: true, data: await getOpenRouterKeyUsage() });
+            } catch (error) {
+                return Response.json({ ok: false, error: error instanceof Error ? error.message : String(error) }, {
+                    status: 400,
+                });
+            }
         }
 
         if (pathname === "/api/recent-messages" && req.method === "POST") {
