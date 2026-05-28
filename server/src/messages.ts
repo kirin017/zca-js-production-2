@@ -119,6 +119,10 @@ function getContentKind(data: Record<string, unknown>): string | undefined {
     return asString(contentRecord?.type ?? data.msgType ?? data.type);
 }
 
+function getSenderAvatar(data: Record<string, unknown>): string | undefined {
+    return asString(data.avatar ?? data.avatar_25 ?? data.senderAvatar ?? data.userAvatar ?? data.avt);
+}
+
 function buildMessageId(
     accountId: string,
     threadType: StoredMessageThreadType,
@@ -167,6 +171,7 @@ export function normalizeStoredMessage(
         direction: getDirection(input, data, ownId),
         sender_id: getSenderId(data, ownId),
         sender_name: asString(data.dName ?? data.senderName ?? data.displayName),
+        sender_avatar: getSenderAvatar(data),
         message_text: messageText,
         message_type: asString(data.msgType ?? contentKind),
         status: asNumber(data.status),

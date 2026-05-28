@@ -6,23 +6,15 @@ import { fileURLToPath } from "node:url";
 import { loadSessions } from "./store.ts";
 import type { StoredMessageThreadType, StoredSyncedMessage } from "./store.ts";
 import { type PaymentToolContext } from "./payos.ts";
+import { callLlmChat, parseToolArguments, type LlmChatMessage, type LlmTool } from "./llm.ts";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ZALO_MCP_DIST = join(__dirname, "../../mcp/dist/index.js");
 const PAYOS_MCP_SOURCE = join(__dirname, "../../mcp/src/payos.ts");
 
-const OLLAMA_BASE = "https://ollama.com/api";
-const OLLAMA_KEY = "2e741e09c13f46b3a02a7e8fc9a53001.gHXQvO2YG_lD9d7WOMLnr5DS";
-export const MODEL = "deepseek-v4-flash";
-
-interface OllamaTool {
-    type: "function";
-    function: { name: string; description: string; parameters: unknown };
-}
-
 interface McpSession {
     client: Client;
-    tools: OllamaTool[];
+    tools: LlmTool[];
     toolNames: Set<string>;
 }
 
@@ -112,12 +104,12 @@ async function connectZaloMcp(accountId: string): Promise<number> {
     await client.connect(transport);
 
     const { tools } = await client.listTools();
-    const ollamaTools: OllamaTool[] = tools.map((t) => ({
+    const llmTools: LlmTool[] = tools.map((t) => ({
         type: "function",
         function: { name: t.name, description: t.description ?? "", parameters: t.inputSchema },
     }));
 
-    zaloMcpSessions.set(accountId, { client, tools: ollamaTools, toolNames: new Set(tools.map((tool) => tool.name)) });
+    zaloMcpSessions.set(accountId, { client, tools: llmTools, toolNames: new Set(tools.map((tool) => tool.name)) });
     console.log(`[MCP:Zalo] Connected for "${accountId}" — ${tools.length} tools`);
     return tools.length;
 }
@@ -139,12 +131,12 @@ export async function connectPayosMcp(): Promise<number> {
     await client.connect(transport);
 
     const { tools } = await client.listTools();
-    const ollamaTools: OllamaTool[] = tools.map((t) => ({
+    const llmTools: LlmTool[] = tools.map((t) => ({
         type: "function",
         function: { name: t.name, description: t.description ?? "", parameters: t.inputSchema },
     }));
 
-    payosMcpSession = { client, tools: ollamaTools, toolNames: new Set(tools.map((tool) => tool.name)) };
+    payosMcpSession = { client, tools: llmTools, toolNames: new Set(tools.map((tool) => tool.name)) };
     console.log(`[MCP:PayOS] Connected — ${tools.length} tools`);
     return tools.length;
 }
@@ -185,11 +177,7 @@ export async function callMcpTool(accountId: string, name: string, args: Record<
     }
 }
 
-export interface ChatMessage {
-    role: "system" | "user" | "assistant" | "tool";
-    content: string;
-    tool_calls?: { function: { name: string; arguments: Record<string, unknown> } }[];
-}
+export type ChatMessage = LlmChatMessage;
 
 export interface AgentLoopContext {
     payment?: PaymentToolContext;
@@ -217,34 +205,6 @@ function getMessageTimeValue(message: StoredSyncedMessage): number {
         ?? 0;
 }
 
-async function callOllama(
-    messages: ChatMessage[],
-    tools: OllamaTool[],
-): Promise<{ message: ChatMessage; usage: { prompt_tokens: number; completion_tokens: number; total_tokens: number } }> {
-    const body: Record<string, unknown> = { model: MODEL, messages, stream: false };
-    if (tools.length) body.tools = tools;
-
-    const res = await fetch(`${OLLAMA_BASE}/chat`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json", Authorization: `Bearer ${OLLAMA_KEY}` },
-        body: JSON.stringify(body),
-    });
-
-    if (!res.ok) throw new Error(`Ollama ${res.status}: ${await res.text()}`);
-    const json = (await res.json()) as {
-        message: ChatMessage;
-        eval_count?: number;
-        prompt_eval_count?: number;
-        total_duration?: number;
-    };
-    const usage = {
-        prompt_tokens: json.prompt_eval_count ?? 0,
-        completion_tokens: json.eval_count ?? 0,
-        total_tokens: (json.prompt_eval_count ?? 0) + (json.eval_count ?? 0),
-    };
-    return { message: json.message, usage };
-}
-
 export async function suggestConversationReply(input: ConversationReplySuggestionInput): Promise<string> {
     const recentMessages = input.messages
         .slice()
@@ -269,7 +229,11 @@ export async function suggestConversationReply(input: ConversationReplySuggestio
     ]
         .filter(Boolean)
         .join("\n");
-    const { message } = await callOllama([{ role: "user", content: prompt }], []);
+    const { message } = await callLlmChat({
+        messages: [{ role: "user", content: prompt }],
+        tools: [],
+        source: "reply-suggestion",
+    });
     return message.content.trim();
 }
 
@@ -299,17 +263,24 @@ export async function* agentLoop(
     ];
 
     const totalTokens = { prompt: 0, completion: 0 };
+    let totalCostCredits = 0;
     const t0 = Date.now();
 
     yield { type: "start", ts: t0 };
 
     while (true) {
-        const callStart = Date.now();
-        const { message: response, usage } = await callOllama(history, tools);
-        const callMs = Date.now() - callStart;
+        const llmResult = await callLlmChat({
+            messages: history,
+            tools,
+            source: "server-chat",
+        });
+        const response = llmResult.message;
+        const usage = llmResult.usage;
+        const callMs = llmResult.durationMs;
 
-        totalTokens.prompt += usage.prompt_tokens;
-        totalTokens.completion += usage.completion_tokens;
+        totalTokens.prompt += usage.promptTokens;
+        totalTokens.completion += usage.completionTokens;
+        totalCostCredits += usage.costCredits ?? 0;
 
         history.push(response);
 
@@ -318,6 +289,10 @@ export async function* agentLoop(
                 type: "done",
                 content: response.content,
                 tokens: { prompt: totalTokens.prompt, completion: totalTokens.completion, total: totalTokens.prompt + totalTokens.completion },
+                costCredits: totalCostCredits,
+                provider: llmResult.provider,
+                routedProvider: llmResult.routedProvider,
+                model: llmResult.model,
                 durationMs: Date.now() - t0,
             };
             return;
@@ -325,12 +300,28 @@ export async function* agentLoop(
 
         yield {
             type: "llm_done",
-            tokens: usage,
+            tokens: {
+                prompt_tokens: usage.promptTokens,
+                completion_tokens: usage.completionTokens,
+                total_tokens: usage.totalTokens,
+                reasoning_tokens: usage.reasoningTokens,
+                cached_tokens: usage.cachedTokens,
+            },
+            costCredits: usage.costCredits,
+            provider: llmResult.provider,
+            routedProvider: llmResult.routedProvider,
+            model: llmResult.model,
             durationMs: callMs,
         };
 
         for (const tc of response.tool_calls) {
-            const { name, arguments: args } = tc.function;
+            const { name } = tc.function;
+            let args: Record<string, unknown>;
+            try {
+                args = parseToolArguments(tc.function.arguments);
+            } catch (error) {
+                args = { _parseError: error instanceof Error ? error.message : String(error) };
+            }
             const toolStart = Date.now();
             yield { type: "tool_call", name, args };
 
@@ -353,7 +344,7 @@ export async function* agentLoop(
             const toolMs = Date.now() - toolStart;
 
             yield { type: "tool_result", name, result, durationMs: toolMs };
-            history.push({ role: "tool", content: result });
+            history.push({ role: "tool", tool_call_id: tc.id, content: result });
         }
     }
 }

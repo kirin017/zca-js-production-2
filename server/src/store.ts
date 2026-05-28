@@ -330,6 +330,7 @@ export type StoredSyncedMessage = {
     direction: StoredMessageDirection;
     sender_id?: string;
     sender_name?: string;
+    sender_avatar?: string;
     message_text?: string;
     message_type?: string;
     status?: number;
@@ -458,6 +459,7 @@ export type StoredMessageConversationSummary = {
     latest_inbound_at?: string;
     latest_outbound_at?: string;
     thread_label?: string;
+    thread_avatar?: string;
 };
 
 export type StoredMessageConversationFilters = {
@@ -796,6 +798,162 @@ function getMessageSortValue(message: StoredSyncedMessage): number {
     return Number.isFinite(syncedAt) ? syncedAt : 0;
 }
 
+function cleanText(value: unknown): string | undefined {
+    if (value === undefined || value === null) return undefined;
+    const text = String(value).trim();
+    return text ? text : undefined;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+    return !!value && typeof value === "object" && !Array.isArray(value);
+}
+
+function isOpaqueNumericId(value: string | undefined): boolean {
+    return !!value && /^[0-9]{8,}$/.test(value);
+}
+
+function normalizeAvatarUrl(value: unknown): string | undefined {
+    const url = cleanText(value);
+    if (!url) return undefined;
+    return url.startsWith("//") ? `https:${url}` : url;
+}
+
+function firstText(...values: unknown[]): string | undefined {
+    for (const value of values) {
+        const text = cleanText(value);
+        if (text) return text;
+    }
+    return undefined;
+}
+
+function preferHumanName(existing: unknown, resolved: unknown, id: string | undefined, fallback?: string): string | undefined {
+    const existingText = cleanText(existing);
+    if (existingText && existingText !== id && !isOpaqueNumericId(existingText)) return existingText;
+    return cleanText(resolved) ?? existingText ?? fallback;
+}
+
+function getSnapshot(data: StoreData, accountId: string): StoredAccountSnapshot | undefined {
+    return data.accountSnapshots.find((snapshot) => snapshot.accountId === accountId);
+}
+
+function resolveUserIdentity(data: StoreData, accountId: string, userId: string | undefined): {
+    name?: string;
+    avatar?: string;
+} {
+    const id = cleanText(userId);
+    const snapshot = getSnapshot(data, accountId);
+
+    if (id && snapshot) {
+        const ownIds = [snapshot.ownId, snapshot.accountId, snapshot.profile?.userId].map(cleanText).filter(Boolean);
+        if (ownIds.includes(id)) {
+            return {
+                name: firstText(snapshot.profile?.displayName, snapshot.profile?.zaloName, snapshot.displayName, snapshot.ownId),
+                avatar: normalizeAvatarUrl(snapshot.profile?.avatar),
+            };
+        }
+
+        const friend = snapshot.friends?.items.find((item) => item.userId === id);
+        if (friend) {
+            return {
+                name: firstText(friend.displayName, friend.zaloName, friend.username),
+                avatar: normalizeAvatarUrl(friend.avatar),
+            };
+        }
+    }
+
+    const account = data.zaloAccounts.find((item) => item.own_id === id || item.account_id === id);
+    if (account) {
+        return { name: firstText(account.display_name, account.own_id, account.account_id) };
+    }
+
+    const lead = data.phoneLeads.find((item) => item.zalo_uid === id);
+    if (lead) {
+        return { name: firstText(lead.profile_name, lead.zalo_uid) };
+    }
+
+    const member = data.groupMembers.find((item) => item.zalo_uid === id);
+    if (member) {
+        return { name: firstText(member.name, member.zalo_uid) };
+    }
+
+    return {};
+}
+
+function resolveGroupIdentity(data: StoreData, accountId: string, groupId: string | undefined): {
+    name?: string;
+    avatar?: string;
+} {
+    const id = cleanText(groupId);
+    const snapshot = getSnapshot(data, accountId);
+    const group = snapshot?.groups?.items.find((item) => item.groupId === id);
+    if (group) {
+        return {
+            name: firstText(group.name, group.groupId),
+            avatar: normalizeAvatarUrl(group.avatar),
+        };
+    }
+
+    const candidate = data.groupCandidates.find((item) => item.group_id === id);
+    if (candidate) {
+        return { name: firstText(candidate.name, candidate.group_id) };
+    }
+
+    return {};
+}
+
+function rawMessageName(raw: unknown): string | undefined {
+    if (!isRecord(raw)) return undefined;
+    return firstText(raw.dName, raw.senderName, raw.displayName, raw.zaloName, raw.name);
+}
+
+function rawMessageAvatar(raw: unknown): string | undefined {
+    if (!isRecord(raw)) return undefined;
+    return normalizeAvatarUrl(firstText(raw.avatar, raw.avatar_25, raw.senderAvatar, raw.userAvatar, raw.avt));
+}
+
+function enrichStoredMessage(data: StoreData, message: StoredSyncedMessage): StoredSyncedMessage {
+    const snapshot = getSnapshot(data, message.account_id);
+    const senderId = message.sender_id ?? (message.direction === "outbound" ? snapshot?.ownId : message.thread_id);
+    const identity = resolveUserIdentity(data, message.account_id, senderId);
+    const rawName = rawMessageName(message.raw);
+    const rawAvatar = rawMessageAvatar(message.raw);
+    const senderName = preferHumanName(
+        message.sender_name,
+        rawName ?? identity.name,
+        senderId,
+        message.direction === "outbound" ? "Bạn" : undefined,
+    );
+    const senderAvatar = normalizeAvatarUrl(message.sender_avatar) ?? rawAvatar ?? identity.avatar;
+
+    return {
+        ...message,
+        sender_name: senderName,
+        sender_avatar: senderAvatar,
+    };
+}
+
+function resolveThreadIdentity(
+    data: StoreData,
+    accountId: string,
+    threadType: StoredMessageThreadType,
+    threadId: string,
+    messages: StoredSyncedMessage[],
+): {
+    name?: string;
+    avatar?: string;
+} {
+    if (threadType === "group") {
+        return resolveGroupIdentity(data, accountId, threadId);
+    }
+
+    const userIdentity = resolveUserIdentity(data, accountId, threadId);
+    const threadMessage = messages.find((message) => message.sender_id === threadId && message.direction === "inbound");
+    return {
+        name: firstText(userIdentity.name, threadMessage?.sender_name),
+        avatar: normalizeAvatarUrl(userIdentity.avatar) ?? normalizeAvatarUrl(threadMessage?.sender_avatar),
+    };
+}
+
 function messageMatchesFilters(message: StoredSyncedMessage, filters: StoredMessageFilters): boolean {
     if (filters.accountId && message.account_id !== filters.accountId) return false;
     if (!filters.includeHidden && message.hidden) return false;
@@ -856,9 +1014,10 @@ function comparableMessage(message: StoredSyncedMessage): string {
 }
 
 export function loadMessages(filters: StoredMessageFilters = {}): StoredMessageListResult {
+    const data = get();
     const limit = normalizeMessageLimit(filters.limit);
     const offset = Math.max(0, Math.floor(filters.offset ?? 0));
-    const matches = get()
+    const matches = data
         .messages
         .filter((message) => messageMatchesFilters(message, filters))
         .sort((left, right) => {
@@ -867,21 +1026,22 @@ export function loadMessages(filters: StoredMessageFilters = {}): StoredMessageL
         });
 
     return {
-        items: matches.slice(offset, offset + limit),
+        items: matches.slice(offset, offset + limit).map((message) => enrichStoredMessage(data, message)),
         total: matches.length,
     };
 }
 
 export function loadRecentMessagesByTime(filters: StoredMessageFilters = {}): StoredMessageListResult {
+    const data = get();
     const limit = normalizeMessageLimit(filters.limit);
     const offset = Math.max(0, Math.floor(filters.offset ?? 0));
-    const matches = get()
+    const matches = data
         .messages
         .filter((message) => messageMatchesFilters(message, filters))
         .sort((left, right) => getMessageSortValue(right) - getMessageSortValue(left));
 
     return {
-        items: matches.slice(offset, offset + limit),
+        items: matches.slice(offset, offset + limit).map((message) => enrichStoredMessage(data, message)),
         total: matches.length,
     };
 }
@@ -1124,10 +1284,12 @@ export function loadMessageConversations(filters: StoredMessageConversationFilte
     const summaries = Array.from(grouped.values())
         .map((messages) => {
             const sorted = messages.slice().sort((left, right) => getMessageSortValue(right) - getMessageSortValue(left));
+            const enriched = sorted.map((message) => enrichStoredMessage(data, message));
             const latest = sorted[0];
+            const enrichedLatest = enriched[0];
             const state = getThreadState(data, latest.account_id, latest.thread_type, latest.thread_id);
-            const inbound = sorted.filter((item) => item.direction === "inbound");
-            const outbound = sorted.filter((item) => item.direction === "outbound");
+            const inbound = enriched.filter((item) => item.direction === "inbound");
+            const outbound = enriched.filter((item) => item.direction === "outbound");
             const latestInbound = inbound
                 .slice()
                 .sort((left, right) => getMessageSortValue(right) - getMessageSortValue(left))[0];
@@ -1145,6 +1307,13 @@ export function loadMessageConversations(filters: StoredMessageConversationFilte
                   ? 0
                   : inbound.length;
             const handled = !!state?.handled && unhandledCount === 0;
+            const threadIdentity = resolveThreadIdentity(
+                data,
+                latest.account_id,
+                latest.thread_type,
+                latest.thread_id,
+                enriched,
+            );
 
             return {
                 account_id: latest.account_id,
@@ -1159,11 +1328,12 @@ export function loadMessageConversations(filters: StoredMessageConversationFilte
                 inbound_count: inbound.length,
                 outbound_count: outbound.length,
                 unhandled_count: unhandledCount,
-                latest_message: latest,
+                latest_message: enrichedLatest,
                 latest_message_at: getMessageTime(latest),
                 latest_inbound_at: latestInboundAt,
                 latest_outbound_at: latestOutbound ? getMessageTime(latestOutbound) : undefined,
-                thread_label: latest.sender_name,
+                thread_label: preferHumanName(undefined, threadIdentity.name, latest.thread_id, latest.thread_id),
+                thread_avatar: threadIdentity.avatar,
             } satisfies StoredMessageConversationSummary;
         })
         .filter((summary) => {

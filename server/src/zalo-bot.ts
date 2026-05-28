@@ -5,6 +5,7 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { Zalo, ThreadType, type API, type Credentials, type Message } from "../../dist/index.js";
+import { callLlmChat, parseToolArguments, type LlmChatMessage, type LlmTool, type LlmToolCall } from "./llm.ts";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const DEFAULT_MCP_DIST = join(__dirname, "../../mcp/dist/index.js");
@@ -17,42 +18,9 @@ const MAX_HISTORY_MESSAGES = readNumberEnv("BOT_MAX_HISTORY_MESSAGES", 16);
 const MAX_TOOL_ROUNDS = readNumberEnv("BOT_MAX_TOOL_ROUNDS", 6);
 const INCLUDE_MUTATING_TOOLS = readBooleanEnv("BOT_MCP_INCLUDE_MUTATIONS", false);
 
-type ChatTool = {
-    type: "function";
-    function: {
-        name: string;
-        description: string;
-        parameters: unknown;
-    };
-};
-
-type ChatToolCall = {
-    id: string;
-    type: "function";
-    function: {
-        name: string;
-        arguments: string;
-    };
-};
-
-type ChatMessage = {
-    role: "system" | "user" | "assistant" | "tool";
-    content: string;
-    tool_call_id?: string;
-    tool_calls?: ChatToolCall[];
-};
-
-type ChatCompletionMessage = {
-    content?: unknown;
-    tool_calls?: Array<{
-        id?: string;
-        type?: string;
-        function?: {
-            name?: string;
-            arguments?: string;
-        };
-    }>;
-};
+type ChatTool = LlmTool;
+type ChatToolCall = LlmToolCall;
+type ChatMessage = LlmChatMessage;
 
 type FriendRequestCommand = {
     userId: string;
@@ -299,10 +267,7 @@ class ZaloBot {
 
             for (const toolCall of response.toolCalls) {
                 try {
-                    let args: Record<string, unknown> = {};
-                    if (toolCall.function.arguments.trim()) {
-                        args = JSON.parse(toolCall.function.arguments) as Record<string, unknown>;
-                    }
+                    const args = parseToolArguments(toolCall.function.arguments);
 
                     const result = await this.mcp.callTool(toolCall.function.name, args);
                     history.push({
@@ -349,55 +314,14 @@ class ZaloBot {
 }
 
 async function callChatCompletion(messages: ChatMessage[], tools: ChatTool[]): Promise<{ content: string; toolCalls: ChatToolCall[] }> {
-    const apiKey = process.env.AI_API_KEY;
-    const model = readRequiredEnv("AI_MODEL");
-    const baseUrl = (process.env.AI_BASE_URL ?? "https://api.openai.com/v1").replace(/\/$/, "");
-
-    const headers: Record<string, string> = {
-        "Content-Type": "application/json",
-        ...readJsonEnv<Record<string, string>>("AI_HEADERS_JSON", {}),
-    };
-    if (apiKey) headers.Authorization = `Bearer ${apiKey}`;
-
-    const response = await fetch(`${baseUrl}/chat/completions`, {
-        method: "POST",
-        headers,
-        body: JSON.stringify({
-            model,
-            temperature: 0.2,
-            messages,
-            tools: tools.length > 0 ? tools : undefined,
-            tool_choice: tools.length > 0 ? "auto" : undefined,
-            stream: false,
-        }),
+    const { message } = await callLlmChat({
+        messages,
+        tools,
+        source: "zalo-bot",
     });
-
-    if (!response.ok) {
-        throw new Error(`AI ${response.status}: ${await response.text()}`);
-    }
-
-    const json = (await response.json()) as {
-        choices?: Array<{
-            message?: ChatCompletionMessage;
-        }>;
-    };
-    const message = json.choices?.[0]?.message;
-    if (!message) throw new Error("AI response did not include a message");
-
-    const toolCalls: ChatToolCall[] = (message.tool_calls ?? [])
-        .map((toolCall, index) => ({
-            id: toolCall.id ?? `tool_call_${Date.now()}_${index}`,
-            type: "function",
-            function: {
-                name: toolCall.function?.name ?? "",
-                arguments: toolCall.function?.arguments ?? "{}",
-            },
-        }))
-        .filter((toolCall) => toolCall.function.name.length > 0);
-
     return {
-        content: normalizeMessageContent(message.content),
-        toolCalls,
+        content: message.content,
+        toolCalls: message.tool_calls ?? [],
     };
 }
 
@@ -519,22 +443,6 @@ function formatUserPrompt(message: Message): string {
         "",
         extractMessageTextContent(message),
     ].join("\n");
-}
-
-function normalizeMessageContent(content: unknown): string {
-    if (typeof content === "string") return content;
-
-    if (Array.isArray(content)) {
-        return content
-            .map((item) => {
-                if (typeof item === "string") return item;
-                if (item && typeof item === "object" && "text" in item && typeof item.text === "string") return item.text;
-                return "";
-            })
-            .join("");
-    }
-
-    return "";
 }
 
 function toZaloPlainText(text: string): string {

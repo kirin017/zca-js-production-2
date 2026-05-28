@@ -167,6 +167,11 @@ header {
   white-space: pre-wrap; word-break: break-all; max-height: 180px; overflow-y: auto; margin-bottom: 8px;
 }
 .tcode:last-child { margin-bottom: 0; }
+.chat-total {
+  display: flex; gap: 12px; flex-wrap: wrap; margin-top: 2px;
+  border: 1px solid var(--border); background: var(--surface2);
+  border-radius: 10px; padding: 7px 10px; color: var(--dim); font-size: 11px;
+}
 .typing-w { align-self: flex-start; }
 .typing {
   display: flex; gap: 5px; align-items: center;
@@ -334,6 +339,52 @@ button:disabled { opacity: 0.4; cursor: default; }
 }
 .sync-empty { text-align: center; color: var(--dim); font-size: 13px; padding: 60px 0; }
 
+/* ─────────── AI Settings Tab ─────────── */
+#ai-tab {
+  display: none; flex: 1; overflow-y: auto; padding: 16px 20px;
+}
+#ai-tab.active { display: block; }
+.ai-grid {
+  display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(320px, .95fr);
+  gap: 16px;
+}
+.ai-card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius-md); box-shadow: var(--shadow-card); overflow: hidden;
+}
+.ai-card-hd {
+  display: flex; align-items: center; gap: 10px;
+  padding: 12px 14px; border-bottom: 1px solid var(--border);
+}
+.ai-card-hd h2 { font-size: 14px; font-weight: 700; flex: 1; }
+.ai-card-bd { padding: 14px; }
+.ai-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.ai-form .wide { grid-column: 1 / -1; }
+.ai-label { display: block; color: var(--dim); font-size: 11px; margin-bottom: 5px; }
+.ai-input, .ai-select {
+  width: 100%; background: var(--surface2); border: 1px solid var(--border);
+  border-radius: var(--radius-sm); padding: 9px 10px; color: var(--text);
+  font-size: 13px; outline: none;
+}
+.ai-input:focus, .ai-select:focus { border-color: var(--primary); box-shadow: var(--focus-ring); }
+.ai-key-pill {
+  border: 1px solid var(--border); border-radius: 999px;
+  padding: 3px 9px; font-size: 11px; color: var(--dim); background: var(--surface2);
+}
+.ai-usage-grid { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 10px; }
+.ai-kpi { background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 10px; }
+.ai-kpi .label { font-size: 11px; color: var(--dim); }
+.ai-kpi .value { margin-top: 5px; font-size: 17px; font-weight: 750; color: var(--text); }
+.ai-kpi .meta { margin-top: 3px; font-size: 11px; color: var(--muted); }
+.ai-status { color: var(--dim); font-size: 12px; min-height: 18px; }
+.ai-recent {
+  max-height: 260px; overflow: auto; border: 1px solid var(--border);
+  border-radius: 10px; background: var(--bg);
+}
+.ai-recent table { width: 100%; border-collapse: collapse; font-size: 12px; min-width: 620px; }
+.ai-recent th, .ai-recent td { padding: 8px 10px; border-bottom: 1px solid var(--border); text-align: left; }
+.ai-recent th { color: var(--dim); background: var(--surface2); position: sticky; top: 0; }
+
 /* ── Tools Panel (slide-out) ── */
 .tools-overlay {
   display: none; position: fixed; inset: 0; z-index: 100;
@@ -496,6 +547,9 @@ button:disabled { opacity: 0.4; cursor: default; }
   .ev-preview { max-width: 100%; white-space: normal; }
   .ev-time { margin-left: 0; }
   .tools-panel { width: 100vw; max-width: 100vw; }
+  #ai-tab { padding: 12px; }
+  .ai-grid { grid-template-columns: 1fr; }
+  .ai-form { grid-template-columns: 1fr; }
 }
 
 @media (max-width: 460px) {
@@ -504,6 +558,7 @@ button:disabled { opacity: 0.4; cursor: default; }
   .qr-box img { width: min(200px, 68vw); height: min(200px, 68vw); }
   .input-bar { flex-direction: column; }
   .input-bar button { width: 100%; }
+  .ai-usage-grid { grid-template-columns: 1fr; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -722,7 +777,7 @@ textarea,
     <div class="logo">Zalo<em>AI</em></div>
     <div class="dot" id="dot"></div>
     <div class="hstatus" id="hStatus">Đang kết nối MCP…</div>
-    <div class="hbadge" id="hModel">deepseek-v4-flash</div>
+    <div class="hbadge" id="hModel">openrouter · openai/gpt-oss-120b:free</div>
     <div class="spacer"></div>
     <button class="btn-g" style="font-size:12px;padding:5px 12px" onclick="openToolsPanel()">🔧 Công cụ</button>
     <button class="btn-g" style="font-size:12px;padding:5px 12px" onclick="clearChat()">Xóa chat</button>
@@ -730,6 +785,7 @@ textarea,
 
   <div class="tab-bar">
     <div class="tab active" id="tab-chat" onclick="switchTab('chat')">💬 Chat AI</div>
+    <div class="tab" id="tab-ai" onclick="switchTab('ai')">⚙ AI</div>
     <div class="tab" id="tab-events" onclick="switchTab('events')">📡 Sự kiện</div>
     <div class="tab" id="tab-sync" onclick="switchTab('sync')">🔄 Đồng bộ</div>
   </div>
@@ -748,6 +804,117 @@ textarea,
         placeholder="Nhập tin nhắn… (Enter gửi · Shift+Enter xuống dòng)"
         onkeydown="onKey(event)" oninput="autoH(this)"></textarea>
       <button class="btn-p" id="sendBtn" onclick="sendMsg()">Gửi</button>
+    </div>
+  </div>
+
+  <!-- AI tab -->
+  <div class="tab-content" id="ai-tab">
+    <div class="ai-grid">
+      <section class="ai-card">
+        <div class="ai-card-hd">
+          <h2>Provider mặc định</h2>
+          <span id="aiKeyState" class="ai-key-pill">Đang tải</span>
+        </div>
+        <div class="ai-card-bd">
+          <div class="ai-form">
+            <div>
+              <label class="ai-label">Provider</label>
+              <select id="aiProvider" class="ai-select" onchange="syncAiProviderDefaults()">
+                <option value="openrouter">OpenRouter</option>
+                <option value="openai">OpenAI</option>
+                <option value="ollama">Ollama</option>
+              </select>
+            </div>
+            <div>
+              <label class="ai-label">Model</label>
+              <input id="aiModel" class="ai-input" placeholder="openai/gpt-oss-120b:free">
+            </div>
+            <div class="wide">
+              <label class="ai-label">Base URL</label>
+              <input id="aiBaseUrl" class="ai-input" placeholder="https://openrouter.ai/api/v1">
+            </div>
+            <div class="wide">
+              <label class="ai-label">API key</label>
+              <input id="aiApiKey" type="password" class="ai-input" placeholder="Để trống nếu không đổi key" autocomplete="off">
+            </div>
+            <div>
+              <label class="ai-label">HTTP Referer</label>
+              <input id="aiReferer" class="ai-input" placeholder="http://localhost:3000">
+            </div>
+            <div>
+              <label class="ai-label">App title</label>
+              <input id="aiAppTitle" class="ai-input" placeholder="ZCA-JS Bot">
+            </div>
+            <div>
+              <label class="ai-label">Temperature</label>
+              <input id="aiTemperature" type="number" step="0.1" min="0" max="2" class="ai-input">
+            </div>
+            <div>
+              <label class="ai-label">Max tokens</label>
+              <input id="aiMaxTokens" type="number" min="1" class="ai-input" placeholder="Không giới hạn">
+            </div>
+            <div>
+              <label class="ai-label">OpenRouter order</label>
+              <input id="aiOpenRouterOrder" class="ai-input" placeholder="openai, deepinfra/turbo">
+            </div>
+            <div>
+              <label class="ai-label">OpenRouter only</label>
+              <input id="aiOpenRouterOnly" class="ai-input" placeholder="azure, openai">
+            </div>
+            <div>
+              <label class="ai-label">Fallback</label>
+              <select id="aiOpenRouterFallback" class="ai-select">
+                <option value="">Mặc định</option>
+                <option value="true">Cho phép</option>
+                <option value="false">Khóa provider</option>
+              </select>
+            </div>
+            <div>
+              <label class="ai-label">Data collection</label>
+              <select id="aiOpenRouterDataCollection" class="ai-select">
+                <option value="">Mặc định</option>
+                <option value="deny">Deny</option>
+                <option value="allow">Allow</option>
+              </select>
+            </div>
+            <label class="ai-label wide"><input id="aiRequireParameters" type="checkbox"> Require parameters</label>
+            <label class="ai-label wide"><input id="aiZdr" type="checkbox"> Chỉ dùng ZDR</label>
+            <div class="wide" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+              <button class="btn-p" id="aiSaveBtn" onclick="saveAiConfig()">Lưu cấu hình</button>
+              <button class="btn-g" onclick="deleteAiKey()">Xóa key</button>
+              <span id="aiConfigStatus" class="ai-status"></span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="ai-card">
+        <div class="ai-card-hd">
+          <h2>Usage</h2>
+          <button class="btn-g" style="font-size:12px;padding:4px 10px" onclick="resetAiUsage()">Reset</button>
+        </div>
+        <div class="ai-card-bd" style="display:grid;gap:14px">
+          <div id="aiUsageCards" class="ai-usage-grid"></div>
+          <div>
+            <div class="ai-label">OpenRouter key</div>
+            <div id="aiRemoteUsage" class="ai-recent" style="padding:10px;color:var(--dim);font-size:12px">Chưa tải.</div>
+          </div>
+          <div>
+            <div class="ai-label">Provider route</div>
+            <div id="aiProviderBreakdown" style="display:grid;gap:7px;color:var(--dim);font-size:12px"></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="ai-card" style="grid-column:1/-1">
+        <div class="ai-card-hd">
+          <h2>Usage gần đây</h2>
+          <span id="aiUsageMeta" class="ai-key-pill">—</span>
+        </div>
+        <div class="ai-card-bd">
+          <div id="aiUsageRecent" class="ai-recent"></div>
+        </div>
+      </section>
     </div>
   </div>
 
@@ -895,6 +1062,7 @@ async function pollStatus() {
     const mcp = d.hasMcp;
     $('dot').className = 'dot' + (mcp ? ' on' : '');
     $('hStatus').textContent = mcp ? `${d.toolCount} công cụ` : 'Đang kết nối MCP…';
+    $('hModel').textContent = `${d.provider || 'openrouter'} · ${d.model || ''}`;
     if (mcp && !toolsData.length) fetchTools();
     if (!mcp) setTimeout(pollStatus, 2000);
   } catch { setTimeout(pollStatus, 3000); }
@@ -903,10 +1071,11 @@ async function pollStatus() {
 // ══ TABS ══════════════════════════════════════════════════════════════════════
 
 function switchTab(name) {
-  ['chat','events','sync'].forEach(t => {
+  ['chat','ai','events','sync'].forEach(t => {
     $(`tab-${t}`).classList.toggle('active', t === name);
     $(`${t}-tab`).classList.toggle('active', t === name);
   });
+  if (name === 'ai') refreshAiPanel();
 }
 
 // ══ SYNC ═════════════════════════════════════════════════════════════════════
@@ -1012,6 +1181,192 @@ function clearSyncResult() {
   $('sync-results').innerHTML = '<div class="sync-empty">Nhấn Đồng bộ gần đây để lấy batch tin nhắn từ Zalo.</div>';
 }
 
+// ══ AI SETTINGS ══════════════════════════════════════════════════════════════
+
+const AI_PROVIDER_DEFAULTS = {
+  openrouter: { model: 'openai/gpt-oss-120b:free', baseUrl: 'https://openrouter.ai/api/v1' },
+  openai: { model: 'gpt-4o-mini', baseUrl: 'https://api.openai.com/v1' },
+  ollama: { model: 'deepseek-v4-flash', baseUrl: 'https://ollama.com/api' },
+};
+
+function setAiStatus(text, color = '') {
+  $('aiConfigStatus').textContent = text;
+  $('aiConfigStatus').style.color = color;
+}
+
+function parseAiList(value) {
+  return String(value || '').split(',').map(x => x.trim()).filter(Boolean);
+}
+
+function boolFromSelect(value) {
+  if (value === 'true') return true;
+  if (value === 'false') return false;
+  return undefined;
+}
+
+function syncAiProviderDefaults() {
+  const provider = $('aiProvider').value || 'openrouter';
+  const defaults = AI_PROVIDER_DEFAULTS[provider] || AI_PROVIDER_DEFAULTS.openrouter;
+  if (!$('aiModel').value.trim()) $('aiModel').value = defaults.model;
+  if (!$('aiBaseUrl').value.trim()) $('aiBaseUrl').value = defaults.baseUrl;
+}
+
+function populateAiConfig(config) {
+  const provider = config.provider || 'openrouter';
+  $('aiProvider').value = provider;
+  $('aiModel').value = config.model || AI_PROVIDER_DEFAULTS[provider]?.model || '';
+  $('aiBaseUrl').value = config.baseUrl || AI_PROVIDER_DEFAULTS[provider]?.baseUrl || '';
+  $('aiApiKey').value = '';
+  $('aiReferer').value = config.referer || '';
+  $('aiAppTitle').value = config.appTitle || '';
+  $('aiTemperature').value = config.temperature ?? 0.2;
+  $('aiMaxTokens').value = config.maxTokens || '';
+  $('aiOpenRouterOrder').value = (config.openRouter?.order || []).join(', ');
+  $('aiOpenRouterOnly').value = (config.openRouter?.only || []).join(', ');
+  $('aiOpenRouterFallback').value =
+    typeof config.openRouter?.allowFallbacks === 'boolean' ? String(config.openRouter.allowFallbacks) : '';
+  $('aiOpenRouterDataCollection').value = config.openRouter?.dataCollection || '';
+  $('aiRequireParameters').checked = !!config.openRouter?.requireParameters;
+  $('aiZdr').checked = !!config.openRouter?.zdr;
+  $('aiKeyState').textContent = config.hasKey
+    ? `Key: ${config.keyLabel || 'đã lưu'} · ${config.keySource}`
+    : 'Chưa có key';
+}
+
+function fmtNum(n) {
+  return Number(n || 0).toLocaleString('vi-VN');
+}
+
+function fmtElapsed(ms) {
+  const n = Number(ms || 0);
+  return n < 1000 ? `${Math.round(n)}ms` : `${(n / 1000).toFixed(1)}s`;
+}
+
+function fmtCost(value) {
+  const n = Number(value || 0);
+  if (!Number.isFinite(n) || n === 0) return '0';
+  return n < 0.0001 ? n.toExponential(2) : n.toFixed(6);
+}
+
+function renderAiUsage(usage) {
+  const cards = [
+    ['Hôm nay', fmtNum(usage.today?.requests), (usage.today?.failures || 0) + ' lỗi'],
+    ['Token hôm nay', fmtNum(usage.today?.totalTokens), 'Prompt ' + fmtNum(usage.today?.promptTokens)],
+    ['Cost hôm nay', fmtCost(usage.today?.costCredits), 'credits'],
+    ['Tổng token', fmtNum(usage.totals?.totalTokens), fmtCost(usage.totals?.costCredits) + ' credits'],
+  ];
+  $('aiUsageCards').innerHTML = cards.map(([label, value, meta]) =>
+    `<div class="ai-kpi"><div class="label">${escHtml(label)}</div><div class="value">${escHtml(value)}</div><div class="meta">${escHtml(meta)}</div></div>`
+  ).join('');
+
+  const breakdown = Object.entries(usage.byProvider || {});
+  $('aiProviderBreakdown').innerHTML = breakdown.length
+    ? breakdown.map(([name, item]) =>
+      `<div style="display:flex;justify-content:space-between;gap:10px;border:1px solid var(--border);border-radius:8px;padding:8px;background:var(--bg)"><span>${escHtml(name)}</span><span>${fmtNum(item.totalTokens)} tokens · ${fmtCost(item.costCredits)} credits</span></div>`
+    ).join('')
+    : '<div>Chưa có usage.</div>';
+
+  const recent = Array.isArray(usage.recent) ? usage.recent : [];
+  $('aiUsageMeta').textContent = recent.length + ' request';
+  $('aiUsageRecent').innerHTML = recent.length
+    ? `<table><thead><tr><th>Thời gian</th><th>Nguồn</th><th>Provider</th><th>Model</th><th>Token</th><th>Cost</th><th>Trạng thái</th></tr></thead><tbody>${recent.map(row =>
+      `<tr><td>${escHtml(new Date(row.createdAt).toLocaleString('vi-VN'))}</td><td>${escHtml(row.source || '')}</td><td>${escHtml(row.routedProvider ? row.provider + ':' + row.routedProvider : row.provider)}</td><td>${escHtml(row.model || '')}</td><td>${fmtNum(row.totalTokens)}</td><td>${fmtCost(row.costCredits)}</td><td>${escHtml(row.success ? 'OK' : (row.error || 'Lỗi'))}</td></tr>`
+    ).join('')}</tbody></table>`
+    : '<div style="padding:14px;color:var(--dim);font-size:13px">Chưa có request AI nào.</div>';
+}
+
+function renderAiRemoteUsage(payload) {
+  const data = payload?.data || payload || {};
+  const rows = [
+    ['Label', data.label],
+    ['Usage', data.usage],
+    ['Usage daily', data.usage_daily],
+    ['Usage monthly', data.usage_monthly],
+    ['Limit remaining', data.limit_remaining],
+    ['Limit reset', data.limit_reset],
+  ].filter(([, value]) => value !== undefined && value !== null && value !== '');
+  $('aiRemoteUsage').innerHTML = rows.length
+    ? rows.map(([label, value]) => `<div style="display:flex;justify-content:space-between;gap:10px"><span>${escHtml(label)}</span><span>${escHtml(value)}</span></div>`).join('')
+    : 'OpenRouter không trả về usage cho key này.';
+}
+
+async function refreshAiPanel() {
+  setAiStatus('Đang tải...', 'var(--cyan)');
+  try {
+    const [configRes, usageRes] = await Promise.all([
+      fetch('/api/llm/config').then(r => r.json()),
+      fetch('/api/llm/usage?limit=120').then(r => r.json()),
+    ]);
+    if (!configRes.ok) throw new Error(configRes.error || 'Không tải được cấu hình AI');
+    if (!usageRes.ok) throw new Error(usageRes.error || 'Không tải được usage AI');
+    populateAiConfig(configRes.data);
+    renderAiUsage(usageRes.data);
+    setAiStatus('Sẵn sàng');
+    fetch('/api/llm/openrouter/key')
+      .then(r => r.json())
+      .then(d => d.ok ? renderAiRemoteUsage(d.data) : ($('aiRemoteUsage').textContent = d.error || 'Không đọc được OpenRouter key.'))
+      .catch(e => { $('aiRemoteUsage').textContent = e.message; });
+  } catch (e) {
+    setAiStatus('Lỗi: ' + e.message, 'var(--red)');
+  }
+}
+
+async function saveAiConfig() {
+  const provider = $('aiProvider').value || 'openrouter';
+  const maxTokensRaw = $('aiMaxTokens').value.trim();
+  const apiKey = $('aiApiKey').value.trim();
+  const payload = {
+    provider,
+    model: $('aiModel').value.trim(),
+    baseUrls: { [provider]: $('aiBaseUrl').value.trim() },
+    apiKey: apiKey || undefined,
+    referer: $('aiReferer').value.trim(),
+    appTitle: $('aiAppTitle').value.trim(),
+    temperature: Number($('aiTemperature').value || 0.2),
+    maxTokens: maxTokensRaw ? Number(maxTokensRaw) : null,
+    openRouter: {
+      order: parseAiList($('aiOpenRouterOrder').value),
+      only: parseAiList($('aiOpenRouterOnly').value),
+      allowFallbacks: boolFromSelect($('aiOpenRouterFallback').value),
+      dataCollection: $('aiOpenRouterDataCollection').value || undefined,
+      requireParameters: $('aiRequireParameters').checked,
+      zdr: $('aiZdr').checked,
+    },
+  };
+  setAiStatus('Đang lưu...', 'var(--cyan)');
+  try {
+    const res = await fetch('/api/llm/config', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    const data = await res.json();
+    if (!res.ok || !data.ok) throw new Error(data.error || 'Không lưu được cấu hình AI');
+    populateAiConfig(data.data);
+    await refreshAiPanel();
+    setAiStatus('Đã lưu.', 'var(--green)');
+  } catch (e) {
+    setAiStatus('Lưu thất bại: ' + e.message, 'var(--red)');
+  }
+}
+
+async function deleteAiKey() {
+  const provider = $('aiProvider').value || 'openrouter';
+  if (!confirm('Xóa key đã lưu cho provider ' + provider + '?')) return;
+  const res = await fetch('/api/llm/key?provider=' + encodeURIComponent(provider), { method: 'DELETE' });
+  const data = await res.json();
+  if (data.ok) {
+    populateAiConfig(data.data);
+    await refreshAiPanel();
+  }
+}
+
+async function resetAiUsage() {
+  if (!confirm('Reset usage AI đã ghi cục bộ?')) return;
+  const data = await fetch('/api/llm/usage/reset', { method: 'POST' }).then(r => r.json());
+  if (data.ok) renderAiUsage(data.data);
+}
+
 // ══ CHAT ══════════════════════════════════════════════════════════════════════
 
 let history = [];
@@ -1053,6 +1408,9 @@ async function sendMsg() {
     const reader = res.body.getReader();
     const dec = new TextDecoder();
     let buf = '', lastContent = '';
+    let totalTokens = { prompt: 0, completion: 0, total: 0 };
+    let totalCostCredits = 0;
+    const totalStart = Date.now();
 
     while (true) {
       const { done, value } = await reader.read();
@@ -1071,12 +1429,28 @@ async function sendMsg() {
           setAgentStatus('result', '✅', 'Nhận kết quả từ ' + toolLabel(ev.name));
           fillResult(cont, ev.name, ev.result);
         }
+        else if (ev.type === 'llm_done') {
+          if (ev.tokens) {
+            totalTokens.prompt += (ev.tokens.prompt_tokens || ev.tokens.prompt || 0);
+            totalTokens.completion += (ev.tokens.completion_tokens || ev.tokens.completion || 0);
+          }
+          if (ev.costCredits) totalCostCredits += Number(ev.costCredits || 0);
+        }
         else if (ev.type === 'done') {
           lastContent = ev.content || '';
           if (lastContent) {
             const b = mk('div','bubble md'); b.innerHTML = renderMd(lastContent);
             cont.appendChild(b);
           }
+          if (ev.tokens) {
+            totalTokens.prompt = ev.tokens.prompt || totalTokens.prompt;
+            totalTokens.completion = ev.tokens.completion || totalTokens.completion;
+            totalTokens.total = ev.tokens.total || (totalTokens.prompt + totalTokens.completion);
+          }
+          if (ev.costCredits !== undefined) totalCostCredits = Number(ev.costCredits || 0);
+          const meta = mk('div', 'chat-total');
+          meta.innerHTML = `<span>⏱ ${fmtElapsed(ev.durationMs || (Date.now() - totalStart))}</span><span>Prompt: ${fmtNum(totalTokens.prompt)}</span><span>Completion: ${fmtNum(totalTokens.completion)}</span><span>Total: ${fmtNum(totalTokens.total)}</span><span>Cost: ${fmtCost(totalCostCredits)} credits</span><span>${escHtml(ev.provider || '')}${ev.routedProvider ? ':' + escHtml(ev.routedProvider) : ''}</span>`;
+          cont.appendChild(meta);
           history.push({ role: 'assistant', content: lastContent });
         } else if (ev.type === 'error') {
           const b = mk('div','bubble'); b.style.color = '#ef4444';

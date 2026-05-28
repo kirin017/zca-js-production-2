@@ -801,3 +801,194 @@ Known limitations:
 
 - Real Zalo group/member invite actions were not executed during QA because they mutate live accounts and can consume quota.
 - Full package build still requires Bun to be installed or available in PATH.
+
+## Message Contact Identity Fix
+
+Date: 2026-05-28
+
+Request summary:
+
+- The `Tin nhắn` inbox showed raw Zalo UIDs such as `3182083541976711499 · 20:59:47 21/5/2026`
+  instead of the sender/conversation name and avatar.
+
+Implementation summary:
+
+- Enriched stored message reads with account snapshot, friends, groups, lead, and scanned-member metadata.
+- Added `sender_avatar` on normalized messages and `thread_avatar` on conversation summaries.
+- Updated the inbox conversation row, workspace header, and message timeline to render contact avatars with initials fallback.
+- Kept raw thread IDs visible only in the workspace metadata line for operator lookup.
+
+Files changed:
+
+- `server/src/messages.ts`
+- `server/src/store.ts`
+- `server/src/ui.ts`
+- `docs/FRONTEND_FINAL_REPORT.md`
+- `docs/frontend-qa/chat-inbox-contact-avatars-desktop.png`
+- `docs/frontend-qa/chat-inbox-contact-avatars-tablet.png`
+- `docs/frontend-qa/chat-inbox-contact-avatars-mobile.png`
+
+Browser QA status:
+
+- Checked `http://localhost:3324/ui` after restarting the local server.
+- Verified the affected DM now renders `Tân Long` in the conversation list, workspace header, and message timeline.
+- Verified `/messages/inbox/conversations` and `/messages/:accountId/thread/user/:threadId` return enriched name/avatar metadata.
+- Viewports checked with Playwright: 1440x900, 768x1024, 390x844.
+- No page-level horizontal overflow was detected. Playwright reported no console errors; the existing Tailwind CDN warning remains pre-existing.
+
+Commands run and results:
+
+- `npx eslint server/src/store.ts server/src/messages.ts server/src/ui.ts`: passed.
+- `node --experimental-strip-types --check server/src/ui.ts`: passed.
+- `node --experimental-strip-types --check server/src/store.ts`: passed.
+- `node --experimental-strip-types --check server/src/messages.ts`: passed.
+- `bun run lint`: passed.
+- `bun run build:esm`: passed.
+- `bun run build`: passed.
+- `npx tsc --noEmit -p server/tsconfig.json`: failed on pre-existing server project issues, mainly `.ts` import-extension config and unrelated strict typing gaps.
+
+Known limitations:
+
+- Names and avatars are limited to metadata already available in local snapshots/raw events. Unknown users still fall back to UID until friends/groups/member data is synced.
+
+## Message Attachments
+
+Date: 2026-05-28
+
+Request summary:
+
+- The `Tin nhắn` inbox could not view images, send images, send files, or open received files.
+- Received file messages such as `FINAL_KHÓA LUẬN TỐT NGHIỆP_TÂN LONG 2805.pdf` appeared as plain filename text only.
+
+Implementation summary:
+
+- Added attachment rendering in the inbox timeline for images, video, and generic files.
+- Image messages now show an inline preview and open the original URL in a new tab.
+- File messages now show a file card with extension, size when available, and an `Mở` link for opening/downloading.
+- Added file selection and preview to the inbox composer.
+- Updated the message send route to accept `multipart/form-data`, persist browser uploads to local server media storage, call `sendMessage({ msg, attachments })`, and store local attachment metadata for immediate UI display.
+- Added `GET /messages/media/:fileName` for local previews of files sent from the UI.
+
+Files changed:
+
+- `server/src/routes/messages.ts`
+- `server/src/ui.ts`
+- `docs/FRONTEND_FINAL_REPORT.md`
+- `docs/frontend-qa/chat-inbox-attachments-desktop.png`
+- `docs/frontend-qa/chat-inbox-attachments-tablet.png`
+- `docs/frontend-qa/chat-inbox-attachments-mobile.png`
+
+Browser QA status:
+
+- Checked `http://localhost:3324/ui` after restarting the local server.
+- Opened the Tân Long DM containing the provided `photo-stal-29.zdn.vn` image and the received PDF.
+- Verified one inline image preview, one file card with open/download link, no raw image URL text, and a composer file input with preview.
+- Verified file input preview with a local test file without sending a live Zalo message.
+- Viewports checked with Playwright: 1440x900, 768x1024, 390x844.
+- No page-level horizontal overflow was detected. Playwright reported no console errors; the existing Tailwind CDN warning remains pre-existing.
+
+Commands run and results:
+
+- `npx eslint server/src/routes/messages.ts server/src/messages.ts server/src/store.ts server/src/ui.ts`: passed.
+- `node --experimental-strip-types --check server/src/routes/messages.ts`: passed.
+- `node --experimental-strip-types --check server/src/ui.ts`: passed.
+- `node --experimental-strip-types --check server/src/messages.ts`: passed.
+- `node --experimental-strip-types --check server/src/store.ts`: passed.
+- `bun run lint`: passed.
+- `bun run build:esm`: passed.
+- `bun run build`: passed.
+
+Known limitations:
+
+- The upload/send path was wired and UI-previewed, but a live file send was not executed during QA to avoid sending test files to a real Zalo recipient.
+- Local copies of files sent from the UI are retained under server data media storage so the local inbox can preview them immediately.
+
+## AI Provider Configuration Pass
+
+Date: 2026-05-28
+
+Request summary:
+
+- Make the bot use OpenRouter by default with model `openai/gpt-oss-120b:free`.
+- Add provider selection, key management, usage, cost, and token tracking.
+
+Implementation summary:
+
+- Added shared LLM configuration and usage tracking in `server/src/llm.ts`.
+- Set the default provider to OpenRouter and the default model to `openai/gpt-oss-120b:free`.
+- Added provider support for OpenRouter, OpenAI, and Ollama, including local key storage with masked key display.
+- Added local request usage ledger with prompt/completion/total tokens, reasoning/cached tokens, cost credits, upstream cost, request status, source, model, provider, and routed provider.
+- Updated dashboard chat and the Zalo bot runtime to use the shared LLM client instead of hard-coded model credentials.
+- Added AI configuration and usage API routes under `/ui/llm/*` and matching standalone UI routes under `/api/llm/*`.
+- Added an `AI` dashboard tab with provider/model/key controls, OpenRouter routing options, usage cards, OpenRouter key usage, provider-route breakdown, and recent usage table.
+
+Files changed:
+
+- `server/src/llm.ts`
+- `server/src/chat.ts`
+- `server/src/index.ts`
+- `server/src/ui.ts`
+- `server/src/zalo-bot.ts`
+- `ui/server.ts`
+- `ui/server.js`
+- `ui/public/index.html`
+- `docs/FRONTEND_AUDIT.md`
+- `docs/FRONTEND_FINAL_REPORT.md`
+- `docs/frontend-qa/ai-provider-desktop.png`
+- `docs/frontend-qa/ai-provider-tablet.png`
+- `docs/frontend-qa/ai-provider-mobile.png`
+
+Routes, screens, and states checked:
+
+- `http://localhost:3325/ui`
+- Main dashboard `AI` tab.
+- Provider config form.
+- OpenRouter key status panel.
+- Usage summary cards.
+- Provider-route breakdown.
+- Recent usage table.
+- Server chat smoke path through `/ui/chat`.
+
+Viewport coverage:
+
+- Desktop: 1440x900.
+- Tablet: 768x1024.
+- Mobile: 390x844.
+
+Playwright/browser QA status:
+
+- Playwright MCP visual QA passed for the `AI` tab at all required viewports.
+- Confirmed no page-level horizontal overflow at 390x844, 768x1024, and 1440x900.
+- Fixed a mobile header/action wrapping issue found during QA.
+- Console result: 0 errors; one existing Tailwind CDN production warning remains.
+- Screenshots captured:
+  - `docs/frontend-qa/ai-provider-desktop.png`
+  - `docs/frontend-qa/ai-provider-tablet.png`
+  - `docs/frontend-qa/ai-provider-mobile.png`
+
+Commands run and results:
+
+- `bun run lint`: passed.
+- `bun run build:esm`: passed.
+- `bun run build`: passed.
+- `node --experimental-strip-types --check server/src/llm.ts`: passed.
+- `node --experimental-strip-types --check server/src/chat.ts`: passed.
+- `node --experimental-strip-types --check server/src/zalo-bot.ts`: passed.
+- `node --experimental-strip-types --check ui/server.ts`: passed.
+- `npx tsc -p server/tsconfig.json --noEmit`: failed on existing server TypeScript configuration and typing issues, including `.ts` extension imports without `allowImportingTsExtensions`, missing `qrcode` types, and pre-existing route typing errors.
+- `GET /ui/llm/config`: passed; returned OpenRouter config with masked stored key.
+- `GET /ui/llm/openrouter/key`: passed; returned OpenRouter key usage metadata.
+- `POST /ui/chat`: passed; returned `OK` through OpenRouter with token and provider-route metadata.
+
+Accessibility checks performed:
+
+- Verified the AI tab uses semantic buttons, inputs, selects, and labeled fields.
+- Checked the provider/key form remains usable at mobile width.
+- Checked focusable controls remain reachable in the AI panel.
+- Confirmed status text, empty/loading/error surfaces are present for config and usage panels.
+
+Known limitations:
+
+- Real Zalo bot message sending was not exercised; credentialed integration flows remain out of scope.
+- The existing Tailwind CDN production warning remains until the UI gets a build-time CSS pipeline.
+- LLM key material is stored only in ignored local runtime data and is masked in API/UI responses; rotate any key pasted into chat history.

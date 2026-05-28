@@ -30,6 +30,14 @@ import { Zalo } from "../../dist/index.js";
 import { addSession, getStoredLogins, buildZaloOptions, resolveSessionIdentity } from "./sessions.ts";
 import { restoreProxies } from "./proxies.ts";
 import { loadMethodStatus, saveMethodStatus, type MethodStatusMap } from "./store.ts";
+import {
+    deleteLlmKey,
+    getLlmConfig,
+    getLlmUsageSummary,
+    getOpenRouterKeyUsage,
+    resetLlmUsage,
+    updateLlmConfig,
+} from "./llm.ts";
 
 async function restoreSessions() {
     const stored = getStoredLogins();
@@ -726,6 +734,34 @@ app.get("/docs", swaggerUI({ url: "/openapi.json" }));
 app.get("/ui", (c) => c.html(UI_HTML));
 
 // ─── Chat AI + MCP routes ────────────────────────────────────────────────────
+
+app.get("/ui/llm/config", (c) => c.json({ ok: true, data: getLlmConfig() }));
+
+app.put("/ui/llm/config", async (c) => {
+    let body: Parameters<typeof updateLlmConfig>[0];
+    try { body = await c.req.json(); } catch { return c.json({ ok: false, error: "Invalid JSON" }, 400); }
+    return c.json({ ok: true, data: updateLlmConfig(body) });
+});
+
+app.delete("/ui/llm/key", (c) => c.json({ ok: true, data: deleteLlmKey(c.req.query("provider")) }));
+
+app.get("/ui/llm/usage", (c) => {
+    const limit = Number(c.req.query("limit") ?? 100);
+    return c.json({ ok: true, data: getLlmUsageSummary(limit) });
+});
+
+app.post("/ui/llm/usage/reset", (c) => {
+    resetLlmUsage();
+    return c.json({ ok: true, data: getLlmUsageSummary() });
+});
+
+app.get("/ui/llm/openrouter/key", async (c) => {
+    try {
+        return c.json({ ok: true, data: await getOpenRouterKeyUsage() });
+    } catch (e) {
+        return c.json({ ok: false, error: e instanceof Error ? e.message : String(e) }, 400);
+    }
+});
 
 app.get("/ui/mcp/status", async (c) => {
     try {
