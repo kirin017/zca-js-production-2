@@ -268,10 +268,13 @@ export const UI_HTML = /* html */ `<!DOCTYPE html>
   /* Tools panel */
   .tools-overlay { display:none; position:fixed; inset:0; z-index:100; background:rgba(0,0,0,.5); }
   .tools-overlay.show { display:block; }
-  .tools-panel { position:fixed; top:0; right:0; bottom:0; z-index:101; width:480px; max-width:92vw; background:#0f172a; border-left:1px solid #1e293b; display:flex; flex-direction:column; transform:translateX(100%); transition:transform .25s cubic-bezier(.4,0,.2,1); }
-  .tools-panel.open { transform:translateX(0); }
+  .tools-panel { position:fixed; top:12px; right:12px; bottom:12px; z-index:101; width:min(480px, calc(100vw - 24px)); max-width:calc(100vw - 24px); background:#0f172a; border:1px solid #1e293b; border-radius:16px; display:flex; flex-direction:column; transform:translate3d(calc(100% + 24px),0,0); visibility:hidden; pointer-events:none; overflow:hidden; transition:transform .16s cubic-bezier(.4,0,.2,1); contain:layout paint; }
+  .tools-panel.open { transform:translate3d(0,0,0) !important; transition-duration:0s; visibility:visible !important; pointer-events:auto; }
   .tools-panel-hd { display:flex; align-items:center; gap:10px; padding:14px 18px; border-bottom:1px solid #1e293b; flex-shrink:0; }
   .tools-panel-hd h2 { font-size:15px; font-weight:700; flex:1; color:#e2e8f0; }
+  .tools-panel-title { min-width:0; flex:1; }
+  .tools-panel-kicker { font-size:10px; text-transform:uppercase; letter-spacing:.08em; color:#64748b; margin-bottom:3px; }
+  .tools-panel-subtitle { margin-top:2px; color:#94a3b8; font-size:12px; line-height:1.4; }
   .tools-close { background:none; color:#94a3b8; font-size:20px; padding:4px 8px; border-radius:6px; line-height:1; }
   .tools-close:hover { background:#1e293b; color:#fff; }
   .tools-search { margin:12px 18px 0; position:relative; }
@@ -284,6 +287,8 @@ export const UI_HTML = /* html */ `<!DOCTYPE html>
   .tp-card:hover { border-color:#6366f1; }
   .tp-card-head { display:flex; align-items:center; gap:8px; padding:10px 14px; cursor:pointer; user-select:none; }
   .tp-card-head .tp-name { font-family:'Consolas','Courier New',monospace; font-size:12.5px; font-weight:600; color:#06b6d4; flex:1; overflow:hidden; text-overflow:ellipsis; }
+  .tp-label { display:block; color:#e2e8f0; font-size:12.5px; font-weight:650; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .tp-technical-name { display:block; color:#64748b; font-size:10.5px; font-weight:500; margin-top:2px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .tp-card-head .tp-arrow { color:#64748b; font-size:10px; transition:transform .2s; }
   .tp-card.open .tp-arrow { transform:rotate(180deg); }
   .tp-card-body { display:none; padding:0 14px 12px; }
@@ -299,212 +304,39 @@ export const UI_HTML = /* html */ `<!DOCTYPE html>
   .chat-meta span { display:flex; align-items:center; gap:3px; }
   .chat-total { margin-top:4px; padding:6px 12px; background:#111827; border:1px solid #1e293b; border-radius:8px; font-size:12px; color:#94a3b8; display:flex; gap:16px; flex-wrap:wrap; }
 
-  /* Chat inbox operations shell */
-  .chat-inbox-shell {
-    display: grid;
-    grid-template-columns: 280px minmax(300px, 380px) minmax(0, 1fr);
-    min-height: 0;
-    height: 100%;
-    background: var(--app-bg);
-  }
-  .chat-filter-rail,
-  .chat-conversation-list,
-  .chat-workspace {
-    min-height: 0;
-    overflow: hidden;
-    border-color: var(--border-soft);
-  }
-  .chat-filter-rail {
-    border-right: 1px solid var(--border-soft);
-    padding: 14px;
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-    background: rgba(12,17,25,.78);
-  }
-  .chat-conversation-list {
-    border-right: 1px solid var(--border-soft);
-    display: flex;
-    flex-direction: column;
-    background: rgba(10,15,23,.9);
-  }
-  .chat-workspace {
-    display: flex;
-    flex-direction: column;
-    background:
-      radial-gradient(ellipse at top left, rgba(47,125,246,.055), transparent 34rem),
-      var(--app-bg-soft);
-  }
-  .chat-rail-head,
-  .chat-list-head,
-  .chat-workspace-head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-  }
-  .chat-list-head {
-    padding: 14px;
-    border-bottom: 1px solid var(--border-soft);
-  }
-  .chat-rail-title,
-  .chat-list-title {
-    font-size: 14px;
-    font-weight: 700;
-    color: var(--text-strong);
-  }
-  .chat-rail-subtitle {
-    margin-top: 2px;
-    font-size: 12px;
-    color: var(--text-muted);
-  }
-  .chat-field {
-    width: 100%;
-    border: 1px solid var(--border-soft);
-    background: rgba(255,255,255,.045);
-    border-radius: 10px;
-    padding: 9px 10px;
-    color: var(--text);
-    font-size: 13px;
-  }
-  .chat-field:focus {
-    border-color: rgba(94,161,255,.54);
-    box-shadow: var(--focus-ring);
-    outline: 0;
-  }
-  .chat-field::placeholder { color: var(--text-subtle); }
-  .chat-segments {
-    display: flex;
-    gap: 6px;
-    flex-wrap: wrap;
-  }
-  .chat-segments button {
-    border: 1px solid var(--border-soft);
-    background: rgba(255,255,255,.035);
-    color: var(--text-muted);
-    border-radius: 999px;
-    padding: 7px 10px;
-    font-size: 12px;
-    min-height: 34px;
-  }
-  .chat-segments button:hover {
-    color: var(--text-strong);
-    border-color: rgba(94,161,255,.32);
-    background: rgba(255,255,255,.06);
-  }
-  .chat-segments button.active {
-    color: #fff;
-    border-color: rgba(94,161,255,.45);
-    background: rgba(47,125,246,.24);
-  }
-  .chat-listener-list {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    overflow: auto;
-    min-height: 0;
-  }
-  .chat-listener-card {
-    border: 1px solid var(--border-soft);
-    background: rgba(255,255,255,.035);
-    border-radius: 12px;
-    padding: 10px;
-    font-size: 12px;
-    color: var(--text-muted);
-  }
-  .chat-conversation-items {
-    overflow: auto;
-    min-height: 0;
-    flex: 1;
-  }
-  .chat-conversation-row {
-    width: 100%;
-    text-align: left;
-    display: block;
-    border-bottom: 1px solid var(--border-soft);
-    padding: 12px 14px;
-    background: transparent;
-    color: var(--text);
-  }
-  .chat-conversation-row:hover,
-  .chat-conversation-row.active {
-    background: rgba(47,125,246,.12);
-  }
-  .chat-row-top {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    min-width: 0;
-  }
-  .chat-row-title {
-    flex: 1;
-    min-width: 0;
-    font-size: 13px;
-    font-weight: 700;
-    color: var(--text-strong);
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  .chat-row-preview {
-    margin-top: 6px;
-    color: var(--text-muted);
-    font-size: 12px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  .chat-badge {
-    display: inline-flex;
-    align-items: center;
-    border: 1px solid var(--border-soft);
-    border-radius: 999px;
-    padding: 2px 7px;
-    font-size: 11px;
-    color: var(--text-muted);
-  }
-  .chat-message-list {
-    flex: 1;
-    overflow: auto;
-    padding: 18px;
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-  }
-  .chat-message-bubble {
-    max-width: min(680px, 78%);
-    border: 1px solid var(--border-soft);
-    border-radius: 14px;
-    padding: 10px 12px;
-    font-size: 13px;
-    line-height: 1.5;
-  }
-  .chat-message-bubble.inbound {
-    align-self: flex-start;
-    background: rgba(255,255,255,.045);
-  }
-  .chat-message-bubble.outbound {
-    align-self: flex-end;
-    background: rgba(47,125,246,.16);
-    border-color: rgba(94,161,255,.35);
-  }
-  .chat-composer {
-    border-top: 1px solid var(--border-soft);
-    padding: 12px;
-    display: grid;
-    gap: 8px;
-    background: rgba(12,17,25,.88);
-  }
-  .chat-composer textarea {
-    min-height: 84px;
-    resize: vertical;
-  }
-  .chat-empty-workspace {
-    margin: auto;
-    text-align: center;
-    padding: 24px;
-    color: var(--text-muted);
-  }
+  /* Message inbox operations shell */
+  .chat-inbox-shell { display:grid; grid-template-columns:280px minmax(300px,380px) minmax(0,1fr); min-height:0; height:100%; background:var(--app-bg); }
+  .chat-filter-rail, .chat-conversation-list, .chat-workspace { min-height:0; overflow:hidden; border-color:var(--border-soft); }
+  .chat-filter-rail { border-right:1px solid var(--border-soft); padding:14px; display:flex; flex-direction:column; gap:12px; background:rgba(12,17,25,.78); }
+  .chat-conversation-list { border-right:1px solid var(--border-soft); display:flex; flex-direction:column; background:rgba(10,15,23,.9); }
+  .chat-workspace { display:flex; flex-direction:column; background:radial-gradient(ellipse at top left, rgba(47,125,246,.055), transparent 34rem), var(--app-bg-soft); }
+  .chat-rail-head, .chat-list-head, .chat-workspace-head { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+  .chat-list-head { padding:14px; border-bottom:1px solid var(--border-soft); }
+  .chat-rail-title, .chat-list-title { font-size:14px; font-weight:700; color:var(--text-strong); }
+  .chat-rail-subtitle { margin-top:2px; font-size:12px; color:var(--text-muted); }
+  .chat-field { width:100%; border:1px solid var(--border-soft); background:rgba(255,255,255,.045); border-radius:10px; padding:9px 10px; color:var(--text); font-size:13px; }
+  .chat-field:focus { border-color:rgba(94,161,255,.54); box-shadow:var(--focus-ring); outline:0; }
+  .chat-field::placeholder { color:var(--text-subtle); }
+  .chat-segments { display:flex; gap:6px; flex-wrap:wrap; }
+  .chat-segments button { border:1px solid var(--border-soft); background:rgba(255,255,255,.035); color:var(--text-muted); border-radius:999px; padding:7px 10px; font-size:12px; min-height:34px; }
+  .chat-segments button:hover { color:var(--text-strong); border-color:rgba(94,161,255,.32); background:rgba(255,255,255,.06); }
+  .chat-segments button.active { color:#fff; border-color:rgba(94,161,255,.45); background:rgba(47,125,246,.24); }
+  .chat-listener-list { display:flex; flex-direction:column; gap:8px; overflow:auto; min-height:0; }
+  .chat-listener-card { border:1px solid var(--border-soft); background:rgba(255,255,255,.035); border-radius:12px; padding:10px; font-size:12px; color:var(--text-muted); }
+  .chat-conversation-items { overflow:auto; min-height:0; flex:1; }
+  .chat-conversation-row { width:100%; text-align:left; display:block; border-bottom:1px solid var(--border-soft); padding:12px 14px; background:transparent; color:var(--text); }
+  .chat-conversation-row:hover, .chat-conversation-row.active { background:rgba(47,125,246,.12); }
+  .chat-row-top { display:flex; align-items:center; gap:8px; min-width:0; }
+  .chat-row-title { flex:1; min-width:0; font-size:13px; font-weight:700; color:var(--text-strong); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .chat-row-preview { margin-top:6px; color:var(--text-muted); font-size:12px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .chat-badge { display:inline-flex; align-items:center; border:1px solid var(--border-soft); border-radius:999px; padding:2px 7px; font-size:11px; color:var(--text-muted); }
+  .chat-message-list { flex:1; overflow:auto; padding:18px; display:flex; flex-direction:column; gap:10px; }
+  .chat-message-bubble { max-width:min(680px,78%); border:1px solid var(--border-soft); border-radius:14px; padding:10px 12px; font-size:13px; line-height:1.5; }
+  .chat-message-bubble.inbound { align-self:flex-start; background:rgba(255,255,255,.045); }
+  .chat-message-bubble.outbound { align-self:flex-end; background:rgba(47,125,246,.16); border-color:rgba(94,161,255,.35); }
+  .chat-composer { border-top:1px solid var(--border-soft); padding:12px; display:grid; gap:8px; background:rgba(12,17,25,.88); }
+  .chat-composer textarea { min-height:84px; resize:vertical; }
+  .chat-empty-workspace { margin:auto; text-align:center; padding:24px; color:var(--text-muted); }
 
   /* Phase 1 operations UI */
   .phase1-subtab { padding:8px 12px; border-radius:8px; color:#94a3b8; font-size:13px; border:1px solid transparent; }
@@ -528,8 +360,8 @@ export const UI_HTML = /* html */ `<!DOCTYPE html>
   .phase1-table th { color:#94a3b8; font-weight:500; padding:10px 12px; background:#030712; position:sticky; top:0; z-index:1; white-space:nowrap; }
   .phase1-table td { padding:10px 12px; border-top:1px solid #1f2937; vertical-align:top; color:#d1d5db; }
   .phase1-badge { display:inline-flex; align-items:center; border:1px solid #374151; border-radius:999px; padding:2px 8px; font-size:11px; color:#d1d5db; background:#111827; white-space:nowrap; }
-  .phase1-drawer { position:fixed; top:53px; right:0; bottom:0; width:min(560px,92vw); background:#020617; border-left:1px solid #1f2937; z-index:70; transform:translateX(100%); transition:transform .2s ease; display:flex; flex-direction:column; }
-  .phase1-drawer.open { transform:translateX(0); }
+  .phase1-drawer { position:fixed; top:64px; right:12px; bottom:12px; width:min(560px, calc(100vw - 24px)); background:#020617; border:1px solid #1f2937; border-radius:16px; z-index:70; transform:translate3d(calc(100% + 24px),0,0); visibility:hidden; pointer-events:none; transition:transform .16s ease; display:flex; flex-direction:column; overflow:hidden; contain:layout paint; }
+  .phase1-drawer.open { transform:translate3d(0,0,0) !important; transition-duration:0s; visibility:visible !important; pointer-events:auto; }
   .phase1-kv { display:grid; grid-template-columns:150px minmax(0,1fr); gap:8px 12px; font-size:13px; }
   .phase1-kv dt { color:#64748b; }
   .phase1-kv dd { color:#e5e7eb; min-width:0; overflow:hidden; text-overflow:ellipsis; }
@@ -840,9 +672,7 @@ export const UI_HTML = /* html */ `<!DOCTYPE html>
   @media (max-width: 1024px) {
     .app-sidebar { width: 248px !important; }
     .app-tabs { padding-left: 10px; padding-right: 10px; }
-    .chat-inbox-shell {
-      grid-template-columns: 240px minmax(280px, 340px) minmax(0, 1fr);
-    }
+    .chat-inbox-shell { grid-template-columns:240px minmax(280px,340px) minmax(0,1fr); }
   }
 
   @media (max-width: 820px) {
@@ -878,7 +708,25 @@ export const UI_HTML = /* html */ `<!DOCTYPE html>
       border-right: 0 !important;
       border-bottom: 1px solid var(--border-soft);
     }
-    #panel-chat > div:first-child,
+    #panel-messages { overflow-y:auto; }
+    .chat-inbox-shell {
+      grid-template-columns:1fr;
+      height:auto;
+      min-height:100%;
+    }
+    .chat-filter-rail {
+      max-height:220px;
+      overflow-y:auto;
+      border-right:0;
+      border-bottom:1px solid var(--border-soft);
+    }
+    .chat-conversation-list {
+      min-height:280px;
+      border-right:0;
+      border-bottom:1px solid var(--border-soft);
+    }
+    .chat-workspace { min-height:520px; }
+    #panel-messages > div:first-child,
     #panel-manage > div:first-child,
     #panel-listener > div:first-child,
     #panel-phase1 > div:first-child,
@@ -887,32 +735,9 @@ export const UI_HTML = /* html */ `<!DOCTYPE html>
       gap: 8px !important;
       padding: 12px !important;
     }
-    #panel-chat {
-      overflow-y: auto;
-    }
-    .chat-inbox-shell {
-      grid-template-columns: 1fr;
-      height: auto;
-      min-height: 100%;
-    }
-    .chat-filter-rail {
-      max-height: 220px;
-      overflow-y: auto;
-      border-right: 0;
-      border-bottom: 1px solid var(--border-soft);
-    }
-    .chat-conversation-list {
-      min-height: 280px;
-      border-right: 0;
-      border-bottom: 1px solid var(--border-soft);
-    }
-    .chat-workspace {
-      min-height: 520px;
-    }
-    #chatMsgs { padding: 12px !important; }
     .phase1-card-hd { align-items: flex-start; }
     .phase1-card-hd .ml-auto { margin-left: 0 !important; }
-    .phase1-drawer { top: 0; width: min(100vw, 560px); }
+    .phase1-drawer { top: 8px; right: 8px; bottom: 8px; width: calc(100vw - 16px); max-width: calc(100vw - 16px); }
   }
 
   @media (max-width: 520px) {
@@ -922,19 +747,9 @@ export const UI_HTML = /* html */ `<!DOCTYPE html>
     .app-sidebar { max-height: 44dvh; }
     .phase1-card-bd, .phase1-card-hd { padding: 12px; }
     .phase1-kv { grid-template-columns: 1fr; }
-    .tools-panel { width: 100vw; max-width: 100vw; }
+    .tools-panel { width: calc(100vw - 16px); max-width: calc(100vw - 16px); }
     #loginModal { align-items: flex-start; padding: 12px; overflow-y: auto; }
     #loginModal > div { max-height: calc(100dvh - 24px); }
-    .chat-list-head,
-    .chat-rail-head {
-      align-items: flex-start;
-      flex-direction: column;
-    }
-    .chat-list-head .utility-action,
-    .chat-rail-head .utility-action {
-      width: 100%;
-      justify-content: center;
-    }
     textarea { min-height: 42px; }
     button { min-height: 40px; }
   }
@@ -1022,19 +837,39 @@ export const UI_HTML = /* html */ `<!DOCTYPE html>
       rgba(11,16,24,.82) !important;
     box-shadow: inset -1px 0 0 rgba(255,255,255,.035);
   }
+  .account-rail-header,
+  .proxy-rail,
+  .sidebar-refresh {
+    border-color: var(--border-soft) !important;
+  }
+  .sidebar-login-action,
+  .proxy-toggle,
+  .sidebar-refresh button {
+    border: 1px solid var(--border-soft) !important;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.06);
+  }
   .app-sidebar > div:first-child,
   .app-sidebar > div:last-child {
     background: rgba(255,255,255,.018);
   }
-  #accountList > div {
+  #accountList > div,
+  .account-card {
     border: 1px solid transparent;
     border-radius: 14px;
     transition: background-color .18s ease, border-color .18s ease, transform .18s ease;
   }
-  #accountList > div:hover {
+  #accountList > div:hover,
+  .account-card:hover {
     background: rgba(255,255,255,.055);
     border-color: var(--border-soft);
     transform: translateY(-1px);
+  }
+  .selected-account-card {
+    background:
+      linear-gradient(90deg, rgba(47,125,246,.18), rgba(24,199,182,.08)),
+      rgba(255,255,255,.035) !important;
+    border-color: rgba(94,161,255,.40) !important;
+    box-shadow: inset 3px 0 0 var(--primary), inset 0 1px 0 rgba(255,255,255,.06);
   }
 
   .app-main {
@@ -1075,7 +910,6 @@ export const UI_HTML = /* html */ `<!DOCTYPE html>
     background: linear-gradient(180deg, rgba(255,255,255,.022), rgba(255,255,255,.008));
   }
   #panel-data > div:nth-child(2) > div:first-child,
-  #panel-chat > div:first-child,
   #panel-listener > div:first-child,
   #panel-manage > div:first-child,
   #panel-phase1 > div:first-child,
@@ -1086,7 +920,6 @@ export const UI_HTML = /* html */ `<!DOCTYPE html>
     border-color: var(--border-soft) !important;
   }
   #eventLog,
-  #chatMsgs,
   #dataPreviewWrap,
   #historyList {
     background:
@@ -1240,14 +1073,155 @@ export const UI_HTML = /* html */ `<!DOCTYPE html>
       padding: 12px 14px !important;
     }
     .app-layout { min-height: calc(100dvh - 62px); }
-    .app-sidebar { max-height: 32dvh; }
+    .app-sidebar {
+      display: grid !important;
+      grid-template-columns: auto minmax(0, 1fr) auto auto;
+      grid-template-areas: "account-head account-list proxy refresh";
+      align-items: center;
+      gap: 8px;
+      width: 100% !important;
+      max-height: none;
+      padding: 8px 10px;
+      overflow: visible;
+      border-right: 0 !important;
+      border-bottom: 1px solid var(--border-soft);
+    }
+    .account-rail-header {
+      grid-area: account-head;
+      min-width: 0;
+      padding: 0 !important;
+      border: 0 !important;
+      gap: 8px;
+      background: transparent !important;
+    }
+    .account-rail-title {
+      display: none;
+    }
+    .sidebar-login-action {
+      width: 40px;
+      min-width: 40px;
+      height: 40px;
+      padding: 0 !important;
+      border-radius: 12px !important;
+      font-size: 0 !important;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .sidebar-login-action::before {
+      content: "+";
+      font-size: 22px;
+      line-height: 1;
+      font-weight: 800;
+    }
+    #accountList {
+      grid-area: account-list;
+      min-height: 44px;
+      padding: 0 !important;
+      display: flex;
+      align-items: stretch;
+      gap: 8px;
+      overflow-x: auto;
+      overflow-y: hidden;
+      overscroll-behavior-inline: contain;
+      scrollbar-width: none;
+    }
+    #accountList::-webkit-scrollbar {
+      display: none;
+    }
+    #accountList > div,
+    .account-card {
+      flex: 0 0 min(280px, 100%);
+      min-width: 0;
+      padding: 8px 10px !important;
+      transform: none !important;
+    }
+    #accountList > p {
+      margin: 0;
+      min-height: 40px;
+      width: 100%;
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 12px;
+    }
+    .account-card p {
+      line-height: 1.2;
+    }
+    .proxy-rail {
+      grid-area: proxy;
+      position: relative;
+      border: 0 !important;
+      background: transparent !important;
+    }
+    .proxy-toggle {
+      width: 40px;
+      height: 40px;
+      padding: 0 !important;
+      justify-content: center !important;
+      border-radius: 12px !important;
+      background: rgba(255,255,255,.045) !important;
+    }
+    .proxy-text {
+      display: none;
+    }
+    #proxyToggleIcon {
+      margin-left: 4px;
+      font-size: 10px;
+    }
+    #proxyPanel {
+      position: fixed;
+      left: 12px;
+      right: 12px;
+      top: 122px;
+      z-index: 50;
+      max-height: calc(100dvh - 148px);
+      overflow-y: auto;
+      padding: 12px !important;
+      border: 1px solid var(--border-soft);
+      border-radius: 16px;
+      background:
+        linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.018)),
+        rgba(11,16,24,.98);
+      box-shadow: var(--shadow-panel);
+    }
+    .sidebar-refresh {
+      grid-area: refresh;
+      padding: 0 !important;
+      border: 0 !important;
+      background: transparent !important;
+    }
+    .sidebar-refresh button {
+      width: 40px;
+      min-width: 40px;
+      height: 40px;
+      padding: 0 !important;
+      border-radius: 12px !important;
+      font-size: 0 !important;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(255,255,255,.045) !important;
+    }
+    .sidebar-refresh button::before {
+      content: "↻";
+      font-size: 16px;
+      line-height: 1;
+    }
     .app-tabs {
       min-height: 58px;
       padding: 9px 12px !important;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .app-tabs::-webkit-scrollbar {
+      display: none;
     }
     .app-tabs button {
       min-height: 40px;
       padding: 0 13px !important;
+      flex: 0 0 auto;
     }
     #panel-data > div:first-child {
       max-height: 42dvh;
@@ -1273,7 +1247,46 @@ export const UI_HTML = /* html */ `<!DOCTYPE html>
       justify-content: center;
       font-size: 12px;
     }
-    .app-sidebar { max-height: 30dvh; }
+    .app-sidebar {
+      grid-template-columns: 40px minmax(0, 1fr) 40px 40px;
+      gap: 6px;
+      padding: 7px 8px;
+    }
+    #accountList {
+      min-height: 40px;
+    }
+    #accountList > div,
+    .account-card {
+      flex-basis: 100%;
+      padding: 7px 9px !important;
+      border-radius: 12px;
+    }
+    #accountList .mono,
+    #accountList .account-proxy-line {
+      display: none;
+    }
+    .app-tabs {
+      display: grid !important;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      min-height: auto;
+      gap: 6px;
+      padding: 8px !important;
+      overflow: visible;
+    }
+    .app-tabs button {
+      width: 100%;
+      min-width: 0;
+      min-height: 38px;
+      padding: 0 8px !important;
+      justify-content: center;
+      white-space: normal;
+      line-height: 1.12;
+      border-radius: 12px !important;
+    }
+    #proxyPanel {
+      top: 112px;
+      max-height: calc(100dvh - 132px);
+    }
     .phase1-card-hd,
     .phase1-card-bd { padding: 14px; }
   }
@@ -1296,9 +1309,186 @@ export const UI_HTML = /* html */ `<!DOCTYPE html>
     color: var(--text-strong) !important;
     transform: translateY(-1px);
   }
+  .workflow-toolbar {
+    row-gap: 10px !important;
+  }
+  .toolbar-context {
+    min-width: min(100%, 300px);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex: 1 1 360px;
+    min-height: 40px;
+  }
+  .toolbar-context select {
+    min-height: 38px;
+    max-width: 100%;
+  }
+  .toolbar-meta {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    min-width: 0;
+  }
+  .toolbar-actions {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .toolbar-secondary {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .action-button {
+    min-height: 36px;
+    padding: 7px 12px;
+    border-radius: 999px !important;
+    font-size: 12px;
+    line-height: 1;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .action-primary {
+    border: 1px solid rgba(94,161,255,.48) !important;
+    background: linear-gradient(135deg, var(--primary), #1d9bd8) !important;
+    color: #fff !important;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.18), 0 12px 28px rgba(47,125,246,.24);
+  }
+  .action-primary:hover {
+    background: linear-gradient(135deg, var(--primary-hover), #24b0ea) !important;
+    transform: translateY(-1px);
+  }
+  .action-secondary,
+  #chatMcpBtn:not(.hidden) {
+    border: 1px solid var(--border-soft) !important;
+    background: rgba(255,255,255,.045) !important;
+    color: var(--text) !important;
+    box-shadow: none !important;
+  }
+  .action-secondary:hover,
+  #chatMcpBtn:not(.hidden):hover {
+    background: rgba(255,255,255,.08) !important;
+    border-color: var(--border-strong) !important;
+    color: var(--text-strong) !important;
+  }
+  .action-danger {
+    border: 1px solid rgba(244,63,94,.36) !important;
+    background: rgba(244,63,94,.10) !important;
+    color: #fecdd3 !important;
+  }
+  .action-menu {
+    position: relative;
+    flex: 0 0 auto;
+  }
+  .action-menu > summary {
+    min-height: 36px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 7px 12px;
+    border: 1px solid var(--border-soft);
+    border-radius: 999px;
+    background: rgba(255,255,255,.035);
+    color: var(--text-muted);
+    font-size: 12px;
+    font-weight: 750;
+    cursor: pointer;
+    list-style: none;
+    user-select: none;
+  }
+  .action-menu > summary::-webkit-details-marker { display: none; }
+  .action-menu > summary::after {
+    content: "⌄";
+    color: var(--text-subtle);
+    font-size: 13px;
+    line-height: 1;
+  }
+  .action-menu[open] > summary,
+  .action-menu > summary:hover {
+    background: rgba(255,255,255,.075);
+    border-color: var(--border-strong);
+    color: var(--text-strong);
+  }
+  .action-menu-panel {
+    position: absolute;
+    top: calc(100% + 8px);
+    right: 0;
+    z-index: 30;
+    width: min(360px, calc(100vw - 32px));
+    padding: 10px;
+    border: 1px solid var(--border-soft);
+    border-radius: 16px;
+    background:
+      linear-gradient(180deg, rgba(255,255,255,.055), rgba(255,255,255,.018)),
+      var(--surface);
+    box-shadow: var(--shadow-panel);
+  }
+  .action-menu-section + .action-menu-section {
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px solid var(--border-soft);
+  }
+  .action-menu-label {
+    display: block;
+    margin: 0 0 8px;
+    color: var(--text-subtle);
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: .02em;
+    text-transform: uppercase;
+  }
+  .action-menu-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .action-menu-panel button,
+  .action-menu-panel select {
+    width: 100%;
+    min-height: 36px;
+    justify-content: center;
+  }
+  .action-menu-panel button {
+    border: 1px solid var(--border-soft);
+    background: rgba(255,255,255,.045);
+    color: var(--text);
+    font-size: 12px;
+    font-weight: 700;
+  }
+  .action-menu-panel button:hover {
+    background: rgba(255,255,255,.08);
+    border-color: var(--border-strong);
+    color: var(--text-strong);
+  }
   .chat-toolbar-primary {
     align-items: center;
     flex-wrap: wrap;
+  }
+  .chat-toolbar-primary .chat-primary-action {
+    order: 1;
+  }
+  .chat-toolbar-primary .toolbar-secondary {
+    order: 2;
+  }
+  #chatMcpBtn {
+    order: 3;
+  }
+  #chatMcpBtn:not(.hidden) {
+    min-height: 36px;
+    padding: 7px 12px;
+    border-radius: 999px !important;
+    font-size: 12px;
+    font-weight: 700;
+  }
+  .chat-destructive-action {
+    display: none !important;
   }
   .chat-toolbar-primary .chat-primary-action {
     background: linear-gradient(135deg, var(--primary), #1d9bd8) !important;
@@ -1313,6 +1503,387 @@ export const UI_HTML = /* html */ `<!DOCTYPE html>
   }
   #proxyPanel.hidden {
     display: none !important;
+  }
+  body.panel-modal-open {
+    overflow: hidden;
+  }
+  .listener-toolbar {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px !important;
+    background:
+      linear-gradient(180deg, rgba(255,255,255,.045), rgba(255,255,255,.014)),
+      rgba(12,17,25,.92) !important;
+  }
+  .listener-toolbar-main {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+  }
+  .listener-account-field {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: min(100%, 320px);
+  }
+  .listener-account-field > span {
+    color: var(--text-muted);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .listener-account-field select {
+    min-width: 210px;
+  }
+  .listener-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-left: auto;
+  }
+  .listener-primary-action {
+    min-height: 38px;
+    padding: 0 16px !important;
+    border-radius: 999px !important;
+    background: linear-gradient(135deg, #059669, #0d9488) !important;
+    border: 1px solid rgba(45,212,191,.34) !important;
+    box-shadow: 0 12px 28px rgba(13,148,136,.20);
+  }
+  .listener-secondary-action {
+    min-height: 36px;
+    border-radius: 999px !important;
+    background: rgba(255,255,255,.035) !important;
+    border: 1px solid var(--border-soft) !important;
+    color: var(--text-muted) !important;
+  }
+  .listener-filter-disclosure {
+    border: 1px solid var(--border-soft);
+    border-radius: 14px;
+    background: rgba(255,255,255,.025);
+    overflow: hidden;
+  }
+  .listener-filter-disclosure > summary {
+    min-height: 38px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 0 12px;
+    cursor: pointer;
+    user-select: none;
+    color: var(--text);
+    font-size: 12px;
+    font-weight: 650;
+    list-style: none;
+  }
+  .listener-filter-disclosure > summary::-webkit-details-marker {
+    display: none;
+  }
+  .listener-filter-disclosure > summary::after {
+    content: "Mở";
+    margin-left: auto;
+    color: var(--text-muted);
+    font-size: 11px;
+    font-weight: 600;
+  }
+  .listener-filter-disclosure[open] > summary::after {
+    content: "Thu gọn";
+  }
+  .listener-filter-summary {
+    border: 1px solid var(--border-soft);
+    border-radius: 999px;
+    padding: 2px 8px;
+    color: #a7f3d0;
+    background: rgba(16,185,129,.10);
+    font-size: 11px;
+    font-weight: 700;
+  }
+  .listener-filter-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 0 10px 10px;
+  }
+  .listener-filter-chip {
+    min-height: 32px;
+    border: 1px solid var(--border-soft);
+    border-radius: 999px !important;
+    background: rgba(255,255,255,.035) !important;
+    color: var(--text-muted);
+  }
+  .listener-filter-chip:hover {
+    border-color: var(--border-strong);
+    color: var(--text);
+  }
+  .supporting-panel-sidebar {
+    background:
+      linear-gradient(180deg, rgba(255,255,255,.035), rgba(255,255,255,.012)),
+      rgba(12,17,25,.92) !important;
+  }
+  .supporting-panel-header {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 14px 16px;
+  }
+  .supporting-panel-header-main {
+    min-width: 0;
+  }
+  .supporting-panel-kicker {
+    margin-bottom: 4px;
+    color: #7dd3fc;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+  }
+  .supporting-panel-title {
+    color: var(--text-strong);
+    font-size: 14px;
+    font-weight: 760;
+  }
+  .supporting-panel-subtitle {
+    margin-top: 4px;
+    color: var(--text-muted);
+    font-size: 12px;
+    line-height: 1.45;
+  }
+  .supporting-disclosure {
+    border-bottom: 1px solid var(--border-soft);
+  }
+  .supporting-disclosure > summary {
+    min-height: 40px;
+    display: flex;
+    align-items: center;
+    padding: 0 14px;
+    color: var(--text);
+    cursor: pointer;
+    font-size: 12px;
+    font-weight: 650;
+    list-style: none;
+  }
+  .supporting-disclosure > summary::-webkit-details-marker {
+    display: none;
+  }
+  .supporting-disclosure > summary::after {
+    content: "Mở";
+    margin-left: auto;
+    color: var(--text-muted);
+    font-size: 11px;
+  }
+  .supporting-disclosure[open] > summary::after {
+    content: "Thu gọn";
+  }
+  .supporting-action-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    padding: 0 12px 12px;
+  }
+  .supporting-action-btn {
+    min-height: 38px;
+    border-radius: 10px !important;
+    background: rgba(255,255,255,.035) !important;
+    border-color: var(--border-soft) !important;
+  }
+  .supporting-action-btn:hover {
+    border-color: rgba(125,211,252,.35) !important;
+  }
+  .supporting-result-panel {
+    background:
+      linear-gradient(180deg, rgba(255,255,255,.025), rgba(255,255,255,.008)),
+      rgba(6,10,16,.96) !important;
+  }
+  .supporting-danger {
+    border-color: rgba(244,63,94,.34) !important;
+    color: #fecdd3 !important;
+    background: rgba(244,63,94,.08) !important;
+  }
+  .advanced-panel-note {
+    border: 1px solid var(--border-soft);
+    border-radius: 14px;
+    background: rgba(125,211,252,.055);
+    color: var(--text-muted);
+    padding: 12px;
+    font-size: 12px;
+    line-height: 1.5;
+  }
+  .advanced-drawer-header {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--border-soft);
+  }
+  .advanced-drawer-kicker {
+    margin-bottom: 3px;
+    color: #7dd3fc;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+  }
+  .advanced-code-panel {
+    background:
+      linear-gradient(180deg, rgba(14,165,233,.06), transparent 160px),
+      #020617 !important;
+    min-width: 0;
+  }
+
+  @media (max-width: 820px) {
+    .workflow-toolbar {
+      align-items: stretch !important;
+    }
+    .toolbar-context {
+      flex: 1 1 100%;
+      align-items: flex-start;
+      flex-wrap: wrap;
+    }
+    .toolbar-actions {
+      width: 100%;
+      margin-left: 0;
+      justify-content: flex-start;
+    }
+    .toolbar-secondary {
+      flex: 1 1 280px;
+    }
+    .action-primary {
+      flex: 0 0 auto;
+    }
+    .action-menu {
+      margin-left: auto;
+    }
+    .action-menu-panel {
+      position: fixed;
+      top: auto;
+      right: 12px;
+      left: 12px;
+      width: auto;
+      max-height: min(70dvh, 520px);
+      overflow-y: auto;
+    }
+    .listener-toolbar-main {
+      align-items: stretch;
+      flex-wrap: wrap;
+    }
+    .listener-account-field {
+      flex: 1 1 100%;
+      min-width: 0;
+    }
+    .listener-account-field select {
+      flex: 1;
+      min-width: 0;
+    }
+    .listener-actions {
+      width: 100%;
+      margin-left: 0;
+      justify-content: flex-start;
+    }
+    .listener-filter-disclosure {
+      width: 100%;
+    }
+    .tools-panel,
+    .phase1-drawer {
+      top: 8px;
+      right: 8px;
+      bottom: 8px;
+      width: calc(100vw - 16px);
+      max-width: calc(100vw - 16px);
+      border-radius: 14px;
+    }
+    .supporting-panel-header {
+      padding: 12px;
+    }
+  }
+
+  @media (max-width: 520px) {
+    .toolbar-context select {
+      min-width: 0;
+    }
+    .manage-toolbar .toolbar-context {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: center;
+    }
+    .manage-toolbar #manageAccount {
+      width: 100%;
+    }
+    .manage-toolbar #manageSource {
+      width: auto;
+      max-width: 132px;
+    }
+    .toolbar-meta {
+      width: 100%;
+      gap: 6px;
+    }
+    .toolbar-actions {
+      display: flex;
+      align-items: stretch;
+      justify-content: flex-start;
+    }
+    .toolbar-secondary {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      overflow: visible;
+      width: 100%;
+      order: 3;
+    }
+    .toolbar-secondary .action-button,
+    .toolbar-secondary .utility-action {
+      width: 100%;
+      min-width: 0;
+      min-height: 40px;
+      justify-content: center;
+    }
+    .action-primary {
+      flex: 1 1 190px;
+      min-height: 42px;
+      justify-content: center;
+      order: 1;
+    }
+    .action-menu {
+      order: 2;
+      margin-left: 0;
+    }
+    #chatMcpBtn:not(.hidden) {
+      order: 4;
+      width: 100%;
+      min-height: 40px;
+    }
+    .action-menu-grid {
+      grid-template-columns: 1fr;
+    }
+    .listener-toolbar {
+      padding: 12px !important;
+    }
+    .listener-actions {
+      display: grid;
+      grid-template-columns: 1fr;
+    }
+    .listener-primary-action,
+    .listener-secondary-action {
+      width: 100%;
+      justify-content: center;
+    }
+    .listener-filter-disclosure > summary {
+      min-height: 42px;
+    }
+    .listener-filter-list,
+    .supporting-action-grid {
+      grid-template-columns: 1fr;
+    }
+    .listener-filter-chip {
+      width: 100%;
+    }
+    .tools-panel-hd,
+    .advanced-drawer-header {
+      padding: 12px;
+    }
+    .tools-search {
+      margin: 10px 12px 0;
+    }
   }
 
   /* Campaign section redesign */
@@ -1638,11 +2209,315 @@ export const UI_HTML = /* html */ `<!DOCTYPE html>
     color: var(--text-muted);
     text-align: center;
   }
+  .campaign-groups-workbench {
+    --group-blue: #38bdf8;
+    --group-green: #34d399;
+    --group-amber: #fbbf24;
+    scroll-margin-top: 88px;
+  }
+  .campaign-groups-workbench:not(.hidden) {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .campaign-groups-workbench:not(.hidden) > * {
+    margin-top: 0 !important;
+  }
+  .campaign-groups-workbench .phase1-card {
+    border-radius: 8px !important;
+  }
+  .campaign-groups-workbench .phase1-card-hd {
+    min-height: 0;
+    align-items: flex-start;
+  }
+  .group-workbench-hero {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 16px;
+    align-items: center;
+    padding: 18px;
+    overflow: hidden;
+  }
+  .group-eyebrow {
+    margin-bottom: 4px;
+    color: var(--group-blue);
+    font-size: 11px;
+    font-weight: 760;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+  }
+  .group-title {
+    margin: 0;
+    color: var(--text-strong);
+    font-size: 22px;
+    font-weight: 780;
+    letter-spacing: 0;
+  }
+  .group-flow-chips {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 8px;
+    min-width: 0;
+  }
+  .group-flow-chip {
+    min-height: 30px;
+    padding: 6px 10px;
+    border: 1px solid var(--border-soft);
+    border-radius: 999px;
+    background: rgba(255,255,255,.035);
+    color: var(--text-muted);
+    font-size: 11px;
+    font-weight: 720;
+    white-space: nowrap;
+  }
+  .group-flow-chip.active {
+    border-color: rgba(56,189,248,.44);
+    background: rgba(56,189,248,.12);
+    color: #bae6fd;
+  }
+  .group-progress-strip {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .group-progress-strip .phase1-card {
+    min-width: 0;
+  }
+  .groups-setup-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(320px, 410px);
+    gap: 16px;
+    align-items: start;
+  }
+  .group-source-body {
+    display: grid;
+    grid-template-columns: minmax(280px, .95fr) minmax(0, 1.05fr);
+    gap: 14px;
+  }
+  .group-links-panel,
+  .group-meta-panel,
+  .group-action-panel {
+    min-width: 0;
+  }
+  .group-links-input {
+    min-height: 236px;
+  }
+  .group-meta-panel {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .group-meta-panel .span-full {
+    grid-column: 1 / -1;
+  }
+  .group-command-rail {
+    display: grid;
+    gap: 12px;
+    min-width: 0;
+  }
+  .group-step-list {
+    display: grid;
+    gap: 10px;
+  }
+  .group-step-item {
+    display: grid;
+    gap: 10px;
+    padding: 12px;
+    border: 1px solid var(--border-soft);
+    border-radius: 8px;
+    background: rgba(255,255,255,.024);
+  }
+  .group-step-head {
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+    min-width: 0;
+  }
+  .group-step-index {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    flex: 0 0 auto;
+    border-radius: 999px;
+    border: 1px solid rgba(56,189,248,.34);
+    background: rgba(56,189,248,.10);
+    color: #bae6fd;
+    font-size: 12px;
+    font-weight: 780;
+  }
+  .group-step-title {
+    color: var(--text-strong);
+    font-size: 13px;
+    font-weight: 760;
+    line-height: 1.25;
+  }
+  .group-step-copy {
+    margin-top: 2px;
+    color: var(--text-muted);
+    font-size: 12px;
+    line-height: 1.35;
+  }
+  .group-step-actions,
+  .group-inline-settings {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+  }
+  .group-inline-settings .phase1-field {
+    width: 112px;
+    min-width: 112px;
+  }
+  .group-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    min-height: 34px;
+    padding: 6px 9px;
+    border: 1px solid var(--border-soft);
+    border-radius: 8px;
+    background: rgba(255,255,255,.025);
+    color: var(--text-muted);
+    font-size: 12px;
+    line-height: 1.2;
+  }
+  .group-details-card {
+    overflow: hidden;
+  }
+  .group-details-card > summary {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 14px 16px;
+    cursor: pointer;
+    list-style: none;
+  }
+  .group-details-card > summary::-webkit-details-marker {
+    display: none;
+  }
+  .group-details-card[open] > summary {
+    border-bottom: 1px solid var(--border-soft);
+    background: rgba(255,255,255,.018);
+  }
+  .group-details-caret {
+    flex: 0 0 auto;
+    padding: 4px 8px;
+    border: 1px solid var(--border-soft);
+    border-radius: 999px;
+    color: var(--text-muted);
+    font-size: 11px;
+  }
+  .group-details-card[open] .group-details-caret {
+    border-color: rgba(52,211,153,.36);
+    color: #bbf7d0;
+  }
+  .group-details-body {
+    padding: 14px 16px 16px;
+  }
+  .group-followup-stack {
+    display: grid;
+    gap: 14px;
+  }
+  .group-action-panel {
+    display: grid;
+    gap: 12px;
+    padding: 12px;
+    border: 1px solid var(--border-soft);
+    border-radius: 8px;
+    background: rgba(255,255,255,.022);
+  }
+  .group-action-panel-hd {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    align-items: baseline;
+  }
+  .group-action-panel-hd h4 {
+    margin: 0;
+    color: var(--text-strong);
+    font-size: 13px;
+    font-weight: 760;
+  }
+  .group-action-panel-hd span {
+    color: var(--text-muted);
+    font-size: 11px;
+    white-space: nowrap;
+  }
+  .group-compact-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .group-review-grid {
+    display: grid;
+    gap: 16px;
+  }
+  .group-review-hd {
+    flex-wrap: wrap;
+    justify-content: space-between;
+  }
+  .group-filter-stack {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+    justify-content: flex-end;
+    min-width: min(100%, 560px);
+    margin-left: auto;
+  }
+  .group-filter-stack .phase1-field {
+    width: auto;
+    min-width: 160px;
+  }
+  .group-filter-stack .campaign-search {
+    min-width: 240px;
+  }
+  .group-table-wrap {
+    max-height: 36rem;
+  }
+  .group-table-wrap.members {
+    max-height: 30rem;
+  }
+  .group-members-tools {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 12px;
+    align-items: center;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--border-soft);
+  }
+  .group-gender-tools {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 8px;
+    align-items: center;
+  }
+  .group-gender-tools .phase1-label {
+    margin: 0;
+  }
+  .group-gender-tools .phase1-field {
+    width: 106px;
+    min-width: 106px;
+  }
+  .group-table-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    min-width: 220px;
+  }
 
   @media (max-width: 1280px) {
     .campaign-kpi-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     .campaign-action-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .campaign-form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .group-source-body {
+      grid-template-columns: 1fr;
+    }
   }
   @media (max-width: 1024px) {
     .campaign-header {
@@ -1659,6 +2534,27 @@ export const UI_HTML = /* html */ `<!DOCTYPE html>
     .campaign-insights-grid,
     .campaign-split,
     .campaign-workflow-grid {
+      grid-template-columns: 1fr;
+    }
+    .group-workbench-hero,
+    .group-members-tools {
+      grid-template-columns: 1fr;
+    }
+    .group-flow-chips,
+    .group-gender-tools,
+    .group-filter-stack {
+      justify-content: flex-start;
+      margin-left: 0;
+    }
+    .group-command-rail {
+      grid-template-columns: 1fr;
+    }
+    .group-step-card {
+      grid-column: auto;
+    }
+  }
+  @media (max-width: 760px) {
+    .groups-setup-layout {
       grid-template-columns: 1fr;
     }
   }
@@ -1699,6 +2595,92 @@ export const UI_HTML = /* html */ `<!DOCTYPE html>
     .campaign-table-wrap .phase1-table {
       min-width: 680px;
     }
+    .group-workbench-hero {
+      padding: 14px;
+    }
+    .group-workbench-hero .campaign-card-subtitle {
+      display: none;
+    }
+    .group-step-card .phase1-card-hd {
+      padding-bottom: 8px;
+    }
+    .group-step-list {
+      gap: 8px;
+    }
+    .group-step-item {
+      padding: 10px;
+    }
+    .campaign-groups-workbench .group-workbench-hero {
+      order: 1;
+    }
+    .campaign-groups-workbench .groups-setup-layout {
+      order: 2;
+    }
+    .campaign-groups-workbench .group-progress-strip {
+      order: 3;
+    }
+    .campaign-groups-workbench .group-review-grid {
+      order: 4;
+    }
+    .campaign-groups-workbench .group-command-rail {
+      order: -1;
+    }
+    .group-flow-chips {
+      display: flex;
+      flex-wrap: wrap;
+      overflow-x: visible;
+      padding-bottom: 0;
+    }
+    .group-flow-chip {
+      flex: 0 0 auto;
+      padding: 5px 7px;
+      font-size: 10px;
+      text-align: left;
+      white-space: nowrap;
+    }
+    .group-progress-strip,
+    .group-command-rail,
+    .group-meta-panel,
+    .group-compact-grid {
+      grid-template-columns: 1fr;
+    }
+    .group-filter-stack {
+      width: 100%;
+      align-items: stretch;
+    }
+    .group-filter-stack .phase1-field,
+    .group-filter-stack .phase1-btn,
+    .group-filter-stack .campaign-search,
+    .group-step-actions .phase1-btn,
+    .group-step-actions .group-toggle,
+    .group-inline-settings .group-toggle,
+    .group-inline-settings .phase1-btn,
+    .group-action-panel .phase1-btn {
+      width: 100% !important;
+      min-width: 0;
+    }
+    .group-inline-settings .phase1-field,
+    .group-gender-tools .phase1-field {
+      width: 100%;
+      min-width: 0;
+    }
+    .group-gender-tools {
+      width: 100%;
+      align-items: stretch;
+    }
+    .group-gender-tools .phase1-label {
+      width: 100%;
+    }
+    .group-action-panel-hd {
+      display: grid;
+      gap: 2px;
+    }
+    .group-action-panel-hd span {
+      white-space: normal;
+    }
+    .group-table-actions {
+      min-width: 180px;
+    }
   }
 </style>
 </head>
@@ -1724,19 +2706,20 @@ export const UI_HTML = /* html */ `<!DOCTYPE html>
   <aside class="app-sidebar w-64 bg-gray-900 border-r border-gray-800 flex flex-col shrink-0">
 
     <!-- Accounts section -->
-    <div class="px-4 py-3 border-b border-gray-800 flex items-center justify-between">
-      <span class="font-semibold text-sm text-gray-300">Tài khoản</span>
-      <button onclick="openLoginModal()" class="text-xs bg-indigo-600 hover:bg-indigo-500 px-2 py-1 rounded text-white">+ Đăng nhập</button>
+    <div class="account-rail-header px-4 py-3 border-b border-gray-800 flex items-center justify-between">
+      <span class="account-rail-title font-semibold text-sm text-gray-300">Tài khoản</span>
+      <button onclick="openLoginModal()"
+        class="sidebar-login-action text-xs bg-indigo-600 hover:bg-indigo-500 px-2 py-1 rounded text-white">+ Đăng nhập</button>
     </div>
     <div id="accountList" class="overflow-y-auto p-2 space-y-1 flex-1 min-h-0">
       <p class="text-xs text-gray-500 p-2">Chưa có tài khoản nào.</p>
     </div>
 
     <!-- Proxy section -->
-    <div class="border-t border-gray-800 shrink-0">
+    <div class="proxy-rail border-t border-gray-800 shrink-0">
       <button onclick="toggleProxyPanel()"
-        class="w-full px-4 py-2.5 flex items-center justify-between text-sm text-gray-400 hover:text-white hover:bg-gray-800">
-        <span class="font-semibold text-gray-300">🌐 Proxy</span>
+        class="proxy-toggle w-full px-4 py-2.5 flex items-center justify-between text-sm text-gray-400 hover:text-white hover:bg-gray-800">
+        <span class="proxy-label font-semibold text-gray-300"><span class="proxy-icon" aria-hidden="true">🌐</span><span class="proxy-text"> Proxy</span></span>
         <span id="proxyToggleIcon" class="text-gray-500 text-xs">▼</span>
       </button>
       <div id="proxyPanel" class="hidden px-3 pb-3 space-y-2">
@@ -1758,7 +2741,7 @@ export const UI_HTML = /* html */ `<!DOCTYPE html>
       </div>
     </div>
 
-    <div class="p-3 border-t border-gray-800 shrink-0">
+    <div class="sidebar-refresh p-3 border-t border-gray-800 shrink-0">
       <button onclick="refreshAccounts()" class="w-full text-xs text-gray-400 hover:text-white py-1">↻ Làm mới tài khoản</button>
     </div>
   </aside>
@@ -1769,8 +2752,8 @@ export const UI_HTML = /* html */ `<!DOCTYPE html>
     <!-- Tabs -->
     <div class="app-tabs flex border-b border-gray-800 bg-gray-900 px-4 shrink-0">
       <button onclick="switchTab('manage')"   id="tab-manage"   class="core-tab tab-active px-4 py-3 text-sm">Tài khoản</button>
+      <button onclick="switchTab('messages')" id="tab-messages" class="core-tab px-4 py-3 text-sm text-gray-400 hover:text-white">Tin nhắn</button>
       <button onclick="switchTab('phase1')"   id="tab-phase1"   class="core-tab px-4 py-3 text-sm text-gray-400 hover:text-white">Chiến dịch</button>
-      <button onclick="switchTab('chat')"     id="tab-chat"     class="core-tab px-4 py-3 text-sm text-gray-400 hover:text-white">Trợ lý AI</button>
       <button onclick="switchTab('listener')" id="tab-listener" class="core-tab px-4 py-3 text-sm text-gray-400 hover:text-white">Sự kiện</button>
       <button onclick="switchTab('mcp')"      id="tab-mcp"      class="advanced-nav hidden px-4 py-3 text-sm text-gray-400 hover:text-white">MCP</button>
       <button onclick="switchTab('data')"     id="tab-data"     class="advanced-nav hidden px-4 py-3 text-sm text-gray-400 hover:text-white">Dữ liệu</button>
@@ -1785,25 +2768,35 @@ export const UI_HTML = /* html */ `<!DOCTYPE html>
     <div id="panel-listener" class="hidden flex-1 flex flex-col overflow-hidden">
 
       <!-- Toolbar -->
-      <div class="shrink-0 border-b border-gray-800 bg-gray-900 px-4 py-3 flex items-center gap-3 flex-wrap">
-        <select id="listenerAccount" onchange="syncAccountSelectors(this.value)" class="bg-gray-800 border border-gray-700 rounded px-3 py-1.5 text-sm focus:outline-none focus:border-indigo-500">
-          <option value="">-- Chọn tài khoản --</option>
-        </select>
+      <div class="listener-toolbar shrink-0 border-b border-gray-800 bg-gray-900 px-4 py-3">
+        <div class="listener-toolbar-main">
+          <label class="listener-account-field">
+            <span>Tài khoản</span>
+            <select id="listenerAccount" onchange="syncAccountSelectors(this.value)" class="bg-gray-800 border border-gray-700 rounded px-3 py-1.5 text-sm focus:outline-none focus:border-indigo-500">
+              <option value="">-- Chọn tài khoản --</option>
+            </select>
+          </label>
 
-        <div class="flex gap-1 flex-wrap">
-          <span class="text-xs text-gray-500 self-center mr-1">Lọc:</span>
-          ${["message","reaction","undo","typing","group_event","friend_event","seen_messages","delivered_messages"].map((e) =>
-            `<label class="flex items-center gap-1 text-xs bg-gray-800 px-2 py-1 rounded cursor-pointer hover:bg-gray-700">
-              <input type="checkbox" class="evt-filter" value="${e}" checked> ${e}
-            </label>`
-          ).join("")}
+          <div class="listener-actions">
+            <button onclick="clearEvents()" class="listener-secondary-action text-xs px-3 py-1">Xóa log</button>
+            <button onclick="toggleListener()" id="listenerBtn"
+              class="listener-primary-action text-sm px-4 py-1.5 rounded font-semibold bg-emerald-700 hover:bg-emerald-600 text-white">▶ Kết nối</button>
+          </div>
         </div>
 
-        <div class="flex gap-2 ml-auto">
-          <button onclick="clearEvents()" class="text-xs text-gray-400 hover:text-white px-2 py-1 border border-gray-700 rounded">Xóa log</button>
-          <button onclick="toggleListener()" id="listenerBtn"
-            class="text-sm px-4 py-1.5 rounded font-semibold bg-emerald-700 hover:bg-emerald-600 text-white">▶ Kết nối</button>
-        </div>
+        <details class="listener-filter-disclosure">
+          <summary>
+            <span>Loại sự kiện đang theo dõi</span>
+            <span id="listenerFilterSummary" class="listener-filter-summary">8/8 đang bật</span>
+          </summary>
+          <div class="listener-filter-list">
+            ${["message","reaction","undo","typing","group_event","friend_event","seen_messages","delivered_messages"].map((e) =>
+              `<label class="listener-filter-chip flex items-center gap-1 text-xs bg-gray-800 px-2 py-1 rounded cursor-pointer hover:bg-gray-700">
+                <input type="checkbox" class="evt-filter" value="${e}" checked> ${e}
+              </label>`
+            ).join("")}
+          </div>
+        </details>
       </div>
 
       <!-- Status bar -->
@@ -1817,88 +2810,59 @@ export const UI_HTML = /* html */ `<!DOCTYPE html>
       </div>
     </div>
 
-    <!-- ── CHAT INBOX TAB ── -->
-    <div id="panel-chat" class="hidden flex-1 flex-col overflow-hidden">
-      <div class="chat-inbox-shell">
-        <aside class="chat-filter-rail">
-          <div class="chat-rail-head">
-            <div>
-              <div class="chat-rail-title">Inbox</div>
-              <div id="chatInboxMeta" class="chat-rail-subtitle">Đang tải hội thoại...</div>
-            </div>
-            <button onclick="refreshChatInbox()" class="utility-action text-xs px-3 py-1.5">Làm mới</button>
-          </div>
-          <select id="chatInboxAccountFilter" onchange="setChatInboxFilter('accountId', this.value)" class="chat-field">
-            <option value="">Tất cả tài khoản</option>
-          </select>
-          <div class="chat-segments" role="tablist" aria-label="Trạng thái xử lý">
-            <button id="chatInboxStatus-unhandled" role="tab" onclick="setChatInboxFilter('status', 'unhandled')" class="active" aria-selected="true">Chưa xử lý</button>
-            <button id="chatInboxStatus-handled" role="tab" onclick="setChatInboxFilter('status', 'handled')" aria-selected="false">Đã xử lý</button>
-            <button id="chatInboxStatus-all" role="tab" onclick="setChatInboxFilter('status', 'all')" aria-selected="false">Tất cả</button>
-          </div>
-          <div class="chat-segments" role="tablist" aria-label="Loại hội thoại">
-            <button id="chatInboxType-all" role="tab" onclick="setChatInboxFilter('threadType', '')" class="active" aria-selected="true">Tất cả</button>
-            <button id="chatInboxType-user" role="tab" onclick="setChatInboxFilter('threadType', 'user')" aria-selected="false">DM</button>
-            <button id="chatInboxType-group" role="tab" onclick="setChatInboxFilter('threadType', 'group')" aria-selected="false">Nhóm</button>
-          </div>
-          <input id="chatInboxSearch" oninput="debouncedRefreshChatInbox()" class="chat-field" placeholder="Tìm hội thoại, nội dung, ID..." />
-          <div id="chatListenerAccounts" class="chat-listener-list"></div>
-        </aside>
-
-        <section class="chat-conversation-list">
-          <div class="chat-list-head">
-            <div class="chat-list-title">Hội thoại</div>
-            <button onclick="syncRecentForSelectedChatAccount()" class="utility-action text-xs px-3 py-1.5">Đồng bộ gần đây</button>
-          </div>
-          <div id="chatConversationList" class="chat-conversation-items"></div>
-        </section>
-
-        <section id="chatConversationWorkspace" class="chat-workspace">
-          <div class="chat-empty-workspace">
-            <div class="text-lg font-semibold text-white">Chọn một hội thoại</div>
-            <div class="text-sm text-gray-500 mt-2">Tin nhắn realtime và dữ liệu đã lưu sẽ hiển thị tại đây.</div>
-          </div>
-        </section>
-      </div>
-    </div>
-
     <!-- ── ACCOUNT MANAGER TAB ── -->
     <div id="panel-manage" class="flex flex-1 flex-col overflow-hidden">
-      <div class="shrink-0 border-b border-gray-800 bg-gray-900 px-4 py-3 flex items-center gap-3 flex-wrap">
-        <select id="manageAccount" onchange="loadAccountManager()"
-          class="bg-gray-800 border border-gray-700 rounded px-3 py-1.5 text-sm focus:outline-none focus:border-indigo-500">
-          <option value="">-- Chọn tài khoản --</option>
-        </select>
-        <select id="manageSource" onchange="if (manageData) renderManageOverview()"
-          class="bg-gray-800 border border-gray-700 rounded px-3 py-1.5 text-sm focus:outline-none focus:border-indigo-500">
-          <option value="api">Nguồn: API</option>
-          <option value="mcp">Nguồn: MCP</option>
-        </select>
-        <button onclick="syncAccountStatus()" id="manageStatusBtn"
-          class="text-xs px-3 py-1.5 rounded border border-gray-700 text-gray-300 hover:text-white hover:border-gray-600">Kiểm tra trạng thái</button>
-        <button onclick="syncAccountFriends()" id="manageFriendsBtn"
-          class="text-xs px-3 py-1.5 rounded border border-gray-700 text-gray-300 hover:text-white hover:border-gray-600">Cập nhật bạn bè</button>
-        <button onclick="syncAccountGroups()" id="manageGroupsBtn"
-          class="text-xs px-3 py-1.5 rounded border border-gray-700 text-gray-300 hover:text-white hover:border-gray-600">Cập nhật nhóm</button>
-        <button onclick="syncAccountAll()" id="manageAllBtn"
-          class="text-xs px-3 py-1.5 rounded bg-indigo-700 hover:bg-indigo-600 text-white font-medium">Đồng bộ tất cả</button>
-        <button onclick="startManageQrRelogin()"
-          class="text-xs px-3 py-1.5 rounded border border-sky-700 text-sky-300 hover:text-white hover:border-sky-500">Quét QR lại</button>
-        <button onclick="openManageProxyPanel()"
-          class="text-xs px-3 py-1.5 rounded border border-violet-700 text-violet-300 hover:text-white hover:border-violet-500">Đổi proxy</button>
-        <button onclick="openManageProxyPanel(true)"
-          class="text-xs px-3 py-1.5 rounded border border-gray-700 text-gray-300 hover:text-white hover:border-gray-500">Thêm proxy</button>
-        <button onclick="toggleManagedBot()" id="manageBotBtn"
-          class="text-xs px-3 py-1.5 rounded border border-emerald-700 text-emerald-300 hover:text-white hover:border-emerald-500">Bật bot</button>
-        <select id="manageExportFormat"
-          class="ml-auto bg-gray-800 border border-gray-700 rounded px-3 py-1.5 text-xs focus:outline-none focus:border-indigo-500">
-          <option value="csv">Xuất CSV</option>
-          <option value="json">Xuất JSON</option>
-        </select>
-        <button onclick="exportManageData('friends')"
-          class="text-xs px-3 py-1.5 rounded border border-emerald-700 text-emerald-300 hover:text-white hover:border-emerald-500">Xuất bạn bè</button>
-        <button onclick="exportManageData('groups')"
-          class="text-xs px-3 py-1.5 rounded border border-amber-700 text-amber-300 hover:text-white hover:border-amber-500">Xuất nhóm</button>
+      <div class="workflow-toolbar manage-toolbar shrink-0 border-b border-gray-800 bg-gray-900 px-4 py-3 flex items-center gap-3 flex-wrap">
+        <div class="toolbar-context">
+          <select id="manageAccount" onchange="loadAccountManager()"
+            class="bg-gray-800 border border-gray-700 rounded px-3 py-1.5 text-sm focus:outline-none focus:border-indigo-500">
+            <option value="">-- Chọn tài khoản --</option>
+          </select>
+          <select id="manageSource" onchange="if (manageData) renderManageOverview()"
+            class="bg-gray-800 border border-gray-700 rounded px-3 py-1.5 text-sm focus:outline-none focus:border-indigo-500">
+            <option value="api">Nguồn: API</option>
+            <option value="mcp">Nguồn: MCP</option>
+          </select>
+        </div>
+        <div class="toolbar-actions manage-toolbar-actions">
+          <button onclick="syncAccountAll()" id="manageAllBtn"
+            class="action-button action-primary">Đồng bộ tất cả</button>
+          <div class="toolbar-secondary">
+            <button onclick="syncAccountStatus()" id="manageStatusBtn"
+              class="action-button action-secondary">Kiểm tra trạng thái</button>
+            <button onclick="syncAccountFriends()" id="manageFriendsBtn"
+              class="action-button action-secondary">Cập nhật bạn bè</button>
+            <button onclick="syncAccountGroups()" id="manageGroupsBtn"
+              class="action-button action-secondary">Cập nhật nhóm</button>
+          </div>
+          <details class="action-menu">
+            <summary>Tác vụ khác</summary>
+            <div class="action-menu-panel">
+              <div class="action-menu-section">
+                <span class="action-menu-label">Kết nối & vận hành</span>
+                <div class="action-menu-grid">
+                  <button onclick="startManageQrRelogin()">Quét QR lại</button>
+                  <button onclick="openManageProxyPanel()">Đổi proxy</button>
+                  <button onclick="openManageProxyPanel(true)">Thêm proxy</button>
+                  <button onclick="toggleManagedBot()" id="manageBotBtn"
+                    class="border border-emerald-700 text-emerald-300 hover:text-white hover:border-emerald-500">Bật bot</button>
+                </div>
+              </div>
+              <div class="action-menu-section">
+                <label class="action-menu-label" for="manageExportFormat">Xuất dữ liệu</label>
+                <div class="action-menu-grid">
+                  <select id="manageExportFormat"
+                    class="bg-gray-800 border border-gray-700 rounded px-3 py-1.5 text-xs focus:outline-none focus:border-indigo-500">
+                    <option value="csv">Xuất CSV</option>
+                    <option value="json">Xuất JSON</option>
+                  </select>
+                  <button onclick="exportManageData('friends')">Xuất bạn bè</button>
+                  <button onclick="exportManageData('groups')">Xuất nhóm</button>
+                </div>
+              </div>
+            </div>
+          </details>
+        </div>
       </div>
       <div id="manageStatusBar" class="shrink-0 px-4 py-2 text-xs border-b border-gray-800 text-gray-500 bg-gray-950">
         Chọn tài khoản để xem trạng thái và dữ liệu đồng bộ.
@@ -1979,114 +2943,87 @@ export const UI_HTML = /* html */ `<!DOCTYPE html>
       </div>
     </div>
 
-    <!-- ── PHASE 1 TAB ── -->
     <!-- ── MESSAGES TAB ── -->
     <div id="panel-messages" class="hidden flex-1 flex-col overflow-hidden">
-      <div class="shrink-0 border-b border-gray-800 bg-gray-900 px-4 py-3 space-y-3">
-        <div class="flex items-center gap-3 flex-wrap">
-          <div class="min-w-0 mr-auto">
-            <h2 class="text-lg font-semibold text-white">Quản lý tin nhắn</h2>
-            <p class="text-xs text-gray-500">Đồng bộ lịch sử nhóm, lưu tin nhắn từ listener, tìm kiếm và quản lý theo từng tài khoản.</p>
-          </div>
-          <select id="messageAccount" onchange="syncAccountSelectors(this.value); refreshMessages();"
-            class="bg-gray-800 border border-gray-700 rounded px-3 py-2 text-sm focus:outline-none focus:border-indigo-500">
-            <option value="">-- Chọn tài khoản --</option>
-          </select>
-          <button onclick="refreshMessages()" class="text-xs px-3 py-2 rounded border border-gray-700 text-gray-300 hover:text-white hover:border-gray-500">Làm mới</button>
-          <button onclick="syncMessages()" id="messageSyncBtn"
-            class="text-xs px-4 py-2 rounded bg-indigo-700 hover:bg-indigo-600 text-white font-semibold">Đồng bộ</button>
-          <button onclick="syncRecentMessages()" id="messageRecentSyncBtn"
-            class="text-xs px-4 py-2 rounded bg-cyan-700 hover:bg-cyan-600 text-white font-semibold">Đồng bộ gần đây</button>
-        </div>
-
-        <div class="space-y-3">
-          <div class="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
+      <div class="chat-inbox-shell">
+        <aside class="chat-filter-rail">
+          <div class="chat-rail-head">
             <div>
-              <label class="block text-xs text-gray-500 mb-1">Chế độ</label>
-              <select id="messageSyncMode" onchange="updateMessageSyncForm()" class="w-full bg-gray-800 border border-gray-700 rounded px-3 py-2 text-sm focus:outline-none focus:border-indigo-500">
+              <div class="chat-rail-title">Inbox</div>
+              <div id="chatInboxMeta" class="chat-rail-subtitle">Đang tải hội thoại...</div>
+            </div>
+            <button onclick="refreshChatInbox()" class="utility-action text-xs px-3 py-1.5">Làm mới</button>
+          </div>
+          <select id="chatInboxAccountFilter" onchange="setChatInboxFilter('accountId', this.value)" class="chat-field">
+            <option value="">Tất cả tài khoản</option>
+          </select>
+          <div class="chat-segments" role="tablist" aria-label="Trạng thái xử lý">
+            <button id="chatInboxStatus-unhandled" role="tab" onclick="setChatInboxFilter('status', 'unhandled')" class="active" aria-selected="true">Chưa xử lý</button>
+            <button id="chatInboxStatus-handled" role="tab" onclick="setChatInboxFilter('status', 'handled')" aria-selected="false">Đã xử lý</button>
+            <button id="chatInboxStatus-all" role="tab" onclick="setChatInboxFilter('status', 'all')" aria-selected="false">Tất cả</button>
+          </div>
+          <div class="chat-segments" role="tablist" aria-label="Loại hội thoại">
+            <button id="chatInboxType-all" role="tab" onclick="setChatInboxFilter('threadType', '')" class="active" aria-selected="true">Tất cả</button>
+            <button id="chatInboxType-user" role="tab" onclick="setChatInboxFilter('threadType', 'user')" aria-selected="false">DM</button>
+            <button id="chatInboxType-group" role="tab" onclick="setChatInboxFilter('threadType', 'group')" aria-selected="false">Nhóm</button>
+          </div>
+          <input id="chatInboxSearch" oninput="debouncedRefreshChatInbox()" class="chat-field" placeholder="Tìm hội thoại, nội dung, ID..." />
+          <details class="supporting-disclosure">
+            <summary>Đồng bộ dữ liệu</summary>
+            <div class="mt-3 grid gap-2">
+              <select id="messageAccount" onchange="syncAccountSelectors(this.value); refreshMessages();" class="chat-field">
+                <option value="">-- Chọn tài khoản --</option>
+              </select>
+              <select id="messageSyncMode" onchange="updateMessageSyncForm()" class="chat-field">
                 <option value="groups">Tất cả nhóm đã biết</option>
                 <option value="thread">Một hội thoại</option>
                 <option value="known_threads">Nhóm đã từng lưu</option>
               </select>
-            </div>
-            <div>
-              <label class="block text-xs text-gray-500 mb-1">Loại hội thoại</label>
-              <select id="messageSyncThreadType" class="w-full bg-gray-800 border border-gray-700 rounded px-3 py-2 text-sm focus:outline-none focus:border-indigo-500">
+              <select id="messageSyncThreadType" class="chat-field">
                 <option value="group">Nhóm</option>
                 <option value="user">DM</option>
               </select>
-            </div>
-            <div>
-              <label class="block text-xs text-gray-500 mb-1">Thread ID</label>
-              <input id="messageSyncThreadId" class="w-full bg-gray-800 border border-gray-700 rounded px-3 py-2 text-sm mono focus:outline-none focus:border-indigo-500" placeholder="groupId / userId" />
-            </div>
-            <div class="grid grid-cols-2 gap-2">
-              <div>
-                <label class="block text-xs text-gray-500 mb-1">Tin / hội thoại</label>
-                <input id="messageSyncLimit" type="number" min="1" max="500" value="50" class="w-full bg-gray-800 border border-gray-700 rounded px-3 py-2 text-sm focus:outline-none focus:border-indigo-500" />
+              <input id="messageSyncThreadId" class="chat-field mono" placeholder="groupId / userId" />
+              <div class="grid grid-cols-2 gap-2">
+                <input id="messageSyncLimit" type="number" min="1" max="500" value="50" class="chat-field" />
+                <input id="messageSyncMaxThreads" type="number" min="1" max="200" value="25" class="chat-field" />
               </div>
-              <div>
-                <label class="block text-xs text-gray-500 mb-1">Số nhóm</label>
-                <input id="messageSyncMaxThreads" type="number" min="1" max="200" value="25" class="w-full bg-gray-800 border border-gray-700 rounded px-3 py-2 text-sm focus:outline-none focus:border-indigo-500" />
+              <div class="grid grid-cols-2 gap-2">
+                <button onclick="syncMessages()" id="messageSyncBtn" class="utility-action text-xs px-3 py-2">Đồng bộ</button>
+                <button onclick="syncRecentMessages()" id="messageRecentSyncBtn" class="utility-action text-xs px-3 py-2">Gần đây</button>
               </div>
+              <div id="messageStatusBar" class="text-xs text-gray-500">Chọn tài khoản để đồng bộ.</div>
             </div>
-          </div>
+          </details>
+          <div id="chatListenerAccounts" class="chat-listener-list"></div>
+        </aside>
 
-          <div class="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
-            <input id="messageSearch" oninput="debouncedRefreshMessages()" class="bg-gray-800 border border-gray-700 rounded px-3 py-2 text-sm focus:outline-none focus:border-indigo-500" placeholder="Tìm nội dung, người gửi..." />
-            <input id="messageThreadFilter" oninput="debouncedRefreshMessages()" class="bg-gray-800 border border-gray-700 rounded px-3 py-2 text-sm mono focus:outline-none focus:border-indigo-500" placeholder="Lọc thread ID" />
-            <select id="messageTypeFilter" onchange="refreshMessages()" class="bg-gray-800 border border-gray-700 rounded px-3 py-2 text-sm focus:outline-none focus:border-indigo-500">
-              <option value="">Tất cả loại</option>
-              <option value="group">Nhóm</option>
-              <option value="user">DM</option>
-            </select>
-            <select id="messageDirectionFilter" onchange="refreshMessages()" class="bg-gray-800 border border-gray-700 rounded px-3 py-2 text-sm focus:outline-none focus:border-indigo-500">
-              <option value="">Tất cả chiều</option>
-              <option value="inbound">Đến</option>
-              <option value="outbound">Đi</option>
-            </select>
+        <section class="chat-conversation-list">
+          <div class="chat-list-head">
+            <div class="chat-list-title">Hội thoại</div>
+            <button onclick="syncRecentForSelectedChatAccount()" class="utility-action text-xs px-3 py-1.5">Đồng bộ gần đây</button>
           </div>
-        </div>
+          <div id="chatConversationList" class="chat-conversation-items"></div>
+        </section>
 
-        <div id="messageStatusBar" class="text-xs text-gray-500">
-          Chọn tài khoản để xem và đồng bộ tin nhắn.
-        </div>
+        <section id="chatConversationWorkspace" class="chat-workspace">
+          <div class="chat-empty-workspace">
+            <div class="text-lg font-semibold text-white">Chọn một hội thoại</div>
+            <div class="text-sm text-gray-500 mt-2">Tin nhắn realtime và dữ liệu đã lưu sẽ hiển thị tại đây.</div>
+          </div>
+        </section>
       </div>
 
-      <div class="flex-1 overflow-y-auto bg-gray-950 p-4 space-y-4">
-        <div id="messageStats" class="grid gap-3 md:grid-cols-2 xl:grid-cols-5"></div>
-        <div class="grid gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
-          <section class="bg-gray-900 border border-gray-800 rounded-xl overflow-hidden min-w-0">
-            <div class="px-4 py-3 border-b border-gray-800 flex items-center gap-3">
-              <div>
-                <h3 class="text-sm font-semibold text-white">Tin nhắn đã lưu</h3>
-                <p id="messageListMeta" class="text-xs text-gray-500">Chưa tải dữ liệu</p>
-              </div>
-              <label class="ml-auto flex items-center gap-2 text-xs text-gray-400">
-                <input id="messageIncludeHidden" type="checkbox" onchange="refreshMessages()" class="accent-indigo-500" />
-                Hiện tin đã ẩn
-              </label>
-            </div>
-            <div id="messageList" class="divide-y divide-gray-800"></div>
-          </section>
-
-          <aside class="space-y-4">
-            <section class="bg-gray-900 border border-gray-800 rounded-xl overflow-hidden">
-              <div class="px-4 py-3 border-b border-gray-800 flex items-center justify-between">
-                <h3 class="text-sm font-semibold text-white">Lịch sử đồng bộ</h3>
-                <button onclick="refreshMessageRuns()" class="text-xs text-gray-400 hover:text-white">Làm mới</button>
-              </div>
-              <div id="messageRuns" class="max-h-[36rem] overflow-y-auto divide-y divide-gray-800"></div>
-            </section>
-            <section class="bg-gray-900 border border-gray-800 rounded-xl p-4">
-              <h3 class="text-sm font-semibold text-white">Ghi chú vận hành</h3>
-              <p class="mt-2 text-xs leading-relaxed text-gray-500">
-                Đồng bộ dùng lịch sử nhóm theo cursor. Đồng bộ gần đây dùng getRecentMessages/preloadconvers để lấy batch mới nếu Zalo còn delta.
-                Tin nhắn DM vẫn được lưu tốt nhất qua listener message hoặc old_messages.
-              </p>
-            </section>
-          </aside>
-        </div>
+      <div class="hidden">
+        <input id="messageSearch" />
+        <input id="messageThreadFilter" />
+        <select id="messageTypeFilter"><option value=""></option></select>
+        <select id="messageDirectionFilter"><option value=""></option></select>
+        <input id="messageIncludeHidden" type="checkbox" />
+        <div id="messageStats"></div>
+        <div id="messageListMeta"></div>
+        <div id="messageList"></div>
+        <div id="messageRuns"></div>
       </div>
     </div>
 
@@ -2300,39 +3237,6 @@ export const UI_HTML = /* html */ `<!DOCTYPE html>
             </div>
 
             <div class="phase1-card">
-              <div class="phase1-card-hd">
-                <div>
-                  <h3 class="text-sm font-semibold text-white">Tạo nhóm Zalo</h3>
-                  <p class="campaign-card-subtitle">Tạo nhóm từ khách đã dò Zalo, thành viên nhóm đã quét và ID nhập thủ công.</p>
-                </div>
-              </div>
-              <div class="phase1-card-bd space-y-3">
-                <div>
-                  <label class="phase1-label">Tên nhóm</label>
-                  <input id="phase1CreateGroupName" class="phase1-field" placeholder="Nhóm khách VIP tháng 5" oninput="updatePhase1CreateGroupPreview()" />
-                </div>
-                <div>
-                  <label class="phase1-label">Chọn khách đã dò Zalo</label>
-                  <div id="phase1CreateGroupLeadList" class="max-h-56 overflow-y-auto rounded-xl border border-gray-800 bg-gray-950 divide-y divide-gray-800"></div>
-                </div>
-                <div>
-                  <label class="phase1-label">Chọn thành viên nhóm đã quét</label>
-                  <div id="phase1CreateGroupMemberList" class="max-h-56 overflow-y-auto rounded-xl border border-gray-800 bg-gray-950 divide-y divide-gray-800"></div>
-                </div>
-                <div>
-                  <label class="phase1-label">Thêm Zalo user ID thủ công</label>
-                  <textarea id="phase1CreateGroupManualIds" rows="4" class="phase1-field resize-y mono" placeholder="USER_ID_1&#10;USER_ID_2, USER_ID_3" oninput="updatePhase1CreateGroupPreview()"></textarea>
-                </div>
-                <div id="phase1CreateGroupPreview" class="text-xs text-gray-500">Chưa chọn thành viên.</div>
-                <div class="campaign-button-row">
-                  <button onclick="createPhase1ZaloGroup()" class="phase1-btn">Tạo nhóm</button>
-                  <button onclick="renderPhase1CreateGroupSources()" class="phase1-btn secondary">Làm mới nguồn</button>
-                </div>
-                <div id="phase1CreateGroupResult" class="campaign-result-panel"></div>
-              </div>
-            </div>
-
-            <div class="phase1-card">
               <div class="phase1-card-hd flex-wrap">
                 <div>
                   <h3 class="text-sm font-semibold text-white">Khách từ số điện thoại</h3>
@@ -2372,16 +3276,31 @@ export const UI_HTML = /* html */ `<!DOCTYPE html>
           </div>
         </section>
 
-        <section id="phase1-view-groups" class="campaign-view phase1-view hidden space-y-4">
-          <div id="phase1GroupProgress" class="grid gap-3 md:grid-cols-3"></div>
-          <div class="phase1-card">
-            <div class="phase1-card-hd flex-wrap">
+        <section id="phase1-view-groups" class="campaign-view phase1-view hidden space-y-4 campaign-groups-workbench">
+          <div class="phase1-card group-workbench-hero">
+            <div>
+              <div class="group-eyebrow">Quy trình nhóm</div>
+              <h3 class="group-title">Nhóm nguồn</h3>
+              <p class="campaign-card-subtitle max-w-3xl">Tập trung quy trình nhập link, kiểm tra chất lượng, quét thành viên và chuyển sang tiếp cận.</p>
+            </div>
+            <div class="group-flow-chips" aria-label="Luồng nhóm">
+              <span class="group-flow-chip active">01 Nguồn</span>
+              <span class="group-flow-chip">02 Kiểm tra</span>
+              <span class="group-flow-chip">03 Thành viên</span>
+              <span class="group-flow-chip">04 Tiếp cận</span>
+            </div>
+          </div>
+
+          <div id="phase1GroupProgress" class="group-progress-strip"></div>
+
+          <div class="phase1-card group-review-card">
+            <div class="phase1-card-hd group-review-hd">
               <div>
                 <h3 class="text-sm font-semibold text-white">Dashboard lời mời nhóm</h3>
                 <p class="campaign-card-subtitle">Theo dõi lời mời đã gửi, đang chờ, lỗi quota và tài khoản thực hiện.</p>
               </div>
-              <div class="campaign-filter-bar">
-                <select id="phase1InviteStatsAccount" onchange="refreshPhase1GroupInviteStats()" class="phase1-field w-auto py-1.5">
+              <div class="group-filter-stack">
+                <select id="phase1InviteStatsAccount" onchange="refreshPhase1GroupInviteStats()" class="phase1-field py-1.5">
                   <option value="">Tài khoản: tất cả</option>
                 </select>
                 <button onclick="refreshPhase1GroupInviteStats()" class="phase1-btn secondary">Làm mới</button>
@@ -2394,74 +3313,119 @@ export const UI_HTML = /* html */ `<!DOCTYPE html>
                 <thead>
                   <tr>
                     <th>Tài khoản</th>
-                    <th>Nhóm đích</th>
-                    <th>UID được mời</th>
+                    <th>Nhóm</th>
+                    <th>UID</th>
                     <th>Trạng thái</th>
                     <th>Cập nhật</th>
-                    <th>Lỗi / ghi chú</th>
+                    <th>Lỗi</th>
                   </tr>
                 </thead>
                 <tbody id="phase1InviteRecentTbody"></tbody>
               </table>
             </div>
           </div>
-          <div class="campaign-workflow-grid">
-            <div class="campaign-stack">
-              <div class="phase1-card">
-                <div class="phase1-card-hd">
+
+          <div class="groups-setup-layout">
+            <div class="phase1-card group-source-card">
+              <div class="phase1-card-hd">
+                <div>
+                  <h3 class="text-sm font-semibold text-white">Nguồn nhóm</h3>
+                  <p class="campaign-card-subtitle">Link nhóm, chiến dịch, từ khóa và tín hiệu ưu tiên.</p>
+                </div>
+              </div>
+              <div class="phase1-card-bd group-source-body">
+                <div class="group-links-panel">
+                  <label class="phase1-label">Link nhóm</label>
+                  <textarea id="phase1GroupLinksText" rows="10" class="phase1-field resize-y mono group-links-input" placeholder="https://zalo.me/g/xxxxxx"></textarea>
+                </div>
+                <div class="group-meta-panel">
                   <div>
-                    <h3 class="text-sm font-semibold text-white">Tìm nhóm nguồn</h3>
-                    <p class="campaign-card-subtitle">Nhập link, kiểm tra độ phù hợp và thu thập thành viên.</p>
+                    <label class="phase1-label">Tài khoản kiểm tra/quét</label>
+                    <select id="phase1GroupAccount" class="phase1-field"></select>
+                  </div>
+                  <div>
+                    <label class="phase1-label">Mã chiến dịch</label>
+                    <input id="phase1GroupCampaign" class="phase1-field" placeholder="campaign_may" />
+                  </div>
+                  <div>
+                    <label class="phase1-label">Nguồn</label>
+                    <input id="phase1GroupSource" class="phase1-field" placeholder="source_group_may" />
+                  </div>
+                  <div>
+                    <label class="phase1-label">Từ khóa/ngách</label>
+                    <input id="phase1GroupKeywords" class="phase1-field" placeholder="mẹ bỉm, dinh dưỡng" />
+                  </div>
+                  <div class="span-full">
+                    <label class="phase1-label">Tín hiệu nhu cầu</label>
+                    <input id="phase1GroupPainText" class="phase1-field" placeholder="đau họng, bé biếng ăn" />
                   </div>
                 </div>
-                <div class="phase1-card-bd space-y-3">
-                  <textarea id="phase1GroupLinksText" rows="7" class="phase1-field resize-y mono" placeholder="https://zalo.me/g/xxxxxx"></textarea>
-                  <div class="campaign-form-grid two">
-                    <div>
-                      <label class="phase1-label">Tài khoản kiểm tra/quét</label>
-                      <select id="phase1GroupAccount" class="phase1-field"></select>
+              </div>
+            </div>
+
+            <div class="group-command-rail">
+              <div class="phase1-card group-step-card">
+                <div class="phase1-card-hd">
+                  <div>
+                    <h3 class="text-sm font-semibold text-white">Chạy workflow</h3>
+                    <p class="campaign-card-subtitle">Ba thao tác chính của màn Nhóm.</p>
+                  </div>
+                </div>
+                <div class="phase1-card-bd group-step-list">
+                  <div class="group-step-item">
+                    <div class="group-step-head">
+                      <span class="group-step-index">1</span>
+                      <div>
+                        <div class="group-step-title">Nhập link</div>
+                        <div class="group-step-copy">Lưu nhóm vào danh sách ứng viên.</div>
+                      </div>
                     </div>
-                    <div>
-                      <label class="phase1-label">Từ khóa/ngách</label>
-                      <input id="phase1GroupKeywords" class="phase1-field" placeholder="mẹ bỉm, dinh dưỡng" />
+                    <button onclick="importPhase1Groups()" class="phase1-btn">Nhập link nhóm</button>
+                  </div>
+                  <div class="group-step-item">
+                    <div class="group-step-head">
+                      <span class="group-step-index">2</span>
+                      <div>
+                        <div class="group-step-title">Kiểm tra nhóm</div>
+                        <div class="group-step-copy">Xếp hàng kiểm tra độ phù hợp.</div>
+                      </div>
                     </div>
-                    <div>
-                      <label class="phase1-label">Nguồn</label>
-                      <input id="phase1GroupSource" class="phase1-field" placeholder="source_group_may" />
-                    </div>
-                    <div>
-                      <label class="phase1-label">Tín hiệu nhu cầu</label>
-                      <input id="phase1GroupPainText" class="phase1-field" placeholder="đau họng, bé biếng ăn" />
-                    </div>
-                    <div>
-                  <label class="phase1-label">Mã chiến dịch</label>
-                      <input id="phase1GroupCampaign" class="phase1-field" placeholder="campaign_may" />
+                    <div class="group-step-actions">
+                      <label class="group-toggle">
+                        <input id="phase1InspectRunNow" type="checkbox" class="accent-indigo-500" /> Chạy ngay
+                      </label>
+                      <button onclick="queuePhase1GroupInspect()" class="phase1-btn secondary">Xếp hàng kiểm tra</button>
                     </div>
                   </div>
-                  <div class="campaign-button-row">
-                    <button onclick="importPhase1Groups()" class="phase1-btn">Nhập link nhóm</button>
-                    <button onclick="queuePhase1GroupInspect()" class="phase1-btn secondary">Xếp hàng kiểm tra</button>
-                    <button onclick="convertPhase1GroupLinksToMembers()" class="phase1-btn secondary">Chuyển link → CSV thành viên</button>
-                    <label class="text-xs text-gray-400 flex items-center gap-2 px-2 py-1 rounded border border-gray-800">
-                      <input id="phase1InspectRunNow" type="checkbox" class="accent-indigo-500" /> Chạy ngay
-                    </label>
-                    <label class="text-xs text-gray-400 flex items-center gap-2 px-2 py-1 rounded border border-gray-800">
-                      <input id="phase1GroupJoinBeforeScan" type="checkbox" class="accent-indigo-500" /> Vào nhóm trước khi quét
-                    </label>
-                    <input id="phase1GroupMaxMembers" type="number" class="phase1-field w-32 py-1.5" value="1000" min="1" placeholder="Tối đa thành viên" />
+                  <div class="group-step-item">
+                    <div class="group-step-head">
+                      <span class="group-step-index">3</span>
+                      <div>
+                        <div class="group-step-title">Quét thành viên</div>
+                        <div class="group-step-copy">Chuyển link nhóm thành danh sách thành viên.</div>
+                      </div>
+                    </div>
+                    <div class="group-inline-settings">
+                      <label class="group-toggle">
+                        <input id="phase1GroupJoinBeforeScan" type="checkbox" class="accent-indigo-500" /> Vào nhóm trước
+                      </label>
+                      <input id="phase1GroupMaxMembers" type="number" class="phase1-field py-1.5" value="1000" min="1" placeholder="Tối đa" />
+                    </div>
+                    <button onclick="convertPhase1GroupLinksToMembers()" class="phase1-btn secondary">Quét và lưu thành viên</button>
                   </div>
                   <div id="phase1GroupResult" class="campaign-result-panel"></div>
                 </div>
               </div>
 
-              <div class="phase1-card">
-                <div class="phase1-card-hd">
+              <details id="phase1GroupScoreDetails" class="phase1-card group-details-card">
+                <summary>
                   <div>
-                    <h3 class="text-sm font-semibold text-white">Chấm điểm nhóm</h3>
-                    <p class="campaign-card-subtitle">Ưu tiên nhóm đáng quét hoặc đáng nhắn tin.</p>
+                    <h3 class="text-sm font-semibold text-white">Chấm điểm thủ công</h3>
+                    <p class="campaign-card-subtitle">Dùng khi cần chỉnh ưu tiên một nhóm cụ thể.</p>
                   </div>
-                </div>
-                <div class="phase1-card-bd space-y-3">
+                  <span class="group-details-caret">Mở</span>
+                </summary>
+                <div class="group-details-body space-y-3">
                   <input id="phase1ScoreGroupId" class="phase1-field mono" placeholder="ID nhóm hoặc link nhóm" />
                   <div class="grid grid-cols-2 gap-3">
                     <div>
@@ -2484,184 +3448,185 @@ export const UI_HTML = /* html */ `<!DOCTYPE html>
                   <input id="phase1RecommendedAction" class="phase1-field" placeholder="Hành động đề xuất" />
                   <button onclick="scorePhase1Group()" class="phase1-btn">Chấm điểm nhóm</button>
                 </div>
-              </div>
+              </details>
 
-              <div class="phase1-card">
-                <div class="phase1-card-hd">
+              <details id="phase1GroupFollowupDetails" class="phase1-card group-details-card">
+                <summary>
                   <div>
-                    <h3 class="text-sm font-semibold text-white">Gửi kết bạn hàng loạt</h3>
-                    <p class="campaign-card-subtitle">Xem thử trước, sau đó xếp hàng gửi có kiểm soát.</p>
+                    <h3 class="text-sm font-semibold text-white">Tiếp cận sau quét</h3>
+                    <p class="campaign-card-subtitle">Kết bạn hoặc nhắn tin từ nhóm đã quét.</p>
                   </div>
-                </div>
-                <div class="phase1-card-bd space-y-3">
-                  <div class="grid gap-3 md:grid-cols-2">
-                    <div>
-                      <label class="phase1-label">Tài khoản gửi</label>
-                      <select id="phase1FriendAccount" class="phase1-field"></select>
+                  <span class="group-details-caret">Mở</span>
+                </summary>
+                <div class="group-details-body group-followup-stack">
+                  <div class="group-action-panel">
+                    <div class="group-action-panel-hd">
+                      <h4>Gửi kết bạn hàng loạt</h4>
+                      <span>Xem thử trước khi chạy</span>
+                    </div>
+                    <div class="group-compact-grid">
+                      <div>
+                        <label class="phase1-label">Tài khoản gửi</label>
+                        <select id="phase1FriendAccount" class="phase1-field"></select>
+                      </div>
+                      <div>
+                        <label class="phase1-label">Nhóm đã quét</label>
+                        <input id="phase1FriendGroupId" class="phase1-field mono" placeholder="4213078906177653637" />
+                      </div>
+                      <div>
+                        <label class="phase1-label">Giới hạn</label>
+                        <input id="phase1FriendLimit" type="number" min="1" class="phase1-field" value="5" />
+                      </div>
+                      <div>
+                        <label class="phase1-label">Độ trễ (ms)</label>
+                        <input id="phase1FriendDelay" type="number" min="30000" class="phase1-field" value="60000" />
+                      </div>
+                      <div>
+                        <label class="phase1-label">Dao động (ms)</label>
+                        <input id="phase1FriendJitter" type="number" min="0" class="phase1-field" value="15000" />
+                      </div>
+                      <div>
+                        <label class="phase1-label">Mã chiến dịch</label>
+                        <input id="phase1FriendCampaign" class="phase1-field" placeholder="friend_campaign_may" />
+                      </div>
                     </div>
                     <div>
-                      <label class="phase1-label">Nhóm đã quét</label>
-                      <input id="phase1FriendGroupId" class="phase1-field mono" placeholder="4213078906177653637" />
+                      <label class="phase1-label">Danh sách UID</label>
+                      <textarea id="phase1FriendUids" rows="4" class="phase1-field resize-y mono" placeholder="1234567890&#10;2345678901"></textarea>
                     </div>
                     <div>
-                      <label class="phase1-label">Giới hạn</label>
-                      <input id="phase1FriendLimit" type="number" min="1" class="phase1-field" value="5" />
+                      <label class="phase1-label">Lời nhắn kết bạn</label>
+                      <textarea id="phase1FriendMessage" rows="3" class="phase1-field resize-y" placeholder="Xin chào, mình muốn kết bạn với bạn.">Xin chào, mình muốn kết bạn với bạn.</textarea>
                     </div>
-                    <div>
-                      <label class="phase1-label">Độ trễ (ms)</label>
-                      <input id="phase1FriendDelay" type="number" min="30000" class="phase1-field" value="60000" />
+                    <div class="campaign-button-row">
+                      <button onclick="dryRunPhase1FriendBatch()" class="phase1-btn secondary">Xem thử</button>
+                      <button onclick="runPhase1FriendBatch()" class="phase1-btn">Chạy hàng loạt</button>
                     </div>
-                    <div>
-                      <label class="phase1-label">Dao động (ms)</label>
-                      <input id="phase1FriendJitter" type="number" min="0" class="phase1-field" value="15000" />
-                    </div>
-                    <div>
-                      <label class="phase1-label">Mã chiến dịch</label>
-                      <input id="phase1FriendCampaign" class="phase1-field" placeholder="friend_campaign_may" />
-                    </div>
+                    <div id="phase1FriendResult" class="campaign-result-panel whitespace-pre-wrap"></div>
                   </div>
-                  <div>
-                    <label class="phase1-label">Danh sách UID (nếu không dùng ID nhóm)</label>
-                    <textarea id="phase1FriendUids" rows="5" class="phase1-field resize-y mono" placeholder="1234567890&#10;2345678901"></textarea>
-                  </div>
-                  <div>
-                    <label class="phase1-label">Lời nhắn kết bạn</label>
-                    <textarea id="phase1FriendMessage" rows="3" class="phase1-field resize-y" placeholder="Xin chào, mình muốn kết bạn với bạn.">Xin chào, mình muốn kết bạn với bạn.</textarea>
-                  </div>
-                  <div class="campaign-button-row">
-                    <button onclick="dryRunPhase1FriendBatch()" class="phase1-btn secondary">Xem thử</button>
-                    <button onclick="runPhase1FriendBatch()" class="phase1-btn">Chạy hàng loạt</button>
-                  </div>
-                  <div id="phase1FriendResult" class="campaign-result-panel whitespace-pre-wrap"></div>
-                </div>
-              </div>
 
-              <div class="phase1-card">
-                <div class="phase1-card-hd">
-                  <div>
-                    <h3 class="text-sm font-semibold text-white">Mời vào nhóm hiện có</h3>
-                    <p class="campaign-card-subtitle">Xem thử trước, sau đó xếp hàng mời có giới hạn để tránh chạm quota.</p>
+                  <div class="group-action-panel">
+                    <div class="group-action-panel-hd">
+                      <h4>Mời vào nhóm hiện có</h4>
+                      <span>Xem thử trước khi xếp hàng</span>
+                    </div>
+                    <div class="group-compact-grid">
+                      <div>
+                        <label class="phase1-label">Tài khoản mời</label>
+                        <select id="phase1InviteAccount" class="phase1-field"></select>
+                      </div>
+                      <div>
+                        <label class="phase1-label">ID nhóm đích</label>
+                        <input id="phase1InviteTargetGroupId" class="phase1-field mono" placeholder="4213078906177653637" />
+                      </div>
+                      <div>
+                        <label class="phase1-label">ID nhóm nguồn đã quét</label>
+                        <input id="phase1InviteSourceGroupId" class="phase1-field mono" placeholder="2698441238118406729" />
+                      </div>
+                      <div>
+                        <label class="phase1-label">Giới hạn</label>
+                        <input id="phase1InviteLimit" type="number" min="1" class="phase1-field" value="5" />
+                      </div>
+                      <div>
+                        <label class="phase1-label">Độ trễ (ms)</label>
+                        <input id="phase1InviteDelay" type="number" min="30000" class="phase1-field" value="60000" />
+                      </div>
+                      <div>
+                        <label class="phase1-label">Dao động (ms)</label>
+                        <input id="phase1InviteJitter" type="number" min="0" class="phase1-field" value="15000" />
+                      </div>
+                      <div>
+                        <label class="phase1-label">Mã chiến dịch</label>
+                        <input id="phase1InviteCampaign" class="phase1-field" placeholder="invite_campaign_may" />
+                      </div>
+                    </div>
+                    <div>
+                      <label class="phase1-label">Danh sách UID thủ công</label>
+                      <textarea id="phase1InviteUids" rows="4" class="phase1-field resize-y mono" placeholder="1234567890&#10;2345678901"></textarea>
+                    </div>
+                    <div class="campaign-button-row">
+                      <button onclick="dryRunPhase1GroupInviteBatch()" class="phase1-btn secondary">Xem thử</button>
+                      <button onclick="runPhase1GroupInviteBatch()" class="phase1-btn">Chạy hàng loạt</button>
+                    </div>
+                    <div id="phase1InviteResult" class="campaign-result-panel whitespace-pre-wrap"></div>
                   </div>
-                </div>
-                <div class="phase1-card-bd space-y-3">
-                  <div class="grid gap-3 md:grid-cols-2">
-                    <div>
-                      <label class="phase1-label">Tài khoản mời</label>
-                      <select id="phase1InviteAccount" class="phase1-field"></select>
-                    </div>
-                    <div>
-                      <label class="phase1-label">ID nhóm đích</label>
-                      <input id="phase1InviteTargetGroupId" class="phase1-field mono" placeholder="4213078906177653637" />
-                    </div>
-                    <div>
-                      <label class="phase1-label">ID nhóm nguồn đã quét</label>
-                      <input id="phase1InviteSourceGroupId" class="phase1-field mono" placeholder="2698441238118406729" />
-                    </div>
-                    <div>
-                      <label class="phase1-label">Giới hạn</label>
-                      <input id="phase1InviteLimit" type="number" min="1" class="phase1-field" value="5" />
-                    </div>
-                    <div>
-                      <label class="phase1-label">Độ trễ (ms)</label>
-                      <input id="phase1InviteDelay" type="number" min="30000" class="phase1-field" value="60000" />
-                    </div>
-                    <div>
-                      <label class="phase1-label">Dao động (ms)</label>
-                      <input id="phase1InviteJitter" type="number" min="0" class="phase1-field" value="15000" />
-                    </div>
-                    <div>
-                      <label class="phase1-label">Mã chiến dịch</label>
-                      <input id="phase1InviteCampaign" class="phase1-field" placeholder="invite_campaign_may" />
-                    </div>
-                  </div>
-                  <div>
-                    <label class="phase1-label">Danh sách UID thủ công</label>
-                    <textarea id="phase1InviteUids" rows="5" class="phase1-field resize-y mono" placeholder="1234567890&#10;2345678901"></textarea>
-                  </div>
-                  <div class="campaign-button-row">
-                    <button onclick="dryRunPhase1GroupInviteBatch()" class="phase1-btn secondary">Xem thử</button>
-                    <button onclick="runPhase1GroupInviteBatch()" class="phase1-btn">Chạy hàng loạt</button>
-                  </div>
-                  <div id="phase1InviteResult" class="campaign-result-panel whitespace-pre-wrap"></div>
-                </div>
-              </div>
 
-              <div class="phase1-card">
-                <div class="phase1-card-hd">
-                  <div>
-                    <h3 class="text-sm font-semibold text-white">Gửi tin nhắn hàng loạt</h3>
-                    <p class="campaign-card-subtitle">Xếp hàng gửi tin với độ trễ và cơ chế tránh trùng.</p>
+                  <div class="group-action-panel">
+                    <div class="group-action-panel-hd">
+                      <h4>Gửi tin nhắn hàng loạt</h4>
+                      <span>Gửi có giới hạn và độ trễ</span>
+                    </div>
+                    <div class="group-compact-grid">
+                      <div>
+                        <label class="phase1-label">Tài khoản gửi</label>
+                        <select id="phase1MessageAccount" class="phase1-field"></select>
+                      </div>
+                      <div>
+                        <label class="phase1-label">Nhóm đã quét</label>
+                        <input id="phase1MessageGroupId" class="phase1-field mono" placeholder="4213078906177653637" />
+                      </div>
+                      <div>
+                        <label class="phase1-label">Giới hạn</label>
+                        <input id="phase1MessageLimit" type="number" min="1" class="phase1-field" value="5" />
+                      </div>
+                      <div>
+                        <label class="phase1-label">Độ trễ (ms)</label>
+                        <input id="phase1MessageDelay" type="number" min="10000" class="phase1-field" value="15000" />
+                      </div>
+                      <div>
+                        <label class="phase1-label">Dao động (ms)</label>
+                        <input id="phase1MessageJitter" type="number" min="0" class="phase1-field" value="5000" />
+                      </div>
+                      <div>
+                        <label class="phase1-label">Mã chiến dịch</label>
+                        <input id="phase1MessageCampaign" class="phase1-field" placeholder="message_campaign_may" />
+                      </div>
+                    </div>
+                    <div>
+                      <label class="phase1-label">Danh sách UID</label>
+                      <textarea id="phase1MessageUids" rows="4" class="phase1-field resize-y mono" placeholder="1234567890&#10;2345678901"></textarea>
+                    </div>
+                    <div>
+                      <label class="phase1-label">Nội dung tin nhắn</label>
+                      <textarea id="phase1MessageText" rows="4" class="phase1-field resize-y" placeholder="Xin chào, mình gửi bạn thông tin sản phẩm."></textarea>
+                    </div>
+                    <div>
+                      <label class="phase1-label">Ảnh đính kèm</label>
+                      <textarea id="phase1MessageAttachmentPaths" rows="3" class="phase1-field resize-y mono" placeholder="E:\\Huy\\images\\san-pham.jpg&#10;./test/a.png"></textarea>
+                    </div>
+                    <div class="campaign-button-row">
+                      <button onclick="dryRunPhase1MessageBatch()" class="phase1-btn secondary">Xem thử</button>
+                      <button onclick="runPhase1MessageBatch()" class="phase1-btn">Chạy hàng loạt</button>
+                    </div>
+                    <div id="phase1MessageResult" class="campaign-result-panel whitespace-pre-wrap"></div>
                   </div>
                 </div>
-                <div class="phase1-card-bd space-y-3">
-                  <div class="grid gap-3 md:grid-cols-2">
-                    <div>
-                      <label class="phase1-label">Tài khoản gửi</label>
-                      <select id="phase1MessageAccount" class="phase1-field"></select>
-                    </div>
-                    <div>
-                      <label class="phase1-label">Nhóm đã quét</label>
-                      <input id="phase1MessageGroupId" class="phase1-field mono" placeholder="4213078906177653637" />
-                    </div>
-                    <div>
-                      <label class="phase1-label">Giới hạn</label>
-                      <input id="phase1MessageLimit" type="number" min="1" class="phase1-field" value="5" />
-                    </div>
-                    <div>
-                      <label class="phase1-label">Độ trễ (ms)</label>
-                      <input id="phase1MessageDelay" type="number" min="10000" class="phase1-field" value="15000" />
-                    </div>
-                    <div>
-                      <label class="phase1-label">Dao động (ms)</label>
-                      <input id="phase1MessageJitter" type="number" min="0" class="phase1-field" value="5000" />
-                    </div>
-                    <div>
-                      <label class="phase1-label">Mã chiến dịch</label>
-                      <input id="phase1MessageCampaign" class="phase1-field" placeholder="message_campaign_may" />
-                    </div>
-                  </div>
-                  <div>
-                    <label class="phase1-label">Danh sách UID (nếu không dùng ID nhóm)</label>
-                    <textarea id="phase1MessageUids" rows="5" class="phase1-field resize-y mono" placeholder="1234567890&#10;2345678901"></textarea>
-                  </div>
-                  <div>
-                    <label class="phase1-label">Nội dung tin nhắn</label>
-                    <textarea id="phase1MessageText" rows="4" class="phase1-field resize-y" placeholder="Xin chào, mình gửi bạn thông tin sản phẩm."></textarea>
-                  </div>
-                  <div>
-                    <label class="phase1-label">Ảnh đính kèm (đường dẫn trên máy chủ, mỗi dòng 1 file)</label>
-                    <textarea id="phase1MessageAttachmentPaths" rows="3" class="phase1-field resize-y mono" placeholder="E:\\Huy\\images\\san-pham.jpg&#10;./test/a.png"></textarea>
-                  </div>
-                  <div class="campaign-button-row">
-                    <button onclick="dryRunPhase1MessageBatch()" class="phase1-btn secondary">Xem thử</button>
-                    <button onclick="runPhase1MessageBatch()" class="phase1-btn">Chạy hàng loạt</button>
-                  </div>
-                  <div id="phase1MessageResult" class="campaign-result-panel whitespace-pre-wrap"></div>
-                </div>
-              </div>
+              </details>
             </div>
+          </div>
 
-            <div class="phase1-card">
-              <div class="phase1-card-hd flex-wrap">
+          <div class="group-review-grid">
+            <div class="phase1-card group-review-card">
+              <div class="phase1-card-hd group-review-hd">
                 <div>
                   <h3 class="text-sm font-semibold text-white">Nhóm tiềm năng</h3>
-                  <p class="campaign-card-subtitle">Tìm kiếm, chấm điểm, quét thành viên hoặc điền nhanh danh sách gửi hàng loạt.</p>
+                  <p class="campaign-card-subtitle">Rà soát, chấm điểm, quét thành viên hoặc điền nhanh tiếp cận.</p>
                 </div>
-                <div class="campaign-filter-bar">
-                <input id="phase1GroupSearchFilter" oninput="renderPhase1Groups()" class="phase1-field campaign-search py-1.5" placeholder="Tìm nhóm..." />
-                <select id="phase1GroupStatusFilter" onchange="renderPhase1Groups()" class="phase1-field w-auto py-1.5">
-                  <option value="all">Tất cả</option>
-                  <option value="new">Mới</option>
-                  <option value="inspected">Đã kiểm tra</option>
-                  <option value="priority">Ưu tiên</option>
-                  <option value="joined">Đã vào nhóm</option>
-                  <option value="rejected">Đã loại</option>
-                  <option value="error">Lỗi</option>
-                </select>
-                <button onclick="exportPhase1GroupsCsv()" class="phase1-btn secondary">CSV</button>
+                <div class="group-filter-stack">
+                  <input id="phase1GroupSearchFilter" oninput="renderPhase1Groups()" class="phase1-field campaign-search py-1.5" placeholder="Tìm nhóm..." />
+                  <select id="phase1GroupStatusFilter" onchange="renderPhase1Groups()" class="phase1-field py-1.5">
+                    <option value="all">Tất cả</option>
+                    <option value="new">Mới</option>
+                    <option value="inspected">Đã kiểm tra</option>
+                    <option value="priority">Ưu tiên</option>
+                    <option value="joined">Đã vào nhóm</option>
+                    <option value="rejected">Đã loại</option>
+                    <option value="error">Lỗi</option>
+                  </select>
+                  <button onclick="exportPhase1GroupsCsv()" class="phase1-btn secondary">CSV</button>
                 </div>
               </div>
-              <div class="campaign-table-wrap max-h-[42rem]">
+              <div class="campaign-table-wrap group-table-wrap">
                 <table class="phase1-table">
                   <thead>
                     <tr>
@@ -2680,25 +3645,30 @@ export const UI_HTML = /* html */ `<!DOCTYPE html>
               </div>
             </div>
 
-            <div class="phase1-card">
-              <div class="phase1-card-hd flex-wrap">
+            <div class="phase1-card group-review-card">
+              <div class="phase1-card-hd group-review-hd">
                 <div>
                   <h3 class="text-sm font-semibold text-white">Thành viên nhóm</h3>
                   <p class="campaign-card-subtitle">Lọc thành viên đã quét trước khi xếp hàng tiếp cận.</p>
                 </div>
-                <div class="campaign-filter-bar">
-                <input id="phase1MemberSearchFilter" oninput="renderPhase1GroupMembers()" class="phase1-field campaign-search py-1.5" placeholder="Tìm UID hoặc tên..." />
-                <input id="phase1MemberGroupFilter" oninput="renderPhase1GroupMembers()" class="phase1-field w-64 py-1.5 mono" placeholder="lọc ID nhóm" />
-                <input id="phase1GenderLimit" type="number" min="1" class="phase1-field w-28 py-1.5" value="200" />
-                <button onclick="dryRunPhase1GroupMemberGender()" class="phase1-btn secondary">Dò giới tính thử</button>
-                <button onclick="enrichPhase1GroupMemberGender()" class="phase1-btn secondary">Cập nhật giới tính</button>
-                <button onclick="refreshPhase1GroupMembers()" class="phase1-btn secondary">Làm mới</button>
-                <button onclick="exportPhase1GroupMembersCsv()" class="phase1-btn secondary">CSV</button>
-                <button onclick="savePhase1GroupMembersCsv()" class="phase1-btn secondary">Lưu CSV trên máy chủ</button>
+                <div class="group-filter-stack">
+                  <input id="phase1MemberSearchFilter" oninput="renderPhase1GroupMembers()" class="phase1-field campaign-search py-1.5" placeholder="Tìm UID hoặc tên..." />
+                  <input id="phase1MemberGroupFilter" oninput="renderPhase1GroupMembers()" class="phase1-field py-1.5 mono" placeholder="Lọc ID nhóm" />
+                  <button onclick="refreshPhase1GroupMembers()" class="phase1-btn secondary">Làm mới</button>
+                  <button onclick="exportPhase1GroupMembersCsv()" class="phase1-btn secondary">CSV</button>
+                  <button onclick="savePhase1GroupMembersCsv()" class="phase1-btn secondary">Lưu CSV</button>
                 </div>
               </div>
-              <div id="phase1MembersResult" class="campaign-result-panel m-4"></div>
-              <div class="campaign-table-wrap max-h-[28rem]">
+              <div class="group-members-tools">
+                <div id="phase1MembersResult" class="campaign-result-panel"></div>
+                <div class="group-gender-tools">
+                  <label class="phase1-label">Giới hạn dò giới tính</label>
+                  <input id="phase1GenderLimit" type="number" min="1" class="phase1-field py-1.5" value="200" />
+                  <button onclick="dryRunPhase1GroupMemberGender()" class="phase1-btn secondary">Dò thử</button>
+                  <button onclick="enrichPhase1GroupMemberGender()" class="phase1-btn secondary">Cập nhật</button>
+                </div>
+              </div>
+              <div class="campaign-table-wrap group-table-wrap members">
                 <table class="phase1-table">
                   <thead>
                     <tr>
@@ -2977,10 +3947,13 @@ export const UI_HTML = /* html */ `<!DOCTYPE html>
 
     <!-- ── MCP TAB ── -->
     <div id="panel-mcp" class="hidden flex-1 flex-col overflow-hidden">
-      <div class="shrink-0 border-b border-gray-800 bg-gray-900 px-4 py-2.5 flex items-center gap-3">
-        <span class="text-sm font-semibold text-gray-300">🔌 Phiên MCP</span>
-        <span class="text-xs text-gray-500">Tách riêng Zalo MCP theo tài khoản và PayOS MCP toàn cục</span>
-        <button onclick="refreshMcpTab()" class="ml-auto text-xs text-gray-400 hover:text-white px-2 py-1 border border-gray-700 rounded">↻ Làm mới</button>
+      <div class="supporting-panel-header shrink-0 border-b border-gray-800 bg-gray-900">
+        <div class="supporting-panel-header-main">
+          <div class="supporting-panel-kicker">Nâng cao</div>
+          <div class="supporting-panel-title">Phiên MCP</div>
+          <div class="supporting-panel-subtitle">Kết nối Zalo MCP theo tài khoản và PayOS MCP toàn cục khi workflow cần tool.</div>
+        </div>
+        <button onclick="refreshMcpTab()" class="listener-secondary-action ml-auto text-xs px-3 py-1 shrink-0">Làm mới</button>
       </div>
       <div class="flex-1 overflow-y-auto p-4 space-y-6">
         <section>
@@ -3002,58 +3975,74 @@ export const UI_HTML = /* html */ `<!DOCTYPE html>
 
     <!-- ── DATA TAB ── -->
     <div id="panel-data" class="hidden flex-1 overflow-hidden">
-      <div class="w-[360px] shrink-0 border-r border-gray-800 bg-gray-900 flex flex-col">
-        <div class="px-4 py-3 border-b border-gray-800 flex items-center gap-2">
-          <span class="text-sm font-semibold text-gray-300">Bộ dữ liệu đã lưu</span>
-          <button onclick="refreshDataTab()" class="ml-auto text-xs text-gray-400 hover:text-white px-2 py-1 border border-gray-700 rounded">↻ Làm mới</button>
+      <div class="supporting-panel-sidebar w-[360px] shrink-0 border-r border-gray-800 bg-gray-900 flex flex-col">
+        <div class="supporting-panel-header border-b border-gray-800">
+          <div class="supporting-panel-header-main">
+            <div class="supporting-panel-kicker">Hỗ trợ kỹ thuật</div>
+            <div class="supporting-panel-title">Bộ dữ liệu đã lưu</div>
+            <div class="supporting-panel-subtitle">Dùng để kiểm tra, xuất CSV hoặc dọn dữ liệu phụ sau khi chat/chiến dịch tạo kết quả.</div>
+          </div>
+          <button onclick="refreshDataTab()" class="listener-secondary-action ml-auto text-xs px-3 py-1 shrink-0">↻ Làm mới</button>
         </div>
-        <div class="px-3 py-3 border-b border-gray-800 grid grid-cols-2 gap-2">
-          <button onclick="loadPhase1DataSet('phoneLeads')" class="text-xs px-2 py-1.5 rounded border border-gray-700 text-gray-300 hover:text-white hover:border-gray-500">Khách SĐT</button>
-          <button onclick="loadPhase1DataSet('groupCandidates')" class="text-xs px-2 py-1.5 rounded border border-gray-700 text-gray-300 hover:text-white hover:border-gray-500">Nhóm</button>
-          <button onclick="loadPhase1DataSet('groupMembers')" class="text-xs px-2 py-1.5 rounded border border-gray-700 text-gray-300 hover:text-white hover:border-gray-500">Thành viên</button>
-          <button onclick="loadPhase1DataSet('actionQueue')" class="text-xs px-2 py-1.5 rounded border border-gray-700 text-gray-300 hover:text-white hover:border-gray-500">Hàng đợi</button>
-          <button onclick="loadPhase1DataSet('conversationEvents')" class="text-xs px-2 py-1.5 rounded border border-gray-700 text-gray-300 hover:text-white hover:border-gray-500">Sự kiện</button>
-        </div>
+        <details class="supporting-disclosure">
+          <summary>Chọn nhanh bộ dữ liệu</summary>
+          <div class="supporting-action-grid">
+            <button onclick="loadPhase1DataSet('phoneLeads')" class="supporting-action-btn text-xs px-2 py-1.5 rounded border border-gray-700 text-gray-300 hover:text-white hover:border-gray-500">Khách SĐT</button>
+            <button onclick="loadPhase1DataSet('groupCandidates')" class="supporting-action-btn text-xs px-2 py-1.5 rounded border border-gray-700 text-gray-300 hover:text-white hover:border-gray-500">Nhóm</button>
+            <button onclick="loadPhase1DataSet('groupMembers')" class="supporting-action-btn text-xs px-2 py-1.5 rounded border border-gray-700 text-gray-300 hover:text-white hover:border-gray-500">Thành viên</button>
+            <button onclick="loadPhase1DataSet('actionQueue')" class="supporting-action-btn text-xs px-2 py-1.5 rounded border border-gray-700 text-gray-300 hover:text-white hover:border-gray-500">Hàng đợi</button>
+            <button onclick="loadPhase1DataSet('conversationEvents')" class="supporting-action-btn text-xs px-2 py-1.5 rounded border border-gray-700 text-gray-300 hover:text-white hover:border-gray-500">Sự kiện</button>
+          </div>
+        </details>
         <div id="dataList" class="flex-1 overflow-y-auto p-3 space-y-2">
           <p class="text-xs text-gray-500">Chưa có bộ dữ liệu nào.</p>
         </div>
       </div>
       <div class="flex-1 flex flex-col min-w-0">
-        <div class="px-4 py-3 border-b border-gray-800 bg-gray-900 flex items-center gap-3">
+        <div class="supporting-panel-header border-b border-gray-800 bg-gray-900">
           <div>
+            <div class="supporting-panel-kicker">Xem trước nâng cao</div>
             <div id="dataTitle" class="text-sm font-semibold text-white">Chưa chọn bộ dữ liệu</div>
-            <div id="dataMeta" class="text-xs text-gray-500 mt-1">Xuất CSV từ chat sẽ xuất hiện ở đây.</div>
+            <div id="dataMeta" class="text-xs text-gray-500 mt-1">Xuất CSV từ chat hoặc kết quả chiến dịch sẽ xuất hiện ở đây.</div>
           </div>
           <div class="ml-auto flex gap-2">
-            <button onclick="downloadActiveDatasetCsv()" id="dataExportBtn" class="hidden text-xs px-3 py-1.5 rounded border border-emerald-700 text-emerald-300 hover:text-white hover:border-emerald-500">Xuất CSV</button>
-            <button onclick="deleteActiveDataset()" id="dataDeleteBtn" class="hidden text-xs px-3 py-1.5 rounded border border-red-900 text-red-300 hover:text-white hover:border-red-700">Xóa</button>
+            <button onclick="downloadActiveDatasetCsv()" id="dataExportBtn" class="hidden supporting-action-btn text-xs px-3 py-1.5 rounded border border-emerald-700 text-emerald-300 hover:text-white hover:border-emerald-500">Xuất CSV</button>
+            <button onclick="deleteActiveDataset()" id="dataDeleteBtn" class="hidden supporting-action-btn supporting-danger text-xs px-3 py-1.5 rounded border border-red-900 text-red-300 hover:text-white hover:border-red-700">Xóa</button>
           </div>
         </div>
-        <div id="dataPreviewWrap" class="flex-1 overflow-auto bg-gray-950 p-4">
-          <div class="text-sm text-gray-500">Chọn bộ dữ liệu để xem trước.</div>
+        <div id="dataPreviewWrap" class="supporting-result-panel flex-1 overflow-auto bg-gray-950 p-4">
+          <div class="advanced-panel-note">Chọn bộ dữ liệu ở danh sách bên trái khi cần kiểm tra hoặc xuất dữ liệu hỗ trợ. Workflow chính vẫn nằm ở Tin nhắn và Chiến dịch.</div>
         </div>
       </div>
     </div>
 
     <!-- ── HISTORY TAB ── -->
-    <div id="panel-history" class="hidden flex-1 overflow-y-auto p-4">
-      <div id="historyList" class="space-y-2">
-        <p class="text-xs text-gray-500">Chưa có lịch sử.</p>
+    <div id="panel-history" class="hidden flex-1 overflow-y-auto p-4 supporting-result-panel">
+      <div class="max-w-4xl mx-auto space-y-3">
+        <div class="advanced-panel-note">
+          <div class="supporting-panel-kicker">Nhật ký kỹ thuật</div>
+          <div class="text-sm text-gray-200 font-semibold">Lịch sử chỉ phục vụ truy vết request cũ.</div>
+          <div class="mt-1">Màn này không phải workflow chính; dùng khi cần kiểm tra payload/độ trễ hoặc phục hồi thao tác kỹ thuật.</div>
+        </div>
+        <div id="historyList" class="space-y-2">
+          <p class="text-xs text-gray-500">Chưa có lịch sử.</p>
+        </div>
       </div>
     </div>
 
   </main>
 </div>
 
-<div id="phase1JsonDrawer" class="phase1-drawer">
-  <div class="px-4 py-3 border-b border-gray-800 flex items-center gap-3">
+<div id="phase1JsonDrawer" class="phase1-drawer" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="phase1DrawerTitle">
+  <div class="advanced-drawer-header">
     <div class="min-w-0">
-    <div id="phase1DrawerTitle" class="text-sm font-semibold text-white truncate">JSON gốc</div>
+      <div class="advanced-drawer-kicker">Kiểm tra nâng cao</div>
+      <div id="phase1DrawerTitle" class="text-sm font-semibold text-white truncate">JSON gốc</div>
       <div id="phase1DrawerMeta" class="text-xs text-gray-500 mt-1 truncate"></div>
     </div>
     <button onclick="closePhase1Drawer()" class="phase1-btn secondary ml-auto">Đóng</button>
   </div>
-  <pre id="phase1DrawerBody" class="flex-1 overflow-auto p-4 text-xs text-cyan-300 mono"></pre>
+  <pre id="phase1DrawerBody" class="advanced-code-panel flex-1 overflow-auto p-4 text-xs text-cyan-300 mono"></pre>
 </div>
 
 <!-- Login Modal -->
@@ -3132,15 +4121,19 @@ export const UI_HTML = /* html */ `<!DOCTYPE html>
 
 <!-- Tools Panel -->
 <div class="tools-overlay" id="toolsOverlay" onclick="closeToolsPanel()"></div>
-<div class="tools-panel" id="toolsPanel">
+<div class="tools-panel" id="toolsPanel" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="toolsPanelTitle">
   <div class="tools-panel-hd">
-    <h2>Công cụ MCP</h2>
+    <div class="tools-panel-title">
+      <div class="tools-panel-kicker">Công cụ nâng cao</div>
+      <h2 id="toolsPanelTitle">Công cụ MCP</h2>
+      <p class="tools-panel-subtitle">Tra cứu tool schema khi cần kiểm tra trợ lý AI; không phải bước bắt buộc của workflow chat.</p>
+    </div>
     <span class="tp-count" id="toolsCount">\u2014</span>
-    <button class="tools-close" onclick="closeToolsPanel()">&times;</button>
+    <button class="tools-close" onclick="closeToolsPanel()" aria-label="Đóng công cụ MCP">&times;</button>
   </div>
   <div class="tools-search">
     <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-    <input type="text" id="toolsSearch" placeholder="Tìm công cụ…" oninput="filterTools(this.value)">
+    <input type="text" id="toolsSearch" placeholder="Tìm theo tên hoặc mô tả công cụ…" oninput="filterTools(this.value)" autocomplete="off">
   </div>
   <div id="toolsList"></div>
 </div>
@@ -3241,7 +4234,7 @@ const ADVANCED_UI_ENABLED = (() => {
   }
 })();
 const ADVANCED_TABS = new Set(['mcp', 'data', 'history']);
-const CORE_TABS = new Set(['listener', 'chat', 'manage', 'phase1']);
+const CORE_TABS = new Set(['listener', 'manage', 'messages', 'phase1']);
 
 function getTabClass(tab, active) {
   const roleClass = ADVANCED_TABS.has(tab) ? 'advanced-nav' : 'core-tab';
@@ -3265,17 +4258,18 @@ function applyFeatureFlags() {
 
 function switchTab(name) {
   if (name === 'api') name = 'manage';
-  ['listener','history','chat','manage','messages','phase1','mcp','data'].forEach(t => {
+  ['listener','history','manage','messages','phase1','mcp','data'].forEach(t => {
     const panel = document.getElementById('panel-' + t);
     if (!panel) return;
     panel.classList.toggle('hidden', t !== name);
-    if (CORE_TABS.has(t) || t === 'messages' || t === 'mcp' || t === 'data') panel.classList.toggle('flex', t === name);
+    if (CORE_TABS.has(t) || t === 'mcp' || t === 'data') panel.classList.toggle('flex', t === name);
     const tab = document.getElementById('tab-' + t);
     if (tab) tab.className = getTabClass(t, t === name);
   });
   if (name === 'phase1') initPhase1();
   if (name === 'mcp') refreshMcpTab();
-  if (name === 'chat') {
+  if (name === 'data') refreshDataTab();
+  if (name === 'messages') {
     renderChatInboxAccounts();
     renderChatListenerAccounts();
     startChatInboxListeners();
@@ -3283,8 +4277,6 @@ function switchTab(name) {
   } else {
     stopChatInboxListeners();
   }
-  if (name === 'data') refreshDataTab();
-  if (name === 'messages') refreshMessages();
   if (name !== 'manage') stopManageBotLogsPolling();
   if (name === 'manage') {
     refreshManageAccountsOverview();
@@ -3307,6 +4299,100 @@ const chatInboxSavedCrmEventIds = {};
 const chatInboxCrmSavePromises = {};
 const chatSessionsByAccount = {};
 const activeChatSessionIds = {};
+let activeChatSessionId = '';
+let chatHistoryPanelOpen = false;
+let dataSets = [];
+let activeDataSetId = '';
+let phase1Initialized = false;
+let phase1ActiveView = 'dashboard';
+let phase1AutoRefreshTimer = null;
+let phase1Data = {
+  dashboard: null,
+  accounts: [],
+  profileSets: [],
+  phoneLeads: [],
+  groups: [],
+  groupProgress: null,
+  groupMembers: [],
+  queue: [],
+  queueStats: null,
+  friendStats: null,
+  groupInviteStats: null,
+  messageCampaignStats: null,
+  notifications: [],
+  crmConfig: null,
+};
+const phase1ListenerEvents = {};
+const PHASE1_STAGES = ['new_lead','engaged','sales_ready','ordered','paid','cskh','repeat','lost'];
+const PHASE1_ROLES = ['scan','friend','invite','group_care','inbox_sale','cskh'];
+const PHASE1_ACCOUNT_STATUSES = ['warming','active','limited','reported','locked'];
+const PHASE1_ACTION_TYPES = ['resolve_phone','inspect_group','join_group','scan_group_member','send_message','send_friend_request','invite_group','post_group','update_profile'];
+const PHASE1_TARGET_TYPES = ['phone','user','group','group_link','thread'];
+const PHASE1_QUEUE_STATUSES = ['queued','approved','running','success','failed','blocked','skipped'];
+const PHASE1_UI_LABELS = {
+  new_lead: 'Khách mới',
+  engaged: 'Đã tương tác',
+  sales_ready: 'Sẵn sàng bán',
+  ordered: 'Đã đặt hàng',
+  paid: 'Đã thanh toán',
+  cskh: 'CSKH',
+  repeat: 'Mua lại',
+  lost: 'Mất khách',
+  scan: 'Quét dữ liệu',
+  friend: 'Kết bạn',
+  invite: 'Mời nhóm',
+  group_care: 'Chăm sóc nhóm',
+  inbox_sale: 'Inbox bán hàng',
+  warming: 'Làm ấm',
+  active: 'Hoạt động',
+  limited: 'Bị giới hạn',
+  reported: 'Bị báo cáo',
+  locked: 'Bị khóa',
+  resolve_phone: 'Dò số điện thoại',
+  inspect_group: 'Kiểm tra nhóm',
+  join_group: 'Vào nhóm',
+  scan_group_member: 'Quét thành viên',
+  send_message: 'Gửi tin nhắn',
+  send_friend_request: 'Gửi kết bạn',
+  invite_group: 'Mời vào nhóm',
+  post_group: 'Đăng nhóm',
+  update_profile: 'Cập nhật hồ sơ',
+  phone: 'Số điện thoại',
+  user: 'Người dùng',
+  group: 'Nhóm',
+  group_link: 'Link nhóm',
+  thread: 'Hội thoại',
+  queued: 'Đang chờ',
+  approved: 'Đã duyệt',
+  running: 'Đang chạy',
+  success: 'Thành công',
+  failed: 'Lỗi',
+  blocked: 'Bị chặn',
+  skipped: 'Bỏ qua',
+  uids: 'Danh sách UID',
+  phone_leads: 'Khách SĐT',
+  group_members: 'Thành viên nhóm',
+  group_candidates: 'Nhóm tiềm năng',
+  priority: 'Ưu tiên',
+  inspected: 'Đã kiểm tra',
+  joined: 'Đã vào nhóm',
+  rejected: 'Đã loại',
+  notification: 'Thông báo',
+  error: 'Lỗi',
+  unknown: 'Không rõ',
+};
+
+function getAccountById(accountId) {
+  return accountsCache.find(a => a.accountId === accountId) || null;
+}
+
+function getAccountPrimaryLabel(account) {
+  return account.displayName || account.ownId || account.accountId;
+}
+
+function getAccountSecondaryLabel(account) {
+  return account.displayName && account.ownId ? account.ownId : '';
+}
 
 function chatThreadKey(item) {
   if (!item) return '';
@@ -3314,7 +4400,7 @@ function chatThreadKey(item) {
 }
 
 function chatIsActive() {
-  return !document.getElementById('panel-chat')?.classList.contains('hidden');
+  return !document.getElementById('panel-messages')?.classList.contains('hidden');
 }
 
 function chatThreadLabel(item) {
@@ -3478,9 +4564,8 @@ function renderChatWorkspace(state) {
     '<div id="chatMessageTimeline" class="chat-message-list"></div>' +
     '<div class="chat-composer">' +
       '<textarea id="chatInboxComposer" rows="3" placeholder="Nhập phản hồi..."></textarea>' +
-      '<div class="flex items-center gap-2 flex-wrap">' +
-        '<button onclick="suggestChatReply()" class="utility-action text-xs px-3 py-1.5">AI gợi ý</button>' +
-        '<button onclick="sendChatInboxReply()" class="utility-action text-xs px-3 py-1.5">Gửi</button>' +
+      '<div class="flex items-center justify-end gap-2 flex-wrap">' +
+        '<button onclick="sendChatInboxReply()" class="action-button action-primary text-xs px-3 py-1.5">Gửi</button>' +
       '</div>' +
     '</div>';
   renderChatMessageTimeline();
@@ -3585,25 +4670,6 @@ async function sendChatInboxReply() {
   }
 }
 
-async function suggestChatReply() {
-  if (!chatInboxSelected) return;
-  setChatWorkspaceStatus('Đang tạo gợi ý AI...', 'text-cyan-400');
-  try {
-    const url = '/messages/' + encodeURIComponent(chatInboxSelected.account_id) + '/thread/' +
-      encodeURIComponent(chatInboxSelected.thread_type) + '/' + encodeURIComponent(chatInboxSelected.thread_id) + '/ai-suggest';
-    const data = await chatJsonRequest(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({}),
-    });
-    const composer = document.getElementById('chatInboxComposer');
-    if (composer) composer.value = data?.text || '';
-    setChatWorkspaceStatus('Đã điền gợi ý AI. Kiểm tra trước khi gửi.', 'text-emerald-400');
-  } catch (e) {
-    setChatWorkspaceStatus('AI gợi ý lỗi: ' + e.message, 'text-red-400');
-  }
-}
-
 async function syncRecentForSelectedChatAccount() {
   const accountId = chatInboxSelected?.account_id || chatInboxFilter.accountId ||
     document.getElementById('selectedAccount')?.value || accountsCache[0]?.accountId || '';
@@ -3667,15 +4733,15 @@ async function saveSelectedChatToCrm() {
       localSaved = true;
     } else {
       const saved = await phase1Post('/webhooks/zalo-event', {
-        event_id: latest.message_id,
-        event_type: 'chat_inbox_message',
-        account_id: latest.account_id,
-        thread_id: latest.thread_id,
-        thread_type: latest.thread_type,
-        direction: latest.direction,
+        account_id: latest.account_id || chatInboxSelected.account_id,
+        event_name: 'message',
+        thread_id: latest.thread_id || chatInboxSelected.thread_id,
+        thread_type: latest.thread_type || chatInboxSelected.thread_type,
         sender_id: latest.sender_id,
         sender_name: latest.sender_name,
         message_text: latest.message_text,
+        message_type: latest.message_type,
+        message_id: latest.message_id,
         sent_at: latest.sent_at,
         raw: latest.raw,
       });
@@ -3688,7 +4754,7 @@ async function saveSelectedChatToCrm() {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         event_id: event.event_id,
-        account_id: event.account_id || latest.account_id,
+        account_id: event.account_id || latest.account_id || chatInboxSelected.account_id,
       }),
     });
     const syncData = await syncResponse.json().catch(() => ({}));
@@ -3766,108 +4832,23 @@ function stopChatInboxListeners() {
   Object.keys(chatInboxListenerStatus).forEach((accountId) => {
     delete chatInboxListenerStatus[accountId];
   });
-  renderChatListenerAccounts();
-}
-let activeChatSessionId = '';
-let chatHistoryPanelOpen = false;
-let dataSets = [];
-let activeDataSetId = '';
-let phase1Initialized = false;
-let phase1ActiveView = 'dashboard';
-let phase1AutoRefreshTimer = null;
-let phase1Data = {
-  dashboard: null,
-  accounts: [],
-  profileSets: [],
-  phoneLeads: [],
-  groups: [],
-  groupProgress: null,
-  groupMembers: [],
-  queue: [],
-  queueStats: null,
-  friendStats: null,
-  groupInviteStats: null,
-  messageCampaignStats: null,
-  notifications: [],
-  crmConfig: null,
-};
-const phase1ListenerEvents = {};
-const PHASE1_STAGES = ['new_lead','engaged','sales_ready','ordered','paid','cskh','repeat','lost'];
-const PHASE1_ROLES = ['scan','friend','invite','group_care','inbox_sale','cskh'];
-const PHASE1_ACCOUNT_STATUSES = ['warming','active','limited','reported','locked'];
-const PHASE1_ACTION_TYPES = ['resolve_phone','inspect_group','join_group','scan_group_member','send_message','send_friend_request','invite_group','post_group','update_profile'];
-const PHASE1_TARGET_TYPES = ['phone','user','group','group_link','thread'];
-const PHASE1_QUEUE_STATUSES = ['queued','approved','running','success','failed','blocked','skipped'];
-const PHASE1_UI_LABELS = {
-  new_lead: 'Khách mới',
-  engaged: 'Đã tương tác',
-  sales_ready: 'Sẵn sàng bán',
-  ordered: 'Đã đặt hàng',
-  paid: 'Đã thanh toán',
-  cskh: 'CSKH',
-  repeat: 'Mua lại',
-  lost: 'Mất khách',
-  scan: 'Quét dữ liệu',
-  friend: 'Kết bạn',
-  invite: 'Mời nhóm',
-  group_care: 'Chăm sóc nhóm',
-  inbox_sale: 'Inbox bán hàng',
-  warming: 'Làm ấm',
-  active: 'Hoạt động',
-  limited: 'Bị giới hạn',
-  reported: 'Bị báo cáo',
-  locked: 'Bị khóa',
-  resolve_phone: 'Dò số điện thoại',
-  inspect_group: 'Kiểm tra nhóm',
-  join_group: 'Vào nhóm',
-  scan_group_member: 'Quét thành viên',
-  send_message: 'Gửi tin nhắn',
-  send_friend_request: 'Gửi kết bạn',
-  invite_group: 'Mời vào nhóm',
-  post_group: 'Đăng nhóm',
-  update_profile: 'Cập nhật hồ sơ',
-  phone: 'Số điện thoại',
-  user: 'Người dùng',
-  group: 'Nhóm',
-  group_link: 'Link nhóm',
-  thread: 'Hội thoại',
-  queued: 'Đang chờ',
-  approved: 'Đã duyệt',
-  running: 'Đang chạy',
-  success: 'Thành công',
-  failed: 'Lỗi',
-  blocked: 'Bị chặn',
-  skipped: 'Bỏ qua',
-  uids: 'Danh sách UID',
-  phone_leads: 'Khách SĐT',
-  group_members: 'Thành viên nhóm',
-  group_candidates: 'Nhóm tiềm năng',
-  priority: 'Ưu tiên',
-  inspected: 'Đã kiểm tra',
-  joined: 'Đã vào nhóm',
-  rejected: 'Đã loại',
-  notification: 'Thông báo',
-  error: 'Lỗi',
-  unknown: 'Không rõ',
-};
-
-function getAccountById(accountId) {
-  return accountsCache.find(a => a.accountId === accountId) || null;
 }
 
-function getAccountPrimaryLabel(account) {
-  return account.displayName || account.ownId || account.accountId;
-}
-
-function getAccountSecondaryLabel(account) {
-  return account.displayName && account.ownId ? account.ownId : '';
+function renderSidebarAccountSelection() {
+  const selectedId = document.getElementById('selectedAccount')?.value || '';
+  document.querySelectorAll('#accountList [data-account-id]').forEach((el) => {
+    const isSelected = !!selectedId && el.getAttribute('data-account-id') === selectedId;
+    el.classList.toggle('selected-account-card', isSelected);
+    el.setAttribute('aria-current', isSelected ? 'true' : 'false');
+  });
 }
 
 function syncAccountSelectors(accountId) {
-  ['selectedAccount', 'listenerAccount', 'manageAccount', 'chatAccount', 'messageAccount', 'phase1ApplyAccount', 'phase1LeadAccount', 'phase1GroupAccount', 'phase1FriendAccount', 'phase1InviteAccount', 'phase1MessageAccount', 'phase1NewActionAccount', 'phase1QueueAccountFilter'].forEach(id => {
+  ['selectedAccount', 'listenerAccount', 'manageAccount', 'messageAccount', 'phase1ApplyAccount', 'phase1LeadAccount', 'phase1GroupAccount', 'phase1FriendAccount', 'phase1InviteAccount', 'phase1MessageAccount', 'phase1NewActionAccount', 'phase1QueueAccountFilter'].forEach(id => {
     const el = document.getElementById(id);
     if (el) el.value = accountId || '';
   });
+  renderSidebarAccountSelection();
   setChatAccount(accountId || '');
   renderManageAccountsBoard();
   renderPhase1Queue();
@@ -4059,7 +5040,6 @@ async function refreshAccounts() {
                  document.getElementById('listenerAccount'),
                  document.getElementById('manageAccount'),
                  document.getElementById('messageAccount'),
-                 document.getElementById('chatAccount'),
                  document.getElementById('phase1ApplyAccount'),
                  document.getElementById('phase1LeadAccount'),
                  document.getElementById('phase1GroupAccount'),
@@ -4092,34 +5072,31 @@ async function refreshAccounts() {
   if (manageData) renderManageOverview();
   renderManageAccountsBoard();
   renderPhase1AccountOptions();
-  if (document.getElementById('panel-chat')) {
+  if (!document.getElementById('panel-messages')?.classList.contains('hidden')) {
     renderChatInboxAccounts();
     renderChatListenerAccounts();
-    if (!document.getElementById('panel-chat')?.classList.contains('hidden')) {
-      startChatInboxListeners();
-      refreshChatInbox();
-    }
-  }
-  if (!document.getElementById('panel-messages')?.classList.contains('hidden')) {
-    refreshMessages();
+    refreshChatInbox();
   }
 
   if (!accountsCache.length) {
     list.innerHTML = '<p class="text-xs text-gray-500 p-2">Chưa có tài khoản nào.</p>';
     return;
   }
+  const selectedSidebarAccountId = document.getElementById('selectedAccount')?.value || '';
   list.innerHTML = accountsCache.map(a => \`
-    <div class="flex items-center justify-between p-2 rounded hover:bg-gray-800 cursor-pointer group"
+    <div data-account-id="\${a.accountId}" aria-current="\${selectedSidebarAccountId === a.accountId ? 'true' : 'false'}"
+         class="account-card \${selectedSidebarAccountId === a.accountId ? 'selected-account-card ' : ''}flex items-center justify-between p-2 rounded hover:bg-gray-800 cursor-pointer group"
          onclick="selectAccount('\${a.accountId}')">
       <div class="min-w-0">
         <p class="text-sm font-medium text-white truncate">\${getAccountPrimaryLabel(a)}</p>
         \${getAccountSecondaryLabel(a) ? \`<p class="text-xs text-gray-500 truncate">\${getAccountSecondaryLabel(a)}</p>\` : ''}
-        \${a.proxyUrl ? \`<p class="text-xs text-indigo-400 truncate mono">🌐 \${a.proxyUrl}</p>\` : ''}
+        \${a.proxyUrl ? \`<p class="account-proxy-line text-xs text-indigo-400 truncate mono">🌐 \${a.proxyUrl}</p>\` : ''}
       </div>
       <button onclick="event.stopPropagation();deleteAccount('\${a.accountId}')"
         class="text-xs text-red-400 hover:text-red-300 opacity-0 group-hover:opacity-100 ml-1 shrink-0">Xóa</button>
     </div>
   \`).join('');
+  renderSidebarAccountSelection();
 
   if (!document.getElementById('panel-manage')?.classList.contains('hidden')) {
     refreshManageAccountsOverview();
@@ -5530,12 +6507,15 @@ function addHistory(entry) {
 function renderHistory() {
   const el = document.getElementById('historyList');
   if (!el) return;
-  if (!history.length) { el.innerHTML = '<p class="text-xs text-gray-500">Chưa có lịch sử.</p>'; return; }
-  el.innerHTML = history.map((h, i) => \`
-    <div class="bg-gray-900 border border-gray-800 rounded p-3">
+  if (!history.length) {
+    el.innerHTML = '<p class="text-xs text-gray-500">Chưa có lịch sử kỹ thuật. Đây là vùng hỗ trợ, không phải workflow chính.</p>';
+    return;
+  }
+  el.innerHTML = '<div class="advanced-panel-note mb-3">Lịch sử request là dữ liệu hỗ trợ kỹ thuật, chỉ dùng khi cần truy vết payload hoặc độ trễ.</div>' + history.map((h, i) => \`
+    <div class="bg-gray-900/70 border border-gray-800 rounded-lg p-3">
       <div class="flex items-center justify-between">
         <span class="text-sm mono \${h.response.ok?'text-green-400':'text-red-400'}">\${h.method}</span>
-        <span class="text-xs text-gray-500">\${escHtml(getAccountPrimaryLabel(getAccountById(h.accountId) || { accountId: h.accountId }))} · \${h.ms}ms</span>
+        <span class="text-xs text-gray-500">\${escHtml(getAccountPrimaryLabel(getAccountById(h.accountId) || { accountId: h.accountId }))} · \${h.ms}ms · hỗ trợ</span>
       </div>
       <p class="text-xs text-gray-500 mt-1 truncate">\${JSON.stringify(h.body).substring(0,80)}</p>
     </div>
@@ -5559,6 +6539,20 @@ const EVENT_COLORS = {
   connected: 'text-emerald-400', disconnected: 'text-orange-400',
   error: 'text-red-400', ping: 'text-gray-700', ready: 'text-emerald-400',
 };
+
+function updateListenerFilterSummary() {
+  const filters = [...document.querySelectorAll('.evt-filter')];
+  const checked = filters.filter((item) => item.checked).length;
+  const summary = document.getElementById('listenerFilterSummary');
+  if (summary) summary.textContent = checked + '/' + filters.length + ' đang bật';
+}
+
+function initListenerFilterDisclosure() {
+  document.querySelectorAll('.evt-filter').forEach((item) => {
+    item.addEventListener('change', updateListenerFilterSummary);
+  });
+  updateListenerFilterSummary();
+}
 
 function getActiveFilters() {
   return new Set([...document.querySelectorAll('.evt-filter:checked')].map(c => c.value));
@@ -5711,41 +6705,6 @@ function phase1ParseLines(text) {
     .split(/[\\n,;\\t ]+/)
     .map((item) => item.trim())
     .filter(Boolean);
-}
-
-function parsePhase1CreateGroupManualIds(text) {
-  return String(text || '')
-    .split(/[\\n,;\\t ]+/)
-    .map((item) => item.trim())
-    .filter(Boolean);
-}
-
-function getPhase1CreateGroupResolvedLeadIds(leads) {
-  return (Array.isArray(leads) ? leads : [])
-    .map((lead) => String(lead?.zalo_uid || '').trim())
-    .filter(Boolean);
-}
-
-function getPhase1CreateGroupScannedMemberIds(members) {
-  return (Array.isArray(members) ? members : [])
-    .map((member) => String(member?.zalo_uid || '').trim())
-    .filter(Boolean);
-}
-
-function buildPhase1CreateGroupMembers(selectedLeadIds, selectedMemberIds, manualText) {
-  const seen = new Set();
-  const members = [];
-  [
-    ...(Array.isArray(selectedLeadIds) ? selectedLeadIds : []),
-    ...(Array.isArray(selectedMemberIds) ? selectedMemberIds : []),
-    ...parsePhase1CreateGroupManualIds(manualText),
-  ].forEach((id) => {
-    const value = String(id || '').trim();
-    if (!value || seen.has(value)) return;
-    seen.add(value);
-    members.push(value);
-  });
-  return members;
 }
 
 function phase1ParseCsvKeywords(text) {
@@ -6234,10 +7193,7 @@ async function convertPhase1Phones() {
 
 function renderPhase1Leads() {
   const tbody = document.getElementById('phase1LeadsTbody');
-  if (!tbody) {
-    renderPhase1CreateGroupSources();
-    return;
-  }
+  if (!tbody) return;
   const resolvedFilter = document.getElementById('phase1LeadResolvedFilter')?.value || 'all';
   const stageFilter = document.getElementById('phase1LeadStageFilter')?.value || '';
   const sourceFilter = (document.getElementById('phase1LeadSourceFilter')?.value || '').trim().toLowerCase();
@@ -6265,7 +7221,6 @@ function renderPhase1Leads() {
   }).sort((a, b) => String(b.updated_at || '').localeCompare(String(a.updated_at || '')));
   if (!rows.length) {
     tbody.innerHTML = phase1EmptyRow(9, 'Không có khách SĐT phù hợp.');
-    renderPhase1CreateGroupSources();
     return;
   }
   tbody.innerHTML = rows.slice(0, 1000).map((lead) =>
@@ -6281,169 +7236,6 @@ function renderPhase1Leads() {
       '<td><button onclick="prefillPhase1Stage(&quot;' + escHtml(lead.zalo_uid || lead.phone || '') + '&quot;, &quot;' + escHtml(lead.stage || 'new_lead') + '&quot;)" class="phase1-btn secondary">Cập nhật giai đoạn</button></td>' +
     '</tr>'
   ).join('');
-  renderPhase1CreateGroupSources();
-}
-
-function getPhase1CreateGroupSelectedLeadIds() {
-  return Array.from(document.querySelectorAll('.phase1-create-group-lead:checked'))
-    .map((item) => String(item.value || '').trim())
-    .filter(Boolean);
-}
-
-function getPhase1CreateGroupSelectedMemberIds() {
-  return Array.from(document.querySelectorAll('.phase1-create-group-member:checked'))
-    .map((item) => String(item.value || '').trim())
-    .filter(Boolean);
-}
-
-function setPhase1CreateGroupResult(message, cls = 'text-gray-500', isHtml = false) {
-  const el = document.getElementById('phase1CreateGroupResult');
-  if (!el) return;
-  el.className = 'campaign-result-panel ' + cls;
-  if (isHtml) {
-    el.innerHTML = message;
-  } else {
-    el.textContent = message;
-  }
-}
-
-function updatePhase1CreateGroupPreview() {
-  const el = document.getElementById('phase1CreateGroupPreview');
-  if (!el) return;
-  const members = buildPhase1CreateGroupMembers(
-    getPhase1CreateGroupSelectedLeadIds(),
-    getPhase1CreateGroupSelectedMemberIds(),
-    document.getElementById('phase1CreateGroupManualIds')?.value || '',
-  );
-  el.textContent = members.length
-    ? 'Sẵn sàng tạo nhóm với ' + phase1Num(members.length) + ' thành viên duy nhất.'
-    : 'Chưa chọn thành viên.';
-}
-
-function renderPhase1CreateGroupLeadPicker() {
-  const el = document.getElementById('phase1CreateGroupLeadList');
-  if (!el) return;
-  const selected = new Set(getPhase1CreateGroupSelectedLeadIds());
-  const seen = new Set();
-  const leads = (Array.isArray(phase1Data.phoneLeads) ? phase1Data.phoneLeads : [])
-    .filter((lead) => {
-      const uid = String(lead?.zalo_uid || '').trim();
-      if (!uid || seen.has(uid)) return false;
-      seen.add(uid);
-      return true;
-    })
-    .sort((a, b) => String(b.updated_at || '').localeCompare(String(a.updated_at || '')));
-  if (!leads.length) {
-    el.innerHTML = '<div class="px-3 py-4 text-xs text-gray-500">Chưa có lead nào đã dò ra Zalo UID.</div>';
-    updatePhase1CreateGroupPreview();
-    return;
-  }
-  el.innerHTML = leads.slice(0, 120).map((lead) => {
-    const uid = String(lead.zalo_uid || '').trim();
-    const checked = selected.has(uid) ? ' checked' : '';
-    const title = lead.profile_name || lead.phone || uid;
-    const meta = [lead.phone, lead.segment, uid].filter(Boolean).join(' · ');
-    return '<label class="flex items-start gap-2 px-3 py-2 text-xs hover:bg-gray-900/80 cursor-pointer">' +
-      '<input type="checkbox" class="phase1-create-group-lead mt-1 accent-indigo-500" value="' + escHtml(uid) + '"' + checked + ' onchange="updatePhase1CreateGroupPreview()" />' +
-      '<span class="min-w-0">' +
-        '<span class="block text-gray-200 truncate">' + escHtml(title) + '</span>' +
-        '<span class="block text-gray-500 mono truncate">' + escHtml(meta || uid) + '</span>' +
-      '</span>' +
-    '</label>';
-  }).join('');
-  updatePhase1CreateGroupPreview();
-}
-
-function renderPhase1CreateGroupMemberPicker() {
-  const el = document.getElementById('phase1CreateGroupMemberList');
-  if (!el) return;
-  const selected = new Set(getPhase1CreateGroupSelectedMemberIds());
-  const seen = new Set();
-  const members = (Array.isArray(phase1Data.groupMembers) ? phase1Data.groupMembers : [])
-    .filter((member) => {
-      const uid = String(member?.zalo_uid || '').trim();
-      if (!uid || seen.has(uid)) return false;
-      seen.add(uid);
-      return true;
-    })
-    .sort((a, b) => String(b.updated_at || '').localeCompare(String(a.updated_at || '')));
-  if (!members.length) {
-    el.innerHTML = '<div class="px-3 py-4 text-xs text-gray-500">Chưa có thành viên nhóm đã quét. Vào tab Nhóm để quét thành viên trước.</div>';
-    updatePhase1CreateGroupPreview();
-    return;
-  }
-  el.innerHTML = members.slice(0, 160).map((member) => {
-    const uid = String(member.zalo_uid || '').trim();
-    const checked = selected.has(uid) ? ' checked' : '';
-    const title = member.name || uid;
-    const meta = [member.group_id, member.stage ? phase1UiLabel(member.stage) : '', uid].filter(Boolean).join(' · ');
-    return '<label class="flex items-start gap-2 px-3 py-2 text-xs hover:bg-gray-900/80 cursor-pointer">' +
-      '<input type="checkbox" class="phase1-create-group-member mt-1 accent-indigo-500" value="' + escHtml(uid) + '"' + checked + ' onchange="updatePhase1CreateGroupPreview()" />' +
-      '<span class="min-w-0">' +
-        '<span class="block text-gray-200 truncate">' + escHtml(title) + '</span>' +
-        '<span class="block text-gray-500 mono truncate">' + escHtml(meta || uid) + '</span>' +
-      '</span>' +
-    '</label>';
-  }).join('');
-  updatePhase1CreateGroupPreview();
-}
-
-function renderPhase1CreateGroupSources() {
-  renderPhase1CreateGroupLeadPicker();
-  renderPhase1CreateGroupMemberPicker();
-}
-
-async function createPhase1ZaloGroup() {
-  const accountId = document.getElementById('phase1LeadAccount')?.value || document.getElementById('selectedAccount')?.value || '';
-  const name = (document.getElementById('phase1CreateGroupName')?.value || '').trim();
-  const members = buildPhase1CreateGroupMembers(
-    getPhase1CreateGroupSelectedLeadIds(),
-    getPhase1CreateGroupSelectedMemberIds(),
-    document.getElementById('phase1CreateGroupManualIds')?.value || '',
-  );
-  if (!accountId) {
-    setPhase1CreateGroupResult('Chọn tài khoản để tạo nhóm.', 'text-amber-300');
-    return;
-  }
-  if (!name) {
-    setPhase1CreateGroupResult('Nhập tên nhóm.', 'text-amber-300');
-    return;
-  }
-  if (!members.length) {
-    setPhase1CreateGroupResult('Chọn khách đã dò Zalo, thành viên nhóm đã quét hoặc nhập thêm Zalo user ID.', 'text-amber-300');
-    return;
-  }
-  setPhase1CreateGroupResult('Đang tạo nhóm với ' + phase1Num(members.length) + ' thành viên...', 'text-cyan-300');
-  try {
-    const r = await fetch('/api/' + encodeURIComponent(accountId) + '/createGroup', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ args: [{ name, members }] }),
-    });
-    const d = await r.json().catch(() => ({}));
-    if (!r.ok || d.ok === false) throw new Error(d.error || ('HTTP ' + r.status));
-    const data = d.data || {};
-    const successMembers = Array.isArray(data.sucessMembers)
-      ? data.sucessMembers
-      : Array.isArray(data.successMembers)
-        ? data.successMembers
-        : [];
-    const errorMembers = Array.isArray(data.errorMembers) ? data.errorMembers : [];
-    const successCount = successMembers.length || Math.max(0, members.length - errorMembers.length);
-    setPhase1CreateGroupResult(
-      '<div class="space-y-1">' +
-        '<div class="text-emerald-300 font-semibold">Đã tạo nhóm' + (data.groupId ? ': <span class="mono">' + escHtml(data.groupId) + '</span>' : '.') + '</div>' +
-        '<div>Thành viên thành công: ' + phase1Num(successCount) + ' · lỗi: ' + phase1Num(errorMembers.length) + '</div>' +
-        (errorMembers.length ? '<div class="text-amber-300 mono break-all">Lỗi: ' + escHtml(errorMembers.join(', ')) + '</div>' : '') +
-      '</div>',
-      'text-gray-300',
-      true,
-    );
-    setPhase1Status('Đã tạo nhóm Zalo' + (data.groupId ? ': ' + data.groupId : '.'), 'text-emerald-400');
-  } catch (e) {
-    setPhase1CreateGroupResult('Tạo nhóm lỗi: ' + e.message, 'text-red-300');
-    setPhase1Status('Tạo nhóm lỗi: ' + e.message, 'text-red-400');
-  }
 }
 
 async function refreshPhase1Groups() {
@@ -6697,13 +7489,13 @@ function renderPhase1Groups() {
       '<td class="font-semibold text-white">' + phase1Num(group.score) + '</td>' +
       '<td>' + phase1StatusBadge(group.status || 'new') + '</td>' +
       '<td class="max-w-xs text-gray-400">' + escHtml(group.recommended_action || '—') + '</td>' +
-      '<td class="space-x-2 whitespace-nowrap">' +
+      '<td><div class="group-table-actions">' +
         '<button onclick="prefillPhase1GroupScore(&quot;' + escHtml(identifier) + '&quot;)" class="phase1-btn secondary">Chấm điểm</button>' +
         '<button onclick="scanPhase1GroupMembers(&quot;' + escHtml(identifier) + '&quot;)" class="phase1-btn secondary">Quét thành viên</button>' +
         (group.group_id ? '<button onclick="prefillPhase1FriendBatchGroup(&quot;' + escHtml(group.group_id) + '&quot;)" class="phase1-btn secondary">Kết bạn</button>' : '') +
         (group.group_id ? '<button onclick="prefillPhase1InviteBatchGroup(&quot;' + escHtml(group.group_id) + '&quot;)" class="phase1-btn secondary">Nguồn mời</button>' : '') +
         (group.group_id ? '<button onclick="prefillPhase1MessageBatchGroup(&quot;' + escHtml(group.group_id) + '&quot;)" class="phase1-btn secondary">Nhắn tin</button>' : '') +
-      '</td>' +
+      '</div></td>' +
     '</tr>';
   }).join('');
 }
@@ -6714,8 +7506,16 @@ function phase1FindGroup(identifier) {
   ) || null;
 }
 
+function openPhase1GroupDisclosure(id) {
+  const details = document.getElementById(id);
+  if (!details) return;
+  details.open = true;
+  setTimeout(() => details.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 0);
+}
+
 function prefillPhase1GroupScore(identifier) {
   document.getElementById('phase1ScoreGroupId').value = identifier || '';
+  openPhase1GroupDisclosure('phase1GroupScoreDetails');
   switchPhase1View('groups');
 }
 
@@ -6730,6 +7530,7 @@ function prefillPhase1FriendBatchGroup(groupId) {
   if (account && !account.value) account.value = groupAccount?.value || selectedAccount?.value || '';
   const result = document.getElementById('phase1FriendResult');
   if (result) result.textContent = 'Đã chọn ID nhóm ' + groupId + '. Bấm Xem thử để kiểm tra danh sách trước khi gửi.';
+  openPhase1GroupDisclosure('phase1GroupFollowupDetails');
 }
 
 function prefillPhase1FriendBatchUid(uid) {
@@ -6740,6 +7541,7 @@ function prefillPhase1FriendBatchUid(uid) {
   textarea.value = Array.from(values).join('\\n');
   const result = document.getElementById('phase1FriendResult');
   if (result) result.textContent = 'Đã thêm UID ' + uid + ' vào danh sách gửi.';
+  openPhase1GroupDisclosure('phase1GroupFollowupDetails');
 }
 
 function prefillPhase1InviteBatchGroup(groupId) {
@@ -6753,6 +7555,7 @@ function prefillPhase1InviteBatchGroup(groupId) {
   if (account && !account.value) account.value = groupAccount?.value || selectedAccount?.value || '';
   const result = document.getElementById('phase1InviteResult');
   if (result) result.textContent = 'Đã chọn nhóm nguồn ' + groupId + '. Nhập ID nhóm đích rồi bấm Xem thử trước khi mời.';
+  openPhase1GroupDisclosure('phase1GroupFollowupDetails');
 }
 
 function prefillPhase1InviteBatchUid(uid) {
@@ -6763,6 +7566,7 @@ function prefillPhase1InviteBatchUid(uid) {
   textarea.value = Array.from(values).join('\\n');
   const result = document.getElementById('phase1InviteResult');
   if (result) result.textContent = 'Đã thêm UID ' + uid + ' vào danh sách mời vào nhóm.';
+  openPhase1GroupDisclosure('phase1GroupFollowupDetails');
 }
 
 function parsePhase1InviteManualUids(text) {
@@ -6782,10 +7586,9 @@ function buildPhase1InviteGroupUids(sourceMembers, sourceGroupId, manualText) {
     seen.add(value);
     uids.push(value);
   }
-  if (selectedSourceGroupId && Array.isArray(sourceMembers)) {
-    sourceMembers.forEach((member) => {
-      if (!member || String(member.group_id || '') !== selectedSourceGroupId) return;
-      add(member.zalo_uid);
+  if (selectedSourceGroupId) {
+    (sourceMembers || []).forEach((member) => {
+      if (String(member.group_id || '') === selectedSourceGroupId) add(member.zalo_uid);
     });
   }
   parsePhase1InviteManualUids(manualText).forEach(add);
@@ -6803,6 +7606,7 @@ function prefillPhase1MessageBatchGroup(groupId) {
   if (account && !account.value) account.value = groupAccount?.value || selectedAccount?.value || '';
   const result = document.getElementById('phase1MessageResult');
   if (result) result.textContent = 'Đã chọn ID nhóm ' + groupId + '. Bấm Xem thử để kiểm tra danh sách trước khi gửi tin.';
+  openPhase1GroupDisclosure('phase1GroupFollowupDetails');
 }
 
 function prefillPhase1MessageBatchUid(uid) {
@@ -6813,6 +7617,7 @@ function prefillPhase1MessageBatchUid(uid) {
   textarea.value = Array.from(values).join('\\n');
   const result = document.getElementById('phase1MessageResult');
   if (result) result.textContent = 'Đã thêm UID ' + uid + ' vào danh sách gửi tin.';
+  openPhase1GroupDisclosure('phase1GroupFollowupDetails');
 }
 
 async function scorePhase1Group() {
@@ -6973,14 +7778,8 @@ function renderPhase1GroupInviteResult(data, dryRun) {
   }
   if (Array.isArray(data.executed) && data.executed.length) {
     const success = data.executed.filter((item) => item.status === 'success').length;
-    const failed = data.executed.find((item) => item.status === 'failed');
-    lines.push('Đã chạy: ' + phase1Num(data.executed.length) + ', thành công: ' + phase1Num(success));
-    if (failed?.error) {
-      lines.push('Lỗi dừng batch: ' + failed.error);
-      if (/quota|limit|MAX_QUOTA/i.test(failed.error)) {
-        lines.push('Zalo đang giới hạn quota mời người lạ. Nên giảm batch, đợi cooldown hoặc ưu tiên mời bạn bè/UID đã tương tác.');
-      }
-    }
+    const quota = data.executed.filter((item) => item.quota_like_error).length;
+    lines.push('Đã chạy: ' + phase1Num(data.executed.length) + ', thành công: ' + phase1Num(success) + ', lỗi quota: ' + phase1Num(quota));
   } else if (Array.isArray(data.actions) && data.actions.length) {
     lines.push('Thao tác đã duyệt: ' + data.actions.slice(0, 5).map((item) => item.action_id).join(', ') + (data.actions.length > 5 ? ', ...' : ''));
   }
@@ -7161,10 +7960,7 @@ async function enrichPhase1GroupMemberGender() {
 
 function renderPhase1GroupMembers() {
   const tbody = document.getElementById('phase1MembersTbody');
-  if (!tbody) {
-    renderPhase1CreateGroupMemberPicker();
-    return;
-  }
+  if (!tbody) return;
   const groupFilter = (document.getElementById('phase1MemberGroupFilter')?.value || '').trim().toLowerCase();
   const searchFilter = (document.getElementById('phase1MemberSearchFilter')?.value || '').trim().toLowerCase();
   let rows = Array.isArray(phase1Data.groupMembers) ? phase1Data.groupMembers.slice() : [];
@@ -7185,7 +7981,6 @@ function renderPhase1GroupMembers() {
   if (result) result.textContent = 'Hiển thị ' + phase1Num(rows.length) + ' thành viên' + (groupFilter ? (' cho bộ lọc nhóm "' + groupFilter + '"') : '') + (searchFilter ? (' · tìm "' + searchFilter + '"') : '') + '.';
   if (!rows.length) {
     tbody.innerHTML = phase1EmptyRow(8, 'Chưa có thành viên đã quét.');
-    renderPhase1CreateGroupMemberPicker();
     return;
   }
   tbody.innerHTML = rows.slice(0, 2000).map((member) =>
@@ -7197,14 +7992,13 @@ function renderPhase1GroupMembers() {
       '<td><button onclick="prefillPhase1Stage(&quot;' + escHtml(member.zalo_uid || '') + '&quot;, &quot;' + escHtml(member.stage || 'new_lead') + '&quot;)" class="hover:underline">' + phase1StatusBadge(member.stage || 'new_lead') + '</button></td>' +
       '<td class="text-gray-500">' + escHtml(member.source_id || '—') + '</td>' +
       '<td class="text-gray-500 whitespace-nowrap">' + escHtml(formatDateTime(member.updated_at)) + '</td>' +
-      '<td class="space-x-2 whitespace-nowrap">' +
+      '<td><div class="group-table-actions">' +
         '<button onclick="prefillPhase1MessageBatchUid(&quot;' + escHtml(member.zalo_uid || '') + '&quot;)" class="phase1-btn secondary">Nhắn UID</button>' +
         '<button onclick="prefillPhase1FriendBatchUid(&quot;' + escHtml(member.zalo_uid || '') + '&quot;)" class="phase1-btn secondary">Kết bạn UID</button>' +
         '<button onclick="prefillPhase1InviteBatchUid(&quot;' + escHtml(member.zalo_uid || '') + '&quot;)" class="phase1-btn secondary">Mời nhóm</button>' +
-      '</td>' +
+      '</div></td>' +
     '</tr>'
   ).join('');
-  renderPhase1CreateGroupMemberPicker();
 }
 
 async function refreshPhase1FriendStats() {
@@ -7628,11 +8422,17 @@ function openPhase1Drawer(title, meta, data) {
   document.getElementById('phase1DrawerTitle').textContent = title || 'JSON gốc';
   document.getElementById('phase1DrawerMeta').textContent = meta || '';
   document.getElementById('phase1DrawerBody').textContent = JSON.stringify(data || {}, null, 2);
-  document.getElementById('phase1JsonDrawer').classList.add('open');
+  const drawer = document.getElementById('phase1JsonDrawer');
+  drawer.classList.add('open');
+  drawer.setAttribute('aria-hidden', 'false');
+  updatePanelModalLock();
 }
 
 function closePhase1Drawer() {
-  document.getElementById('phase1JsonDrawer').classList.remove('open');
+  const drawer = document.getElementById('phase1JsonDrawer');
+  drawer.classList.remove('open');
+  drawer.setAttribute('aria-hidden', 'true');
+  updatePanelModalLock();
 }
 
 async function refreshPhase1Notifications() {
@@ -8289,8 +9089,18 @@ function onQRProxyChange() {
 
 // ── Keyboard shortcut ──────────────────────────────────────
 document.addEventListener('keydown', e => {
-  if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') sendRequest();
+  if (e.key === 'Escape') {
+    closeToolsPanel();
+    closePhase1Drawer();
+    document.querySelectorAll('.action-menu[open]').forEach((el) => el.removeAttribute('open'));
+  }
 });
+
+function updatePanelModalLock() {
+  const toolsOpen = document.getElementById('toolsPanel')?.classList.contains('open');
+  const drawerOpen = document.getElementById('phase1JsonDrawer')?.classList.contains('open');
+  document.body.classList.toggle('panel-modal-open', !!(toolsOpen || drawerOpen));
+}
 
 // ── Proxy management ──────────────────────────────────────
 let proxyPanelOpen = false;
@@ -8383,10 +9193,8 @@ function clearChatMsgs() {
 }
 
 function toggleChatHistoryPanel() {
-  const panel = document.getElementById('chatHistoryPanel');
-  if (!panel) return;
   chatHistoryPanelOpen = !chatHistoryPanelOpen;
-  panel.classList.toggle('hidden', !chatHistoryPanelOpen);
+  document.getElementById('chatHistoryPanel').classList.toggle('hidden', !chatHistoryPanelOpen);
   renderChatSessionList();
 }
 
@@ -8697,11 +9505,11 @@ function renderDataPreview(dataSet) {
   const wrap = document.getElementById('dataPreviewWrap');
   if (!wrap) return;
   if (!dataSet) {
-    wrap.innerHTML = '<div class="text-sm text-gray-500">Chọn bộ dữ liệu để xem trước.</div>';
+    wrap.innerHTML = '<div class="advanced-panel-note">Chọn bộ dữ liệu ở danh sách bên trái khi cần kiểm tra hoặc xuất dữ liệu hỗ trợ. Workflow chính vẫn nằm ở Tin nhắn và Chiến dịch.</div>';
     return;
   }
   if (!dataSet.rows.length) {
-    wrap.innerHTML = '<div class="text-sm text-gray-500">Bộ dữ liệu này không có dòng nào.</div>';
+    wrap.innerHTML = '<div class="advanced-panel-note">Bộ dữ liệu hỗ trợ này không có dòng nào. Workflow chính vẫn nằm ở Tin nhắn và Chiến dịch.</div>';
     return;
   }
 
@@ -8733,7 +9541,7 @@ function refreshDataTab() {
   if (!dataSets.length) {
     listEl.innerHTML = '<p class="text-xs text-gray-500">Chưa có bộ dữ liệu nào.</p>';
     titleEl.textContent = 'Chưa chọn bộ dữ liệu';
-    metaEl.textContent = 'Xuất CSV từ chat sẽ xuất hiện ở đây.';
+    metaEl.textContent = 'Kho dữ liệu hỗ trợ cho chat và chiến dịch.';
     exportBtn.classList.add('hidden');
     deleteBtn.classList.add('hidden');
     renderDataPreview(null);
@@ -8759,7 +9567,7 @@ function refreshDataTab() {
   titleEl.textContent = active?.title || 'Chưa chọn bộ dữ liệu';
   metaEl.textContent = active
     ? ((active.accountId || '—') + ' · ' + active.type + ' · ' + active.rows.length + ' dòng · ' + formatDateTime(active.createdAt))
-    : 'Xuất CSV từ chat sẽ xuất hiện ở đây.';
+    : 'Kho dữ liệu hỗ trợ cho chat và chiến dịch.';
   exportBtn.classList.toggle('hidden', !active);
   deleteBtn.classList.toggle('hidden', !active);
   renderDataPreview(active);
@@ -8772,15 +9580,13 @@ function onChatKey(e) {
 async function sendChat() {
   const accountId = chatAccountId;
   const inputEl = document.getElementById('chatInput');
-  const sendBtn = document.getElementById('chatSendBtn');
-  if (!inputEl || !sendBtn) return;
   const text = inputEl.value.trim();
   if (!text || chatBusy) return;
   if (!accountId) { alert('Chưa có tài khoản nào. Đăng nhập trước.'); return; }
 
   inputEl.value = '';
   chatBusy = true;
-  sendBtn.disabled = true;
+  document.getElementById('chatSendBtn').disabled = true;
 
   appendChatBubble('user', text);
   chatHistory.push({ role: 'user', content: text });
@@ -8870,7 +9676,7 @@ async function sendChat() {
     clearAgentStatus();
   }
   chatBusy = false;
-  if (sendBtn) sendBtn.disabled = false;
+  document.getElementById('chatSendBtn').disabled = false;
   scrollChat();
 }
 
@@ -8884,7 +9690,6 @@ function fmtNum(n) {
 }
 
 function appendMeta(toolEl, text) {
-  if (!toolEl) return;
   const meta = toolEl.querySelector('.tool-meta');
   if (!meta) return;
   meta.classList.remove('hidden');
@@ -8893,11 +9698,7 @@ function appendMeta(toolEl, text) {
   meta.appendChild(span);
 }
 
-function scrollChat() {
-  const el = document.getElementById('chatMsgs');
-  if (!el) return;
-  el.scrollTop = el.scrollHeight;
-}
+function scrollChat() { const el = document.getElementById('chatMsgs'); el.scrollTop = el.scrollHeight; }
 
 function renderChatMessages() {
   const msgs = document.getElementById('chatMsgs');
@@ -8919,7 +9720,6 @@ function renderChatMessages() {
 
 function appendChatBubble(role, text, options = {}) {
   const msgs = document.getElementById('chatMsgs');
-  if (!msgs) return null;
   const wrap = document.createElement('div');
   wrap.className = 'flex ' + (role === 'user' ? 'justify-end' : 'justify-start');
   const b = document.createElement('div');
@@ -8940,14 +9740,12 @@ function appendChatBubble(role, text, options = {}) {
 
 function appendChatAssistantBlock() {
   const msgs = document.getElementById('chatMsgs');
-  if (!msgs) return null;
   const wrap = document.createElement('div');
   wrap.className = 'flex flex-col gap-2 items-start'; msgs.appendChild(wrap); scrollChat(); return wrap;
 }
 
 function appendChatTyping() {
   const msgs = document.getElementById('chatMsgs');
-  if (!msgs) return null;
   const w = document.createElement('div');
   w.className = 'flex items-center gap-1.5 bg-gray-800 border border-gray-700 rounded-xl px-4 py-2 w-fit';
   w.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-gray-400 animate-bounce"></span>' +
@@ -8957,7 +9755,6 @@ function appendChatTyping() {
 }
 
 function appendChatTool(cont, name, args) {
-  if (!cont) return null;
   const block = document.createElement('div');
   block.dataset.tn = name;
   block.className = 'bg-gray-900 border border-yellow-700/40 rounded-lg overflow-hidden text-xs w-full max-w-lg';
@@ -8979,7 +9776,6 @@ function appendChatTool(cont, name, args) {
 }
 
 function fillChatToolResult(cont, name, raw) {
-  if (!cont) return null;
   const blocks = [...cont.querySelectorAll('[data-tn]')].reverse();
   for (const b of blocks) {
     if (b.dataset.tn !== name) continue;
@@ -9019,7 +9815,6 @@ async function updateChatMcpStatus() {
   const accountId = chatAccountId;
   const badge = document.getElementById('chatMcpBadge');
   const btn = document.getElementById('chatMcpBtn');
-  if (!badge || !btn) return;
   if (!accountId) { badge.textContent = 'Chưa có tài khoản'; badge.className = 'text-xs text-gray-500'; btn.classList.add('hidden'); return; }
   try {
     const d = await fetch('/ui/mcp/status').then(r => r.json());
@@ -9043,7 +9838,6 @@ async function toggleChatMcp() {
   const accountId = chatAccountId;
   if (!accountId) return;
   const btn = document.getElementById('chatMcpBtn');
-  if (!btn) return;
   btn.disabled = true; btn.textContent = '⏳ Đang kết nối...';
   try {
     const r = await fetch('/ui/mcp/connect', {
@@ -9264,22 +10058,13 @@ function toolLabel(name) { return TOOL_LABELS[name] || name; }
 
 function setAgentStatus(cls, icon, text) {
   const el = document.getElementById('agentStatus');
-  const iconEl = document.getElementById('asIcon');
-  const textEl = document.getElementById('asText');
-  const dotsEl = document.getElementById('asDots');
-  if (!el || !iconEl || !textEl || !dotsEl) return;
   el.className = 'agent-status show ' + cls;
-  iconEl.textContent = icon;
-  textEl.textContent = text;
-  dotsEl.innerHTML = DOTS;
+  document.getElementById('asIcon').textContent = icon;
+  document.getElementById('asText').textContent = text;
+  document.getElementById('asDots').innerHTML = DOTS;
 }
 function clearAgentStatus() {
-  const el = document.getElementById('agentStatus');
-  const iconEl = document.getElementById('asIcon');
-  const textEl = document.getElementById('asText');
-  const dotsEl = document.getElementById('asDots');
-  if (!el || !iconEl || !textEl || !dotsEl) return;
-  el.className = 'agent-status';
+  document.getElementById('agentStatus').className = 'agent-status';
 }
 
 // ── Tools Panel ───────────────────────────────────────────────
@@ -9310,7 +10095,7 @@ function renderTools(list) {
     const params = t.parameters ? JSON.stringify(t.parameters, null, 2) : null;
     return '<div class="tp-card">' +
       '<div class="tp-card-head" onclick="this.parentElement.classList.toggle(&quot;open&quot;)">' +
-        '<span class="tp-name">' + escHtml(t.name) + '</span>' +
+        '<span class="tp-name"><span class="tp-label">' + escHtml(label) + '</span><span class="tp-technical-name">' + escHtml(t.name) + '</span></span>' +
         '<span class="tp-arrow">\u25BC</span>' +
       '</div>' +
       '<div class="tp-card-body">' +
@@ -9328,19 +10113,28 @@ function filterTools(q) {
 }
 
 function openToolsPanel() {
-  document.getElementById('toolsOverlay').classList.add('show');
-  document.getElementById('toolsPanel').classList.add('open');
+  const overlay = document.getElementById('toolsOverlay');
+  const panel = document.getElementById('toolsPanel');
+  overlay.classList.add('show');
+  panel.classList.add('open');
+  panel.setAttribute('aria-hidden', 'false');
   document.getElementById('toolsSearch').value = '';
+  updatePanelModalLock();
   if (!toolsData.length) fetchTools();
 }
 
 function closeToolsPanel() {
-  document.getElementById('toolsOverlay').classList.remove('show');
-  document.getElementById('toolsPanel').classList.remove('open');
+  const overlay = document.getElementById('toolsOverlay');
+  const panel = document.getElementById('toolsPanel');
+  overlay.classList.remove('show');
+  panel.classList.remove('open');
+  panel.setAttribute('aria-hidden', 'true');
+  updatePanelModalLock();
 }
 
 // ── Init ───────────────────────────────────────────────────
 renderHistory();
+initListenerFilterDisclosure();
 renderMessageStats();
 renderMessageList();
 renderMessageRuns();

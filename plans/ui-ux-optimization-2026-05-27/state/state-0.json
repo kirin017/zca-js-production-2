@@ -1,0 +1,23 @@
+{
+  "prior_scores": {
+    "workflow_clarity": 5,
+    "action_hierarchy": 4,
+    "responsive_ergonomics": 5,
+    "information_architecture": 5,
+    "implementation_safety": 8
+  },
+  "failure_class": "plan",
+  "targeted_criteria": [
+    "workflow_clarity",
+    "action_hierarchy",
+    "responsive_ergonomics",
+    "information_architecture"
+  ],
+  "hypothesis": "The UI feels hard to use mainly because the app exposes too many peer-level controls and keeps account/sidebar mechanics too large on smaller screens.",
+  "what_not_to_retry": [
+    "Do not add another top-level tab to solve discoverability.",
+    "Do not hide business-critical flows by deleting routes or DOM IDs.",
+    "Do not rely only on color polish; the main issue is hierarchy and task grouping.",
+    "Do not make mobile a shrunken desktop toolbar."
+  ]
+}

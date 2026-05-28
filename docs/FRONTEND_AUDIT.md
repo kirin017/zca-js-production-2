@@ -160,3 +160,24 @@ Implementation order:
 3. Add the inbox layout, list, message, composer, and responsive CSS.
 4. Add compatibility null guards around old Chat helper DOM access.
 5. Run lint, ESM build, and static ID checks.
+
+## Campaign Groups UX Redesign Addendum
+
+Date: 2026-05-27
+
+Requested scope: redesign the `Chiến dịch` -> `Nhóm` workspace because the existing group tools were visually crowded and hard to operate.
+
+Findings:
+
+- The group workflow mixed source import, scoring, member scanning, invite/friend/message follow-up, and review tables in one long stack.
+- Frequently used setup controls were not visually separated from advanced scoring and follow-up actions.
+- Group/member row actions wrapped inconsistently and were hard to scan on tablet/mobile widths.
+- Existing invite-group controls and stats need to remain available inside the redesigned Groups workflow.
+
+Implementation direction:
+
+- Keep every existing DOM ID and action handler stable.
+- Reframe the Groups tab as a workbench with a hero, progress strip, source/import area, compact workflow rail, collapsed advanced sections, invite dashboard, and review tables.
+- Move scoring and follow-up actions into disclosures so the default screen is easier to scan.
+- Preserve group invite dashboard, group invite batch form, friend batch form, message batch form, member filters, and CSV/export actions.
+- Validate with browser QA at mobile, tablet, and desktop viewports.

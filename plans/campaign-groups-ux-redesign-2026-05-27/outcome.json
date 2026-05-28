@@ -1,0 +1,24 @@
+{
+  "status": "pass",
+  "score": 8,
+  "target_score": 7,
+  "target_min": 6,
+  "changed_files": [
+    "server/src/ui.ts",
+    "docs/FRONTEND_AUDIT.md",
+    "docs/FRONTEND_FINAL_REPORT.md",
+    "plans/campaign-groups-ux-redesign-2026-05-27/*"
+  ],
+  "validation": [
+    "node --experimental-strip-types --check server/src/ui.ts",
+    "npm run lint",
+    "npm run build:esm",
+    "npm run build (blocked: bun is not installed in PATH)",
+    "Playwright QA at 390x844, 768x1024, 1440x900"
+  ],
+  "limitations": [
+    "Credentialed Zalo mutations were not executed during QA.",
+    "Tailwind CDN production warning remains from the existing frontend setup.",
+    "Full npm build still requires Bun for the prebuild script."
+  ]
+}

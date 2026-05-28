@@ -1,0 +1,11 @@
+{
+  "iteration": 0,
+  "status": "planned",
+  "gate": "PROCEED",
+  "intent": "DELIVER",
+  "mode": "local_controller",
+  "notes": [
+    "User requested a friendlier, less bulky UX for the Nhóm subtab in Campaign.",
+    "No subagents spawned because the UI is a single high-coupling file with shared IDs and handlers."
+  ]
+}
