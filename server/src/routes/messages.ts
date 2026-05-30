@@ -18,6 +18,7 @@ import {
     loadMessageSyncRuns,
     loadMessages,
     loadRecentMessagesByTime,
+    loadThreadLocalMsgIdMap,
     saveMessageSyncRun,
     saveSyncedMessages,
     updateMessageThreadState,
@@ -25,6 +26,7 @@ import {
     updateStoredMessage,
     type StoredMessageSyncRun,
     type StoredMessageThreadType,
+    type StoredSyncedMessage,
 } from "../store.ts";
 
 type MessagesEnv = { Variables: { api: API } };
@@ -49,6 +51,12 @@ const SyncBodySchema = z.object({
     threadType: z.enum(["user", "group"]).default("group"),
     limitPerThread: z.coerce.number().int().min(1).max(500).default(50),
     maxThreads: z.coerce.number().int().min(1).max(200).default(25),
+});
+
+const RecentSyncBodySchema = z.object({
+    threadIdLocalMsgId: z.record(z.union([z.string(), z.number()])).optional(),
+    maxBatches: z.coerce.number().int().min(1).max(50).default(20),
+    resetLocalMap: z.boolean().default(false),
 });
 
 const UpdateMessageSchema = z.object({
@@ -239,13 +247,13 @@ function makeSyncRun(accountId: string, body: z.infer<typeof SyncBodySchema>): S
     };
 }
 
-function makeRecentSyncRun(accountId: string): StoredMessageSyncRun {
+function makeRecentSyncRun(accountId: string, maxBatches: number): StoredMessageSyncRun {
     return {
         sync_id: `msg_sync_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
         account_id: accountId,
         mode: "recent",
         status: "running",
-        requested_limit: 0,
+        requested_limit: maxBatches,
         scanned_threads: 0,
         fetched: 0,
         inserted: 0,
@@ -266,6 +274,45 @@ function parseThreadIdLocalMsgId(value: unknown): Record<string, string | number
         }
     }
     return result;
+}
+
+function setThreadLocalMsgId(
+    target: Record<string, string | number>,
+    threadId: unknown,
+    localMsgId: unknown,
+): number {
+    if (typeof threadId !== "string" || !threadId.trim()) return 0;
+    if (typeof localMsgId !== "string" && typeof localMsgId !== "number") return 0;
+    if (localMsgId === "") return 0;
+
+    const normalizedThreadId = threadId.trim();
+    if (target[normalizedThreadId] === localMsgId) return 0;
+    target[normalizedThreadId] = localMsgId;
+    return 1;
+}
+
+function getStoredLocalMsgId(message: StoredSyncedMessage): string | number | undefined {
+    return message.msg_id ?? message.real_msg_id ?? message.cli_msg_id ?? message.action_id;
+}
+
+function mergeRecentThreadMap(
+    target: Record<string, string | number>,
+    messages: StoredSyncedMessage[],
+    clearUnreads: unknown[],
+): number {
+    let changed = 0;
+
+    for (const item of clearUnreads) {
+        if (!item || typeof item !== "object" || Array.isArray(item)) continue;
+        const clearUnread = item as { idTo?: unknown; lastMsgId?: unknown };
+        changed += setThreadLocalMsgId(target, clearUnread.idTo, clearUnread.lastMsgId);
+    }
+
+    for (const message of messages) {
+        changed += setThreadLocalMsgId(target, message.thread_id, getStoredLocalMsgId(message));
+    }
+
+    return changed;
 }
 
 function uniqueTargets(targets: SyncTarget[], maxThreads: number): SyncTarget[] {
@@ -647,40 +694,70 @@ app.post("/:accountId/sync/recent", async (c) => {
     let body: unknown;
     try { body = await c.req.json(); } catch { body = {}; }
 
-    const threadIdLocalMsgId = parseThreadIdLocalMsgId(
-        body && typeof body === "object" && !Array.isArray(body)
-            ? (body as { threadIdLocalMsgId?: unknown }).threadIdLocalMsgId
-            : undefined,
-    );
-    const run = makeRecentSyncRun(accountId);
+    const parsed = RecentSyncBodySchema.safeParse(body);
+    if (!parsed.success) return c.json({ ok: false, error: parsed.error.flatten() }, 400);
+
+    const providedThreadMap = parseThreadIdLocalMsgId(parsed.data.threadIdLocalMsgId);
+    const threadIdLocalMsgId = parsed.data.resetLocalMap
+        ? { ...providedThreadMap }
+        : { ...loadThreadLocalMsgIdMap(accountId), ...providedThreadMap };
+    const run = makeRecentSyncRun(accountId, parsed.data.maxBatches);
     saveMessageSyncRun(run);
 
     try {
-        const response = await api.getRecentMessages(threadIdLocalMsgId);
-        const userMessages = normalizeStoredMessages(accountId, session?.ownId, response.msgs, "user");
-        const groupMessages = normalizeStoredMessages(accountId, session?.ownId, response.groupMsgs, "group");
-        const pageMessages = normalizeStoredMessages(accountId, session?.ownId, response.pageMsgs);
-        const normalized = [...userMessages, ...groupMessages, ...pageMessages];
-        const saved = saveSyncedMessages(normalized);
-        const threadKeys = new Set(normalized.map((message) => `${message.thread_type}:${message.thread_id}`));
+        const counts = { msgs: 0, groupMsgs: 0, pageMsgs: 0, clearUnreads: 0 };
+        const threadKeys = new Set<string>();
+        let more = 0;
+        let batches = 0;
 
-        run.status = "success";
+        for (let batch = 0; batch < parsed.data.maxBatches; batch += 1) {
+            const response = await api.getRecentMessages(threadIdLocalMsgId);
+            const userMessages = normalizeStoredMessages(accountId, session?.ownId, response.msgs, "user");
+            const groupMessages = normalizeStoredMessages(accountId, session?.ownId, response.groupMsgs, "group");
+            const pageMessages = normalizeStoredMessages(accountId, session?.ownId, response.pageMsgs);
+            const normalized = [...userMessages, ...groupMessages, ...pageMessages];
+            const saved = saveSyncedMessages(normalized);
+            const changedMapEntries = mergeRecentThreadMap(threadIdLocalMsgId, normalized, response.clearUnreads);
+
+            batches += 1;
+            counts.msgs += response.msgs.length;
+            counts.groupMsgs += response.groupMsgs.length;
+            counts.pageMsgs += response.pageMsgs.length;
+            counts.clearUnreads += response.clearUnreads.length;
+            run.fetched += normalized.length;
+            run.inserted += saved.inserted;
+            run.updated += saved.updated;
+            run.duplicates += saved.duplicates;
+            run.cursor = {
+                lastActionId: response.lastActionId,
+                lastActionIdOther: response.lastActionIdOther,
+            };
+            more = response.more;
+
+            for (const message of normalized) {
+                threadKeys.add(`${message.thread_type}:${message.thread_id}`);
+            }
+
+            if (!response.more) break;
+
+            if (!normalized.length && !changedMapEntries) {
+                run.errors.push({
+                    message: "Zalo báo còn dữ liệu nhưng không trả thêm mốc hội thoại; đã dừng để tránh lặp batch.",
+                });
+                break;
+            }
+        }
+
+        if (more) {
+            run.errors.push({
+                message: `Đã dừng sau ${parsed.data.maxBatches} batch; Zalo vẫn báo còn dữ liệu.`,
+            });
+        }
+
+        run.status = run.errors.length ? "partial" : "success";
         run.scanned_threads = threadKeys.size;
-        run.fetched = normalized.length;
-        run.inserted = saved.inserted;
-        run.updated = saved.updated;
-        run.duplicates = saved.duplicates;
         run.finished_at = new Date().toISOString();
-        run.recent_counts = {
-            msgs: response.msgs.length,
-            groupMsgs: response.groupMsgs.length,
-            pageMsgs: response.pageMsgs.length,
-            clearUnreads: response.clearUnreads.length,
-        };
-        run.cursor = {
-            lastActionId: response.lastActionId,
-            lastActionIdOther: response.lastActionIdOther,
-        };
+        run.recent_counts = counts;
         saveMessageSyncRun(run);
 
         return c.json({
@@ -688,7 +765,8 @@ app.post("/:accountId/sync/recent", async (c) => {
             data: {
                 run,
                 counts: run.recent_counts,
-                more: response.more,
+                more,
+                batches,
                 stats: getMessageStats(accountId),
             },
         });

@@ -201,3 +201,55 @@ Implementation direction:
 - Surface provider, model, OpenRouter routing options, masked key state, local usage totals, and remote OpenRouter key usage where available.
 - Keep chat and bot workflows intact while routing model calls through a shared backend provider module.
 - Validate responsive layout at mobile, tablet, and desktop widths and record results in `docs/FRONTEND_FINAL_REPORT.md`.
+
+## Chat Inbox Handling And Sync Addendum
+
+Date: 2026-05-28
+
+Requested scope: keep conversations visible after marking them handled, make unhandled conversations visually stand out
+with a Messenger-like bold row and red notification badge, and improve recent conversation sync so repeated scans do not
+behave like a fresh device every time.
+
+Findings:
+
+- The Chat inbox defaults to the `unhandled` status filter, so marking the selected conversation handled removes it
+  from the active list immediately.
+- Conversation rows use neutral badges for both handled and unhandled states, so the operator cannot scan urgency as
+  quickly as a familiar unread inbox pattern.
+- Recent sync currently posts an empty `threadIdLocalMsgId` map on every run. That makes each run look like a fresh
+  local device state and can return only the same preload batch instead of progressing through all conversations.
+
+Implementation direction:
+
+- Default the Chat inbox to `all` conversations and keep explicit filters available.
+- Render unhandled rows with bold title/preview text plus a red unread-count indicator.
+- Build recent sync from the stored latest per-thread message IDs, then loop through Zalo `more` batches while updating
+  the local map from returned messages and `clearUnreads`.
+- Keep QR relogin bound to the same account ID and UID; document that a QR refresh can still create a new Zalo Web
+  device if Zalo rotates the cookie/IMEI pair.
+
+## Stored Account QR Relogin Addendum
+
+Date: 2026-05-28
+
+Requested scope: make QR relogin available when a saved account is no longer active, and preserve IMEI/client per
+account so later account switching can reuse the same device identity.
+
+Findings:
+
+- `/accounts` only returned active in-memory sessions, so a saved account disappeared from the sidebar after session
+  restore failed.
+- Account Manager overview and detail depended on active sessions, which hid the QR relogin action exactly when the
+  operator needed it.
+- The QR relogin route already had a per-account path, but the UI made it secondary and inaccessible for stored-only
+  accounts.
+- Once `/accounts` includes stored offline accounts, QR polling must ignore inactive stored records or it can falsely
+  finish before the relogin stream creates a real active session.
+
+Implementation direction:
+
+- Merge active sessions and stored credentials in account list APIs without exposing cookies in the list response.
+- Let Account Manager render stored-only/offline account detail with saved IMEI, client/User-Agent, proxy, and cookie
+  visibility.
+- Move the QR relogin action into prominent sidebar and Account Manager controls.
+- Disable live-only actions for offline accounts while keeping historical data and QR relogin reachable.

@@ -348,12 +348,22 @@ export const UI_HTML = /* html */ `<!DOCTYPE html>
   .chat-conversation-items { overflow:auto; min-height:0; flex:1; }
   .chat-conversation-row { width:100%; text-align:left; display:block; border-bottom:1px solid var(--border-soft); padding:12px 14px; background:transparent; color:var(--text); }
   .chat-conversation-row:hover, .chat-conversation-row.active { background:rgba(47,125,246,.12); }
+  .chat-conversation-row.unhandled { background:rgba(255,255,255,.025); }
+  .chat-conversation-row.unhandled:hover, .chat-conversation-row.unhandled.active { background:rgba(47,125,246,.16); }
   .chat-row-main { display:flex; gap:10px; min-width:0; }
   .chat-row-body { min-width:0; flex:1; }
   .chat-row-top { display:flex; align-items:center; gap:8px; min-width:0; }
-  .chat-row-title { flex:1; min-width:0; font-size:13px; font-weight:700; color:var(--text-strong); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .chat-row-side { display:flex; align-items:center; justify-content:flex-end; gap:6px; flex:0 0 auto; max-width:46%; }
+  .chat-row-time { color:var(--text-subtle); font-size:11px; white-space:nowrap; }
+  .chat-row-title { flex:1; min-width:0; font-size:13px; font-weight:650; color:var(--text); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .chat-row-preview { margin-top:6px; color:var(--text-muted); font-size:12px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .chat-conversation-row.unhandled .chat-row-title { color:var(--text-strong); font-weight:800; }
+  .chat-conversation-row.unhandled .chat-row-preview { color:#dbe4ef; font-weight:700; }
+  .chat-conversation-row.unhandled .chat-row-time { color:#fda4af; font-weight:750; }
   .chat-badge { display:inline-flex; align-items:center; border:1px solid var(--border-soft); border-radius:999px; padding:2px 7px; font-size:11px; color:var(--text-muted); }
+  .chat-state-badge.handled { color:#9aa6b5; }
+  .chat-state-badge.unhandled { color:#fecdd3; border-color:rgba(239,68,68,.42); background:rgba(239,68,68,.09); }
+  .chat-unread-pill { min-width:18px; height:18px; padding:0 5px; border-radius:999px; display:inline-flex; align-items:center; justify-content:center; background:#ef4444; color:#fff; font-size:11px; font-weight:850; line-height:1; box-shadow:0 0 0 2px rgba(239,68,68,.14); }
   .chat-avatar { width:38px; height:38px; flex:0 0 38px; border-radius:999px; overflow:hidden; border:1px solid rgba(148,163,184,.22); background:linear-gradient(135deg, rgba(47,125,246,.22), rgba(16,185,129,.16)); color:#dbeafe; font-size:12px; font-weight:700; display:flex; align-items:center; justify-content:center; }
   .chat-avatar.sm { width:34px; height:34px; flex-basis:34px; font-size:11px; }
   .chat-avatar.lg { width:42px; height:42px; flex-basis:42px; font-size:13px; }
@@ -761,17 +771,21 @@ export const UI_HTML = /* html */ `<!DOCTYPE html>
     }
     #panel-messages { overflow-y:auto; }
     .chat-inbox-shell {
+      display:flex;
+      flex-direction:column;
       grid-template-columns:1fr;
       height:auto;
       min-height:100%;
     }
     .chat-filter-rail {
-      max-height:220px;
-      overflow-y:auto;
+      flex:0 0 auto;
+      max-height:none;
+      overflow:visible;
       border-right:0;
       border-bottom:1px solid var(--border-soft);
     }
     .chat-conversation-list {
+      flex:0 0 auto;
       min-height:280px;
       border-right:0;
       border-bottom:1px solid var(--border-soft);
@@ -929,6 +943,49 @@ export const UI_HTML = /* html */ `<!DOCTYPE html>
       rgba(255,255,255,.035) !important;
     border-color: rgba(94,161,255,.40) !important;
     box-shadow: inset 3px 0 0 var(--primary), inset 0 1px 0 rgba(255,255,255,.06);
+  }
+  .offline-account-card {
+    border-color: rgba(244,63,94,.30) !important;
+    background:
+      linear-gradient(90deg, rgba(244,63,94,.12), rgba(245,158,11,.05)),
+      rgba(255,255,255,.025) !important;
+  }
+  .account-status-line {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    margin-top: 3px;
+    font-size: 11px;
+  }
+  .account-status-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 999px;
+    background: #22c55e;
+    box-shadow: 0 0 0 3px rgba(34,197,94,.14);
+  }
+  .account-status-dot.offline {
+    background: #f43f5e;
+    box-shadow: 0 0 0 3px rgba(244,63,94,.14);
+  }
+  .account-status-text {
+    min-width: 0;
+    color: var(--text-muted);
+  }
+  .account-relogin-button {
+    border: 1px solid rgba(14,165,233,.58);
+    background: rgba(14,165,233,.10);
+    color: #bae6fd;
+    border-radius: 10px;
+    padding: 6px 8px;
+    font-size: 11px;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .account-relogin-button:hover {
+    border-color: rgba(56,189,248,.9);
+    color: white;
   }
 
   .app-main {
@@ -3026,6 +3083,8 @@ export const UI_HTML = /* html */ `<!DOCTYPE html>
               class="action-button action-secondary">Cập nhật bạn bè</button>
             <button onclick="syncAccountGroups()" id="manageGroupsBtn"
               class="action-button action-secondary">Cập nhật nhóm</button>
+            <button onclick="startManageQrRelogin()" id="manageQrReloginBtn"
+              class="action-button action-secondary">Quét QR lại</button>
           </div>
           <details class="action-menu">
             <summary>Tác vụ khác</summary>
@@ -3150,9 +3209,9 @@ export const UI_HTML = /* html */ `<!DOCTYPE html>
             <option value="">Tất cả tài khoản</option>
           </select>
           <div class="chat-segments" role="tablist" aria-label="Trạng thái xử lý">
-            <button id="chatInboxStatus-unhandled" role="tab" onclick="setChatInboxFilter('status', 'unhandled')" class="active" aria-selected="true">Chưa xử lý</button>
+            <button id="chatInboxStatus-unhandled" role="tab" onclick="setChatInboxFilter('status', 'unhandled')" aria-selected="false">Chưa xử lý</button>
             <button id="chatInboxStatus-handled" role="tab" onclick="setChatInboxFilter('status', 'handled')" aria-selected="false">Đã xử lý</button>
-            <button id="chatInboxStatus-all" role="tab" onclick="setChatInboxFilter('status', 'all')" aria-selected="false">Tất cả</button>
+            <button id="chatInboxStatus-all" role="tab" onclick="setChatInboxFilter('status', 'all')" class="active" aria-selected="true">Tất cả</button>
           </div>
           <div class="chat-segments" role="tablist" aria-label="Loại hội thoại">
             <button id="chatInboxType-all" role="tab" onclick="setChatInboxFilter('threadType', '')" class="active" aria-selected="true">Tất cả</button>
@@ -3182,7 +3241,7 @@ export const UI_HTML = /* html */ `<!DOCTYPE html>
               </div>
               <div class="grid grid-cols-2 gap-2">
                 <button onclick="syncMessages()" id="messageSyncBtn" class="utility-action text-xs px-3 py-2">Đồng bộ</button>
-                <button onclick="syncRecentMessages()" id="messageRecentSyncBtn" class="utility-action text-xs px-3 py-2">Gần đây</button>
+                <button onclick="syncRecentMessages()" id="messageRecentSyncBtn" class="utility-action text-xs px-3 py-2">Hội thoại</button>
               </div>
               <div id="messageStatusBar" class="text-xs text-gray-500">Chọn tài khoản để đồng bộ.</div>
             </div>
@@ -3193,7 +3252,7 @@ export const UI_HTML = /* html */ `<!DOCTYPE html>
         <section class="chat-conversation-list">
           <div class="chat-list-head">
             <div class="chat-list-title">Hội thoại</div>
-            <button onclick="syncRecentForSelectedChatAccount()" class="utility-action text-xs px-3 py-1.5">Đồng bộ gần đây</button>
+            <button onclick="syncRecentForSelectedChatAccount()" class="utility-action text-xs px-3 py-1.5">Đồng bộ hội thoại</button>
           </div>
           <div id="chatConversationList" class="chat-conversation-items"></div>
         </section>
@@ -4290,6 +4349,9 @@ export const UI_HTML = /* html */ `<!DOCTYPE html>
 
     <!-- QR login -->
     <div id="lpanel-qr" class="hidden p-5 space-y-3">
+      <p id="qrModeHint" class="text-xs text-gray-400 border border-gray-800 rounded-lg bg-gray-950 px-3 py-2">
+        Đăng nhập QR mới sẽ tạo credential mới và lưu theo tài khoản sau khi xác nhận.
+      </p>
       <div>
         <label class="text-xs text-gray-400 block mb-1">Proxy <span class="text-gray-500">(tùy chọn)</span></label>
         <select id="li-qr-proxy" onchange="onQRProxyChange()"
@@ -4692,7 +4754,7 @@ async function resetAiUsage() {
 // ── Accounts ───────────────────────────────────────────────
 let chatAccountId = '';
 let accountsCache = [];
-let chatInboxFilter = { accountId: '', status: 'unhandled', threadType: '', q: '' };
+let chatInboxFilter = { accountId: '', status: 'all', threadType: '', q: '' };
 let chatInboxConversations = [];
 let chatInboxSelected = null;
 let chatInboxMessages = [];
@@ -4790,12 +4852,32 @@ function getAccountById(accountId) {
   return accountsCache.find(a => a.accountId === accountId) || null;
 }
 
+function isAccountActive(account) {
+  return !account || account.active !== false;
+}
+
+function getActiveAccounts() {
+  return accountsCache.filter((account) => isAccountActive(account));
+}
+
 function getAccountPrimaryLabel(account) {
   return account.displayName || account.ownId || account.accountId;
 }
 
 function getAccountSecondaryLabel(account) {
   return account.displayName && account.ownId ? account.ownId : '';
+}
+
+function getAccountOptionLabel(account) {
+  const label = getAccountPrimaryLabel(account);
+  const suffix = account.displayName && account.ownId ? ' (' + account.ownId + ')' : '';
+  return label + suffix + (isAccountActive(account) ? '' : ' - cần quét QR lại');
+}
+
+function getAccountStatusText(account) {
+  if (!account) return 'Không rõ trạng thái';
+  if (!isAccountActive(account)) return account.hasStoredCredentials ? 'Offline - đã lưu IMEI/client' : 'Offline';
+  return account.hasStoredCredentials ? 'Online - đã lưu IMEI/client' : 'Online';
 }
 
 function chatThreadKey(item) {
@@ -4939,9 +5021,7 @@ function renderChatInboxAccounts() {
   if (!select) return;
   const current = chatInboxFilter.accountId || select.value || '';
   select.innerHTML = '<option value="">Tất cả tài khoản</option>' + accountsCache.map((account) => {
-    const label = getAccountPrimaryLabel(account);
-    const suffix = account.displayName && account.ownId ? ' (' + account.ownId + ')' : '';
-    return '<option value="' + escHtml(account.accountId) + '">' + escHtml(label + suffix) + '</option>';
+    return '<option value="' + escHtml(account.accountId) + '">' + escHtml(getAccountOptionLabel(account)) + '</option>';
   }).join('');
   select.value = accountsCache.some((account) => account.accountId === current) ? current : '';
   chatInboxFilter.accountId = select.value;
@@ -4955,12 +5035,14 @@ function renderChatListenerAccounts() {
     return;
   }
   el.innerHTML = accountsCache.map((account) => {
-    const status = chatInboxListenerStatus[account.accountId] || (chatInboxListenerSources[account.accountId] ? 'connecting' : 'idle');
+    const status = isAccountActive(account)
+      ? chatInboxListenerStatus[account.accountId] || (chatInboxListenerSources[account.accountId] ? 'connecting' : 'idle')
+      : 'offline - quét QR lại';
     const label = getAccountPrimaryLabel(account);
     return '<div class="chat-listener-card">' +
       '<div class="font-medium text-gray-200 truncate">' + escHtml(label) + '</div>' +
       '<div class="text-xs text-gray-500 truncate">' + escHtml(account.accountId) + '</div>' +
-      '<div class="text-xs text-cyan-300 mt-1">Listener: ' + escHtml(status) + '</div>' +
+      '<div class="text-xs ' + (isAccountActive(account) ? 'text-cyan-300' : 'text-red-300') + ' mt-1">Listener: ' + escHtml(status) + '</div>' +
     '</div>';
   }).join('');
 }
@@ -5017,19 +5099,27 @@ function renderChatConversationList() {
     const title = chatThreadLabel(item);
     const avatar = item.thread_avatar || item.latest_message?.sender_avatar;
     const preview = item.latest_message?.message_text || item.latest_message?.message_type || 'Không có nội dung xem trước';
-    const handled = item.handled ? 'Đã xử lý' : ('Chưa xử lý ' + (item.unhandled_count || 0));
-    return '<button class="chat-conversation-row' + active + '" data-account-id="' + escHtml(item.account_id) +
+    const unhandledCount = Number(item.unhandled_count || 0);
+    const isUnhandled = unhandledCount > 0;
+    const rowState = isUnhandled ? ' unhandled' : ' handled';
+    const handledLabel = isUnhandled ? 'Chưa xử lý' : 'Đã xử lý';
+    const unreadCount = unhandledCount > 99 ? '99+' : String(unhandledCount);
+    return '<button class="chat-conversation-row' + rowState + active + '" data-account-id="' + escHtml(item.account_id) +
       '" data-thread-type="' + escHtml(item.thread_type) + '" data-thread-id="' + escHtml(item.thread_id) + '">' +
       '<div class="chat-row-main">' +
         chatAvatarHtml(title, avatar, 'sm') +
         '<div class="chat-row-body">' +
           '<div class="chat-row-top">' +
             '<div class="chat-row-title">' + escHtml(title) + '</div>' +
-            '<div class="text-xs text-gray-500">' + escHtml(formatDateTime(item.latest_message_at)) + '</div>' +
+            '<div class="chat-row-side">' +
+              '<span class="chat-row-time">' + escHtml(formatDateTime(item.latest_message_at)) + '</span>' +
+              (isUnhandled ? '<span class="chat-unread-pill">' + escHtml(unreadCount) + '</span>' : '') +
+            '</div>' +
           '</div>' +
           '<div class="chat-row-top mt-1">' +
             '<span class="chat-badge">' + escHtml(item.thread_type === 'group' ? 'Nhóm' : 'DM') + '</span>' +
-            '<span class="chat-badge">' + escHtml(handled) + '</span>' +
+            '<span class="chat-badge chat-state-badge ' + (isUnhandled ? 'unhandled' : 'handled') + '">' +
+              escHtml(handledLabel) + '</span>' +
             '<span class="text-xs text-gray-500 truncate">' + escHtml(accountLabel) + '</span>' +
           '</div>' +
           '<div class="chat-row-preview">' + escHtml(preview) + '</div>' +
@@ -5115,14 +5205,18 @@ function renderChatWorkspace(state) {
   renderChatMessageTimeline();
 }
 
+function syncChatInboxStatusTabs() {
+  document.querySelectorAll('[id^="chatInboxStatus-"]').forEach((el) => {
+    const active = el.id === 'chatInboxStatus-' + chatInboxFilter.status;
+    el.classList.toggle('active', active);
+    el.setAttribute('aria-selected', active ? 'true' : 'false');
+  });
+}
+
 function setChatInboxFilter(key, value) {
   chatInboxFilter[key] = value;
   if (key === 'status') {
-    document.querySelectorAll('[id^="chatInboxStatus-"]').forEach((el) => {
-      const active = el.id === 'chatInboxStatus-' + value;
-      el.classList.toggle('active', active);
-      el.setAttribute('aria-selected', active ? 'true' : 'false');
-    });
+    syncChatInboxStatusTabs();
   }
   if (key === 'threadType') {
     const idValue = value || 'all';
@@ -5187,6 +5281,7 @@ function setChatWorkspaceStatus(message, cls) {
 async function toggleChatConversationHandled() {
   if (!chatInboxSelected) return;
   const current = !!chatInboxSelected.state?.handled;
+  const nextHandled = !current;
   setChatWorkspaceStatus('Đang cập nhật trạng thái...', 'text-cyan-400');
   try {
     const url = '/messages/' + encodeURIComponent(chatInboxSelected.account_id) + '/thread/' +
@@ -5194,8 +5289,12 @@ async function toggleChatConversationHandled() {
     await chatJsonRequest(url, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ handled: !current }),
+      body: JSON.stringify({ handled: nextHandled }),
     });
+    if (nextHandled && chatInboxFilter.status === 'unhandled') {
+      chatInboxFilter.status = 'all';
+      syncChatInboxStatusTabs();
+    }
     await refreshChatInbox();
     await selectChatConversation(chatInboxSelected.account_id, chatInboxSelected.thread_type, chatInboxSelected.thread_id);
   } catch (e) {
@@ -5247,17 +5346,22 @@ async function syncRecentForSelectedChatAccount() {
     if (meta) meta.textContent = 'Chưa có tài khoản để đồng bộ.';
     return;
   }
-  if (meta) meta.textContent = 'Đang đồng bộ gần đây cho ' + accountId + '...';
+  if (!isAccountActive(getAccountById(accountId))) {
+    if (meta) meta.textContent = 'Tài khoản đang offline. Quét QR lại trước khi đồng bộ hội thoại.';
+    return;
+  }
+  if (meta) meta.textContent = 'Đang đồng bộ hội thoại cho ' + accountId + '...';
   try {
     const data = await chatJsonRequest('/messages/' + encodeURIComponent(accountId) + '/sync/recent', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ threadIdLocalMsgId: {} }),
+      body: JSON.stringify({ maxBatches: 20 }),
     });
     const run = data?.run || {};
     if (meta) {
       meta.textContent = 'Đồng bộ xong: mới ' + Number(run.inserted || 0).toLocaleString('vi-VN') +
-        ', cập nhật ' + Number(run.updated || 0).toLocaleString('vi-VN') + '.';
+        ', cập nhật ' + Number(run.updated || 0).toLocaleString('vi-VN') +
+        ', batch ' + Number(data?.batches || 0).toLocaleString('vi-VN') + '.';
     }
     await refreshChatInbox();
   } catch (e) {
@@ -5357,6 +5461,10 @@ function startChatInboxListeners() {
   if (!chatIsActive()) return;
   accountsCache.forEach((account) => {
     if (!account?.accountId || chatInboxListenerSources[account.accountId]) return;
+    if (!isAccountActive(account)) {
+      chatInboxListenerStatus[account.accountId] = 'offline';
+      return;
+    }
     chatInboxListenerStatus[account.accountId] = 'connecting';
     renderChatListenerAccounts();
     const source = new EventSource('/api/' + encodeURIComponent(account.accountId) + '/listen');
@@ -5384,7 +5492,7 @@ function startChatInboxListeners() {
     });
   });
   Object.keys(chatInboxListenerSources).forEach((accountId) => {
-    if (accountsCache.some((account) => account.accountId === accountId)) return;
+    if (accountsCache.some((account) => account.accountId === accountId && isAccountActive(account))) return;
     chatInboxListenerSources[accountId].close();
     delete chatInboxListenerSources[accountId];
     delete chatInboxListenerStatus[accountId];
@@ -5617,12 +5725,10 @@ async function refreshAccounts() {
 
   sels.filter(Boolean).forEach(sel => {
     const cur = sel.value;
-    sel.innerHTML = '<option value="">-- Chọn tài khoản --</option>';
-    if (accountsCache.length) accountsCache.forEach(a => {
-      const label = getAccountPrimaryLabel(a);
-      const suffix = a.displayName && a.ownId ? ' (' + a.ownId + ')' : '';
-      sel.innerHTML += \`<option value="\${a.accountId}" \${a.accountId===cur?'selected':''}>\${label}\${suffix}</option>\`;
-    });
+    sel.innerHTML = '<option value="">-- Chọn tài khoản --</option>' + accountsCache.map((a) =>
+      '<option value="' + escHtml(a.accountId) + '"' + (a.accountId === cur ? ' selected' : '') + '>' +
+        escHtml(getAccountOptionLabel(a)) + '</option>'
+    ).join('');
   });
 
   if (accountsCache.length === 1) {
@@ -5630,10 +5736,11 @@ async function refreshAccounts() {
     syncAccountSelectors(autoId);
   }
 
+  const preferredAccount = getActiveAccounts()[0] || accountsCache[0];
   if (!accountsCache.length) {
     setChatAccount('');
   } else if (!chatAccountId || !accountsCache.some(a => a.accountId === chatAccountId)) {
-    setChatAccount(accountsCache[0].accountId);
+    setChatAccount(preferredAccount.accountId);
   } else {
     updateChatAccountDisplay();
   }
@@ -5652,19 +5759,33 @@ async function refreshAccounts() {
     return;
   }
   const selectedSidebarAccountId = document.getElementById('selectedAccount')?.value || '';
-  list.innerHTML = accountsCache.map(a => \`
-    <div data-account-id="\${a.accountId}" aria-current="\${selectedSidebarAccountId === a.accountId ? 'true' : 'false'}"
-         class="account-card \${selectedSidebarAccountId === a.accountId ? 'selected-account-card ' : ''}flex items-center justify-between p-2 rounded hover:bg-gray-800 cursor-pointer group"
-         onclick="selectAccount('\${a.accountId}')">
+  list.innerHTML = accountsCache.map(a => {
+    const active = isAccountActive(a);
+    const accountId = escHtml(a.accountId);
+    const primary = escHtml(getAccountPrimaryLabel(a));
+    const secondary = getAccountSecondaryLabel(a);
+    const statusText = getAccountStatusText(a);
+    return \`
+    <div data-account-id="\${accountId}" aria-current="\${selectedSidebarAccountId === a.accountId ? 'true' : 'false'}"
+         class="account-card \${active ? '' : 'offline-account-card '}\${selectedSidebarAccountId === a.accountId ? 'selected-account-card ' : ''}flex items-center justify-between p-2 rounded hover:bg-gray-800 cursor-pointer group"
+         onclick="selectAccount('\${accountId}')">
       <div class="min-w-0">
-        <p class="text-sm font-medium text-white truncate">\${getAccountPrimaryLabel(a)}</p>
-        \${getAccountSecondaryLabel(a) ? \`<p class="text-xs text-gray-500 truncate">\${getAccountSecondaryLabel(a)}</p>\` : ''}
-        \${a.proxyUrl ? \`<p class="account-proxy-line text-xs text-indigo-400 truncate mono">🌐 \${a.proxyUrl}</p>\` : ''}
+        <p class="text-sm font-medium text-white truncate">\${primary}</p>
+        \${secondary ? \`<p class="text-xs text-gray-500 truncate">\${escHtml(secondary)}</p>\` : ''}
+        <p class="account-status-line">
+          <span class="account-status-dot \${active ? '' : 'offline'}"></span>
+          <span class="account-status-text truncate">\${escHtml(statusText)}</span>
+        </p>
+        \${a.proxyUrl ? \`<p class="account-proxy-line text-xs text-indigo-400 truncate mono">\${escHtml(a.proxyUrl)}</p>\` : ''}
       </div>
-      <button onclick="event.stopPropagation();deleteAccount('\${a.accountId}')"
-        class="text-xs text-red-400 hover:text-red-300 opacity-0 group-hover:opacity-100 ml-1 shrink-0">Xóa</button>
+      <div class="ml-2 flex shrink-0 items-center gap-2">
+        \${active ? '' : \`<button onclick="event.stopPropagation();openManageQrRelogin('\${accountId}')" class="account-relogin-button">Quét QR</button>\`}
+        <button onclick="event.stopPropagation();deleteAccount('\${accountId}')"
+          class="text-xs text-red-400 hover:text-red-300 opacity-0 group-hover:opacity-100 shrink-0">Xóa</button>
+      </div>
     </div>
-  \`).join('');
+  \`;
+  }).join('');
   renderSidebarAccountSelection();
 
   if (!document.getElementById('panel-manage')?.classList.contains('hidden')) {
@@ -5994,31 +6115,36 @@ async function syncMessages() {
 async function syncRecentMessages() {
   const accountId = getMessageAccountId();
   if (!accountId) { alert('Chọn tài khoản trước.'); return; }
+  if (!isAccountActive(getAccountById(accountId))) {
+    setMessageStatus('Tài khoản đang offline. Quét QR lại trước khi đồng bộ hội thoại.', 'text-red-400');
+    return;
+  }
 
   const btn = document.getElementById('messageRecentSyncBtn');
-  if (btn) { btn.disabled = true; btn.textContent = 'Đang lấy gần đây...'; }
-  setMessageStatus('Đang gọi getRecentMessages để lấy batch gần đây...', 'text-cyan-400');
+  if (btn) { btn.disabled = true; btn.textContent = 'Đang đồng bộ...'; }
+  setMessageStatus('Đang gọi getRecentMessages để đồng bộ các hội thoại...', 'text-cyan-400');
 
   try {
     const r = await fetch('/messages/' + encodeURIComponent(accountId) + '/sync/recent', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ threadIdLocalMsgId: {} }),
+      body: JSON.stringify({ maxBatches: 20 }),
     });
     const d = await r.json();
-    if (!r.ok || !d.ok) throw new Error(d.error || d.data?.errors?.[0]?.message || 'Đồng bộ gần đây thất bại');
+    if (!r.ok || !d.ok) throw new Error(d.error || d.data?.errors?.[0]?.message || 'Đồng bộ hội thoại thất bại');
     const run = d.data?.run || {};
     const counts = d.data?.counts || {};
     setMessageStatus(
-      'Đồng bộ gần đây xong: API trả ' + messageNum((counts.msgs || 0) + (counts.groupMsgs || 0) + (counts.pageMsgs || 0)) +
+      'Đồng bộ hội thoại xong: API trả ' + messageNum((counts.msgs || 0) + (counts.groupMsgs || 0) + (counts.pageMsgs || 0)) +
       ' tin, lưu mới ' + messageNum(run.inserted) + ', cập nhật ' + messageNum(run.updated) +
-      ', trùng ' + messageNum(run.duplicates) + ', clearUnreads ' + messageNum(counts.clearUnreads || 0) + '.',
+      ', trùng ' + messageNum(run.duplicates) + ', clearUnreads ' + messageNum(counts.clearUnreads || 0) +
+      ', batch ' + messageNum(d.data?.batches || 0) + '.',
       'text-emerald-400',
     );
   } catch (e) {
-    setMessageStatus('Đồng bộ gần đây lỗi: ' + e.message, 'text-red-400');
+    setMessageStatus('Đồng bộ hội thoại lỗi: ' + e.message, 'text-red-400');
   } finally {
-    if (btn) { btn.disabled = false; btn.textContent = 'Đồng bộ gần đây'; }
+    if (btn) { btn.disabled = false; btn.textContent = 'Hội thoại'; }
     await refreshMessages();
   }
 }
@@ -6120,6 +6246,13 @@ function setManageButtonsDisabled(disabled) {
   });
 }
 
+function setManageLiveActionsEnabled(enabled) {
+  ['manageStatusBtn', 'manageFriendsBtn', 'manageGroupsBtn', 'manageAllBtn', 'manageBotBtn'].forEach(id => {
+    const btn = document.getElementById(id);
+    if (btn) btn.disabled = !enabled;
+  });
+}
+
 async function refreshManageAccountsOverview() {
   try {
     const r = await fetch('/ui/accounts/manage');
@@ -6138,13 +6271,16 @@ function renderManageAccountsBoard() {
   if (!el) return;
 
   if (!manageAccountsOverview.length) {
-    el.innerHTML = '<div class="text-sm text-gray-500">Chưa có tài khoản nào đang hoạt động.</div>';
+    el.innerHTML = '<div class="text-sm text-gray-500">Chưa có tài khoản nào. Đăng nhập bằng cookie hoặc quét QR để bắt đầu.</div>';
     return;
   }
 
   el.innerHTML = '<div class="flex gap-3 min-w-max">' + manageAccountsOverview.map((item) => {
     const isSelected = document.getElementById('manageAccount')?.value === item.accountId;
-    const condition = item.accountCondition?.ok === true
+    const active = isAccountActive(item);
+    const condition = !active
+      ? { label: 'Cần QR lại', cls: 'text-red-300 border-red-900 bg-red-950/30' }
+      : item.accountCondition?.ok === true
       ? { label: 'Ổn định', cls: 'text-emerald-300 border-emerald-900 bg-emerald-950/30' }
       : item.accountCondition?.message === 'Chưa kiểm tra'
         ? { label: 'Chưa kiểm tra', cls: 'text-gray-300 border-gray-800 bg-gray-950/40' }
@@ -6155,19 +6291,20 @@ function renderManageAccountsBoard() {
     const payosMcp = item.connectionStatus?.payos
       ? { label: 'PayOS MCP ' + (item.connectionStatus.payosToolCount || 0), cls: 'text-emerald-300 border-emerald-900 bg-emerald-950/30' }
       : { label: 'PayOS MCP 0', cls: 'text-gray-400 border-gray-800 bg-gray-950/40' };
-    const connection = 'Zalo hoạt động';
+    const connection = active ? 'Zalo hoạt động' : 'Chưa đăng nhập - quét QR lại để khôi phục';
     const bot = item.bot?.running
       ? ('Bot đang chạy • ' + (item.bot.processedMessages || 0) + ' phản hồi')
-      : 'Bot đang tắt';
+      : active ? 'Bot đang tắt' : 'Bot tạm dừng khi tài khoản offline';
 
     return \`
-      <div class="w-[320px] shrink-0 rounded-xl border \${isSelected ? 'border-indigo-600 bg-indigo-950/20' : 'border-gray-800 bg-gray-900'} p-4">
+      <div class="w-[320px] shrink-0 rounded-xl border \${isSelected ? 'border-indigo-600 bg-indigo-950/20' : active ? 'border-gray-800 bg-gray-900' : 'border-red-900/60 bg-red-950/10'} p-4">
         <div class="flex items-start justify-between gap-3">
           <div class="min-w-0">
             <div class="text-base font-semibold text-white truncate">\${escHtml(item.displayName || item.ownId || item.accountId)}</div>
             <div class="text-xs text-gray-500 mono truncate mt-1">\${escHtml(item.ownId || item.accountId)}</div>
             <div class="text-xs text-indigo-300 truncate mt-1">\${escHtml(item.proxyUrl || 'Không dùng proxy')}</div>
             <div class="text-xs text-gray-500 truncate mt-1 mono">\${escHtml(item.ip || 'IP chưa rõ')}</div>
+            <div class="mt-2 text-[11px] \${active ? 'text-emerald-300' : 'text-red-300'}">\${escHtml(active ? 'Online' : 'Offline - vẫn giữ IMEI/client đã lưu')}</div>
           </div>
           <span class="shrink-0 rounded-full border px-2 py-1 text-[11px] \${condition.cls}">\${condition.label}</span>
         </div>
@@ -6191,8 +6328,8 @@ function renderManageAccountsBoard() {
         <div class="mt-4 flex flex-wrap gap-2">
           <button onclick="focusManageAccount('\${escHtml(item.accountId)}')" class="text-xs px-3 py-1.5 rounded border border-gray-700 text-gray-300 hover:text-white hover:border-gray-500">Xem</button>
           <button onclick="openManageQrRelogin('\${escHtml(item.accountId)}')" class="text-xs px-3 py-1.5 rounded border border-sky-700 text-sky-300 hover:text-white hover:border-sky-500">Quét QR lại</button>
-          <button onclick="openManageProxyPanel(false, '\${escHtml(item.accountId)}')" class="text-xs px-3 py-1.5 rounded border border-violet-700 text-violet-300 hover:text-white hover:border-violet-500">Đổi proxy</button>
-          <button onclick="toggleManagedBot('\${escHtml(item.accountId)}', \${item.bot?.running ? 'false' : 'true'})" class="text-xs px-3 py-1.5 rounded border \${item.bot?.running ? 'border-red-700 text-red-300 hover:text-white hover:border-red-500' : 'border-emerald-700 text-emerald-300 hover:text-white hover:border-emerald-500'}">\${item.bot?.running ? 'Dừng bot' : 'Bật bot'}</button>
+          <button onclick="openManageProxyPanel(false, '\${escHtml(item.accountId)}')" class="text-xs px-3 py-1.5 rounded border border-violet-700 text-violet-300 hover:text-white hover:border-violet-500 disabled:opacity-50 disabled:cursor-not-allowed" \${active ? '' : 'disabled'}>Đổi proxy</button>
+          <button onclick="toggleManagedBot('\${escHtml(item.accountId)}', \${item.bot?.running ? 'false' : 'true'})" class="text-xs px-3 py-1.5 rounded border disabled:opacity-50 disabled:cursor-not-allowed \${item.bot?.running ? 'border-red-700 text-red-300 hover:text-white hover:border-red-500' : 'border-emerald-700 text-emerald-300 hover:text-white hover:border-emerald-500'}" \${active ? '' : 'disabled'}>\${item.bot?.running ? 'Dừng bot' : 'Bật bot'}</button>
         </div>
       </div>
     \`;
@@ -6208,6 +6345,11 @@ function focusManageAccount(accountId) {
 async function toggleManagedBot(accountId = '', forceStart = undefined) {
   const targetAccountId = accountId || document.getElementById('manageAccount').value;
   if (!targetAccountId) { alert('Chọn tài khoản trước.'); return; }
+  const targetAccount = getAccountById(targetAccountId) || manageAccountsOverview.find(item => item.accountId === targetAccountId);
+  if (!isAccountActive(targetAccount)) {
+    setManageStatusBar('Tài khoản đang offline. Quét QR lại trước khi bật bot.', 'text-red-400');
+    return;
+  }
 
   const currentBot = (accountId && manageData?.session?.accountId !== targetAccountId)
     ? manageAccountsOverview.find(item => item.accountId === targetAccountId)?.bot
@@ -6263,6 +6405,11 @@ function seedManageProxySelect(proxies) {
 function openManageProxyPanel(resetNew = false, accountId = '') {
   const targetAccountId = accountId || document.getElementById('manageAccount').value;
   if (!targetAccountId) { alert('Chọn tài khoản trước.'); return; }
+  if (!isAccountActive(getAccountById(targetAccountId))) {
+    setManageStatusBar('Tài khoản đang offline. Dùng Quét QR lại và chọn proxy trong modal QR.', 'text-red-400');
+    openManageQrRelogin(targetAccountId);
+    return;
+  }
 
   manageProxyTargetAccountId = targetAccountId;
   syncAccountSelectors(targetAccountId);
@@ -6433,6 +6580,7 @@ async function refreshManageBotLogs() {
   const accountSelect = document.getElementById('manageAccount');
   const accountId = accountSelect?.value;
   if (!managePanel || managePanel.classList.contains('hidden') || !accountId) return;
+  if (manageData?.session?.active === false) return;
   if (manageData?.session?.accountId && manageData.session.accountId !== accountId) return;
 
   const requestSeq = ++manageBotLogsRequestSeq;
@@ -6474,11 +6622,13 @@ function renderManageOverview() {
       botBtn.textContent = 'Bật bot';
       botBtn.className = 'text-xs px-3 py-1.5 rounded border border-emerald-700 text-emerald-300 hover:text-white hover:border-emerald-500';
     }
+    setManageLiveActionsEnabled(false);
     renderManageAccountsBoard();
     return;
   }
 
   const session = manageData.session || {};
+  const active = isAccountActive(session);
   const snapshot = manageData.snapshot || {};
   const credentials = manageData.credentials || {};
   const lastStatus = snapshot.lastStatus;
@@ -6492,8 +6642,10 @@ function renderManageOverview() {
   const cookieCount = getCookieCount(credentials.cookie);
   const currentIp = credentials.ip || session.ip || 'Chưa xác định';
   const selectedAccountLabel = profile?.displayName || profile?.zaloName || session.displayName || session.ownId || session.accountId || '—';
-  const connectionLabel = 'Zalo';
-  const connectionMeta = 'Zalo listener và bot chạy độc lập với từng MCP connector.';
+  const connectionLabel = active ? 'Zalo' : 'Cần quét QR';
+  const connectionMeta = active
+    ? 'Zalo listener và bot chạy độc lập với từng MCP connector.'
+    : 'Đang giữ IMEI/client cũ theo tài khoản này để đăng nhập lại không bị trôi thiết bị.';
   const zaloMcpLabel = (mcp.zaloToolCount || 0) > 0 ? 'Đã kết nối' : 'Chưa kết nối';
   const zaloMcpMeta = (mcp.zaloToolCount || 0) > 0
     ? ('Có ' + mcp.zaloToolCount + ' công cụ Zalo khả dụng cho tài khoản này')
@@ -6503,9 +6655,23 @@ function renderManageOverview() {
     ? ('Có ' + (mcp.payosToolCount || 0) + ' công cụ PayOS dùng chung toàn máy chủ')
     : 'PayOS MCP toàn cục chưa sẵn sàng';
   const botLabel = bot?.running ? 'Đang chạy' : 'Đã tắt';
-  const botMeta = bot?.running
+  const botMeta = !active
+    ? 'Bot chỉ chạy sau khi tài khoản được quét QR lại'
+    : bot?.running
     ? ('Đã trả lời ' + (bot.processedMessages || 0) + ' tin • ' + (bot.lastReplyAt ? formatDateTime(bot.lastReplyAt) : 'Chưa trả lời'))
     : 'Bật bot để tự động trả lời tin nhắn mới';
+  const offlineBanner = active ? '' : \`
+    <div class="mt-4 rounded-xl border border-red-900/70 bg-red-950/30 px-4 py-3">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="min-w-0">
+          <div class="text-sm font-semibold text-red-200">Tài khoản đang offline</div>
+          <div class="text-xs text-red-100/80 mt-1">Credential vẫn còn lưu theo accountId này. Bấm quét QR để đăng nhập lại bằng IMEI/client cũ.</div>
+        </div>
+        <button onclick="openManageQrRelogin('\${escHtml(session.accountId || snapshot.accountId || '')}')"
+          class="text-xs px-3 py-2 rounded border border-sky-700 text-sky-200 hover:text-white hover:border-sky-500">Quét QR lại</button>
+      </div>
+    </div>
+  \`;
 
   if (botBtn) {
     botBtn.textContent = bot?.running ? 'Dừng bot' : 'Bật bot';
@@ -6513,6 +6679,7 @@ function renderManageOverview() {
       ? 'text-xs px-3 py-1.5 rounded border border-red-700 text-red-300 hover:text-white hover:border-red-500'
       : 'text-xs px-3 py-1.5 rounded border border-emerald-700 text-emerald-300 hover:text-white hover:border-emerald-500';
   }
+  setManageLiveActionsEnabled(active);
 
   summaryEl.innerHTML = [
     {
@@ -6604,6 +6771,7 @@ function renderManageOverview() {
           </div>
         </div>
       </div>
+      \${offlineBanner}
       \${lastStatus?.ok === false ? \`<div class="mt-4 text-sm text-red-300 bg-red-950/40 border border-red-900 rounded-lg px-3 py-2">\${escHtml(lastStatus.message)}</div>\` : ''}
     </div>
   \`;
@@ -6613,9 +6781,13 @@ function renderManageOverview() {
       <div class="flex items-start justify-between gap-3">
         <div>
           <h3 class="text-sm font-semibold text-white">Credentials & Network</h3>
-          <p class="text-xs text-gray-500">IMEI, cookie, IP public và proxy của tài khoản đăng nhập qua UI.</p>
+          <p class="text-xs text-gray-500">IMEI, client/User-Agent, cookie, IP public và proxy được lưu riêng theo từng accountId.</p>
         </div>
-        <div class="text-xs text-gray-500">Cookie: \${cookieCount} mục</div>
+        <div class="flex items-center gap-2 flex-wrap justify-end">
+          <button onclick="openManageQrRelogin('\${escHtml(session.accountId || snapshot.accountId || '')}')"
+            class="text-xs px-3 py-1.5 rounded border border-sky-700 text-sky-300 hover:text-white hover:border-sky-500">Quét QR bằng IMEI này</button>
+          <div class="text-xs text-gray-500">Cookie: \${cookieCount} mục</div>
+        </div>
       </div>
       <div class="grid gap-3 lg:grid-cols-2">
         <div class="space-y-2">
@@ -6756,7 +6928,13 @@ async function loadAccountManager() {
     const d = await r.json();
     if (!d.ok) throw new Error(d.error || 'Không tải được dữ liệu');
     manageData = d.data;
-    setManageStatusBar('Đã tải thông tin tài khoản ' + getAccountPrimaryLabel(getAccountById(accountId) || { accountId }), 'text-emerald-400');
+    const active = isAccountActive(manageData.session);
+    setManageStatusBar(
+      active
+        ? 'Đã tải thông tin tài khoản ' + getAccountPrimaryLabel(getAccountById(accountId) || { accountId })
+        : 'Tài khoản đang offline. Có thể quét QR lại bằng IMEI/client đã lưu.',
+      active ? 'text-emerald-400' : 'text-red-300',
+    );
     renderManageOverview();
     renderManageAccountsBoard();
   } catch (e) {
@@ -6771,6 +6949,10 @@ async function syncAccountManager(targets) {
   const accountId = document.getElementById('manageAccount').value;
   const source = document.getElementById('manageSource').value;
   if (!accountId) { alert('Chọn tài khoản trước.'); return; }
+  if (!isAccountActive(getAccountById(accountId))) {
+    setManageStatusBar('Tài khoản đang offline. Quét QR lại trước khi đồng bộ.', 'text-red-400');
+    return;
+  }
 
   setManageButtonsDisabled(true);
   setManageStatusBar('Đang đồng bộ ' + targets.join(', ') + ' qua ' + source.toUpperCase() + '...', 'text-cyan-400');
@@ -9412,6 +9594,12 @@ function openLoginModal(options = {})  {
   document.getElementById('loginModalTitle').textContent = options.mode === 'qr-relogin'
     ? '🔄 Quét QR lại cho ' + (getAccountPrimaryLabel(getAccountById(options.accountId) || { accountId: options.accountId }))
     : '🔑 Đăng nhập';
+  const qrModeHint = document.getElementById('qrModeHint');
+  if (qrModeHint) {
+    qrModeHint.textContent = options.mode === 'qr-relogin'
+      ? 'Luồng này dùng lại IMEI/client đã lưu của tài khoản, rồi ghi đè cookie mới sau khi quét thành công.'
+      : 'Đăng nhập QR mới sẽ tạo credential mới và lưu theo tài khoản sau khi xác nhận.';
+  }
   refreshProxies();
 }
 function closeLoginModal() {
@@ -9544,7 +9732,7 @@ function startQrAccountPolling(expectedAccountId = '') {
     try {
       const r = await fetch('/accounts');
       const d = await r.json();
-      const accounts = Array.isArray(d.data) ? d.data : [];
+      const accounts = Array.isArray(d.data) ? d.data.filter((account) => isAccountActive(account)) : [];
       const matched = expectedAccountId
         ? accounts.find(a => a.accountId === expectedAccountId || a.ownId === expectedAccountId)
         : accounts.find(a => !known.has(a.accountId));
@@ -9570,9 +9758,11 @@ async function startQRLogin() {
   qrHasImage = false;
   qrScanned = false;
   qrFinishing = false;
-  qrKnownAccountIds = accountsCache.map(a => a.accountId);
+  qrKnownAccountIds = getActiveAccounts().map(a => a.accountId);
   document.getElementById('qrContainer').classList.remove('hidden');
-  document.getElementById('qrStatus').textContent = '⏳ Đang lấy mã QR...';
+  document.getElementById('qrStatus').textContent = qrReloginAccountId
+    ? 'Đang lấy mã QR bằng IMEI/client đã lưu...'
+    : 'Đang lấy mã QR...';
   document.getElementById('qrImage').src = '';
   document.getElementById('qrBtn').disabled = true;
   document.getElementById('qrReloadBtn').disabled = true;
@@ -9592,7 +9782,9 @@ async function startQRLogin() {
       ? image
       : 'data:image/png;base64,' + image;
     qrHasImage = true;
-    document.getElementById('qrStatus').textContent = '📱 Mở Zalo và quét QR này';
+    document.getElementById('qrStatus').textContent = qrReloginAccountId
+      ? 'Mở Zalo và quét QR này để khôi phục tài khoản cũ'
+      : 'Mở Zalo và quét QR này';
     document.getElementById('qrReloadBtn').disabled = false;
   });
   qrES.addEventListener('expired',  () => {

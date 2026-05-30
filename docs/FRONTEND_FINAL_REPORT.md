@@ -1004,3 +1004,159 @@ Known limitations:
 - Real Zalo bot message sending was not exercised; credentialed integration flows remain out of scope.
 - The existing Tailwind CDN production warning remains until the UI gets a build-time CSS pipeline.
 - LLM key material is stored only in ignored local runtime data and is masked in API/UI responses; rotate any key pasted into chat history.
+
+## Chat Inbox Handling And Sync Pass
+
+Date: 2026-05-28
+
+Request summary:
+
+- Marking a conversation handled should not make it disappear from the default inbox.
+- Unhandled conversations should look like a familiar unread inbox row: bold content plus a red notification count.
+- Recent conversation sync should progress through all available preload batches instead of sending an empty local
+  message map on every scan.
+
+Implementation summary:
+
+- Changed Chat inbox default status filter from `Chưa xử lý` to `Tất cả`.
+- Added unread row styling: bold title/preview, red timestamp emphasis, and red unread-count pill.
+- If an operator marks a conversation handled while explicitly viewing `Chưa xử lý`, the UI switches back to `Tất cả`
+  so the selected conversation remains visible.
+- Updated recent sync to seed `threadIdLocalMsgId` from stored latest per-thread message IDs, merge returned
+  `clearUnreads`, and loop while Zalo reports `more`.
+- Updated QR relogin to reuse the stored IMEI/User-Agent for that account instead of always generating a new IMEI.
+- Fixed mobile Chat inbox layout so filters, search, sync controls, and conversation list stack without overlap.
+
+Files changed:
+
+- `server/src/ui.ts`
+- `server/src/routes/messages.ts`
+- `server/src/routes/accounts.ts`
+- `server/src/store.ts`
+- `src/zalo.ts`
+- `scripts/check-chat-inbox-store.ts`
+- `scripts/check-chat-inbox-routes.ts`
+- `docs/FRONTEND_AUDIT.md`
+- `docs/FRONTEND_FINAL_REPORT.md`
+- `docs/frontend-qa/chat-inbox-unread-desktop.png`
+- `docs/frontend-qa/chat-inbox-unread-tablet.png`
+- `docs/frontend-qa/chat-inbox-unread-mobile.png`
+
+Routes, screens, and states checked:
+
+- `http://localhost:3337/ui`
+- Chat/Tin nhắn inbox default `Tất cả` state.
+- Unhandled conversation row with red unread badge and bold preview.
+- Mobile stacked filter/search/sync layout.
+
+Viewport coverage:
+
+- Desktop: 1440x900.
+- Tablet: 768x1024.
+- Mobile: 390x844.
+
+Playwright/browser QA status:
+
+- Playwright MCP was unavailable because its Chrome profile was already in use.
+- Browser QA was completed with Playwright 1.60.0 installed temporarily under `/tmp/zca-playwright`.
+- Confirmed no page-level horizontal overflow at 390x844, 768x1024, and 1440x900.
+- Confirmed default `Tất cả` tab is active, unread row class is present, red unread badge renders, title weight is
+  `800`, preview weight is `700`, and no browser console errors were emitted during the checked state.
+
+Commands run and results:
+
+- `bun run scripts/check-chat-inbox-store.ts`: passed.
+- `bun run scripts/check-chat-inbox-routes.ts`: passed.
+- `node --experimental-strip-types --check server/src/routes/messages.ts`: passed.
+- `node --experimental-strip-types --check server/src/routes/accounts.ts`: passed.
+- `node --experimental-strip-types --check server/src/store.ts`: passed.
+- `node --experimental-strip-types --check server/src/ui.ts`: passed.
+- `node --experimental-strip-types --check src/zalo.ts`: passed.
+- `bun run lint`: passed.
+- `bun run build:esm`: passed.
+- `bun run build`: passed.
+
+Known limitations:
+
+- Live Zalo credentialed sync was not executed. The route-level check verifies multi-batch recent sync behavior with a
+  stubbed API, and browser QA verifies the stored inbox display.
+- QR relogin still depends on Zalo's web-session behavior. The app keeps the same local account ID and UID guard, but
+  Zalo may still register a refreshed QR cookie/IMEI pair as a new web device.
+
+## Stored Account QR Relogin Pass
+
+Date: 2026-05-28
+
+Request summary:
+
+- Add a visible QR relogin path for accounts that are saved locally but no longer active.
+- Keep IMEI and client/User-Agent saved per account so switching back can reuse the same identity.
+
+Implementation summary:
+
+- `/accounts` now returns both active sessions and stored-only offline accounts with `active` and
+  `hasStoredCredentials` state.
+- Account Manager overview/detail can render offline saved accounts, including saved IMEI, User-Agent, cookie, proxy,
+  and an offline status banner.
+- Added prominent QR relogin controls in the sidebar, Account Manager toolbar, account cards, and credentials panel.
+- QR relogin for an existing account reuses stored IMEI/User-Agent/language and stored proxy by default, with UID guard.
+- Live-only actions such as sync, proxy apply, bot, listener, and recent-message sync are blocked or skipped while an
+  account is offline.
+- QR polling now filters out inactive stored records so an offline saved account cannot be mistaken for a successful
+  relogin.
+
+Files changed:
+
+- `server/src/routes/accounts.ts`
+- `server/src/routes/account-manager.ts`
+- `server/src/ui.ts`
+- `scripts/check-account-offline-routes.ts`
+- `docs/FRONTEND_AUDIT.md`
+- `docs/FRONTEND_FINAL_REPORT.md`
+
+Routes, screens, and states checked:
+
+- `http://127.0.0.1:3338/ui` with temporary offline stored account data.
+- Sidebar account card for a stored-only account.
+- Account Manager overview offline account card.
+- Account Manager offline detail with credential fields.
+- QR relogin modal launched from the credentials panel.
+
+Viewport coverage:
+
+- Desktop: 1440x900.
+- Tablet: 768x1024.
+- Mobile: 390x844.
+
+Playwright/browser QA status:
+
+- Browser QA was completed with Playwright 1.60.0 installed temporarily under `/tmp/zca-playwright`.
+- Confirmed no page-level horizontal overflow at 390x844, 768x1024, and 1440x900.
+- Confirmed no browser console errors in the checked state.
+- Confirmed the sidebar and Account Manager show offline state plus QR relogin controls.
+- Confirmed the offline account detail reads saved IMEI and User-Agent values.
+- Confirmed the QR relogin modal explains it is reusing stored IMEI/client.
+- Screenshots captured:
+  - `docs/frontend-qa/account-qr-relogin-desktop.png`
+  - `docs/frontend-qa/account-qr-relogin-tablet.png`
+  - `docs/frontend-qa/account-qr-relogin-mobile.png`
+
+Commands run and results:
+
+- `node --experimental-strip-types --check server/src/routes/accounts.ts`: passed.
+- `node --experimental-strip-types --check server/src/routes/account-manager.ts`: passed.
+- `node --experimental-strip-types --check server/src/ui.ts`: passed.
+- `node --experimental-strip-types --check scripts/check-account-offline-routes.ts`: passed.
+- `bun run scripts/check-account-offline-routes.ts`: passed.
+- `bun run scripts/check-chat-inbox-store.ts`: passed.
+- `bun run scripts/check-chat-inbox-routes.ts`: passed.
+- `bun run lint`: passed.
+- `bun run build:esm`: passed.
+- `bun run build`: passed.
+
+Known limitations:
+
+- Real Zalo QR confirmation was not executed without credentials. The route check verifies stored-only account behavior,
+  and browser QA verifies the relogin UI path.
+- Zalo can still decide how it classifies refreshed web sessions, but this app now reuses the saved local IMEI/client
+  and protects relogin with the stored UID when available.

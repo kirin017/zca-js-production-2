@@ -49,8 +49,6 @@ const UpdateProxyBodySchema = z.object({
 
 const app = new Hono<ManageEnv>();
 
-app.use("/:accountId/*", sessionMiddleware);
-
 function mapProfile(raw: unknown, source: SyncSource): StoredAccountProfile {
     const profile = raw as {
         userId?: string;
@@ -217,17 +215,27 @@ async function fetchGroups(api: API, accountId: string, source: SyncSource): Pro
 
 function buildBaseSnapshot(accountId: string): StoredAccountSnapshot {
     const session = getSession(accountId);
+    const stored = getStoredLogins().find((item) => item.accountId === accountId);
     const existing = getAccountSnapshot(accountId);
     return {
         accountId,
-        ownId: session?.ownId || existing?.ownId,
-        displayName: session?.displayName || existing?.displayName,
-        proxyUrl: session?.proxyUrl || existing?.proxyUrl,
-        loginAt: session?.loginAt?.toISOString() || existing?.loginAt,
+        ownId: session?.ownId || existing?.ownId || stored?.ownId,
+        displayName: session?.displayName || existing?.displayName || stored?.displayName,
+        proxyUrl: session?.proxyUrl || existing?.proxyUrl || stored?.proxyUrl,
+        loginAt: session?.loginAt?.toISOString() || existing?.loginAt || stored?.loginAt,
         lastStatus: existing?.lastStatus,
         profile: existing?.profile,
         friends: existing?.friends,
         groups: existing?.groups,
+    };
+}
+
+function buildOfflineStatus(loginAt?: string) {
+    return {
+        ok: false,
+        message: "Chưa đăng nhập. Bấm Quét QR lại để khôi phục bằng IMEI/client đã lưu.",
+        checkedAt: loginAt || new Date().toISOString(),
+        source: "api" as const,
     };
 }
 
@@ -305,27 +313,40 @@ app.get("/", async (c) => {
     }
 
     const sessions = listSessions();
+    const storedLogins = getStoredLogins();
+    const sessionsByAccount = new Map(sessions.map((session) => [session.accountId, session]));
+    const storedByAccount = new Map(storedLogins.map((stored) => [stored.accountId, stored]));
+    const accountIds = Array.from(new Set([
+        ...sessions.map((session) => session.accountId),
+        ...storedLogins.map((stored) => stored.accountId),
+    ]));
     const mcpStatus = getMcpStatus();
     const payosStatus = getPayosMcpStatus();
-    const snapshots = sessions.map((session) => {
-        const snapshot = buildBaseSnapshot(session.accountId);
-        const bot = getBotStatus(session.accountId);
+    const snapshots = accountIds.map((accountId) => {
+        const session = sessionsByAccount.get(accountId);
+        const stored = storedByAccount.get(accountId);
+        const snapshot = buildBaseSnapshot(accountId);
+        const bot = session ? getBotStatus(accountId) : undefined;
+        const active = !!session;
+        const loginAt = session?.loginAt.toISOString() || snapshot.loginAt || stored?.loginAt || new Date().toISOString();
         return {
-            accountId: session.accountId,
-            ownId: session.ownId || snapshot.ownId,
-            displayName: session.displayName || snapshot.displayName || snapshot.profile?.displayName || snapshot.profile?.zaloName,
-            ip: session.ip,
-            proxyUrl: session.proxyUrl || snapshot.proxyUrl,
-            loginAt: session.loginAt.toISOString(),
+            accountId,
+            active,
+            hasStoredCredentials: !!stored,
+            ownId: session?.ownId || snapshot.ownId || stored?.ownId,
+            displayName: session?.displayName || snapshot.displayName || snapshot.profile?.displayName || snapshot.profile?.zaloName || stored?.displayName,
+            ip: session?.ip || stored?.ip,
+            proxyUrl: session?.proxyUrl || snapshot.proxyUrl || stored?.proxyUrl,
+            loginAt,
             friendsTotal: snapshot.friends?.total ?? 0,
             groupsTotal: snapshot.groups?.total ?? 0,
             connectionStatus: {
-                zalo: true,
-                mcp: !!mcpStatus[session.accountId] || payosStatus.connected,
-                mcpToolCount: (mcpStatus[session.accountId]?.toolCount ?? 0) + payosStatus.toolCount,
-                zaloToolCount: mcpStatus[session.accountId]?.toolCount ?? 0,
-                payos: payosStatus.connected,
-                payosToolCount: payosStatus.toolCount,
+                zalo: active,
+                mcp: active && (!!mcpStatus[accountId] || payosStatus.connected),
+                mcpToolCount: active ? (mcpStatus[accountId]?.toolCount ?? 0) + payosStatus.toolCount : 0,
+                zaloToolCount: active ? mcpStatus[accountId]?.toolCount ?? 0 : 0,
+                payos: active && payosStatus.connected,
+                payosToolCount: active ? payosStatus.toolCount : 0,
             },
             bot: {
                 running: !!bot,
@@ -333,12 +354,12 @@ app.get("/", async (c) => {
                 lastReplyAt: bot?.lastReplyAt,
                 lastError: bot?.lastError,
             },
-            accountCondition: snapshot.lastStatus ?? {
+            accountCondition: active ? snapshot.lastStatus ?? {
                 ok: false,
                 message: "Chưa kiểm tra",
-                checkedAt: snapshot.loginAt || new Date().toISOString(),
+                checkedAt: snapshot.loginAt || loginAt,
                 source: "api" as const,
-            },
+            } : buildOfflineStatus(loginAt),
         };
     });
 
@@ -348,7 +369,8 @@ app.get("/", async (c) => {
 app.get("/:accountId", async (c) => {
     const accountId = c.req.param("accountId");
     const session = getSession(accountId);
-    if (!session) return c.json({ ok: false, error: `Account "${accountId}" not found` }, 404);
+    const stored = getStoredLogins().find((item) => item.accountId === accountId);
+    if (!session && !stored) return c.json({ ok: false, error: `Account "${accountId}" not found` }, 404);
 
     try {
         await connectPayosMcp();
@@ -360,41 +382,47 @@ app.get("/:accountId", async (c) => {
     const mcpStatus = getMcpStatus()[accountId];
     const payosStatus = getPayosMcpStatus();
     const botStatus = getBotStatus(accountId);
-    const stored = getStoredLogins().find((item) => item.accountId === accountId);
+    const active = !!session;
+    const loginAt = session?.loginAt.toISOString() || snapshot.loginAt || stored?.loginAt;
+    const effectiveSnapshot = active ? snapshot : { ...snapshot, lastStatus: buildOfflineStatus(loginAt) };
 
     return c.json({
         ok: true,
         data: {
             session: {
                 accountId,
-                ownId: session.ownId,
-                displayName: session.displayName,
-                ip: session.ip,
-                proxyUrl: session.proxyUrl,
-                loginAt: session.loginAt.toISOString(),
+                active,
+                hasStoredCredentials: !!stored,
+                ownId: session?.ownId || snapshot.ownId || stored?.ownId,
+                displayName: session?.displayName || snapshot.displayName || stored?.displayName,
+                ip: session?.ip || stored?.ip,
+                proxyUrl: session?.proxyUrl || snapshot.proxyUrl || stored?.proxyUrl,
+                loginAt,
             },
-            snapshot,
+            snapshot: effectiveSnapshot,
             credentials: stored
                 ? {
                       imei: stored.imei,
                       userAgent: stored.userAgent,
                       cookie: stored.cookie,
-                      ip: stored.ip || session.ip,
-                      proxyUrl: stored.proxyUrl ?? session.proxyUrl,
+                      ip: stored.ip || session?.ip,
+                      proxyUrl: stored.proxyUrl ?? session?.proxyUrl,
                   }
                 : null,
             mcp: {
-                connected: !!mcpStatus || payosStatus.connected,
-                toolCount: (mcpStatus?.toolCount ?? 0) + payosStatus.toolCount,
-                zaloToolCount: mcpStatus?.toolCount ?? 0,
-                payosConnected: payosStatus.connected,
-                payosToolCount: payosStatus.toolCount,
+                connected: active && (!!mcpStatus || payosStatus.connected),
+                toolCount: active ? (mcpStatus?.toolCount ?? 0) + payosStatus.toolCount : 0,
+                zaloToolCount: active ? mcpStatus?.toolCount ?? 0 : 0,
+                payosConnected: active && payosStatus.connected,
+                payosToolCount: active ? payosStatus.toolCount : 0,
             },
-            bot: botStatus,
+            bot: active ? botStatus : null,
             botLogs: getBotLogs(accountId),
         },
     });
 });
+
+app.use("/:accountId/*", sessionMiddleware);
 
 app.post("/:accountId/sync", async (c) => {
     const accountId = c.req.param("accountId");

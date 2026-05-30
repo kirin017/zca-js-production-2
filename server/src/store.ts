@@ -192,6 +192,17 @@ export type Phase1TargetType = "user" | "group" | "phone" | "group_link";
 export type Phase1ThreadType = "user" | "group";
 export type Phase1NotificationType = "new_inbox" | "sla_overdue" | "account_risk" | "queue_failed";
 export type Phase1NotificationStatus = "sent" | "read" | "failed";
+export type Phase1AgentJobType =
+    | "discover_sources"
+    | "inspect_candidates"
+    | "score_candidates"
+    | "analyze_care_sample"
+    | "build_mapping"
+    | "generate_content"
+    | "build_queue"
+    | "run_approved_queue"
+    | "audit_campaign";
+export type Phase1AgentJobStatus = "queued" | "running" | "success" | "failed" | "blocked" | "cancelled";
 
 export type StoredZaloAccount = {
     account_id: string;
@@ -496,6 +507,30 @@ export type StoredNotification = {
     metadata?: Record<string, unknown>;
 };
 
+export type StoredAgentJob = {
+    job_id: string;
+    type: Phase1AgentJobType;
+    status: Phase1AgentJobStatus;
+    priority: number;
+    campaign_id?: string;
+    account_id?: string;
+    source_id?: string;
+    assigned_agent?: string;
+    requested_by?: string;
+    claimed_by?: string;
+    input?: Record<string, unknown>;
+    output?: Record<string, unknown>;
+    error?: string;
+    reason?: string;
+    depends_on?: string[];
+    action_ids?: string[];
+    created_at: string;
+    updated_at: string;
+    started_at?: string;
+    completed_at?: string;
+    attempt_count?: number;
+};
+
 type StoreData = {
     sessions: StoredSession[];
     proxies: StoredProxy[];
@@ -517,6 +552,7 @@ type StoreData = {
     conversationEvents: StoredConversationEvent[];
     customerStageHistory: StoredCustomerStageHistory[];
     notifications: StoredNotification[];
+    agentJobs: StoredAgentJob[];
 };
 
 function emptyStoreData(): StoreData {
@@ -541,6 +577,7 @@ function emptyStoreData(): StoreData {
         conversationEvents: [],
         customerStageHistory: [],
         notifications: [],
+        agentJobs: [],
     };
 }
 
@@ -568,6 +605,7 @@ function normalizeStoreData(raw: unknown): StoreData {
         conversationEvents: Array.isArray(data.conversationEvents) ? data.conversationEvents : [],
         customerStageHistory: Array.isArray(data.customerStageHistory) ? data.customerStageHistory : [],
         notifications: Array.isArray(data.notifications) ? data.notifications : [],
+        agentJobs: Array.isArray(data.agentJobs) ? data.agentJobs : [],
     };
 }
 
@@ -1141,6 +1179,35 @@ export function saveMessageSyncRun(run: StoredMessageSyncRun): StoredMessageSync
     return run;
 }
 
+function getThreadLocalMessageId(message: StoredSyncedMessage): string | number | undefined {
+    return message.msg_id ?? message.real_msg_id ?? message.cli_msg_id ?? message.action_id;
+}
+
+export function loadThreadLocalMsgIdMap(accountId: string): Record<string, string | number> {
+    const data = get();
+    const latestByThread = new Map<string, StoredSyncedMessage>();
+
+    for (const message of data.messages) {
+        if (message.account_id !== accountId) continue;
+
+        const localMsgId = getThreadLocalMessageId(message);
+        if (localMsgId === undefined || localMsgId === "") continue;
+
+        const current = latestByThread.get(message.thread_id);
+        if (!current || getMessageSortValue(message) > getMessageSortValue(current)) {
+            latestByThread.set(message.thread_id, message);
+        }
+    }
+
+    const result: Record<string, string | number> = {};
+    for (const [threadId, message] of latestByThread) {
+        const localMsgId = getThreadLocalMessageId(message);
+        if (localMsgId !== undefined && localMsgId !== "") result[threadId] = localMsgId;
+    }
+
+    return result;
+}
+
 export function getMessageStats(accountId: string): StoredMessageStats {
     const messages = get().messages.filter((item) => item.account_id === accountId);
     const visibleMessages = messages.filter((item) => !item.hidden);
@@ -1532,6 +1599,40 @@ export function saveNotification(notification: StoredNotification): StoredNotifi
     d.notifications = upsertBy(d.notifications, notification, (item) => item.notification_id === notification.notification_id);
     flush();
     return notification;
+}
+
+export function loadAgentJobs(filters: {
+    status?: Phase1AgentJobStatus;
+    type?: Phase1AgentJobType;
+    campaignId?: string;
+    assignedAgent?: string;
+    limit?: number;
+} = {}): StoredAgentJob[] {
+    const limit = Math.max(1, Math.min(500, Math.floor(filters.limit ?? 200)));
+    return get()
+        .agentJobs
+        .filter((item) => !filters.status || item.status === filters.status)
+        .filter((item) => !filters.type || item.type === filters.type)
+        .filter((item) => !filters.campaignId || item.campaign_id === filters.campaignId)
+        .filter((item) => !filters.assignedAgent || item.assigned_agent === filters.assignedAgent)
+        .sort((left, right) => {
+            if (left.status === "queued" && right.status !== "queued") return -1;
+            if (left.status !== "queued" && right.status === "queued") return 1;
+            if (left.priority !== right.priority) return right.priority - left.priority;
+            return left.created_at.localeCompare(right.created_at);
+        })
+        .slice(0, limit);
+}
+
+export function getAgentJob(jobId: string): StoredAgentJob | undefined {
+    return get().agentJobs.find((item) => item.job_id === jobId);
+}
+
+export function saveAgentJob(job: StoredAgentJob): StoredAgentJob {
+    const d = get();
+    d.agentJobs = upsertBy(d.agentJobs, job, (item) => item.job_id === job.job_id);
+    flush();
+    return job;
 }
 
 export type MethodStatusMap = Record<string, { status: string; error?: string }>;

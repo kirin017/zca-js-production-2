@@ -4,11 +4,13 @@ import type { Context } from "hono";
 import type { API } from "../../../dist/apis.js";
 import { getSession, listSessions } from "../sessions.ts";
 import {
+    getAgentJob,
     getActionQueueItem,
     getGroupCandidate,
     getPhoneLead,
     getProfileSet,
     getZaloAccount,
+    loadAgentJobs,
     loadActionQueue,
     loadConversationEvents,
     loadCustomerStageHistory,
@@ -19,6 +21,7 @@ import {
     loadProfileSets,
     loadZaloAccounts,
     makePhase1Id,
+    saveAgentJob,
     saveActionQueueItem,
     saveConversationEvent,
     saveCustomerStageHistory,
@@ -35,8 +38,11 @@ import {
     type Phase1ActionType,
     type Phase1AccountRole,
     type Phase1AccountStatus,
+    type Phase1AgentJobStatus,
+    type Phase1AgentJobType,
     type Phase1CustomerStage,
     type Phase1TargetType,
+    type StoredAgentJob,
     type StoredActionQueueItem,
     type StoredConversationEvent,
     type StoredGroupCandidate,
@@ -59,6 +65,18 @@ const WORKER_ID = `phase1_${process.pid}_${Math.random().toString(36).slice(2, 8
 
 const ACCOUNT_ROLES: Phase1AccountRole[] = ["scan", "friend", "invite", "group_care", "inbox_sale", "cskh"];
 const ACCOUNT_STATUSES: Phase1AccountStatus[] = ["warming", "active", "limited", "reported", "locked"];
+const AGENT_JOB_TYPES: Phase1AgentJobType[] = [
+    "discover_sources",
+    "inspect_candidates",
+    "score_candidates",
+    "analyze_care_sample",
+    "build_mapping",
+    "generate_content",
+    "build_queue",
+    "run_approved_queue",
+    "audit_campaign",
+];
+const AGENT_JOB_STATUSES: Phase1AgentJobStatus[] = ["queued", "running", "success", "failed", "blocked", "cancelled"];
 const CUSTOMER_STAGES: Phase1CustomerStage[] = [
     "new_lead",
     "engaged",
@@ -709,7 +727,7 @@ function updateActionFailure(
 async function executeAction(action: StoredActionQueueItem): Promise<StoredActionQueueItem> {
     const latest = getActionQueueItem(action.action_id) ?? action;
     const guard = canRunAction(latest);
-    if (!guard.ok) return updateActionFailure(latest, guard.status, guard.reason);
+    if (guard.ok === false) return updateActionFailure(latest, guard.status, guard.reason);
 
     const running = claimActionForRun(latest);
     if (!running) {
@@ -902,7 +920,7 @@ async function executeAction(action: StoredActionQueueItem): Promise<StoredActio
                 break;
             }
             case "invite_group": {
-                const groupIds = running.payload?.group_ids ?? running.payload?.group_id;
+                const groupIds = toStringArray(running.payload?.group_ids ?? running.payload?.group_id);
                 result = await api.inviteUserToGroups(running.target_id, groupIds);
                 break;
             }
@@ -914,7 +932,11 @@ async function executeAction(action: StoredActionQueueItem): Promise<StoredActio
                 const bio = String(running.payload?.bio ?? profileSet?.bio ?? "");
                 if (avatarPath) response.avatar = await api.changeAccountAvatar(avatarPath);
                 if (bio && typeof api.updateProfileBio === "function") response.bio = await api.updateProfileBio(bio);
-                if (isRecord(running.payload?.profile)) response.profile = await api.updateProfile(running.payload.profile);
+                if (isRecord(running.payload?.profile)) {
+                    response.profile = await api.updateProfile({
+                        profile: running.payload.profile,
+                    } as Parameters<API["updateProfile"]>[0]);
+                }
                 result = response;
                 break;
             }
@@ -1491,6 +1513,7 @@ function buildDashboard() {
     const actions = loadActionQueue();
     const events = loadConversationEvents();
     const notifications = loadNotifications();
+    const agentJobs = loadAgentJobs({ limit: 500 });
     const groupScanProgress = buildGroupScanProgress();
     const friendRequestStats = buildFriendRequestStats();
     const groupInviteStats = buildGroupInviteStats(undefined, 25);
@@ -1526,6 +1549,13 @@ function buildDashboard() {
             by_status: countBy(actions.map((action) => action.status)),
             by_type: countBy(actions.map((action) => action.type)),
         },
+        agent_jobs: {
+            total: agentJobs.length,
+            queued: agentJobs.filter((job) => job.status === "queued").length,
+            running: agentJobs.filter((job) => job.status === "running").length,
+            by_status: countBy(agentJobs.map((job) => job.status)),
+            by_type: countBy(agentJobs.map((job) => job.type)),
+        },
         friend_requests: friendRequestStats,
         group_invites: groupInviteStats,
         message_campaigns: messageCampaignStats,
@@ -1551,6 +1581,197 @@ function buildDashboard() {
         }, {}),
     };
 }
+
+function parseAgentJobType(value: unknown): Phase1AgentJobType | undefined {
+    return typeof value === "string" && AGENT_JOB_TYPES.includes(value as Phase1AgentJobType)
+        ? value as Phase1AgentJobType
+        : undefined;
+}
+
+function parseAgentJobStatus(value: unknown): Phase1AgentJobStatus | undefined {
+    return typeof value === "string" && AGENT_JOB_STATUSES.includes(value as Phase1AgentJobStatus)
+        ? value as Phase1AgentJobStatus
+        : undefined;
+}
+
+function normalizeAgentJobPriority(value: unknown): number {
+    const priority = Number(value ?? 0);
+    if (!Number.isFinite(priority)) return 0;
+    return Math.max(0, Math.min(100, Math.floor(priority)));
+}
+
+function normalizeRecord(value: unknown): Record<string, unknown> | undefined {
+    return isRecord(value) ? value : undefined;
+}
+
+function dependencyJobsSucceeded(job: StoredAgentJob): boolean {
+    if (!job.depends_on?.length) return true;
+    return job.depends_on.every((jobId) => getAgentJob(jobId)?.status === "success");
+}
+
+function claimableAgentJobs(body: JsonRecord): StoredAgentJob[] {
+    const agentId = getString(body, "agent_id") ?? getString(body, "agentId") ?? getString(body, "claimed_by");
+    const campaignId = getString(body, "campaign_id");
+    const requestedTypes = new Set(
+        toStringArray(body.types ?? body.type)
+            .map(parseAgentJobType)
+            .filter((type): type is Phase1AgentJobType => !!type),
+    );
+    const limit = Number(body.limit ?? 50);
+    return loadAgentJobs({ status: "queued", campaignId, limit })
+        .filter((job) => !requestedTypes.size || requestedTypes.has(job.type))
+        .filter((job) => !job.assigned_agent || !agentId || job.assigned_agent === agentId)
+        .filter(dependencyJobsSucceeded);
+}
+
+function patchAgentJobStatus(
+    job: StoredAgentJob,
+    status: Phase1AgentJobStatus,
+    body: JsonRecord,
+): StoredAgentJob {
+    const timestamp = nowIso();
+    const output = normalizeRecord(body.output);
+    const actionIds = toStringArray(body.action_ids ?? body.actionIds);
+    return saveAgentJob({
+        ...job,
+        status,
+        output: output ?? job.output,
+        action_ids: actionIds.length ? actionIds : job.action_ids,
+        error: getString(body, "error") ?? job.error,
+        reason: getString(body, "reason") ?? job.reason,
+        updated_at: timestamp,
+        completed_at: status === "success" || status === "failed" || status === "blocked" || status === "cancelled"
+            ? timestamp
+            : job.completed_at,
+    });
+}
+
+app.get("/agent-jobs", (c) => {
+    const status = parseAgentJobStatus(c.req.query("status"));
+    const type = parseAgentJobType(c.req.query("type"));
+    const limit = Number(c.req.query("limit") ?? 200);
+    return c.json({
+        ok: true,
+        data: loadAgentJobs({
+            status,
+            type,
+            campaignId: c.req.query("campaign_id") ?? c.req.query("campaignId"),
+            assignedAgent: c.req.query("assigned_agent") ?? c.req.query("assignedAgent"),
+            limit,
+        }),
+    });
+});
+
+app.post("/agent-jobs", async (c) => {
+    const body = await readJson(c);
+    const type = parseAgentJobType(body.type);
+    if (!type) return c.json({ ok: false, error: `type must be one of: ${AGENT_JOB_TYPES.join(", ")}` }, 400);
+
+    const timestamp = nowIso();
+    const status = parseAgentJobStatus(body.status) ?? "queued";
+    const job: StoredAgentJob = {
+        job_id: getString(body, "job_id") ?? getString(body, "jobId") ?? makePhase1Id("job"),
+        type,
+        status,
+        priority: normalizeAgentJobPriority(body.priority),
+        campaign_id: getString(body, "campaign_id"),
+        account_id: getString(body, "account_id"),
+        source_id: getString(body, "source_id"),
+        assigned_agent: getString(body, "assigned_agent") ?? getString(body, "assignedAgent"),
+        requested_by: getString(body, "requested_by") ?? getString(body, "requestedBy"),
+        claimed_by: getString(body, "claimed_by") ?? getString(body, "claimedBy"),
+        input: normalizeRecord(body.input ?? body.payload),
+        output: normalizeRecord(body.output),
+        reason: getString(body, "reason"),
+        depends_on: toStringArray(body.depends_on ?? body.dependsOn),
+        action_ids: toStringArray(body.action_ids ?? body.actionIds),
+        created_at: timestamp,
+        updated_at: timestamp,
+        started_at: status === "running" ? timestamp : undefined,
+        completed_at: ["success", "failed", "blocked", "cancelled"].includes(status) ? timestamp : undefined,
+        attempt_count: status === "running" ? 1 : 0,
+    };
+    return c.json({ ok: true, data: saveAgentJob(job) });
+});
+
+app.post("/agent-jobs/claim", async (c) => {
+    const body = await readJson(c);
+    const agentId = getString(body, "agent_id") ?? getString(body, "agentId") ?? getString(body, "claimed_by");
+    if (!agentId) return c.json({ ok: false, error: "agent_id required" }, 400);
+
+    const requestedJobId = getString(body, "job_id") ?? getString(body, "jobId");
+    const job = requestedJobId ? getAgentJob(requestedJobId) : claimableAgentJobs(body)[0];
+    if (!job) return c.json({ ok: false, error: "No claimable agent job found" }, 404);
+    if (job.status !== "queued") return c.json({ ok: false, error: `Job status is ${job.status}` }, 409);
+    if (job.assigned_agent && job.assigned_agent !== agentId) {
+        return c.json({ ok: false, error: `Job is assigned to ${job.assigned_agent}` }, 409);
+    }
+    if (!dependencyJobsSucceeded(job)) {
+        return c.json({ ok: false, error: "Job dependencies are not successful yet" }, 409);
+    }
+
+    const timestamp = nowIso();
+    const claimed = saveAgentJob({
+        ...job,
+        status: "running",
+        assigned_agent: job.assigned_agent ?? agentId,
+        claimed_by: agentId,
+        started_at: timestamp,
+        updated_at: timestamp,
+        attempt_count: (job.attempt_count ?? 0) + 1,
+    });
+    return c.json({ ok: true, data: claimed });
+});
+
+app.get("/agent-jobs/:jobId", (c) => {
+    const job = getAgentJob(c.req.param("jobId"));
+    if (!job) return c.json({ ok: false, error: "Agent job not found" }, 404);
+    return c.json({ ok: true, data: job });
+});
+
+app.post("/agent-jobs/:jobId/complete", async (c) => {
+    const job = getAgentJob(c.req.param("jobId"));
+    if (!job) return c.json({ ok: false, error: "Agent job not found" }, 404);
+    return c.json({ ok: true, data: patchAgentJobStatus(job, "success", await readJson(c)) });
+});
+
+app.post("/agent-jobs/:jobId/fail", async (c) => {
+    const job = getAgentJob(c.req.param("jobId"));
+    if (!job) return c.json({ ok: false, error: "Agent job not found" }, 404);
+    return c.json({ ok: true, data: patchAgentJobStatus(job, "failed", await readJson(c)) });
+});
+
+app.post("/agent-jobs/:jobId/block", async (c) => {
+    const job = getAgentJob(c.req.param("jobId"));
+    if (!job) return c.json({ ok: false, error: "Agent job not found" }, 404);
+    return c.json({ ok: true, data: patchAgentJobStatus(job, "blocked", await readJson(c)) });
+});
+
+app.post("/agent-jobs/:jobId/cancel", async (c) => {
+    const job = getAgentJob(c.req.param("jobId"));
+    if (!job) return c.json({ ok: false, error: "Agent job not found" }, 404);
+    return c.json({ ok: true, data: patchAgentJobStatus(job, "cancelled", await readJson(c)) });
+});
+
+app.post("/agent-jobs/:jobId/requeue", async (c) => {
+    const body = await readJson(c);
+    const job = getAgentJob(c.req.param("jobId"));
+    if (!job) return c.json({ ok: false, error: "Agent job not found" }, 404);
+    const timestamp = nowIso();
+    const updated = saveAgentJob({
+        ...job,
+        status: "queued",
+        priority: normalizeAgentJobPriority(body.priority ?? job.priority),
+        assigned_agent: getString(body, "assigned_agent") ?? getString(body, "assignedAgent") ?? job.assigned_agent,
+        claimed_by: undefined,
+        error: undefined,
+        reason: getString(body, "reason") ?? job.reason,
+        updated_at: timestamp,
+        started_at: undefined,
+        completed_at: undefined,
+    });
+    return c.json({ ok: true, data: updated });
+});
 
 app.get("/accounts", (c) => c.json({ ok: true, data: listMergedAccounts() }));
 

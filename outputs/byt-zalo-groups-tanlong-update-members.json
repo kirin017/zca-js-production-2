@@ -1,0 +1,1011 @@
+{
+  "checkedAt": "2026-05-28T14:40:23.845Z",
+  "accountId": "111797731319884966",
+  "ownId": "111797731319884966",
+  "targetMembers": [
+    {
+      "label": "Quỳnh Đoàn",
+      "userId": "5805558301117866426"
+    },
+    {
+      "label": "Nguyễn Hữu Huy",
+      "userId": "21724129124969830"
+    },
+    {
+      "label": "Jin Nguyễn Hồng Anh",
+      "userId": "8290809350840802597"
+    },
+    {
+      "label": "Nam",
+      "userId": "3397715981697951756"
+    },
+    {
+      "label": "Trần Mạnh Tiến",
+      "userId": "5858047260147726944"
+    },
+    {
+      "label": "Phương Anh",
+      "userId": "2695829868612381762"
+    }
+  ],
+  "results": [
+    {
+      "source": "GR SĂN SALE!A3",
+      "name": "HỘI GOM ĐƠN GIÁ TỐT",
+      "groupId": "5148560983495480408",
+      "role": "admin",
+      "addedMembers": [],
+      "promotedDeputies": [],
+      "skippedDeputies": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "errors": [
+        "deputy:not_owner"
+      ]
+    },
+    {
+      "source": "GR SĂN SALE!A4",
+      "name": "MUA LẺ RẺ NHƯ MUA BUÔN",
+      "groupId": "5182900380990638790",
+      "role": "admin",
+      "addedMembers": [],
+      "promotedDeputies": [],
+      "skippedDeputies": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "errors": [
+        "deputy:not_owner"
+      ]
+    },
+    {
+      "source": "GR SĂN SALE!A5",
+      "name": "RỦ NHAU MUA CHUNG",
+      "groupId": "7200543799908445894",
+      "role": "admin",
+      "addedMembers": [],
+      "promotedDeputies": [],
+      "skippedDeputies": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "errors": [
+        "deputy:not_owner"
+      ]
+    },
+    {
+      "source": "GR SĂN SALE!A6",
+      "name": "NGHIỆN SALE",
+      "groupId": "571143994892831430",
+      "role": "admin",
+      "addedMembers": [],
+      "promotedDeputies": [],
+      "skippedDeputies": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "errors": [
+        "deputy:not_owner"
+      ]
+    },
+    {
+      "source": "GR SĂN SALE!A7",
+      "name": "SALE SẬP SÀN",
+      "groupId": "3021126381069100230",
+      "role": "admin",
+      "addedMembers": [],
+      "promotedDeputies": [],
+      "skippedDeputies": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "errors": [
+        "deputy:not_owner"
+      ]
+    },
+    {
+      "source": "GR SĂN SALE!A8",
+      "name": "MÓN NGON GIÁ HỜI",
+      "groupId": "3813756616464890310",
+      "role": "admin",
+      "addedMembers": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "promotedDeputies": [],
+      "skippedDeputies": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "errors": [
+        "deputy:not_owner"
+      ]
+    },
+    {
+      "source": "GR SĂN SALE!A9",
+      "name": "CHỢ SỈ TIÊU DÙNG THÔNG MINH",
+      "groupId": "6876228002232865350",
+      "role": "admin",
+      "addedMembers": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "promotedDeputies": [],
+      "skippedDeputies": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "errors": [
+        "deputy:not_owner"
+      ]
+    },
+    {
+      "source": "GR SĂN SALE!A10",
+      "name": "CỘNG ĐỒNG TIÊU DÙNG THÔNG MINH",
+      "groupId": "6948346069024451910",
+      "role": "admin",
+      "addedMembers": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "promotedDeputies": [],
+      "skippedDeputies": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "errors": [
+        "deputy:not_owner"
+      ]
+    },
+    {
+      "source": "GR SĂN SALE!A11",
+      "name": "HỘI GOM ĐƠN GIÁ GỐC",
+      "groupId": "391002758551914566",
+      "role": "admin",
+      "addedMembers": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "promotedDeputies": [],
+      "skippedDeputies": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "errors": [
+        "deputy:not_owner"
+      ]
+    },
+    {
+      "source": "GR SĂN SALE!A12",
+      "name": "SĂN GIÁ TỐT",
+      "groupId": "1183615402030095686",
+      "role": "admin",
+      "addedMembers": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "promotedDeputies": [],
+      "skippedDeputies": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "errors": [
+        "deputy:not_owner"
+      ]
+    },
+    {
+      "source": "GR SĂN SALE!A13",
+      "name": "LIÊN MINH MUA CHUNG KHU VỰC",
+      "groupId": "7091614633096587329",
+      "role": "owner",
+      "addedMembers": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "promotedDeputies": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "skippedDeputies": [],
+      "errors": []
+    },
+    {
+      "source": "GR SĂN SALE!A14",
+      "name": "LIÊN MINH SẢN PHẨM CHẤT LƯỢNG",
+      "groupId": "2119514202202658625",
+      "role": "owner",
+      "addedMembers": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "promotedDeputies": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "skippedDeputies": [],
+      "errors": []
+    },
+    {
+      "source": "GR SĂN SALE!A15",
+      "name": "LIÊN MINH SỐNG TIỆN ÍCH",
+      "groupId": "4209214115495768129",
+      "role": "owner",
+      "addedMembers": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "promotedDeputies": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "skippedDeputies": [],
+      "errors": []
+    },
+    {
+      "source": "GR SĂN SALE!A16",
+      "name": "CLUB TIÊU DÙNG THÔNG MINH",
+      "groupId": "6621769675408613070",
+      "role": "owner",
+      "addedMembers": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "promotedDeputies": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "skippedDeputies": [],
+      "errors": []
+    },
+    {
+      "source": "GR SĂN SALE!A17",
+      "name": "VÒNG TRÒN DEAL TỐT",
+      "groupId": "9071769653502490830",
+      "role": "owner",
+      "addedMembers": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "promotedDeputies": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "skippedDeputies": [],
+      "errors": [],
+      "lockUpdated": true
+    },
+    {
+      "source": "GR SĂN SALE!A18",
+      "name": "CỘNG ĐỒNG GOM DEAL",
+      "groupId": "712996388072279246",
+      "role": "owner",
+      "addedMembers": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "promotedDeputies": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "skippedDeputies": [],
+      "errors": []
+    },
+    {
+      "source": "GR SĂN SALE!A19",
+      "name": "MUA CHUNG GIÁ BUÔN",
+      "groupId": "1361504838691542990",
+      "role": "owner",
+      "addedMembers": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "promotedDeputies": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "skippedDeputies": [],
+      "errors": []
+    },
+    {
+      "source": "GR SĂN SALE!A20",
+      "name": "MỖI TUẦN MỘT ĐỢT GOM DEAL",
+      "groupId": "4171778493273570510",
+      "role": "owner",
+      "addedMembers": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "promotedDeputies": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "skippedDeputies": [],
+      "errors": []
+    },
+    {
+      "source": "GR SĂN SALE!A21",
+      "name": "DEAL GOM KHU VỰC",
+      "groupId": "8026950483181513294",
+      "role": "owner",
+      "addedMembers": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "promotedDeputies": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "skippedDeputies": [],
+      "errors": []
+    },
+    {
+      "source": "GR KIẾM TIỀN!A3",
+      "name": "LIÊN MINH CHỦ SHOP & NGƯỜI TIÊU DÙNG",
+      "groupId": "749024635360595790",
+      "role": "owner",
+      "addedMembers": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "promotedDeputies": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "skippedDeputies": [],
+      "errors": []
+    },
+    {
+      "source": "GR KIẾM TIỀN!A4",
+      "name": "LIÊN MINH TIÊU DÙNG & ĐIỂM BÁN",
+      "groupId": "1000668212350635720",
+      "role": "admin",
+      "addedMembers": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "promotedDeputies": [],
+      "skippedDeputies": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "errors": [
+        "deputy:not_owner"
+      ]
+    },
+    {
+      "source": "GR KIẾM TIỀN!A5",
+      "name": "KHỞI NGHIỆP TỪ BẾP",
+      "groupId": "2009450339256719560",
+      "role": "admin",
+      "addedMembers": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "promotedDeputies": [],
+      "skippedDeputies": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "errors": [
+        "deputy:not_owner"
+      ]
+    },
+    {
+      "source": "GR KIẾM TIỀN!A6",
+      "name": "KIẾM THÊM 10TR/1 THÁNG VỚI AFF",
+      "groupId": "4315328532305639624",
+      "role": "admin",
+      "addedMembers": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "promotedDeputies": [],
+      "skippedDeputies": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "errors": [
+        "deputy:not_owner"
+      ]
+    },
+    {
+      "source": "GR KIẾM TIỀN!A7",
+      "name": "MẸ BỈM KIẾM THÊM THU NHẬP TẠI NHÀ",
+      "groupId": "6801356757822020936",
+      "role": "admin",
+      "addedMembers": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "promotedDeputies": [],
+      "skippedDeputies": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "errors": [
+        "deputy:not_owner"
+      ]
+    },
+    {
+      "source": "GR KIẾM TIỀN!A8",
+      "name": "CỘNG ĐỒNG TẠO DÒNG TIỀN",
+      "groupId": "7161700802920128584",
+      "role": "admin",
+      "addedMembers": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "promotedDeputies": [],
+      "skippedDeputies": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "errors": [
+        "deputy:not_owner"
+      ]
+    },
+    {
+      "source": "GR KIẾM TIỀN!A9",
+      "name": "MẸ BỈM BÁN HÀNG TẠI NHÀ",
+      "groupId": "532300998038733896",
+      "role": "admin",
+      "addedMembers": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "promotedDeputies": [],
+      "skippedDeputies": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "errors": [
+        "deputy:not_owner"
+      ]
+    },
+    {
+      "source": "GR KIẾM TIỀN!A10",
+      "name": "LIÊN MINH DỊCH VỤ & BÁN CHÉO KH",
+      "groupId": "2766122696544576840",
+      "role": "admin",
+      "addedMembers": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "promotedDeputies": [],
+      "skippedDeputies": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "errors": [
+        "deputy:not_owner"
+      ]
+    },
+    {
+      "source": "GR KIẾM TIỀN!A11",
+      "name": "ĐIỂM HẸN GIAO TIỆN ÍCH CƯ DÂN",
+      "groupId": "5107747661888292041",
+      "role": "admin",
+      "addedMembers": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "promotedDeputies": [],
+      "skippedDeputies": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "errors": [
+        "deputy:not_owner"
+      ]
+    },
+    {
+      "source": "GR KIẾM TIỀN!A12",
+      "name": "CỘNG ĐỒNG KINH DOANH 0 VỐN",
+      "groupId": "7773899531257588169",
+      "role": "admin",
+      "addedMembers": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "promotedDeputies": [],
+      "skippedDeputies": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "errors": [
+        "deputy:not_owner"
+      ]
+    },
+    {
+      "source": "GR KIẾM TIỀN!A13",
+      "name": "CỘNG ĐỒNG CÓ KHÁCH - CÙNG TẠO DOANH THU",
+      "groupId": "784208457601337545",
+      "role": "admin",
+      "addedMembers": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "promotedDeputies": [],
+      "skippedDeputies": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "errors": [
+        "deputy:not_owner"
+      ]
+    },
+    {
+      "source": "GR KIẾM TIỀN!A14",
+      "name": "NGUỒN HÀNG GIÁ TỐT",
+      "groupId": "7394767032621685172",
+      "role": "admin",
+      "addedMembers": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "promotedDeputies": [],
+      "skippedDeputies": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "errors": [
+        "deputy:not_owner"
+      ]
+    },
+    {
+      "source": "GR KIẾM TIỀN!A15",
+      "name": "KHO DEAL SỈ & COMBO",
+      "groupId": "693293137991251636",
+      "role": "admin",
+      "addedMembers": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "promotedDeputies": [],
+      "skippedDeputies": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "errors": [
+        "deputy:not_owner"
+      ]
+    },
+    {
+      "source": "GR KIẾM TIỀN!A16",
+      "name": "LIÊN MINH CHỦ KÊNH & CHỦ CỘNG ĐỒNG",
+      "groupId": "2783010644376361396",
+      "role": "admin",
+      "addedMembers": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "promotedDeputies": [],
+      "skippedDeputies": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "errors": [
+        "deputy:not_owner"
+      ]
+    },
+    {
+      "source": "GR KIẾM TIỀN!A17",
+      "name": "ĐIỂM GIAO - NHẬN TIỆN LỢI",
+      "groupId": "5269021278981813812",
+      "role": "admin",
+      "addedMembers": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "promotedDeputies": [],
+      "skippedDeputies": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "errors": [
+        "deputy:not_owner"
+      ]
+    },
+    {
+      "source": "GR KIẾM TIỀN!A18",
+      "name": "LIÊN MINH ĐIỂM BÁN",
+      "groupId": "7070504011235810612",
+      "role": "admin",
+      "addedMembers": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "promotedDeputies": [],
+      "skippedDeputies": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "errors": [
+        "deputy:not_owner"
+      ]
+    },
+    {
+      "source": "GR KIẾM TIỀN!A19",
+      "name": "KHỞI NGHIỆP TAY KHÔNG ĐẾN THÀNH CÔNG",
+      "groupId": "2170460072032805172",
+      "role": "admin",
+      "addedMembers": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "promotedDeputies": [],
+      "skippedDeputies": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "errors": [
+        "deputy:not_owner"
+      ]
+    },
+    {
+      "source": "GR KIẾM TIỀN!A20",
+      "name": "CTV BÁN HÀNG TẠI NHÀ",
+      "groupId": "2819038891664676916",
+      "role": "admin",
+      "addedMembers": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "promotedDeputies": [],
+      "skippedDeputies": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "errors": [
+        "deputy:not_owner"
+      ]
+    },
+    {
+      "source": "GR KIẾM TIỀN!A21",
+      "name": "SALE TỰ DO - HÀNG ĐA DẠNG",
+      "groupId": "5304768051243087797",
+      "role": "admin",
+      "addedMembers": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "promotedDeputies": [],
+      "skippedDeputies": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "errors": [
+        "deputy:not_owner"
+      ]
+    },
+    {
+      "source": "GR KIẾM TIỀN!A22",
+      "name": "CÙNG NHAU LÀM GIÀU BẰNG AFFILIATE",
+      "groupId": "7682702739875255477",
+      "role": "admin",
+      "addedMembers": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "promotedDeputies": [],
+      "skippedDeputies": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "errors": [
+        "deputy:not_owner"
+      ]
+    },
+    {
+      "source": "GR KIẾM TIỀN!A23",
+      "name": "LÀM GIÀU KHÔNG KHÓ",
+      "groupId": "8115041707200827061",
+      "role": "admin",
+      "addedMembers": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "promotedDeputies": [],
+      "skippedDeputies": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "errors": [
+        "deputy:not_owner"
+      ]
+    },
+    {
+      "source": "GR KIẾM TIỀN!A24",
+      "name": "KINH DOANH KHÔNG MẤT VỐN",
+      "groupId": "1772170231216545971",
+      "role": "admin",
+      "addedMembers": [
+        "Trần Mạnh Tiến"
+      ],
+      "promotedDeputies": [],
+      "skippedDeputies": [
+        "Trần Mạnh Tiến"
+      ],
+      "errors": [
+        "deputy:not_owner"
+      ]
+    },
+    {
+      "source": "GR KIẾM TIỀN!A25",
+      "name": "KINH DOANH F&B KHÔNG CẦN MẶT BẰNG",
+      "groupId": "4582452683200202675",
+      "role": "admin",
+      "addedMembers": [
+        "Trần Mạnh Tiến"
+      ],
+      "promotedDeputies": [],
+      "skippedDeputies": [
+        "Trần Mạnh Tiến"
+      ],
+      "errors": [
+        "deputy:not_owner"
+      ]
+    },
+    {
+      "source": "GR KIẾM TIỀN!A26",
+      "name": "CÙNG NHAU MỞ ĐIỂM KINH DOANH",
+      "groupId": "4978833771948113203",
+      "role": "admin",
+      "addedMembers": [
+        "Trần Mạnh Tiến"
+      ],
+      "promotedDeputies": [],
+      "skippedDeputies": [
+        "Trần Mạnh Tiến"
+      ],
+      "errors": [
+        "deputy:not_owner"
+      ]
+    },
+    {
+      "source": "GR KIẾM TIỀN!A27",
+      "name": "VIỆC LÀM THÊM CHO SINH VIÊN KHỞI NGHIỆP",
+      "groupId": "7284711966070758707",
+      "role": "admin",
+      "addedMembers": [
+        "Trần Mạnh Tiến"
+      ],
+      "promotedDeputies": [],
+      "skippedDeputies": [
+        "Trần Mạnh Tiến"
+      ],
+      "errors": [
+        "deputy:not_owner"
+      ]
+    },
+    {
+      "source": "GR KIẾM TIỀN!A28",
+      "name": "KIẾM THÊM 20 TRIỆU 1 THÁNG CHỈ VỚI ĐIỆN THOẠI",
+      "groupId": "583238071272550451",
+      "role": "admin",
+      "addedMembers": [
+        "Trần Mạnh Tiến"
+      ],
+      "promotedDeputies": [],
+      "skippedDeputies": [
+        "Trần Mạnh Tiến"
+      ],
+      "errors": [
+        "deputy:not_owner"
+      ]
+    },
+    {
+      "source": "GR THƯƠNG HIỆU!A3",
+      "name": "THỰC ĐƠN MỖI TUẦN - BẾP YÊU THƯƠNG",
+      "groupId": "3321464028746683955",
+      "role": "admin",
+      "addedMembers": [
+        "Trần Mạnh Tiến"
+      ],
+      "promotedDeputies": [],
+      "skippedDeputies": [
+        "Trần Mạnh Tiến"
+      ],
+      "errors": [
+        "deputy:not_owner"
+      ]
+    },
+    {
+      "source": "GR THƯƠNG HIỆU!A4",
+      "name": "HÔM NAY BẾP CÓ GÌ?",
+      "groupId": "5520101905984878512",
+      "role": "admin",
+      "addedMembers": [
+        "Trần Mạnh Tiến"
+      ],
+      "promotedDeputies": [],
+      "skippedDeputies": [
+        "Trần Mạnh Tiến"
+      ],
+      "errors": [
+        "deputy:not_owner"
+      ]
+    },
+    {
+      "source": "GR THƯƠNG HIỆU!A5",
+      "name": "KHỎE LÀ ĐẸP - BẾP YÊU THƯƠNG",
+      "groupId": "7970093089126569392",
+      "role": "admin",
+      "addedMembers": [
+        "Trần Mạnh Tiến"
+      ],
+      "promotedDeputies": [],
+      "skippedDeputies": [
+        "Trần Mạnh Tiến"
+      ],
+      "errors": [
+        "deputy:not_owner"
+      ]
+    },
+    {
+      "source": "GR THƯƠNG HIỆU!A6",
+      "name": "SỨC KHỎE 24/7 - BẾP YÊU THƯƠNG",
+      "groupId": "8690649238531425200",
+      "role": "admin",
+      "addedMembers": [
+        "Trần Mạnh Tiến"
+      ],
+      "promotedDeputies": [],
+      "skippedDeputies": [
+        "Trần Mạnh Tiến"
+      ],
+      "errors": [
+        "deputy:not_owner"
+      ]
+    },
+    {
+      "source": "GR THƯƠNG HIỆU!A7",
+      "name": "CÔNG THỨC SỮA HẠT CÙNG BẾP YÊU THƯƠNG",
+      "groupId": "403950055938014896",
+      "role": "admin",
+      "addedMembers": [
+        "Trần Mạnh Tiến"
+      ],
+      "promotedDeputies": [],
+      "skippedDeputies": [
+        "Trần Mạnh Tiến"
+      ],
+      "errors": [
+        "deputy:not_owner"
+      ]
+    },
+    {
+      "source": "GR THƯƠNG HIỆU!A8",
+      "name": "THỰC ĐƠN GIẢM CÂN CÙNG BẾP YÊU THƯƠNG",
+      "groupId": "1122544676280155071",
+      "role": "admin",
+      "addedMembers": [
+        "Quỳnh Đoàn",
+        "Nguyễn Hữu Huy",
+        "Nam",
+        "Phương Anh"
+      ],
+      "promotedDeputies": [],
+      "skippedDeputies": [
+        "Quỳnh Đoàn",
+        "Nguyễn Hữu Huy",
+        "Nam",
+        "Phương Anh"
+      ],
+      "errors": [
+        "deputy:not_owner"
+      ]
+    },
+    {
+      "source": "GR THƯƠNG HIỆU!A9",
+      "name": "DƯỠNG NHAN CÙNG BẾP",
+      "groupId": "1554883643807048127",
+      "role": "admin",
+      "addedMembers": [
+        "Quỳnh Đoàn",
+        "Nguyễn Hữu Huy",
+        "Nam",
+        "Phương Anh"
+      ],
+      "promotedDeputies": [],
+      "skippedDeputies": [
+        "Quỳnh Đoàn",
+        "Nguyễn Hữu Huy",
+        "Nam",
+        "Phương Anh"
+      ],
+      "errors": [
+        "deputy:not_owner"
+      ]
+    },
+    {
+      "source": "GR THƯƠNG HIỆU!A10",
+      "name": "BẾP YÊU THƯƠNG - GIỌT LÀNH YÊU THƯƠNG",
+      "groupId": "4076922525365243071",
+      "role": "admin",
+      "addedMembers": [
+        "Quỳnh Đoàn",
+        "Nguyễn Hữu Huy",
+        "Nam",
+        "Phương Anh"
+      ],
+      "promotedDeputies": [],
+      "skippedDeputies": [
+        "Quỳnh Đoàn",
+        "Nguyễn Hữu Huy",
+        "Nam",
+        "Phương Anh"
+      ],
+      "errors": [
+        "deputy:not_owner"
+      ]
+    },
+    {
+      "source": "GR THƯƠNG HIỆU!A11",
+      "name": "BẾP YÊU THƯƠNG - BAN MAI THỨC GIẤC",
+      "groupId": "4689473097977263423",
+      "role": "admin",
+      "addedMembers": [
+        "Quỳnh Đoàn",
+        "Nguyễn Hữu Huy",
+        "Nam",
+        "Phương Anh"
+      ],
+      "promotedDeputies": [],
+      "skippedDeputies": [
+        "Quỳnh Đoàn",
+        "Nguyễn Hữu Huy",
+        "Nam",
+        "Phương Anh"
+      ],
+      "errors": [
+        "deputy:not_owner"
+      ]
+    },
+    {
+      "source": "GR THƯƠNG HIỆU!A12",
+      "name": "BẾP YÊU THƯƠNG - BÌNH MINH RỰC RỠ",
+      "groupId": "6995351292099908927",
+      "role": "admin",
+      "addedMembers": [
+        "Quỳnh Đoàn",
+        "Nguyễn Hữu Huy",
+        "Nam",
+        "Phương Anh"
+      ],
+      "promotedDeputies": [],
+      "skippedDeputies": [
+        "Quỳnh Đoàn",
+        "Nguyễn Hữu Huy",
+        "Nam",
+        "Phương Anh"
+      ],
+      "errors": [
+        "deputy:not_owner"
+      ]
+    },
+    {
+      "source": "GR THƯƠNG HIỆU!A13",
+      "name": "BẾP YÊU THƯƠNG - MẶT TRỜI BÉ CON",
+      "groupId": "438007978439684671",
+      "role": "admin",
+      "addedMembers": [
+        "Quỳnh Đoàn",
+        "Nguyễn Hữu Huy",
+        "Nam",
+        "Phương Anh"
+      ],
+      "promotedDeputies": [],
+      "skippedDeputies": [
+        "Quỳnh Đoàn",
+        "Nguyễn Hữu Huy",
+        "Nam",
+        "Phương Anh"
+      ],
+      "errors": [
+        "deputy:not_owner"
+      ]
+    }
+  ]
+}

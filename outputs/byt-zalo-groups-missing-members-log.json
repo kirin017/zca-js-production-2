@@ -1,0 +1,42 @@
+{
+  "createdAt": "2026-05-28T14:30:00+07:00",
+  "note": "Theo yêu cầu: với nick Trần Mạnh Tiến, ai có trong friend list thì add người đó, người thiếu được ghi log.",
+  "account": {
+    "accountId": "620279278505092015",
+    "displayName": "Trần Mạnh Tiến"
+  },
+  "addedAvailableMembers": [
+    {
+      "label": "Jin Nguyễn Hồng Anh",
+      "username": "t_m7be7bif88",
+      "resolvedUserId": "3089053076598850794"
+    },
+    {
+      "label": "Tân Long",
+      "username": "t_m7ci7zgibn",
+      "resolvedUserId": "6367374315249137001"
+    }
+  ],
+  "missingMembers": [
+    {
+      "label": "Quỳnh Đoàn",
+      "username": "t_m7eg90ag70"
+    },
+    {
+      "label": "Nguyễn Hữu Huy",
+      "username": "t_m7df7e9cea"
+    },
+    {
+      "label": "Phương Anh",
+      "username": "t_m7cbff6mgn"
+    }
+  ],
+  "affectedGroups": [
+    "THỰC ĐƠN GIẢM CÂN CÙNG BẾP YÊU THƯƠNG",
+    "DƯỠNG NHAN CÙNG BẾP",
+    "BẾP YÊU THƯƠNG - GIỌT LÀNH YÊU THƯƠNG",
+    "BẾP YÊU THƯƠNG - BAN MAI THỨC GIẤC",
+    "BẾP YÊU THƯƠNG - BÌNH MINH RỰC RỠ",
+    "BẾP YÊU THƯƠNG - MẶT TRỜI BÉ CON"
+  ]
+}
