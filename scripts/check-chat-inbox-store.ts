@@ -11,6 +11,7 @@ try {
         getMessageThreadState,
         loadMessageConversations,
         loadMessages,
+        loadThreadLocalMsgIdMap,
         saveAccountSnapshot,
         saveSyncedMessages,
         updateMessageThreadState,
@@ -37,6 +38,7 @@ try {
             sent_at: now,
             synced_at: now,
             updated_at: now,
+            msg_id: "local-message-1",
         },
         {
             message_id: "message-old-inbound",
@@ -51,6 +53,7 @@ try {
             sent_at: oldInbound,
             synced_at: oldInbound,
             updated_at: oldInbound,
+            msg_id: "local-message-old",
         },
         {
             message_id: "outbound-only-message",
@@ -65,6 +68,7 @@ try {
             sent_at: now,
             synced_at: now,
             updated_at: now,
+            msg_id: "local-outbound-only",
         },
     ]);
 
@@ -100,8 +104,13 @@ try {
             timestamp: Date.parse(later),
             synced_at: later,
             updated_at: later,
+            msg_id: "local-message-2",
         },
     ]);
+
+    const localMsgIdMap = loadThreadLocalMsgIdMap(accountId);
+    assert.equal(localMsgIdMap[threadId], "local-message-2");
+    assert.equal(localMsgIdMap[outboundOnlyThreadId], "local-outbound-only");
 
     conversations = loadMessageConversations({ accountId, status: "unhandled" });
     assert.equal(conversations.total, 1);

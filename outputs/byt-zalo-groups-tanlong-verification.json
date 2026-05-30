@@ -1,0 +1,2344 @@
+{
+  "checkedAt": "2026-05-28T14:37:58.575Z",
+  "accountId": "111797731319884966",
+  "ownId": "111797731319884966",
+  "total": 56,
+  "found": 56,
+  "ok": 0,
+  "notOk": 56,
+  "tanCanManage": 56,
+  "missingOrWrong": [
+    {
+      "source": "GR SĂN SALE!A3",
+      "name": "HỘI GOM ĐƠN GIÁ TỐT",
+      "found": true,
+      "groupId": "5148560983495480408",
+      "creatorId": "2695829868612381762",
+      "totalMember": 7,
+      "tanCanManage": true,
+      "tanRole": "admin",
+      "lockSendMsg": true,
+      "missingMembers": [],
+      "missingDeputies": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "ok": false,
+      "duplicatesByName": 1
+    },
+    {
+      "source": "GR SĂN SALE!A4",
+      "name": "MUA LẺ RẺ NHƯ MUA BUÔN",
+      "found": true,
+      "groupId": "5182900380990638790",
+      "creatorId": "2695829868612381762",
+      "totalMember": 7,
+      "tanCanManage": true,
+      "tanRole": "admin",
+      "lockSendMsg": true,
+      "missingMembers": [],
+      "missingDeputies": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "ok": false,
+      "duplicatesByName": 1
+    },
+    {
+      "source": "GR SĂN SALE!A5",
+      "name": "RỦ NHAU MUA CHUNG",
+      "found": true,
+      "groupId": "7200543799908445894",
+      "creatorId": "2695829868612381762",
+      "totalMember": 7,
+      "tanCanManage": true,
+      "tanRole": "admin",
+      "lockSendMsg": true,
+      "missingMembers": [],
+      "missingDeputies": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "ok": false,
+      "duplicatesByName": 1
+    },
+    {
+      "source": "GR SĂN SALE!A6",
+      "name": "NGHIỆN SALE",
+      "found": true,
+      "groupId": "571143994892831430",
+      "creatorId": "2695829868612381762",
+      "totalMember": 7,
+      "tanCanManage": true,
+      "tanRole": "admin",
+      "lockSendMsg": true,
+      "missingMembers": [],
+      "missingDeputies": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "ok": false,
+      "duplicatesByName": 1
+    },
+    {
+      "source": "GR SĂN SALE!A7",
+      "name": "SALE SẬP SÀN",
+      "found": true,
+      "groupId": "3021126381069100230",
+      "creatorId": "2695829868612381762",
+      "totalMember": 7,
+      "tanCanManage": true,
+      "tanRole": "admin",
+      "lockSendMsg": true,
+      "missingMembers": [],
+      "missingDeputies": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "ok": false,
+      "duplicatesByName": 1
+    },
+    {
+      "source": "GR SĂN SALE!A8",
+      "name": "MÓN NGON GIÁ HỜI",
+      "found": true,
+      "groupId": "3813756616464890310",
+      "creatorId": "2695829868612381762",
+      "totalMember": 5,
+      "tanCanManage": true,
+      "tanRole": "admin",
+      "lockSendMsg": true,
+      "missingMembers": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "missingDeputies": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "ok": false,
+      "duplicatesByName": 1
+    },
+    {
+      "source": "GR SĂN SALE!A9",
+      "name": "CHỢ SỈ TIÊU DÙNG THÔNG MINH",
+      "found": true,
+      "groupId": "6876228002232865350",
+      "creatorId": "2695829868612381762",
+      "totalMember": 5,
+      "tanCanManage": true,
+      "tanRole": "admin",
+      "lockSendMsg": true,
+      "missingMembers": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "missingDeputies": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "ok": false,
+      "duplicatesByName": 1
+    },
+    {
+      "source": "GR SĂN SALE!A10",
+      "name": "CỘNG ĐỒNG TIÊU DÙNG THÔNG MINH",
+      "found": true,
+      "groupId": "6948346069024451910",
+      "creatorId": "2695829868612381762",
+      "totalMember": 5,
+      "tanCanManage": true,
+      "tanRole": "admin",
+      "lockSendMsg": true,
+      "missingMembers": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "missingDeputies": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "ok": false,
+      "duplicatesByName": 1
+    },
+    {
+      "source": "GR SĂN SALE!A11",
+      "name": "HỘI GOM ĐƠN GIÁ GỐC",
+      "found": true,
+      "groupId": "391002758551914566",
+      "creatorId": "2695829868612381762",
+      "totalMember": 5,
+      "tanCanManage": true,
+      "tanRole": "admin",
+      "lockSendMsg": true,
+      "missingMembers": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "missingDeputies": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "ok": false,
+      "duplicatesByName": 1
+    },
+    {
+      "source": "GR SĂN SALE!A12",
+      "name": "SĂN GIÁ TỐT",
+      "found": true,
+      "groupId": "1183615402030095686",
+      "creatorId": "2695829868612381762",
+      "totalMember": 5,
+      "tanCanManage": true,
+      "tanRole": "admin",
+      "lockSendMsg": true,
+      "missingMembers": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "missingDeputies": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "ok": false,
+      "duplicatesByName": 1
+    },
+    {
+      "source": "GR SĂN SALE!A13",
+      "name": "LIÊN MINH MUA CHUNG KHU VỰC",
+      "found": true,
+      "groupId": "7091614633096587329",
+      "creatorId": "111797731319884966",
+      "totalMember": 5,
+      "tanCanManage": true,
+      "tanRole": "owner",
+      "lockSendMsg": true,
+      "missingMembers": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "missingDeputies": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "ok": false,
+      "duplicatesByName": 1
+    },
+    {
+      "source": "GR SĂN SALE!A14",
+      "name": "LIÊN MINH SẢN PHẨM CHẤT LƯỢNG",
+      "found": true,
+      "groupId": "2119514202202658625",
+      "creatorId": "111797731319884966",
+      "totalMember": 5,
+      "tanCanManage": true,
+      "tanRole": "owner",
+      "lockSendMsg": true,
+      "missingMembers": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "missingDeputies": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "ok": false,
+      "duplicatesByName": 1
+    },
+    {
+      "source": "GR SĂN SALE!A15",
+      "name": "LIÊN MINH SỐNG TIỆN ÍCH",
+      "found": true,
+      "groupId": "4209214115495768129",
+      "creatorId": "111797731319884966",
+      "totalMember": 5,
+      "tanCanManage": true,
+      "tanRole": "owner",
+      "lockSendMsg": true,
+      "missingMembers": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "missingDeputies": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "ok": false,
+      "duplicatesByName": 1
+    },
+    {
+      "source": "GR SĂN SALE!A16",
+      "name": "CLUB TIÊU DÙNG THÔNG MINH",
+      "found": true,
+      "groupId": "6621769675408613070",
+      "creatorId": "111797731319884966",
+      "totalMember": 5,
+      "tanCanManage": true,
+      "tanRole": "owner",
+      "lockSendMsg": true,
+      "missingMembers": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "missingDeputies": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "ok": false,
+      "duplicatesByName": 1
+    },
+    {
+      "source": "GR SĂN SALE!A17",
+      "name": "VÒNG TRÒN DEAL TỐT",
+      "found": true,
+      "groupId": "9071769653502490830",
+      "creatorId": "111797731319884966",
+      "totalMember": 5,
+      "tanCanManage": true,
+      "tanRole": "owner",
+      "lockSendMsg": false,
+      "missingMembers": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "missingDeputies": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "ok": false,
+      "duplicatesByName": 1
+    },
+    {
+      "source": "GR SĂN SALE!A18",
+      "name": "CỘNG ĐỒNG GOM DEAL",
+      "found": true,
+      "groupId": "712996388072279246",
+      "creatorId": "111797731319884966",
+      "totalMember": 5,
+      "tanCanManage": true,
+      "tanRole": "owner",
+      "lockSendMsg": true,
+      "missingMembers": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "missingDeputies": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "ok": false,
+      "duplicatesByName": 1
+    },
+    {
+      "source": "GR SĂN SALE!A19",
+      "name": "MUA CHUNG GIÁ BUÔN",
+      "found": true,
+      "groupId": "1361504838691542990",
+      "creatorId": "111797731319884966",
+      "totalMember": 5,
+      "tanCanManage": true,
+      "tanRole": "owner",
+      "lockSendMsg": true,
+      "missingMembers": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "missingDeputies": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "ok": false,
+      "duplicatesByName": 1
+    },
+    {
+      "source": "GR SĂN SALE!A20",
+      "name": "MỖI TUẦN MỘT ĐỢT GOM DEAL",
+      "found": true,
+      "groupId": "4171778493273570510",
+      "creatorId": "111797731319884966",
+      "totalMember": 5,
+      "tanCanManage": true,
+      "tanRole": "owner",
+      "lockSendMsg": true,
+      "missingMembers": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "missingDeputies": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "ok": false,
+      "duplicatesByName": 1
+    },
+    {
+      "source": "GR SĂN SALE!A21",
+      "name": "DEAL GOM KHU VỰC",
+      "found": true,
+      "groupId": "8026950483181513294",
+      "creatorId": "111797731319884966",
+      "totalMember": 5,
+      "tanCanManage": true,
+      "tanRole": "owner",
+      "lockSendMsg": true,
+      "missingMembers": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "missingDeputies": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "ok": false,
+      "duplicatesByName": 1
+    },
+    {
+      "source": "GR KIẾM TIỀN!A3",
+      "name": "LIÊN MINH CHỦ SHOP & NGƯỜI TIÊU DÙNG",
+      "found": true,
+      "groupId": "749024635360595790",
+      "creatorId": "111797731319884966",
+      "totalMember": 5,
+      "tanCanManage": true,
+      "tanRole": "owner",
+      "lockSendMsg": true,
+      "missingMembers": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "missingDeputies": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "ok": false,
+      "duplicatesByName": 1
+    },
+    {
+      "source": "GR KIẾM TIỀN!A4",
+      "name": "LIÊN MINH TIÊU DÙNG & ĐIỂM BÁN",
+      "found": true,
+      "groupId": "1000668212350635720",
+      "creatorId": "8290809350840802597",
+      "totalMember": 5,
+      "tanCanManage": true,
+      "tanRole": "admin",
+      "lockSendMsg": true,
+      "missingMembers": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "missingDeputies": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "ok": false,
+      "duplicatesByName": 1
+    },
+    {
+      "source": "GR KIẾM TIỀN!A5",
+      "name": "KHỞI NGHIỆP TỪ BẾP",
+      "found": true,
+      "groupId": "2009450339256719560",
+      "creatorId": "8290809350840802597",
+      "totalMember": 5,
+      "tanCanManage": true,
+      "tanRole": "admin",
+      "lockSendMsg": true,
+      "missingMembers": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "missingDeputies": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "ok": false,
+      "duplicatesByName": 1
+    },
+    {
+      "source": "GR KIẾM TIỀN!A6",
+      "name": "KIẾM THÊM 10TR/1 THÁNG VỚI AFF",
+      "found": true,
+      "groupId": "4315328532305639624",
+      "creatorId": "8290809350840802597",
+      "totalMember": 5,
+      "tanCanManage": true,
+      "tanRole": "admin",
+      "lockSendMsg": true,
+      "missingMembers": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "missingDeputies": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "ok": false,
+      "duplicatesByName": 1
+    },
+    {
+      "source": "GR KIẾM TIỀN!A7",
+      "name": "MẸ BỈM KIẾM THÊM THU NHẬP TẠI NHÀ",
+      "found": true,
+      "groupId": "6801356757822020936",
+      "creatorId": "8290809350840802597",
+      "totalMember": 5,
+      "tanCanManage": true,
+      "tanRole": "admin",
+      "lockSendMsg": true,
+      "missingMembers": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "missingDeputies": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "ok": false,
+      "duplicatesByName": 1
+    },
+    {
+      "source": "GR KIẾM TIỀN!A8",
+      "name": "CỘNG ĐỒNG TẠO DÒNG TIỀN",
+      "found": true,
+      "groupId": "7161700802920128584",
+      "creatorId": "8290809350840802597",
+      "totalMember": 5,
+      "tanCanManage": true,
+      "tanRole": "admin",
+      "lockSendMsg": true,
+      "missingMembers": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "missingDeputies": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "ok": false,
+      "duplicatesByName": 1
+    },
+    {
+      "source": "GR KIẾM TIỀN!A9",
+      "name": "MẸ BỈM BÁN HÀNG TẠI NHÀ",
+      "found": true,
+      "groupId": "532300998038733896",
+      "creatorId": "8290809350840802597",
+      "totalMember": 5,
+      "tanCanManage": true,
+      "tanRole": "admin",
+      "lockSendMsg": true,
+      "missingMembers": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "missingDeputies": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "ok": false,
+      "duplicatesByName": 1
+    },
+    {
+      "source": "GR KIẾM TIỀN!A10",
+      "name": "LIÊN MINH DỊCH VỤ & BÁN CHÉO KH",
+      "found": true,
+      "groupId": "2766122696544576840",
+      "creatorId": "8290809350840802597",
+      "totalMember": 5,
+      "tanCanManage": true,
+      "tanRole": "admin",
+      "lockSendMsg": true,
+      "missingMembers": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "missingDeputies": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "ok": false,
+      "duplicatesByName": 1
+    },
+    {
+      "source": "GR KIẾM TIỀN!A11",
+      "name": "ĐIỂM HẸN GIAO TIỆN ÍCH CƯ DÂN",
+      "found": true,
+      "groupId": "5107747661888292041",
+      "creatorId": "8290809350840802597",
+      "totalMember": 5,
+      "tanCanManage": true,
+      "tanRole": "admin",
+      "lockSendMsg": true,
+      "missingMembers": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "missingDeputies": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "ok": false,
+      "duplicatesByName": 1
+    },
+    {
+      "source": "GR KIẾM TIỀN!A12",
+      "name": "CỘNG ĐỒNG KINH DOANH 0 VỐN",
+      "found": true,
+      "groupId": "7773899531257588169",
+      "creatorId": "8290809350840802597",
+      "totalMember": 5,
+      "tanCanManage": true,
+      "tanRole": "admin",
+      "lockSendMsg": true,
+      "missingMembers": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "missingDeputies": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "ok": false,
+      "duplicatesByName": 1
+    },
+    {
+      "source": "GR KIẾM TIỀN!A13",
+      "name": "CỘNG ĐỒNG CÓ KHÁCH - CÙNG TẠO DOANH THU",
+      "found": true,
+      "groupId": "784208457601337545",
+      "creatorId": "8290809350840802597",
+      "totalMember": 5,
+      "tanCanManage": true,
+      "tanRole": "admin",
+      "lockSendMsg": true,
+      "missingMembers": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "missingDeputies": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "ok": false,
+      "duplicatesByName": 1
+    },
+    {
+      "source": "GR KIẾM TIỀN!A14",
+      "name": "NGUỒN HÀNG GIÁ TỐT",
+      "found": true,
+      "groupId": "7394767032621685172",
+      "creatorId": "5805558301117866426",
+      "totalMember": 5,
+      "tanCanManage": true,
+      "tanRole": "admin",
+      "lockSendMsg": true,
+      "missingMembers": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "missingDeputies": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "ok": false,
+      "duplicatesByName": 1
+    },
+    {
+      "source": "GR KIẾM TIỀN!A15",
+      "name": "KHO DEAL SỈ & COMBO",
+      "found": true,
+      "groupId": "693293137991251636",
+      "creatorId": "5805558301117866426",
+      "totalMember": 5,
+      "tanCanManage": true,
+      "tanRole": "admin",
+      "lockSendMsg": true,
+      "missingMembers": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "missingDeputies": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "ok": false,
+      "duplicatesByName": 1
+    },
+    {
+      "source": "GR KIẾM TIỀN!A16",
+      "name": "LIÊN MINH CHỦ KÊNH & CHỦ CỘNG ĐỒNG",
+      "found": true,
+      "groupId": "2783010644376361396",
+      "creatorId": "5805558301117866426",
+      "totalMember": 5,
+      "tanCanManage": true,
+      "tanRole": "admin",
+      "lockSendMsg": true,
+      "missingMembers": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "missingDeputies": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "ok": false,
+      "duplicatesByName": 1
+    },
+    {
+      "source": "GR KIẾM TIỀN!A17",
+      "name": "ĐIỂM GIAO - NHẬN TIỆN LỢI",
+      "found": true,
+      "groupId": "5269021278981813812",
+      "creatorId": "5805558301117866426",
+      "totalMember": 5,
+      "tanCanManage": true,
+      "tanRole": "admin",
+      "lockSendMsg": true,
+      "missingMembers": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "missingDeputies": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "ok": false,
+      "duplicatesByName": 1
+    },
+    {
+      "source": "GR KIẾM TIỀN!A18",
+      "name": "LIÊN MINH ĐIỂM BÁN",
+      "found": true,
+      "groupId": "7070504011235810612",
+      "creatorId": "5805558301117866426",
+      "totalMember": 5,
+      "tanCanManage": true,
+      "tanRole": "admin",
+      "lockSendMsg": true,
+      "missingMembers": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "missingDeputies": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "ok": false,
+      "duplicatesByName": 1
+    },
+    {
+      "source": "GR KIẾM TIỀN!A19",
+      "name": "KHỞI NGHIỆP TAY KHÔNG ĐẾN THÀNH CÔNG",
+      "found": true,
+      "groupId": "2170460072032805172",
+      "creatorId": "5805558301117866426",
+      "totalMember": 7,
+      "tanCanManage": true,
+      "tanRole": "admin",
+      "lockSendMsg": true,
+      "missingMembers": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "missingDeputies": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "ok": false,
+      "duplicatesByName": 1
+    },
+    {
+      "source": "GR KIẾM TIỀN!A20",
+      "name": "CTV BÁN HÀNG TẠI NHÀ",
+      "found": true,
+      "groupId": "2819038891664676916",
+      "creatorId": "5805558301117866426",
+      "totalMember": 5,
+      "tanCanManage": true,
+      "tanRole": "admin",
+      "lockSendMsg": true,
+      "missingMembers": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "missingDeputies": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "ok": false,
+      "duplicatesByName": 1
+    },
+    {
+      "source": "GR KIẾM TIỀN!A21",
+      "name": "SALE TỰ DO - HÀNG ĐA DẠNG",
+      "found": true,
+      "groupId": "5304768051243087797",
+      "creatorId": "5805558301117866426",
+      "totalMember": 5,
+      "tanCanManage": true,
+      "tanRole": "admin",
+      "lockSendMsg": true,
+      "missingMembers": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "missingDeputies": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "ok": false,
+      "duplicatesByName": 1
+    },
+    {
+      "source": "GR KIẾM TIỀN!A22",
+      "name": "CÙNG NHAU LÀM GIÀU BẰNG AFFILIATE",
+      "found": true,
+      "groupId": "7682702739875255477",
+      "creatorId": "5805558301117866426",
+      "totalMember": 8,
+      "tanCanManage": true,
+      "tanRole": "admin",
+      "lockSendMsg": true,
+      "missingMembers": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "missingDeputies": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "ok": false,
+      "duplicatesByName": 1
+    },
+    {
+      "source": "GR KIẾM TIỀN!A23",
+      "name": "LÀM GIÀU KHÔNG KHÓ",
+      "found": true,
+      "groupId": "8115041707200827061",
+      "creatorId": "5805558301117866426",
+      "totalMember": 5,
+      "tanCanManage": true,
+      "tanRole": "admin",
+      "lockSendMsg": true,
+      "missingMembers": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "missingDeputies": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "ok": false,
+      "duplicatesByName": 1
+    },
+    {
+      "source": "GR KIẾM TIỀN!A24",
+      "name": "KINH DOANH KHÔNG MẤT VỐN",
+      "found": true,
+      "groupId": "1772170231216545971",
+      "creatorId": "3397715981697951756",
+      "totalMember": 6,
+      "tanCanManage": true,
+      "tanRole": "admin",
+      "lockSendMsg": true,
+      "missingMembers": [
+        "Trần Mạnh Tiến"
+      ],
+      "missingDeputies": [
+        "Trần Mạnh Tiến"
+      ],
+      "ok": false,
+      "duplicatesByName": 1
+    },
+    {
+      "source": "GR KIẾM TIỀN!A25",
+      "name": "KINH DOANH F&B KHÔNG CẦN MẶT BẰNG",
+      "found": true,
+      "groupId": "4582452683200202675",
+      "creatorId": "3397715981697951756",
+      "totalMember": 6,
+      "tanCanManage": true,
+      "tanRole": "admin",
+      "lockSendMsg": true,
+      "missingMembers": [
+        "Trần Mạnh Tiến"
+      ],
+      "missingDeputies": [
+        "Trần Mạnh Tiến"
+      ],
+      "ok": false,
+      "duplicatesByName": 1
+    },
+    {
+      "source": "GR KIẾM TIỀN!A26",
+      "name": "CÙNG NHAU MỞ ĐIỂM KINH DOANH",
+      "found": true,
+      "groupId": "4978833771948113203",
+      "creatorId": "3397715981697951756",
+      "totalMember": 6,
+      "tanCanManage": true,
+      "tanRole": "admin",
+      "lockSendMsg": true,
+      "missingMembers": [
+        "Trần Mạnh Tiến"
+      ],
+      "missingDeputies": [
+        "Trần Mạnh Tiến"
+      ],
+      "ok": false,
+      "duplicatesByName": 1
+    },
+    {
+      "source": "GR KIẾM TIỀN!A27",
+      "name": "VIỆC LÀM THÊM CHO SINH VIÊN KHỞI NGHIỆP",
+      "found": true,
+      "groupId": "7284711966070758707",
+      "creatorId": "3397715981697951756",
+      "totalMember": 6,
+      "tanCanManage": true,
+      "tanRole": "admin",
+      "lockSendMsg": true,
+      "missingMembers": [
+        "Trần Mạnh Tiến"
+      ],
+      "missingDeputies": [
+        "Trần Mạnh Tiến"
+      ],
+      "ok": false,
+      "duplicatesByName": 1
+    },
+    {
+      "source": "GR KIẾM TIỀN!A28",
+      "name": "KIẾM THÊM 20 TRIỆU 1 THÁNG CHỈ VỚI ĐIỆN THOẠI",
+      "found": true,
+      "groupId": "583238071272550451",
+      "creatorId": "3397715981697951756",
+      "totalMember": 6,
+      "tanCanManage": true,
+      "tanRole": "admin",
+      "lockSendMsg": true,
+      "missingMembers": [
+        "Trần Mạnh Tiến"
+      ],
+      "missingDeputies": [
+        "Trần Mạnh Tiến"
+      ],
+      "ok": false,
+      "duplicatesByName": 1
+    },
+    {
+      "source": "GR THƯƠNG HIỆU!A3",
+      "name": "THỰC ĐƠN MỖI TUẦN - BẾP YÊU THƯƠNG",
+      "found": true,
+      "groupId": "3321464028746683955",
+      "creatorId": "3397715981697951756",
+      "totalMember": 6,
+      "tanCanManage": true,
+      "tanRole": "admin",
+      "lockSendMsg": true,
+      "missingMembers": [
+        "Trần Mạnh Tiến"
+      ],
+      "missingDeputies": [
+        "Trần Mạnh Tiến"
+      ],
+      "ok": false,
+      "duplicatesByName": 1
+    },
+    {
+      "source": "GR THƯƠNG HIỆU!A4",
+      "name": "HÔM NAY BẾP CÓ GÌ?",
+      "found": true,
+      "groupId": "5520101905984878512",
+      "creatorId": "3397715981697951756",
+      "totalMember": 6,
+      "tanCanManage": true,
+      "tanRole": "admin",
+      "lockSendMsg": true,
+      "missingMembers": [
+        "Trần Mạnh Tiến"
+      ],
+      "missingDeputies": [
+        "Trần Mạnh Tiến"
+      ],
+      "ok": false,
+      "duplicatesByName": 1
+    },
+    {
+      "source": "GR THƯƠNG HIỆU!A5",
+      "name": "KHỎE LÀ ĐẸP - BẾP YÊU THƯƠNG",
+      "found": true,
+      "groupId": "7970093089126569392",
+      "creatorId": "3397715981697951756",
+      "totalMember": 6,
+      "tanCanManage": true,
+      "tanRole": "admin",
+      "lockSendMsg": true,
+      "missingMembers": [
+        "Trần Mạnh Tiến"
+      ],
+      "missingDeputies": [
+        "Trần Mạnh Tiến"
+      ],
+      "ok": false,
+      "duplicatesByName": 1
+    },
+    {
+      "source": "GR THƯƠNG HIỆU!A6",
+      "name": "SỨC KHỎE 24/7 - BẾP YÊU THƯƠNG",
+      "found": true,
+      "groupId": "8690649238531425200",
+      "creatorId": "3397715981697951756",
+      "totalMember": 6,
+      "tanCanManage": true,
+      "tanRole": "admin",
+      "lockSendMsg": true,
+      "missingMembers": [
+        "Trần Mạnh Tiến"
+      ],
+      "missingDeputies": [
+        "Trần Mạnh Tiến"
+      ],
+      "ok": false,
+      "duplicatesByName": 1
+    },
+    {
+      "source": "GR THƯƠNG HIỆU!A7",
+      "name": "CÔNG THỨC SỮA HẠT CÙNG BẾP YÊU THƯƠNG",
+      "found": true,
+      "groupId": "403950055938014896",
+      "creatorId": "3397715981697951756",
+      "totalMember": 6,
+      "tanCanManage": true,
+      "tanRole": "admin",
+      "lockSendMsg": true,
+      "missingMembers": [
+        "Trần Mạnh Tiến"
+      ],
+      "missingDeputies": [
+        "Trần Mạnh Tiến"
+      ],
+      "ok": false,
+      "duplicatesByName": 1
+    },
+    {
+      "source": "GR THƯƠNG HIỆU!A8",
+      "name": "THỰC ĐƠN GIẢM CÂN CÙNG BẾP YÊU THƯƠNG",
+      "found": true,
+      "groupId": "1122544676280155071",
+      "creatorId": "5858047260147726944",
+      "totalMember": 3,
+      "tanCanManage": true,
+      "tanRole": "admin",
+      "lockSendMsg": true,
+      "missingMembers": [
+        "Quỳnh Đoàn",
+        "Nguyễn Hữu Huy",
+        "Nam",
+        "Phương Anh"
+      ],
+      "missingDeputies": [
+        "Quỳnh Đoàn",
+        "Nguyễn Hữu Huy",
+        "Nam",
+        "Phương Anh"
+      ],
+      "ok": false,
+      "duplicatesByName": 1
+    },
+    {
+      "source": "GR THƯƠNG HIỆU!A9",
+      "name": "DƯỠNG NHAN CÙNG BẾP",
+      "found": true,
+      "groupId": "1554883643807048127",
+      "creatorId": "5858047260147726944",
+      "totalMember": 3,
+      "tanCanManage": true,
+      "tanRole": "admin",
+      "lockSendMsg": true,
+      "missingMembers": [
+        "Quỳnh Đoàn",
+        "Nguyễn Hữu Huy",
+        "Nam",
+        "Phương Anh"
+      ],
+      "missingDeputies": [
+        "Quỳnh Đoàn",
+        "Nguyễn Hữu Huy",
+        "Nam",
+        "Phương Anh"
+      ],
+      "ok": false,
+      "duplicatesByName": 1
+    },
+    {
+      "source": "GR THƯƠNG HIỆU!A10",
+      "name": "BẾP YÊU THƯƠNG - GIỌT LÀNH YÊU THƯƠNG",
+      "found": true,
+      "groupId": "4076922525365243071",
+      "creatorId": "5858047260147726944",
+      "totalMember": 3,
+      "tanCanManage": true,
+      "tanRole": "admin",
+      "lockSendMsg": true,
+      "missingMembers": [
+        "Quỳnh Đoàn",
+        "Nguyễn Hữu Huy",
+        "Nam",
+        "Phương Anh"
+      ],
+      "missingDeputies": [
+        "Quỳnh Đoàn",
+        "Nguyễn Hữu Huy",
+        "Nam",
+        "Phương Anh"
+      ],
+      "ok": false,
+      "duplicatesByName": 1
+    },
+    {
+      "source": "GR THƯƠNG HIỆU!A11",
+      "name": "BẾP YÊU THƯƠNG - BAN MAI THỨC GIẤC",
+      "found": true,
+      "groupId": "4689473097977263423",
+      "creatorId": "5858047260147726944",
+      "totalMember": 3,
+      "tanCanManage": true,
+      "tanRole": "admin",
+      "lockSendMsg": true,
+      "missingMembers": [
+        "Quỳnh Đoàn",
+        "Nguyễn Hữu Huy",
+        "Nam",
+        "Phương Anh"
+      ],
+      "missingDeputies": [
+        "Quỳnh Đoàn",
+        "Nguyễn Hữu Huy",
+        "Nam",
+        "Phương Anh"
+      ],
+      "ok": false,
+      "duplicatesByName": 1
+    },
+    {
+      "source": "GR THƯƠNG HIỆU!A12",
+      "name": "BẾP YÊU THƯƠNG - BÌNH MINH RỰC RỠ",
+      "found": true,
+      "groupId": "6995351292099908927",
+      "creatorId": "5858047260147726944",
+      "totalMember": 3,
+      "tanCanManage": true,
+      "tanRole": "admin",
+      "lockSendMsg": true,
+      "missingMembers": [
+        "Quỳnh Đoàn",
+        "Nguyễn Hữu Huy",
+        "Nam",
+        "Phương Anh"
+      ],
+      "missingDeputies": [
+        "Quỳnh Đoàn",
+        "Nguyễn Hữu Huy",
+        "Nam",
+        "Phương Anh"
+      ],
+      "ok": false,
+      "duplicatesByName": 1
+    },
+    {
+      "source": "GR THƯƠNG HIỆU!A13",
+      "name": "BẾP YÊU THƯƠNG - MẶT TRỜI BÉ CON",
+      "found": true,
+      "groupId": "438007978439684671",
+      "creatorId": "5858047260147726944",
+      "totalMember": 3,
+      "tanCanManage": true,
+      "tanRole": "admin",
+      "lockSendMsg": true,
+      "missingMembers": [
+        "Quỳnh Đoàn",
+        "Nguyễn Hữu Huy",
+        "Nam",
+        "Phương Anh"
+      ],
+      "missingDeputies": [
+        "Quỳnh Đoàn",
+        "Nguyễn Hữu Huy",
+        "Nam",
+        "Phương Anh"
+      ],
+      "ok": false,
+      "duplicatesByName": 1
+    }
+  ],
+  "rows": [
+    {
+      "source": "GR SĂN SALE!A3",
+      "name": "HỘI GOM ĐƠN GIÁ TỐT",
+      "found": true,
+      "groupId": "5148560983495480408",
+      "creatorId": "2695829868612381762",
+      "totalMember": 7,
+      "tanCanManage": true,
+      "tanRole": "admin",
+      "lockSendMsg": true,
+      "missingMembers": [],
+      "missingDeputies": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "ok": false,
+      "duplicatesByName": 1
+    },
+    {
+      "source": "GR SĂN SALE!A4",
+      "name": "MUA LẺ RẺ NHƯ MUA BUÔN",
+      "found": true,
+      "groupId": "5182900380990638790",
+      "creatorId": "2695829868612381762",
+      "totalMember": 7,
+      "tanCanManage": true,
+      "tanRole": "admin",
+      "lockSendMsg": true,
+      "missingMembers": [],
+      "missingDeputies": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "ok": false,
+      "duplicatesByName": 1
+    },
+    {
+      "source": "GR SĂN SALE!A5",
+      "name": "RỦ NHAU MUA CHUNG",
+      "found": true,
+      "groupId": "7200543799908445894",
+      "creatorId": "2695829868612381762",
+      "totalMember": 7,
+      "tanCanManage": true,
+      "tanRole": "admin",
+      "lockSendMsg": true,
+      "missingMembers": [],
+      "missingDeputies": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "ok": false,
+      "duplicatesByName": 1
+    },
+    {
+      "source": "GR SĂN SALE!A6",
+      "name": "NGHIỆN SALE",
+      "found": true,
+      "groupId": "571143994892831430",
+      "creatorId": "2695829868612381762",
+      "totalMember": 7,
+      "tanCanManage": true,
+      "tanRole": "admin",
+      "lockSendMsg": true,
+      "missingMembers": [],
+      "missingDeputies": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "ok": false,
+      "duplicatesByName": 1
+    },
+    {
+      "source": "GR SĂN SALE!A7",
+      "name": "SALE SẬP SÀN",
+      "found": true,
+      "groupId": "3021126381069100230",
+      "creatorId": "2695829868612381762",
+      "totalMember": 7,
+      "tanCanManage": true,
+      "tanRole": "admin",
+      "lockSendMsg": true,
+      "missingMembers": [],
+      "missingDeputies": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "ok": false,
+      "duplicatesByName": 1
+    },
+    {
+      "source": "GR SĂN SALE!A8",
+      "name": "MÓN NGON GIÁ HỜI",
+      "found": true,
+      "groupId": "3813756616464890310",
+      "creatorId": "2695829868612381762",
+      "totalMember": 5,
+      "tanCanManage": true,
+      "tanRole": "admin",
+      "lockSendMsg": true,
+      "missingMembers": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "missingDeputies": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "ok": false,
+      "duplicatesByName": 1
+    },
+    {
+      "source": "GR SĂN SALE!A9",
+      "name": "CHỢ SỈ TIÊU DÙNG THÔNG MINH",
+      "found": true,
+      "groupId": "6876228002232865350",
+      "creatorId": "2695829868612381762",
+      "totalMember": 5,
+      "tanCanManage": true,
+      "tanRole": "admin",
+      "lockSendMsg": true,
+      "missingMembers": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "missingDeputies": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "ok": false,
+      "duplicatesByName": 1
+    },
+    {
+      "source": "GR SĂN SALE!A10",
+      "name": "CỘNG ĐỒNG TIÊU DÙNG THÔNG MINH",
+      "found": true,
+      "groupId": "6948346069024451910",
+      "creatorId": "2695829868612381762",
+      "totalMember": 5,
+      "tanCanManage": true,
+      "tanRole": "admin",
+      "lockSendMsg": true,
+      "missingMembers": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "missingDeputies": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "ok": false,
+      "duplicatesByName": 1
+    },
+    {
+      "source": "GR SĂN SALE!A11",
+      "name": "HỘI GOM ĐƠN GIÁ GỐC",
+      "found": true,
+      "groupId": "391002758551914566",
+      "creatorId": "2695829868612381762",
+      "totalMember": 5,
+      "tanCanManage": true,
+      "tanRole": "admin",
+      "lockSendMsg": true,
+      "missingMembers": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "missingDeputies": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "ok": false,
+      "duplicatesByName": 1
+    },
+    {
+      "source": "GR SĂN SALE!A12",
+      "name": "SĂN GIÁ TỐT",
+      "found": true,
+      "groupId": "1183615402030095686",
+      "creatorId": "2695829868612381762",
+      "totalMember": 5,
+      "tanCanManage": true,
+      "tanRole": "admin",
+      "lockSendMsg": true,
+      "missingMembers": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "missingDeputies": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "ok": false,
+      "duplicatesByName": 1
+    },
+    {
+      "source": "GR SĂN SALE!A13",
+      "name": "LIÊN MINH MUA CHUNG KHU VỰC",
+      "found": true,
+      "groupId": "7091614633096587329",
+      "creatorId": "111797731319884966",
+      "totalMember": 5,
+      "tanCanManage": true,
+      "tanRole": "owner",
+      "lockSendMsg": true,
+      "missingMembers": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "missingDeputies": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "ok": false,
+      "duplicatesByName": 1
+    },
+    {
+      "source": "GR SĂN SALE!A14",
+      "name": "LIÊN MINH SẢN PHẨM CHẤT LƯỢNG",
+      "found": true,
+      "groupId": "2119514202202658625",
+      "creatorId": "111797731319884966",
+      "totalMember": 5,
+      "tanCanManage": true,
+      "tanRole": "owner",
+      "lockSendMsg": true,
+      "missingMembers": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "missingDeputies": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "ok": false,
+      "duplicatesByName": 1
+    },
+    {
+      "source": "GR SĂN SALE!A15",
+      "name": "LIÊN MINH SỐNG TIỆN ÍCH",
+      "found": true,
+      "groupId": "4209214115495768129",
+      "creatorId": "111797731319884966",
+      "totalMember": 5,
+      "tanCanManage": true,
+      "tanRole": "owner",
+      "lockSendMsg": true,
+      "missingMembers": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "missingDeputies": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "ok": false,
+      "duplicatesByName": 1
+    },
+    {
+      "source": "GR SĂN SALE!A16",
+      "name": "CLUB TIÊU DÙNG THÔNG MINH",
+      "found": true,
+      "groupId": "6621769675408613070",
+      "creatorId": "111797731319884966",
+      "totalMember": 5,
+      "tanCanManage": true,
+      "tanRole": "owner",
+      "lockSendMsg": true,
+      "missingMembers": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "missingDeputies": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "ok": false,
+      "duplicatesByName": 1
+    },
+    {
+      "source": "GR SĂN SALE!A17",
+      "name": "VÒNG TRÒN DEAL TỐT",
+      "found": true,
+      "groupId": "9071769653502490830",
+      "creatorId": "111797731319884966",
+      "totalMember": 5,
+      "tanCanManage": true,
+      "tanRole": "owner",
+      "lockSendMsg": false,
+      "missingMembers": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "missingDeputies": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "ok": false,
+      "duplicatesByName": 1
+    },
+    {
+      "source": "GR SĂN SALE!A18",
+      "name": "CỘNG ĐỒNG GOM DEAL",
+      "found": true,
+      "groupId": "712996388072279246",
+      "creatorId": "111797731319884966",
+      "totalMember": 5,
+      "tanCanManage": true,
+      "tanRole": "owner",
+      "lockSendMsg": true,
+      "missingMembers": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "missingDeputies": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "ok": false,
+      "duplicatesByName": 1
+    },
+    {
+      "source": "GR SĂN SALE!A19",
+      "name": "MUA CHUNG GIÁ BUÔN",
+      "found": true,
+      "groupId": "1361504838691542990",
+      "creatorId": "111797731319884966",
+      "totalMember": 5,
+      "tanCanManage": true,
+      "tanRole": "owner",
+      "lockSendMsg": true,
+      "missingMembers": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "missingDeputies": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "ok": false,
+      "duplicatesByName": 1
+    },
+    {
+      "source": "GR SĂN SALE!A20",
+      "name": "MỖI TUẦN MỘT ĐỢT GOM DEAL",
+      "found": true,
+      "groupId": "4171778493273570510",
+      "creatorId": "111797731319884966",
+      "totalMember": 5,
+      "tanCanManage": true,
+      "tanRole": "owner",
+      "lockSendMsg": true,
+      "missingMembers": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "missingDeputies": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "ok": false,
+      "duplicatesByName": 1
+    },
+    {
+      "source": "GR SĂN SALE!A21",
+      "name": "DEAL GOM KHU VỰC",
+      "found": true,
+      "groupId": "8026950483181513294",
+      "creatorId": "111797731319884966",
+      "totalMember": 5,
+      "tanCanManage": true,
+      "tanRole": "owner",
+      "lockSendMsg": true,
+      "missingMembers": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "missingDeputies": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "ok": false,
+      "duplicatesByName": 1
+    },
+    {
+      "source": "GR KIẾM TIỀN!A3",
+      "name": "LIÊN MINH CHỦ SHOP & NGƯỜI TIÊU DÙNG",
+      "found": true,
+      "groupId": "749024635360595790",
+      "creatorId": "111797731319884966",
+      "totalMember": 5,
+      "tanCanManage": true,
+      "tanRole": "owner",
+      "lockSendMsg": true,
+      "missingMembers": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "missingDeputies": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "ok": false,
+      "duplicatesByName": 1
+    },
+    {
+      "source": "GR KIẾM TIỀN!A4",
+      "name": "LIÊN MINH TIÊU DÙNG & ĐIỂM BÁN",
+      "found": true,
+      "groupId": "1000668212350635720",
+      "creatorId": "8290809350840802597",
+      "totalMember": 5,
+      "tanCanManage": true,
+      "tanRole": "admin",
+      "lockSendMsg": true,
+      "missingMembers": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "missingDeputies": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "ok": false,
+      "duplicatesByName": 1
+    },
+    {
+      "source": "GR KIẾM TIỀN!A5",
+      "name": "KHỞI NGHIỆP TỪ BẾP",
+      "found": true,
+      "groupId": "2009450339256719560",
+      "creatorId": "8290809350840802597",
+      "totalMember": 5,
+      "tanCanManage": true,
+      "tanRole": "admin",
+      "lockSendMsg": true,
+      "missingMembers": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "missingDeputies": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "ok": false,
+      "duplicatesByName": 1
+    },
+    {
+      "source": "GR KIẾM TIỀN!A6",
+      "name": "KIẾM THÊM 10TR/1 THÁNG VỚI AFF",
+      "found": true,
+      "groupId": "4315328532305639624",
+      "creatorId": "8290809350840802597",
+      "totalMember": 5,
+      "tanCanManage": true,
+      "tanRole": "admin",
+      "lockSendMsg": true,
+      "missingMembers": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "missingDeputies": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "ok": false,
+      "duplicatesByName": 1
+    },
+    {
+      "source": "GR KIẾM TIỀN!A7",
+      "name": "MẸ BỈM KIẾM THÊM THU NHẬP TẠI NHÀ",
+      "found": true,
+      "groupId": "6801356757822020936",
+      "creatorId": "8290809350840802597",
+      "totalMember": 5,
+      "tanCanManage": true,
+      "tanRole": "admin",
+      "lockSendMsg": true,
+      "missingMembers": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "missingDeputies": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "ok": false,
+      "duplicatesByName": 1
+    },
+    {
+      "source": "GR KIẾM TIỀN!A8",
+      "name": "CỘNG ĐỒNG TẠO DÒNG TIỀN",
+      "found": true,
+      "groupId": "7161700802920128584",
+      "creatorId": "8290809350840802597",
+      "totalMember": 5,
+      "tanCanManage": true,
+      "tanRole": "admin",
+      "lockSendMsg": true,
+      "missingMembers": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "missingDeputies": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "ok": false,
+      "duplicatesByName": 1
+    },
+    {
+      "source": "GR KIẾM TIỀN!A9",
+      "name": "MẸ BỈM BÁN HÀNG TẠI NHÀ",
+      "found": true,
+      "groupId": "532300998038733896",
+      "creatorId": "8290809350840802597",
+      "totalMember": 5,
+      "tanCanManage": true,
+      "tanRole": "admin",
+      "lockSendMsg": true,
+      "missingMembers": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "missingDeputies": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "ok": false,
+      "duplicatesByName": 1
+    },
+    {
+      "source": "GR KIẾM TIỀN!A10",
+      "name": "LIÊN MINH DỊCH VỤ & BÁN CHÉO KH",
+      "found": true,
+      "groupId": "2766122696544576840",
+      "creatorId": "8290809350840802597",
+      "totalMember": 5,
+      "tanCanManage": true,
+      "tanRole": "admin",
+      "lockSendMsg": true,
+      "missingMembers": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "missingDeputies": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "ok": false,
+      "duplicatesByName": 1
+    },
+    {
+      "source": "GR KIẾM TIỀN!A11",
+      "name": "ĐIỂM HẸN GIAO TIỆN ÍCH CƯ DÂN",
+      "found": true,
+      "groupId": "5107747661888292041",
+      "creatorId": "8290809350840802597",
+      "totalMember": 5,
+      "tanCanManage": true,
+      "tanRole": "admin",
+      "lockSendMsg": true,
+      "missingMembers": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "missingDeputies": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "ok": false,
+      "duplicatesByName": 1
+    },
+    {
+      "source": "GR KIẾM TIỀN!A12",
+      "name": "CỘNG ĐỒNG KINH DOANH 0 VỐN",
+      "found": true,
+      "groupId": "7773899531257588169",
+      "creatorId": "8290809350840802597",
+      "totalMember": 5,
+      "tanCanManage": true,
+      "tanRole": "admin",
+      "lockSendMsg": true,
+      "missingMembers": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "missingDeputies": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "ok": false,
+      "duplicatesByName": 1
+    },
+    {
+      "source": "GR KIẾM TIỀN!A13",
+      "name": "CỘNG ĐỒNG CÓ KHÁCH - CÙNG TẠO DOANH THU",
+      "found": true,
+      "groupId": "784208457601337545",
+      "creatorId": "8290809350840802597",
+      "totalMember": 5,
+      "tanCanManage": true,
+      "tanRole": "admin",
+      "lockSendMsg": true,
+      "missingMembers": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "missingDeputies": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "ok": false,
+      "duplicatesByName": 1
+    },
+    {
+      "source": "GR KIẾM TIỀN!A14",
+      "name": "NGUỒN HÀNG GIÁ TỐT",
+      "found": true,
+      "groupId": "7394767032621685172",
+      "creatorId": "5805558301117866426",
+      "totalMember": 5,
+      "tanCanManage": true,
+      "tanRole": "admin",
+      "lockSendMsg": true,
+      "missingMembers": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "missingDeputies": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "ok": false,
+      "duplicatesByName": 1
+    },
+    {
+      "source": "GR KIẾM TIỀN!A15",
+      "name": "KHO DEAL SỈ & COMBO",
+      "found": true,
+      "groupId": "693293137991251636",
+      "creatorId": "5805558301117866426",
+      "totalMember": 5,
+      "tanCanManage": true,
+      "tanRole": "admin",
+      "lockSendMsg": true,
+      "missingMembers": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "missingDeputies": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "ok": false,
+      "duplicatesByName": 1
+    },
+    {
+      "source": "GR KIẾM TIỀN!A16",
+      "name": "LIÊN MINH CHỦ KÊNH & CHỦ CỘNG ĐỒNG",
+      "found": true,
+      "groupId": "2783010644376361396",
+      "creatorId": "5805558301117866426",
+      "totalMember": 5,
+      "tanCanManage": true,
+      "tanRole": "admin",
+      "lockSendMsg": true,
+      "missingMembers": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "missingDeputies": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "ok": false,
+      "duplicatesByName": 1
+    },
+    {
+      "source": "GR KIẾM TIỀN!A17",
+      "name": "ĐIỂM GIAO - NHẬN TIỆN LỢI",
+      "found": true,
+      "groupId": "5269021278981813812",
+      "creatorId": "5805558301117866426",
+      "totalMember": 5,
+      "tanCanManage": true,
+      "tanRole": "admin",
+      "lockSendMsg": true,
+      "missingMembers": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "missingDeputies": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "ok": false,
+      "duplicatesByName": 1
+    },
+    {
+      "source": "GR KIẾM TIỀN!A18",
+      "name": "LIÊN MINH ĐIỂM BÁN",
+      "found": true,
+      "groupId": "7070504011235810612",
+      "creatorId": "5805558301117866426",
+      "totalMember": 5,
+      "tanCanManage": true,
+      "tanRole": "admin",
+      "lockSendMsg": true,
+      "missingMembers": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "missingDeputies": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "ok": false,
+      "duplicatesByName": 1
+    },
+    {
+      "source": "GR KIẾM TIỀN!A19",
+      "name": "KHỞI NGHIỆP TAY KHÔNG ĐẾN THÀNH CÔNG",
+      "found": true,
+      "groupId": "2170460072032805172",
+      "creatorId": "5805558301117866426",
+      "totalMember": 7,
+      "tanCanManage": true,
+      "tanRole": "admin",
+      "lockSendMsg": true,
+      "missingMembers": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "missingDeputies": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "ok": false,
+      "duplicatesByName": 1
+    },
+    {
+      "source": "GR KIẾM TIỀN!A20",
+      "name": "CTV BÁN HÀNG TẠI NHÀ",
+      "found": true,
+      "groupId": "2819038891664676916",
+      "creatorId": "5805558301117866426",
+      "totalMember": 5,
+      "tanCanManage": true,
+      "tanRole": "admin",
+      "lockSendMsg": true,
+      "missingMembers": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "missingDeputies": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "ok": false,
+      "duplicatesByName": 1
+    },
+    {
+      "source": "GR KIẾM TIỀN!A21",
+      "name": "SALE TỰ DO - HÀNG ĐA DẠNG",
+      "found": true,
+      "groupId": "5304768051243087797",
+      "creatorId": "5805558301117866426",
+      "totalMember": 5,
+      "tanCanManage": true,
+      "tanRole": "admin",
+      "lockSendMsg": true,
+      "missingMembers": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "missingDeputies": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "ok": false,
+      "duplicatesByName": 1
+    },
+    {
+      "source": "GR KIẾM TIỀN!A22",
+      "name": "CÙNG NHAU LÀM GIÀU BẰNG AFFILIATE",
+      "found": true,
+      "groupId": "7682702739875255477",
+      "creatorId": "5805558301117866426",
+      "totalMember": 8,
+      "tanCanManage": true,
+      "tanRole": "admin",
+      "lockSendMsg": true,
+      "missingMembers": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "missingDeputies": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "ok": false,
+      "duplicatesByName": 1
+    },
+    {
+      "source": "GR KIẾM TIỀN!A23",
+      "name": "LÀM GIÀU KHÔNG KHÓ",
+      "found": true,
+      "groupId": "8115041707200827061",
+      "creatorId": "5805558301117866426",
+      "totalMember": 5,
+      "tanCanManage": true,
+      "tanRole": "admin",
+      "lockSendMsg": true,
+      "missingMembers": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "missingDeputies": [
+        "Nam",
+        "Trần Mạnh Tiến"
+      ],
+      "ok": false,
+      "duplicatesByName": 1
+    },
+    {
+      "source": "GR KIẾM TIỀN!A24",
+      "name": "KINH DOANH KHÔNG MẤT VỐN",
+      "found": true,
+      "groupId": "1772170231216545971",
+      "creatorId": "3397715981697951756",
+      "totalMember": 6,
+      "tanCanManage": true,
+      "tanRole": "admin",
+      "lockSendMsg": true,
+      "missingMembers": [
+        "Trần Mạnh Tiến"
+      ],
+      "missingDeputies": [
+        "Trần Mạnh Tiến"
+      ],
+      "ok": false,
+      "duplicatesByName": 1
+    },
+    {
+      "source": "GR KIẾM TIỀN!A25",
+      "name": "KINH DOANH F&B KHÔNG CẦN MẶT BẰNG",
+      "found": true,
+      "groupId": "4582452683200202675",
+      "creatorId": "3397715981697951756",
+      "totalMember": 6,
+      "tanCanManage": true,
+      "tanRole": "admin",
+      "lockSendMsg": true,
+      "missingMembers": [
+        "Trần Mạnh Tiến"
+      ],
+      "missingDeputies": [
+        "Trần Mạnh Tiến"
+      ],
+      "ok": false,
+      "duplicatesByName": 1
+    },
+    {
+      "source": "GR KIẾM TIỀN!A26",
+      "name": "CÙNG NHAU MỞ ĐIỂM KINH DOANH",
+      "found": true,
+      "groupId": "4978833771948113203",
+      "creatorId": "3397715981697951756",
+      "totalMember": 6,
+      "tanCanManage": true,
+      "tanRole": "admin",
+      "lockSendMsg": true,
+      "missingMembers": [
+        "Trần Mạnh Tiến"
+      ],
+      "missingDeputies": [
+        "Trần Mạnh Tiến"
+      ],
+      "ok": false,
+      "duplicatesByName": 1
+    },
+    {
+      "source": "GR KIẾM TIỀN!A27",
+      "name": "VIỆC LÀM THÊM CHO SINH VIÊN KHỞI NGHIỆP",
+      "found": true,
+      "groupId": "7284711966070758707",
+      "creatorId": "3397715981697951756",
+      "totalMember": 6,
+      "tanCanManage": true,
+      "tanRole": "admin",
+      "lockSendMsg": true,
+      "missingMembers": [
+        "Trần Mạnh Tiến"
+      ],
+      "missingDeputies": [
+        "Trần Mạnh Tiến"
+      ],
+      "ok": false,
+      "duplicatesByName": 1
+    },
+    {
+      "source": "GR KIẾM TIỀN!A28",
+      "name": "KIẾM THÊM 20 TRIỆU 1 THÁNG CHỈ VỚI ĐIỆN THOẠI",
+      "found": true,
+      "groupId": "583238071272550451",
+      "creatorId": "3397715981697951756",
+      "totalMember": 6,
+      "tanCanManage": true,
+      "tanRole": "admin",
+      "lockSendMsg": true,
+      "missingMembers": [
+        "Trần Mạnh Tiến"
+      ],
+      "missingDeputies": [
+        "Trần Mạnh Tiến"
+      ],
+      "ok": false,
+      "duplicatesByName": 1
+    },
+    {
+      "source": "GR THƯƠNG HIỆU!A3",
+      "name": "THỰC ĐƠN MỖI TUẦN - BẾP YÊU THƯƠNG",
+      "found": true,
+      "groupId": "3321464028746683955",
+      "creatorId": "3397715981697951756",
+      "totalMember": 6,
+      "tanCanManage": true,
+      "tanRole": "admin",
+      "lockSendMsg": true,
+      "missingMembers": [
+        "Trần Mạnh Tiến"
+      ],
+      "missingDeputies": [
+        "Trần Mạnh Tiến"
+      ],
+      "ok": false,
+      "duplicatesByName": 1
+    },
+    {
+      "source": "GR THƯƠNG HIỆU!A4",
+      "name": "HÔM NAY BẾP CÓ GÌ?",
+      "found": true,
+      "groupId": "5520101905984878512",
+      "creatorId": "3397715981697951756",
+      "totalMember": 6,
+      "tanCanManage": true,
+      "tanRole": "admin",
+      "lockSendMsg": true,
+      "missingMembers": [
+        "Trần Mạnh Tiến"
+      ],
+      "missingDeputies": [
+        "Trần Mạnh Tiến"
+      ],
+      "ok": false,
+      "duplicatesByName": 1
+    },
+    {
+      "source": "GR THƯƠNG HIỆU!A5",
+      "name": "KHỎE LÀ ĐẸP - BẾP YÊU THƯƠNG",
+      "found": true,
+      "groupId": "7970093089126569392",
+      "creatorId": "3397715981697951756",
+      "totalMember": 6,
+      "tanCanManage": true,
+      "tanRole": "admin",
+      "lockSendMsg": true,
+      "missingMembers": [
+        "Trần Mạnh Tiến"
+      ],
+      "missingDeputies": [
+        "Trần Mạnh Tiến"
+      ],
+      "ok": false,
+      "duplicatesByName": 1
+    },
+    {
+      "source": "GR THƯƠNG HIỆU!A6",
+      "name": "SỨC KHỎE 24/7 - BẾP YÊU THƯƠNG",
+      "found": true,
+      "groupId": "8690649238531425200",
+      "creatorId": "3397715981697951756",
+      "totalMember": 6,
+      "tanCanManage": true,
+      "tanRole": "admin",
+      "lockSendMsg": true,
+      "missingMembers": [
+        "Trần Mạnh Tiến"
+      ],
+      "missingDeputies": [
+        "Trần Mạnh Tiến"
+      ],
+      "ok": false,
+      "duplicatesByName": 1
+    },
+    {
+      "source": "GR THƯƠNG HIỆU!A7",
+      "name": "CÔNG THỨC SỮA HẠT CÙNG BẾP YÊU THƯƠNG",
+      "found": true,
+      "groupId": "403950055938014896",
+      "creatorId": "3397715981697951756",
+      "totalMember": 6,
+      "tanCanManage": true,
+      "tanRole": "admin",
+      "lockSendMsg": true,
+      "missingMembers": [
+        "Trần Mạnh Tiến"
+      ],
+      "missingDeputies": [
+        "Trần Mạnh Tiến"
+      ],
+      "ok": false,
+      "duplicatesByName": 1
+    },
+    {
+      "source": "GR THƯƠNG HIỆU!A8",
+      "name": "THỰC ĐƠN GIẢM CÂN CÙNG BẾP YÊU THƯƠNG",
+      "found": true,
+      "groupId": "1122544676280155071",
+      "creatorId": "5858047260147726944",
+      "totalMember": 3,
+      "tanCanManage": true,
+      "tanRole": "admin",
+      "lockSendMsg": true,
+      "missingMembers": [
+        "Quỳnh Đoàn",
+        "Nguyễn Hữu Huy",
+        "Nam",
+        "Phương Anh"
+      ],
+      "missingDeputies": [
+        "Quỳnh Đoàn",
+        "Nguyễn Hữu Huy",
+        "Nam",
+        "Phương Anh"
+      ],
+      "ok": false,
+      "duplicatesByName": 1
+    },
+    {
+      "source": "GR THƯƠNG HIỆU!A9",
+      "name": "DƯỠNG NHAN CÙNG BẾP",
+      "found": true,
+      "groupId": "1554883643807048127",
+      "creatorId": "5858047260147726944",
+      "totalMember": 3,
+      "tanCanManage": true,
+      "tanRole": "admin",
+      "lockSendMsg": true,
+      "missingMembers": [
+        "Quỳnh Đoàn",
+        "Nguyễn Hữu Huy",
+        "Nam",
+        "Phương Anh"
+      ],
+      "missingDeputies": [
+        "Quỳnh Đoàn",
+        "Nguyễn Hữu Huy",
+        "Nam",
+        "Phương Anh"
+      ],
+      "ok": false,
+      "duplicatesByName": 1
+    },
+    {
+      "source": "GR THƯƠNG HIỆU!A10",
+      "name": "BẾP YÊU THƯƠNG - GIỌT LÀNH YÊU THƯƠNG",
+      "found": true,
+      "groupId": "4076922525365243071",
+      "creatorId": "5858047260147726944",
+      "totalMember": 3,
+      "tanCanManage": true,
+      "tanRole": "admin",
+      "lockSendMsg": true,
+      "missingMembers": [
+        "Quỳnh Đoàn",
+        "Nguyễn Hữu Huy",
+        "Nam",
+        "Phương Anh"
+      ],
+      "missingDeputies": [
+        "Quỳnh Đoàn",
+        "Nguyễn Hữu Huy",
+        "Nam",
+        "Phương Anh"
+      ],
+      "ok": false,
+      "duplicatesByName": 1
+    },
+    {
+      "source": "GR THƯƠNG HIỆU!A11",
+      "name": "BẾP YÊU THƯƠNG - BAN MAI THỨC GIẤC",
+      "found": true,
+      "groupId": "4689473097977263423",
+      "creatorId": "5858047260147726944",
+      "totalMember": 3,
+      "tanCanManage": true,
+      "tanRole": "admin",
+      "lockSendMsg": true,
+      "missingMembers": [
+        "Quỳnh Đoàn",
+        "Nguyễn Hữu Huy",
+        "Nam",
+        "Phương Anh"
+      ],
+      "missingDeputies": [
+        "Quỳnh Đoàn",
+        "Nguyễn Hữu Huy",
+        "Nam",
+        "Phương Anh"
+      ],
+      "ok": false,
+      "duplicatesByName": 1
+    },
+    {
+      "source": "GR THƯƠNG HIỆU!A12",
+      "name": "BẾP YÊU THƯƠNG - BÌNH MINH RỰC RỠ",
+      "found": true,
+      "groupId": "6995351292099908927",
+      "creatorId": "5858047260147726944",
+      "totalMember": 3,
+      "tanCanManage": true,
+      "tanRole": "admin",
+      "lockSendMsg": true,
+      "missingMembers": [
+        "Quỳnh Đoàn",
+        "Nguyễn Hữu Huy",
+        "Nam",
+        "Phương Anh"
+      ],
+      "missingDeputies": [
+        "Quỳnh Đoàn",
+        "Nguyễn Hữu Huy",
+        "Nam",
+        "Phương Anh"
+      ],
+      "ok": false,
+      "duplicatesByName": 1
+    },
+    {
+      "source": "GR THƯƠNG HIỆU!A13",
+      "name": "BẾP YÊU THƯƠNG - MẶT TRỜI BÉ CON",
+      "found": true,
+      "groupId": "438007978439684671",
+      "creatorId": "5858047260147726944",
+      "totalMember": 3,
+      "tanCanManage": true,
+      "tanRole": "admin",
+      "lockSendMsg": true,
+      "missingMembers": [
+        "Quỳnh Đoàn",
+        "Nguyễn Hữu Huy",
+        "Nam",
+        "Phương Anh"
+      ],
+      "missingDeputies": [
+        "Quỳnh Đoàn",
+        "Nguyễn Hữu Huy",
+        "Nam",
+        "Phương Anh"
+      ],
+      "ok": false,
+      "duplicatesByName": 1
+    }
+  ]
+}

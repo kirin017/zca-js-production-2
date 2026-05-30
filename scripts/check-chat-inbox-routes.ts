@@ -37,6 +37,7 @@ async function json(response: Response): Promise<unknown> {
 
 try {
     const { loadMessages, saveSyncedMessages } = await import("../server/src/store.ts");
+    const { addSession } = await import("../server/src/sessions.ts");
     const messagesRouter = (await import("../server/src/routes/messages.ts")).default;
     const now = "2020-01-01T00:00:00.000Z";
     const crowdedThreadId = "crowded";
@@ -55,6 +56,7 @@ try {
             sent_at: now,
             synced_at: now,
             updated_at: now,
+            msg_id: "local-u1",
         },
     ]);
 
@@ -168,6 +170,88 @@ try {
     assert.equal(body.ok, true);
     assert.equal(aiFetchCalls, 1);
     assert.match(aiRequestBodies[0] ?? "", /LATEST_UNPINNED_MESSAGE/);
+
+    const recentSyncMaps: Record<string, string | number>[] = [];
+    addSession("bot-sync", {
+        accountId: "bot-sync",
+        ownId: "bot-sync",
+        loginAt: new Date(),
+        api: {
+            getRecentMessages: async (threadIdLocalMsgId: Record<string, string | number>) => {
+                recentSyncMaps.push({ ...threadIdLocalMsgId });
+                if (recentSyncMaps.length === 1) {
+                    return {
+                        lastActionId: "a1",
+                        lastActionIdOther: "o1",
+                        more: 1,
+                        clearUnreads: [{ actionId: "a1", idTo: "u-new", lastMsgId: "local-u-new", isGroup: 0, type: 0 }],
+                        msgs: [{
+                            type: 0,
+                            threadId: "u-new",
+                            data: {
+                                uidFrom: "u-new",
+                                idTo: "bot-sync",
+                                msg: "new dm",
+                                ts: Date.parse(now),
+                                msgId: "local-u-new",
+                            },
+                        }],
+                        groupMsgs: [],
+                        pageMsgs: [],
+                    };
+                }
+
+                return {
+                    lastActionId: "a2",
+                    lastActionIdOther: "o2",
+                    more: 0,
+                    clearUnreads: [],
+                    msgs: [],
+                    groupMsgs: [{
+                        type: 1,
+                        data: {
+                            idTo: "g-new",
+                            uidFrom: "member-1",
+                            msg: "new group",
+                            ts: Date.parse(now),
+                            msgId: "local-g-new",
+                        },
+                    }],
+                    pageMsgs: [],
+                };
+            },
+        } as never,
+    });
+    saveSyncedMessages([
+        {
+            message_id: "sync-existing",
+            account_id: "bot-sync",
+            thread_id: "u-existing",
+            thread_type: "user",
+            direction: "inbound",
+            sender_id: "u-existing",
+            message_text: "existing",
+            timestamp: Date.parse(now),
+            sent_at: now,
+            synced_at: now,
+            updated_at: now,
+            msg_id: "local-existing",
+        },
+    ]);
+
+    response = await messagesRouter.request("/bot-sync/sync/recent", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ maxBatches: 5 }),
+    });
+    assert.equal(response.status, 200);
+    body = (await json(response)) as ApiBody<{ batches?: number; run?: { inserted?: number } }>;
+    assert.equal(body.ok, true);
+    assert.equal(body.data?.batches, 2);
+    assert.equal(body.data?.run?.inserted, 2);
+    assert.equal(recentSyncMaps.length, 2);
+    assert.equal(recentSyncMaps[0]?.["u-existing"], "local-existing");
+    assert.equal(recentSyncMaps[1]?.["u-new"], "local-u-new");
 
     console.log("chat inbox route checks passed");
 } finally {

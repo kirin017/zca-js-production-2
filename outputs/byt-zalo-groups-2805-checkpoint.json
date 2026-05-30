@@ -1,0 +1,631 @@
+{
+  "accountId": "634345186169766319,111797731319884966,287231962953199012,270456143410967204,2056439531383200571,620279278505092015",
+  "workbook": "/Users/jin/zca-js/BYT_TỔNG HỢP GR ZALO & MÔ TẢ, QUY ĐỊNH GR_2805.xlsx",
+  "updatedAt": "2026-05-28T14:37:15.185Z",
+  "groups": {
+    "GR SĂN SALE!A3:HỘI GOM ĐƠN GIÁ TỐT": {
+      "name": "HỘI GOM ĐƠN GIÁ TỐT",
+      "source": "GR SĂN SALE!A3",
+      "updatedAt": "2026-05-28T14:37:02.744Z",
+      "errors": [
+        "Không đủ quyền."
+      ],
+      "groupId": "5148560983495480408",
+      "created": true,
+      "noteCreated": true,
+      "welcomeSent": true,
+      "completed": false
+    },
+    "GR SĂN SALE!A4:MUA LẺ RẺ NHƯ MUA BUÔN": {
+      "name": "MUA LẺ RẺ NHƯ MUA BUÔN",
+      "source": "GR SĂN SALE!A4",
+      "updatedAt": "2026-05-28T14:37:06.878Z",
+      "errors": [
+        "Không đủ quyền."
+      ],
+      "groupId": "5182900380990638790",
+      "created": true,
+      "noteCreated": true,
+      "welcomeSent": true,
+      "completed": false
+    },
+    "GR SĂN SALE!A5:RỦ NHAU MUA CHUNG": {
+      "name": "RỦ NHAU MUA CHUNG",
+      "source": "GR SĂN SALE!A5",
+      "updatedAt": "2026-05-28T14:37:11.050Z",
+      "errors": [
+        "Không đủ quyền."
+      ],
+      "groupId": "7200543799908445894",
+      "created": true,
+      "noteCreated": true,
+      "welcomeSent": true,
+      "completed": false
+    },
+    "GR SĂN SALE!A6:NGHIỆN SALE": {
+      "name": "NGHIỆN SALE",
+      "source": "GR SĂN SALE!A6",
+      "updatedAt": "2026-05-28T14:37:15.185Z",
+      "errors": [
+        "Không đủ quyền."
+      ],
+      "groupId": "571143994892831430",
+      "created": true,
+      "noteCreated": true,
+      "welcomeSent": true,
+      "completed": false
+    },
+    "GR SĂN SALE!A7:SALE SẬP SÀN": {
+      "name": "SALE SẬP SÀN",
+      "source": "GR SĂN SALE!A7",
+      "updatedAt": "2026-05-28T14:11:08.510Z",
+      "errors": [],
+      "groupId": "3021126381069100230",
+      "created": true,
+      "noteCreated": true,
+      "welcomeSent": true,
+      "completed": true
+    },
+    "GR SĂN SALE!A8:MÓN NGON GIÁ HỜI": {
+      "name": "MÓN NGON GIÁ HỜI",
+      "source": "GR SĂN SALE!A8",
+      "updatedAt": "2026-05-28T14:11:11.575Z",
+      "errors": [],
+      "groupId": "3813756616464890310",
+      "created": true,
+      "noteCreated": true,
+      "welcomeSent": true,
+      "completed": true
+    },
+    "GR SĂN SALE!A9:CHỢ SỈ TIÊU DÙNG THÔNG MINH": {
+      "name": "CHỢ SỈ TIÊU DÙNG THÔNG MINH",
+      "source": "GR SĂN SALE!A9",
+      "updatedAt": "2026-05-28T14:11:14.639Z",
+      "errors": [],
+      "groupId": "6876228002232865350",
+      "created": true,
+      "noteCreated": true,
+      "welcomeSent": true,
+      "completed": true
+    },
+    "GR SĂN SALE!A10:CỘNG ĐỒNG TIÊU DÙNG THÔNG MINH": {
+      "name": "CỘNG ĐỒNG TIÊU DÙNG THÔNG MINH",
+      "source": "GR SĂN SALE!A10",
+      "updatedAt": "2026-05-28T14:11:17.703Z",
+      "errors": [],
+      "groupId": "6948346069024451910",
+      "created": true,
+      "noteCreated": true,
+      "welcomeSent": true,
+      "completed": true
+    },
+    "GR SĂN SALE!A11:HỘI GOM ĐƠN GIÁ GỐC": {
+      "name": "HỘI GOM ĐƠN GIÁ GỐC",
+      "source": "GR SĂN SALE!A11",
+      "updatedAt": "2026-05-28T14:11:21.290Z",
+      "errors": [],
+      "groupId": "391002758551914566",
+      "created": true,
+      "completed": true,
+      "noteCreated": true,
+      "welcomeSent": true
+    },
+    "GR SĂN SALE!A12:SĂN GIÁ TỐT": {
+      "name": "SĂN GIÁ TỐT",
+      "source": "GR SĂN SALE!A12",
+      "updatedAt": "2026-05-28T14:11:24.358Z",
+      "errors": [],
+      "groupId": "1183615402030095686",
+      "created": true,
+      "noteCreated": true,
+      "welcomeSent": true,
+      "completed": true
+    },
+    "GR SĂN SALE!A13:LIÊN MINH MUA CHUNG KHU VỰC": {
+      "name": "LIÊN MINH MUA CHUNG KHU VỰC",
+      "source": "GR SĂN SALE!A13",
+      "updatedAt": "2026-05-28T14:11:30.837Z",
+      "errors": [],
+      "completed": true,
+      "groupId": "7091614633096587329",
+      "created": true,
+      "noteCreated": true,
+      "welcomeSent": true
+    },
+    "GR SĂN SALE!A14:LIÊN MINH SẢN PHẨM CHẤT LƯỢNG": {
+      "name": "LIÊN MINH SẢN PHẨM CHẤT LƯỢNG",
+      "source": "GR SĂN SALE!A14",
+      "updatedAt": "2026-05-28T14:11:37.233Z",
+      "errors": [],
+      "completed": true,
+      "groupId": "2119514202202658625",
+      "created": true,
+      "noteCreated": true,
+      "welcomeSent": true
+    },
+    "GR SĂN SALE!A15:LIÊN MINH SỐNG TIỆN ÍCH": {
+      "name": "LIÊN MINH SỐNG TIỆN ÍCH",
+      "source": "GR SĂN SALE!A15",
+      "updatedAt": "2026-05-28T14:11:43.606Z",
+      "errors": [],
+      "completed": true,
+      "groupId": "4209214115495768129",
+      "created": true,
+      "noteCreated": true,
+      "welcomeSent": true
+    },
+    "GR SĂN SALE!A16:CLUB TIÊU DÙNG THÔNG MINH": {
+      "name": "CLUB TIÊU DÙNG THÔNG MINH",
+      "source": "GR SĂN SALE!A16",
+      "updatedAt": "2026-05-28T14:11:50.159Z",
+      "errors": [],
+      "completed": true,
+      "groupId": "6621769675408613070",
+      "created": true,
+      "noteCreated": true,
+      "welcomeSent": true
+    },
+    "GR SĂN SALE!A17:VÒNG TRÒN DEAL TỐT": {
+      "name": "VÒNG TRÒN DEAL TỐT",
+      "source": "GR SĂN SALE!A17",
+      "updatedAt": "2026-05-28T14:11:54.284Z",
+      "errors": [
+        "Retry limit"
+      ],
+      "completed": false,
+      "groupId": "9071769653502490830",
+      "created": true
+    },
+    "GR SĂN SALE!A18:CỘNG ĐỒNG GOM DEAL": {
+      "name": "CỘNG ĐỒNG GOM DEAL",
+      "source": "GR SĂN SALE!A18",
+      "updatedAt": "2026-05-28T14:12:00.661Z",
+      "errors": [],
+      "completed": true,
+      "groupId": "712996388072279246",
+      "created": true,
+      "noteCreated": true,
+      "welcomeSent": true
+    },
+    "GR SĂN SALE!A19:MUA CHUNG GIÁ BUÔN": {
+      "name": "MUA CHUNG GIÁ BUÔN",
+      "source": "GR SĂN SALE!A19",
+      "updatedAt": "2026-05-28T14:12:07.027Z",
+      "errors": [],
+      "completed": true,
+      "groupId": "1361504838691542990",
+      "created": true,
+      "noteCreated": true,
+      "welcomeSent": true
+    },
+    "GR SĂN SALE!A20:MỖI TUẦN MỘT ĐỢT GOM DEAL": {
+      "name": "MỖI TUẦN MỘT ĐỢT GOM DEAL",
+      "source": "GR SĂN SALE!A20",
+      "updatedAt": "2026-05-28T14:12:13.538Z",
+      "errors": [],
+      "groupId": "4171778493273570510",
+      "created": true,
+      "noteCreated": true,
+      "welcomeSent": true,
+      "completed": true
+    },
+    "GR SĂN SALE!A21:DEAL GOM KHU VỰC": {
+      "name": "DEAL GOM KHU VỰC",
+      "source": "GR SĂN SALE!A21",
+      "updatedAt": "2026-05-28T14:12:19.895Z",
+      "errors": [],
+      "groupId": "8026950483181513294",
+      "created": true,
+      "noteCreated": true,
+      "welcomeSent": true,
+      "completed": true
+    },
+    "GR KIẾM TIỀN!A3:LIÊN MINH CHỦ SHOP & NGƯỜI TIÊU DÙNG": {
+      "name": "LIÊN MINH CHỦ SHOP & NGƯỜI TIÊU DÙNG",
+      "source": "GR KIẾM TIỀN!A3",
+      "updatedAt": "2026-05-28T14:12:26.277Z",
+      "errors": [],
+      "groupId": "749024635360595790",
+      "created": true,
+      "noteCreated": true,
+      "welcomeSent": true,
+      "completed": true
+    },
+    "GR KIẾM TIỀN!A4:LIÊN MINH TIÊU DÙNG & ĐIỂM BÁN": {
+      "name": "LIÊN MINH TIÊU DÙNG & ĐIỂM BÁN",
+      "source": "GR KIẾM TIỀN!A4",
+      "updatedAt": "2026-05-28T14:18:02.366Z",
+      "errors": [],
+      "completed": true,
+      "groupId": "9012189597266067017",
+      "created": true,
+      "noteCreated": true,
+      "welcomeSent": true
+    },
+    "GR KIẾM TIỀN!A5:KHỞI NGHIỆP TỪ BẾP": {
+      "name": "KHỞI NGHIỆP TỪ BẾP",
+      "source": "GR KIẾM TIỀN!A5",
+      "updatedAt": "2026-05-28T14:18:08.815Z",
+      "errors": [],
+      "groupId": "7715137511789668425",
+      "created": true,
+      "noteCreated": true,
+      "welcomeSent": true,
+      "completed": true
+    },
+    "GR KIẾM TIỀN!A6:KIẾM THÊM 10TR/1 THÁNG VỚI AFF": {
+      "name": "KIẾM THÊM 10TR/1 THÁNG VỚI AFF",
+      "source": "GR KIẾM TIỀN!A6",
+      "updatedAt": "2026-05-28T14:18:15.203Z",
+      "errors": [],
+      "groupId": "5409259317667006537",
+      "created": true,
+      "noteCreated": true,
+      "welcomeSent": true,
+      "completed": true
+    },
+    "GR KIẾM TIỀN!A7:MẸ BỈM KIẾM THÊM THU NHẬP TẠI NHÀ": {
+      "name": "MẸ BỈM KIẾM THÊM THU NHẬP TẠI NHÀ",
+      "source": "GR KIẾM TIỀN!A7",
+      "updatedAt": "2026-05-28T14:18:21.650Z",
+      "errors": [],
+      "groupId": "3355719593929993673",
+      "created": true,
+      "noteCreated": true,
+      "welcomeSent": true,
+      "completed": true
+    },
+    "GR KIẾM TIỀN!A8:CỘNG ĐỒNG TẠO DÒNG TIỀN": {
+      "name": "CỘNG ĐỒNG TẠO DÒNG TIỀN",
+      "source": "GR KIẾM TIỀN!A8",
+      "updatedAt": "2026-05-28T14:18:28.067Z",
+      "errors": [],
+      "groupId": "1410141464306110665",
+      "created": true,
+      "noteCreated": true,
+      "welcomeSent": true,
+      "completed": true
+    },
+    "GR KIẾM TIỀN!A9:MẸ BỈM BÁN HÀNG TẠI NHÀ": {
+      "name": "MẸ BỈM BÁN HÀNG TẠI NHÀ",
+      "source": "GR KIẾM TIỀN!A9",
+      "updatedAt": "2026-05-28T14:18:34.606Z",
+      "errors": [],
+      "groupId": "8615861285076317385",
+      "created": true,
+      "noteCreated": true,
+      "welcomeSent": true,
+      "completed": true
+    },
+    "GR KIẾM TIỀN!A10:LIÊN MINH DỊCH VỤ & BÁN CHÉO KH": {
+      "name": "LIÊN MINH DỊCH VỤ & BÁN CHÉO KH",
+      "source": "GR KIẾM TIỀN!A10",
+      "updatedAt": "2026-05-28T14:18:41.076Z",
+      "errors": [],
+      "groupId": "6237926596410578377",
+      "created": true,
+      "noteCreated": true,
+      "welcomeSent": true,
+      "completed": true
+    },
+    "GR KIẾM TIỀN!A11:ĐIỂM HẸN GIAO TIỆN ÍCH CƯ DÂN": {
+      "name": "ĐIỂM HẸN GIAO TIỆN ÍCH CƯ DÂN",
+      "source": "GR KIẾM TIỀN!A11",
+      "updatedAt": "2026-05-28T14:18:47.519Z",
+      "errors": [],
+      "groupId": "3895879419709092936",
+      "created": true,
+      "noteCreated": true,
+      "welcomeSent": true,
+      "completed": true
+    },
+    "GR KIẾM TIỀN!A12:CỘNG ĐỒNG KINH DOANH 0 VỐN": {
+      "name": "CỘNG ĐỒNG KINH DOANH 0 VỐN",
+      "source": "GR KIẾM TIỀN!A12",
+      "updatedAt": "2026-05-28T14:18:53.913Z",
+      "errors": [],
+      "groupId": "1950301290588526920",
+      "created": true,
+      "noteCreated": true,
+      "welcomeSent": true,
+      "completed": true
+    },
+    "GR KIẾM TIỀN!A13:CỘNG ĐỒNG CÓ KHÁCH - CÙNG TẠO DOANH THU": {
+      "name": "CỘNG ĐỒNG CÓ KHÁCH - CÙNG TẠO DOANH THU",
+      "source": "GR KIẾM TIỀN!A13",
+      "updatedAt": "2026-05-28T14:19:00.374Z",
+      "errors": [],
+      "groupId": "8795738638811117640",
+      "created": true,
+      "noteCreated": true,
+      "welcomeSent": true,
+      "completed": true
+    },
+    "GR KIẾM TIỀN!A14:NGUỒN HÀNG GIÁ TỐT": {
+      "name": "NGUỒN HÀNG GIÁ TỐT",
+      "source": "GR KIẾM TIỀN!A14",
+      "updatedAt": "2026-05-28T14:21:53.795Z",
+      "errors": [],
+      "completed": true,
+      "groupId": "3877277698179533482",
+      "created": true,
+      "noteCreated": true,
+      "welcomeSent": true
+    },
+    "GR KIẾM TIỀN!A15:KHO DEAL SỈ & COMBO": {
+      "name": "KHO DEAL SỈ & COMBO",
+      "source": "GR KIẾM TIỀN!A15",
+      "updatedAt": "2026-05-28T14:22:00.251Z",
+      "errors": [],
+      "groupId": "6543365798256797098",
+      "created": true,
+      "noteCreated": true,
+      "welcomeSent": true,
+      "completed": true
+    },
+    "GR KIẾM TIỀN!A16:LIÊN MINH CHỦ KÊNH & CHỦ CỘNG ĐỒNG": {
+      "name": "LIÊN MINH CHỦ KÊNH & CHỦ CỘNG ĐỒNG",
+      "source": "GR KIẾM TIỀN!A16",
+      "updatedAt": "2026-05-28T14:22:06.649Z",
+      "errors": [],
+      "groupId": "8488893348936501930",
+      "created": true,
+      "noteCreated": true,
+      "welcomeSent": true,
+      "completed": true
+    },
+    "GR KIẾM TIỀN!A17:ĐIỂM GIAO - NHẬN TIỆN LỢI": {
+      "name": "ĐIỂM GIAO - NHẬN TIỆN LỢI",
+      "source": "GR KIẾM TIỀN!A17",
+      "updatedAt": "2026-05-28T14:22:13.041Z",
+      "errors": [],
+      "groupId": "1895720800716662058",
+      "created": true,
+      "noteCreated": true,
+      "welcomeSent": true,
+      "completed": true
+    },
+    "GR KIẾM TIỀN!A18:LIÊN MINH ĐIỂM BÁN": {
+      "name": "LIÊN MINH ĐIỂM BÁN",
+      "source": "GR KIẾM TIỀN!A18",
+      "updatedAt": "2026-05-28T14:22:19.439Z",
+      "errors": [],
+      "groupId": "3553022373224058410",
+      "created": true,
+      "noteCreated": true,
+      "welcomeSent": true,
+      "completed": true
+    },
+    "GR KIẾM TIỀN!A19:KHỞI NGHIỆP TAY KHÔNG ĐẾN THÀNH CÔNG": {
+      "name": "KHỞI NGHIỆP TAY KHÔNG ĐẾN THÀNH CÔNG",
+      "source": "GR KIẾM TIỀN!A19",
+      "updatedAt": "2026-05-28T14:22:25.874Z",
+      "errors": [],
+      "groupId": "5570569037131903530",
+      "created": true,
+      "noteCreated": true,
+      "welcomeSent": true,
+      "completed": true
+    },
+    "GR KIẾM TIỀN!A20:CTV BÁN HÀNG TẠI NHÀ": {
+      "name": "CTV BÁN HÀNG TẠI NHÀ",
+      "source": "GR KIẾM TIỀN!A20",
+      "updatedAt": "2026-05-28T14:22:32.254Z",
+      "errors": [],
+      "groupId": "8380805308587002666",
+      "created": true,
+      "noteCreated": true,
+      "welcomeSent": true,
+      "completed": true
+    },
+    "GR KIẾM TIỀN!A21:SALE TỰ DO - HÀNG ĐA DẠNG": {
+      "name": "SALE TỰ DO - HÀNG ĐA DẠNG",
+      "source": "GR KIẾM TIỀN!A21",
+      "updatedAt": "2026-05-28T14:22:38.678Z",
+      "errors": [],
+      "groupId": "1932031622493316267",
+      "created": true,
+      "noteCreated": true,
+      "welcomeSent": true,
+      "completed": true
+    },
+    "GR KIẾM TIỀN!A22:CÙNG NHAU LÀM GIÀU BẰNG AFFILIATE": {
+      "name": "CÙNG NHAU LÀM GIÀU BẰNG AFFILIATE",
+      "source": "GR KIẾM TIỀN!A22",
+      "updatedAt": "2026-05-28T14:22:45.113Z",
+      "errors": [],
+      "groupId": "4165785151311775659",
+      "created": true,
+      "noteCreated": true,
+      "welcomeSent": true,
+      "completed": true
+    },
+    "GR KIẾM TIỀN!A23:LÀM GIÀU KHÔNG KHÓ": {
+      "name": "LÀM GIÀU KHÔNG KHÓ",
+      "source": "GR KIẾM TIỀN!A23",
+      "updatedAt": "2026-05-28T14:22:51.551Z",
+      "errors": [],
+      "groupId": "2580507086924881323",
+      "created": true,
+      "noteCreated": true,
+      "welcomeSent": true,
+      "completed": true
+    },
+    "GR KIẾM TIỀN!A24:KINH DOANH KHÔNG MẤT VỐN": {
+      "name": "KINH DOANH KHÔNG MẤT VỐN",
+      "source": "GR KIẾM TIỀN!A24",
+      "updatedAt": "2026-05-28T14:25:01.027Z",
+      "errors": [],
+      "completed": true,
+      "groupId": "3113939091008492420",
+      "created": true,
+      "noteCreated": true,
+      "welcomeSent": true
+    },
+    "GR KIẾM TIỀN!A25:KINH DOANH F&B KHÔNG CẦN MẶT BẰNG": {
+      "name": "KINH DOANH F&B KHÔNG CẦN MẶT BẰNG",
+      "source": "GR KIẾM TIỀN!A25",
+      "updatedAt": "2026-05-28T14:25:07.430Z",
+      "errors": [],
+      "groupId": "880110795432899716",
+      "created": true,
+      "noteCreated": true,
+      "welcomeSent": true,
+      "completed": true
+    },
+    "GR KIẾM TIỀN!A26:CÙNG NHAU MỞ ĐIỂM KINH DOANH": {
+      "name": "CÙNG NHAU MỞ ĐIỂM KINH DOANH",
+      "source": "GR KIẾM TIỀN!A26",
+      "updatedAt": "2026-05-28T14:25:13.791Z",
+      "errors": [],
+      "groupId": "8554220918984134148",
+      "created": true,
+      "noteCreated": true,
+      "welcomeSent": true,
+      "completed": true
+    },
+    "GR KIẾM TIỀN!A27:VIỆC LÀM THÊM CHO SINH VIÊN KHỞI NGHIỆP": {
+      "name": "VIỆC LÀM THÊM CHO SINH VIÊN KHỞI NGHIỆP",
+      "source": "GR KIẾM TIỀN!A27",
+      "updatedAt": "2026-05-28T14:25:20.168Z",
+      "errors": [],
+      "groupId": "6248342725935230468",
+      "created": true,
+      "noteCreated": true,
+      "welcomeSent": true,
+      "completed": true
+    },
+    "GR KIẾM TIỀN!A28:KIẾM THÊM 20 TRIỆU 1 THÁNG CHỈ VỚI ĐIỆN THOẠI": {
+      "name": "KIẾM THÊM 20 TRIỆU 1 THÁNG CHỈ VỚI ĐIỆN THOẠI",
+      "source": "GR KIẾM TIỀN!A28",
+      "updatedAt": "2026-05-28T14:25:26.698Z",
+      "errors": [],
+      "groupId": "4302907534299333380",
+      "created": true,
+      "noteCreated": true,
+      "welcomeSent": true,
+      "completed": true
+    },
+    "GR THƯƠNG HIỆU!A3:THỰC ĐƠN MỖI TUẦN - BẾP YÊU THƯƠNG": {
+      "name": "THỰC ĐƠN MỖI TUẦN - BẾP YÊU THƯƠNG",
+      "source": "GR THƯƠNG HIỆU!A3",
+      "updatedAt": "2026-05-28T14:25:33.121Z",
+      "errors": [],
+      "groupId": "2141137932290073860",
+      "created": true,
+      "noteCreated": true,
+      "welcomeSent": true,
+      "completed": true
+    },
+    "GR THƯƠNG HIỆU!A4:HÔM NAY BẾP CÓ GÌ?": {
+      "name": "HÔM NAY BẾP CÓ GÌ?",
+      "source": "GR THƯƠNG HIỆU!A4",
+      "updatedAt": "2026-05-28T14:25:39.572Z",
+      "errors": [],
+      "groupId": "9166438339287696519",
+      "created": true,
+      "noteCreated": true,
+      "welcomeSent": true,
+      "completed": true
+    },
+    "GR THƯƠNG HIỆU!A5:KHỎE LÀ ĐẸP - BẾP YÊU THƯƠNG": {
+      "name": "KHỎE LÀ ĐẸP - BẾP YÊU THƯƠNG",
+      "source": "GR THƯƠNG HIỆU!A5",
+      "updatedAt": "2026-05-28T14:25:45.945Z",
+      "errors": [],
+      "groupId": "6716442759173236359",
+      "created": true,
+      "noteCreated": true,
+      "welcomeSent": true,
+      "completed": true
+    },
+    "GR THƯƠNG HIỆU!A6:SỨC KHỎE 24/7 - BẾP YÊU THƯƠNG": {
+      "name": "SỨC KHỎE 24/7 - BẾP YÊU THƯƠNG",
+      "source": "GR THƯƠNG HIỆU!A6",
+      "updatedAt": "2026-05-28T14:25:52.322Z",
+      "errors": [],
+      "groupId": "5419395071542030471",
+      "created": true,
+      "noteCreated": true,
+      "welcomeSent": true,
+      "completed": true
+    },
+    "GR THƯƠNG HIỆU!A7:CÔNG THỨC SỮA HẠT CÙNG BẾP YÊU THƯƠNG": {
+      "name": "CÔNG THỨC SỮA HẠT CÙNG BẾP YÊU THƯƠNG",
+      "source": "GR THƯƠNG HIỆU!A7",
+      "updatedAt": "2026-05-28T14:25:58.675Z",
+      "errors": [],
+      "groupId": "3906294448614772103",
+      "created": true,
+      "noteCreated": true,
+      "welcomeSent": true,
+      "completed": true
+    },
+    "GR THƯƠNG HIỆU!A8:THỰC ĐƠN GIẢM CÂN CÙNG BẾP YÊU THƯƠNG": {
+      "name": "THỰC ĐƠN GIẢM CÂN CÙNG BẾP YÊU THƯƠNG",
+      "source": "GR THƯƠNG HIỆU!A8",
+      "updatedAt": "2026-05-28T14:29:52.040Z",
+      "errors": [],
+      "completed": true,
+      "groupId": "6216179328115663472",
+      "created": true,
+      "noteCreated": true,
+      "welcomeSent": true
+    },
+    "GR THƯƠNG HIỆU!A9:DƯỠNG NHAN CÙNG BẾP": {
+      "name": "DƯỠNG NHAN CÙNG BẾP",
+      "source": "GR THƯƠNG HIỆU!A9",
+      "updatedAt": "2026-05-28T14:28:56.781Z",
+      "errors": [],
+      "groupId": "5495609984973928560",
+      "created": true,
+      "noteCreated": true,
+      "welcomeSent": true,
+      "completed": true
+    },
+    "GR THƯƠNG HIỆU!A10:BẾP YÊU THƯƠNG - GIỌT LÀNH YÊU THƯƠNG": {
+      "name": "BẾP YÊU THƯƠNG - GIỌT LÀNH YÊU THƯƠNG",
+      "source": "GR THƯƠNG HIỆU!A10",
+      "updatedAt": "2026-05-28T14:29:03.155Z",
+      "errors": [],
+      "groupId": "7008860142455608688",
+      "created": true,
+      "noteCreated": true,
+      "welcomeSent": true,
+      "completed": true
+    },
+    "GR THƯƠNG HIỆU!A11:BẾP YÊU THƯƠNG - BAN MAI THỨC GIẤC": {
+      "name": "BẾP YÊU THƯƠNG - BAN MAI THỨC GIẤC",
+      "source": "GR THƯƠNG HIỆU!A11",
+      "updatedAt": "2026-05-28T14:29:09.504Z",
+      "errors": [],
+      "groupId": "1784552083680505072",
+      "created": true,
+      "noteCreated": true,
+      "welcomeSent": true,
+      "completed": true
+    },
+    "GR THƯƠNG HIỆU!A12:BẾP YÊU THƯƠNG - BÌNH MINH RỰC RỠ": {
+      "name": "BẾP YÊU THƯƠNG - BÌNH MINH RỰC RỠ",
+      "source": "GR THƯƠNG HIỆU!A12",
+      "updatedAt": "2026-05-28T14:29:15.962Z",
+      "errors": [],
+      "groupId": "4090430277803150576",
+      "created": true,
+      "noteCreated": true,
+      "welcomeSent": true,
+      "completed": true
+    },
+    "GR THƯƠNG HIỆU!A13:BẾP YÊU THƯƠNG - MẶT TRỜI BÉ CON": {
+      "name": "BẾP YÊU THƯƠNG - MẶT TRỜI BÉ CON",
+      "source": "GR THƯƠNG HIỆU!A13",
+      "updatedAt": "2026-05-28T14:29:22.318Z",
+      "errors": [],
+      "groupId": "6900719324541348848",
+      "created": true,
+      "noteCreated": true,
+      "welcomeSent": true,
+      "completed": true
+    }
+  }
+}

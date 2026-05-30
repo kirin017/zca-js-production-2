@@ -1,0 +1,48 @@
+{
+  "checkedAt": "2026-05-28T14:44:53.551Z",
+  "accountId": "111797731319884966",
+  "ownId": "111797731319884966",
+  "sourceReport": "/Users/jin/zca-js/outputs/byt-zalo-groups-final-verification-after-add.json",
+  "totalGroups": 56,
+  "targets": [
+    {
+      "label": "Tân Long",
+      "userId": "111797731319884966"
+    },
+    {
+      "label": "Quỳnh Đoàn",
+      "userId": "5805558301117866426"
+    },
+    {
+      "label": "Nguyễn Hữu Huy",
+      "userId": "21724129124969830"
+    },
+    {
+      "label": "Jin Nguyễn Hồng Anh",
+      "userId": "8290809350840802597"
+    },
+    {
+      "label": "Nam",
+      "userId": "3397715981697951756"
+    },
+    {
+      "label": "Trần Mạnh Tiến",
+      "userId": "5858047260147726944"
+    },
+    {
+      "label": "Phương Anh",
+      "userId": "2695829868612381762"
+    }
+  ],
+  "addAttempts": [],
+  "missingAfter": [],
+  "notFound": [],
+  "summary": {
+    "groupsChecked": 56,
+    "groupsFoundLive": 56,
+    "addAttemptGroups": 0,
+    "addAttemptMembers": 0,
+    "missingAfterGroups": 0,
+    "notFoundGroups": 0
+  }
+}

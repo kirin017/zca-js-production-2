@@ -1,0 +1,591 @@
+{
+  "checkedAt": "2026-05-28T14:52:47.248Z",
+  "target": {
+    "accountId": "111797731319884966",
+    "ownId": "111797731319884966",
+    "username": "t_m7ci7zgibn"
+  },
+  "before": {
+    "total": 56,
+    "tanOwner": 10,
+    "notTanOwner": 46
+  },
+  "sessions": [
+    {
+      "accountId": "634345186169766319",
+      "label": "Phương Anh",
+      "ok": false,
+      "ownedMatches": 0,
+      "transferAttempts": 0,
+      "transferred": 0,
+      "errors": [
+        "getAllFriends: zpw_sek bị thiếu hoặc không đúng"
+      ],
+      "ownId": "634345186169766319"
+    },
+    {
+      "accountId": "270456143410967204",
+      "label": "Quỳnh Đoàn",
+      "ok": true,
+      "ownedMatches": 10,
+      "transferAttempts": 10,
+      "transferred": 10,
+      "errors": [],
+      "ownId": "270456143410967204",
+      "tanMemberId": "5970798493149855672",
+      "fetchedGroups": 215
+    },
+    {
+      "accountId": "2056439531383200571",
+      "label": "Nam",
+      "ok": true,
+      "ownedMatches": 10,
+      "transferAttempts": 10,
+      "transferred": 10,
+      "errors": [],
+      "ownId": "2056439531383200571",
+      "tanMemberId": "3612945752271658897",
+      "fetchedGroups": 136
+    },
+    {
+      "accountId": "620279278505092015",
+      "label": "Trần Mạnh Tiến",
+      "ok": true,
+      "ownedMatches": 6,
+      "transferAttempts": 6,
+      "transferred": 6,
+      "errors": [],
+      "ownId": "620279278505092015",
+      "tanMemberId": "6367374315249137001",
+      "fetchedGroups": 57
+    }
+  ],
+  "transfers": [
+    {
+      "session": "Quỳnh Đoàn",
+      "accountId": "270456143410967204",
+      "source": "GR KIẾM TIỀN!A16",
+      "name": "LIÊN MINH CHỦ KÊNH & CHỦ CỘNG ĐỒNG",
+      "ownerGroupId": "8488893348936501930",
+      "oldCreatorId": "270456143410967204",
+      "tanMemberId": "5970798493149855672",
+      "ok": true,
+      "result": {
+        "time": 1779979969640
+      },
+      "newCreatorId": "5970798493149855672"
+    },
+    {
+      "session": "Quỳnh Đoàn",
+      "accountId": "270456143410967204",
+      "source": "GR KIẾM TIỀN!A18",
+      "name": "LIÊN MINH ĐIỂM BÁN",
+      "ownerGroupId": "3553022373224058410",
+      "oldCreatorId": "270456143410967204",
+      "tanMemberId": "5970798493149855672",
+      "ok": true,
+      "result": {
+        "time": 1779979972709
+      },
+      "newCreatorId": "5970798493149855672"
+    },
+    {
+      "session": "Quỳnh Đoàn",
+      "accountId": "270456143410967204",
+      "source": "GR KIẾM TIỀN!A21",
+      "name": "SALE TỰ DO - HÀNG ĐA DẠNG",
+      "ownerGroupId": "1932031622493316267",
+      "oldCreatorId": "270456143410967204",
+      "tanMemberId": "5970798493149855672",
+      "ok": true,
+      "result": {
+        "time": 1779979975782
+      },
+      "newCreatorId": "5970798493149855672"
+    },
+    {
+      "session": "Quỳnh Đoàn",
+      "accountId": "270456143410967204",
+      "source": "GR KIẾM TIỀN!A15",
+      "name": "KHO DEAL SỈ & COMBO",
+      "ownerGroupId": "6543365798256797098",
+      "oldCreatorId": "270456143410967204",
+      "tanMemberId": "5970798493149855672",
+      "ok": true,
+      "result": {
+        "time": 1779979978858
+      },
+      "newCreatorId": "5970798493149855672"
+    },
+    {
+      "session": "Quỳnh Đoàn",
+      "accountId": "270456143410967204",
+      "source": "GR KIẾM TIỀN!A14",
+      "name": "NGUỒN HÀNG GIÁ TỐT",
+      "ownerGroupId": "3877277698179533482",
+      "oldCreatorId": "270456143410967204",
+      "tanMemberId": "5970798493149855672",
+      "ok": true,
+      "result": {
+        "time": 1779979981933
+      },
+      "newCreatorId": "5970798493149855672"
+    },
+    {
+      "session": "Quỳnh Đoàn",
+      "accountId": "270456143410967204",
+      "source": "GR KIẾM TIỀN!A23",
+      "name": "LÀM GIÀU KHÔNG KHÓ",
+      "ownerGroupId": "2580507086924881323",
+      "oldCreatorId": "270456143410967204",
+      "tanMemberId": "5970798493149855672",
+      "ok": true,
+      "result": {
+        "time": 1779979985002
+      },
+      "newCreatorId": "5970798493149855672"
+    },
+    {
+      "session": "Quỳnh Đoàn",
+      "accountId": "270456143410967204",
+      "source": "GR KIẾM TIỀN!A20",
+      "name": "CTV BÁN HÀNG TẠI NHÀ",
+      "ownerGroupId": "8380805308587002666",
+      "oldCreatorId": "270456143410967204",
+      "tanMemberId": "5970798493149855672",
+      "ok": true,
+      "result": {
+        "time": 1779979988092
+      },
+      "newCreatorId": "5970798493149855672"
+    },
+    {
+      "session": "Quỳnh Đoàn",
+      "accountId": "270456143410967204",
+      "source": "GR KIẾM TIỀN!A17",
+      "name": "ĐIỂM GIAO - NHẬN TIỆN LỢI",
+      "ownerGroupId": "1895720800716662058",
+      "oldCreatorId": "270456143410967204",
+      "tanMemberId": "5970798493149855672",
+      "ok": true,
+      "result": {
+        "time": 1779979991164
+      },
+      "newCreatorId": "5970798493149855672"
+    },
+    {
+      "session": "Quỳnh Đoàn",
+      "accountId": "270456143410967204",
+      "source": "GR KIẾM TIỀN!A19",
+      "name": "KHỞI NGHIỆP TAY KHÔNG ĐẾN THÀNH CÔNG",
+      "ownerGroupId": "5570569037131903530",
+      "oldCreatorId": "270456143410967204",
+      "tanMemberId": "5970798493149855672",
+      "ok": true,
+      "result": {
+        "time": 1779979994234
+      },
+      "newCreatorId": "5970798493149855672"
+    },
+    {
+      "session": "Quỳnh Đoàn",
+      "accountId": "270456143410967204",
+      "source": "GR KIẾM TIỀN!A22",
+      "name": "CÙNG NHAU LÀM GIÀU BẰNG AFFILIATE",
+      "ownerGroupId": "4165785151311775659",
+      "oldCreatorId": "270456143410967204",
+      "tanMemberId": "5970798493149855672",
+      "ok": true,
+      "result": {
+        "time": 1779979997315
+      },
+      "newCreatorId": "5970798493149855672"
+    },
+    {
+      "session": "Nam",
+      "accountId": "2056439531383200571",
+      "source": "GR KIẾM TIỀN!A26",
+      "name": "CÙNG NHAU MỞ ĐIỂM KINH DOANH",
+      "ownerGroupId": "8554220918984134148",
+      "oldCreatorId": "2056439531383200571",
+      "tanMemberId": "3612945752271658897",
+      "ok": true,
+      "result": {
+        "time": 1779980001778
+      },
+      "newCreatorId": "3612945752271658897"
+    },
+    {
+      "session": "Nam",
+      "accountId": "2056439531383200571",
+      "source": "GR KIẾM TIỀN!A25",
+      "name": "KINH DOANH F&B KHÔNG CẦN MẶT BẰNG",
+      "ownerGroupId": "880110795432899716",
+      "oldCreatorId": "2056439531383200571",
+      "tanMemberId": "3612945752271658897",
+      "ok": true,
+      "result": {
+        "time": 1779980004851
+      },
+      "newCreatorId": "3612945752271658897"
+    },
+    {
+      "session": "Nam",
+      "accountId": "2056439531383200571",
+      "source": "GR KIẾM TIỀN!A28",
+      "name": "KIẾM THÊM 20 TRIỆU 1 THÁNG CHỈ VỚI ĐIỆN THOẠI",
+      "ownerGroupId": "4302907534299333380",
+      "oldCreatorId": "2056439531383200571",
+      "tanMemberId": "3612945752271658897",
+      "ok": true,
+      "result": {
+        "time": 1779980007917
+      },
+      "newCreatorId": "3612945752271658897"
+    },
+    {
+      "session": "Nam",
+      "accountId": "2056439531383200571",
+      "source": "GR THƯƠNG HIỆU!A4",
+      "name": "HÔM NAY BẾP CÓ GÌ?",
+      "ownerGroupId": "9166438339287696519",
+      "oldCreatorId": "2056439531383200571",
+      "tanMemberId": "3612945752271658897",
+      "ok": true,
+      "result": {
+        "time": 1779980010990
+      },
+      "newCreatorId": "3612945752271658897"
+    },
+    {
+      "session": "Nam",
+      "accountId": "2056439531383200571",
+      "source": "GR THƯƠNG HIỆU!A7",
+      "name": "CÔNG THỨC SỮA HẠT CÙNG BẾP YÊU THƯƠNG",
+      "ownerGroupId": "3906294448614772103",
+      "oldCreatorId": "2056439531383200571",
+      "tanMemberId": "3612945752271658897",
+      "ok": true,
+      "result": {
+        "time": 1779980014058
+      },
+      "newCreatorId": "3612945752271658897"
+    },
+    {
+      "session": "Nam",
+      "accountId": "2056439531383200571",
+      "source": "GR THƯƠNG HIỆU!A3",
+      "name": "THỰC ĐƠN MỖI TUẦN - BẾP YÊU THƯƠNG",
+      "ownerGroupId": "2141137932290073860",
+      "oldCreatorId": "2056439531383200571",
+      "tanMemberId": "3612945752271658897",
+      "ok": true,
+      "result": {
+        "time": 1779980017162
+      },
+      "newCreatorId": "3612945752271658897"
+    },
+    {
+      "session": "Nam",
+      "accountId": "2056439531383200571",
+      "source": "GR KIẾM TIỀN!A27",
+      "name": "VIỆC LÀM THÊM CHO SINH VIÊN KHỞI NGHIỆP",
+      "ownerGroupId": "6248342725935230468",
+      "oldCreatorId": "2056439531383200571",
+      "tanMemberId": "3612945752271658897",
+      "ok": true,
+      "result": {
+        "time": 1779980020227
+      },
+      "newCreatorId": "3612945752271658897"
+    },
+    {
+      "session": "Nam",
+      "accountId": "2056439531383200571",
+      "source": "GR KIẾM TIỀN!A24",
+      "name": "KINH DOANH KHÔNG MẤT VỐN",
+      "ownerGroupId": "3113939091008492420",
+      "oldCreatorId": "2056439531383200571",
+      "tanMemberId": "3612945752271658897",
+      "ok": true,
+      "result": {
+        "time": 1779980023299
+      },
+      "newCreatorId": "3612945752271658897"
+    },
+    {
+      "session": "Nam",
+      "accountId": "2056439531383200571",
+      "source": "GR THƯƠNG HIỆU!A5",
+      "name": "KHỎE LÀ ĐẸP - BẾP YÊU THƯƠNG",
+      "ownerGroupId": "6716442759173236359",
+      "oldCreatorId": "2056439531383200571",
+      "tanMemberId": "3612945752271658897",
+      "ok": true,
+      "result": {
+        "time": 1779980026362
+      },
+      "newCreatorId": "3612945752271658897"
+    },
+    {
+      "session": "Nam",
+      "accountId": "2056439531383200571",
+      "source": "GR THƯƠNG HIỆU!A6",
+      "name": "SỨC KHỎE 24/7 - BẾP YÊU THƯƠNG",
+      "ownerGroupId": "5419395071542030471",
+      "oldCreatorId": "2056439531383200571",
+      "tanMemberId": "3612945752271658897",
+      "ok": true,
+      "result": {
+        "time": 1779980029427
+      },
+      "newCreatorId": "3612945752271658897"
+    },
+    {
+      "session": "Trần Mạnh Tiến",
+      "accountId": "620279278505092015",
+      "source": "GR THƯƠNG HIỆU!A9",
+      "name": "DƯỠNG NHAN CÙNG BẾP",
+      "ownerGroupId": "5495609984973928560",
+      "oldCreatorId": "620279278505092015",
+      "tanMemberId": "6367374315249137001",
+      "ok": true,
+      "result": {
+        "time": 1779980033138
+      },
+      "newCreatorId": "6367374315249137001"
+    },
+    {
+      "session": "Trần Mạnh Tiến",
+      "accountId": "620279278505092015",
+      "source": "GR THƯƠNG HIỆU!A11",
+      "name": "BẾP YÊU THƯƠNG - BAN MAI THỨC GIẤC",
+      "ownerGroupId": "1784552083680505072",
+      "oldCreatorId": "620279278505092015",
+      "tanMemberId": "6367374315249137001",
+      "ok": true,
+      "result": {
+        "time": 1779980036203
+      },
+      "newCreatorId": "6367374315249137001"
+    },
+    {
+      "session": "Trần Mạnh Tiến",
+      "accountId": "620279278505092015",
+      "source": "GR THƯƠNG HIỆU!A13",
+      "name": "BẾP YÊU THƯƠNG - MẶT TRỜI BÉ CON",
+      "ownerGroupId": "6900719324541348848",
+      "oldCreatorId": "620279278505092015",
+      "tanMemberId": "6367374315249137001",
+      "ok": true,
+      "result": {
+        "time": 1779980039275
+      },
+      "newCreatorId": "6367374315249137001"
+    },
+    {
+      "session": "Trần Mạnh Tiến",
+      "accountId": "620279278505092015",
+      "source": "GR THƯƠNG HIỆU!A12",
+      "name": "BẾP YÊU THƯƠNG - BÌNH MINH RỰC RỠ",
+      "ownerGroupId": "4090430277803150576",
+      "oldCreatorId": "620279278505092015",
+      "tanMemberId": "6367374315249137001",
+      "ok": true,
+      "result": {
+        "time": 1779980042344
+      },
+      "newCreatorId": "6367374315249137001"
+    },
+    {
+      "session": "Trần Mạnh Tiến",
+      "accountId": "620279278505092015",
+      "source": "GR THƯƠNG HIỆU!A10",
+      "name": "BẾP YÊU THƯƠNG - GIỌT LÀNH YÊU THƯƠNG",
+      "ownerGroupId": "7008860142455608688",
+      "oldCreatorId": "620279278505092015",
+      "tanMemberId": "6367374315249137001",
+      "ok": true,
+      "result": {
+        "time": 1779980045410
+      },
+      "newCreatorId": "6367374315249137001"
+    },
+    {
+      "session": "Trần Mạnh Tiến",
+      "accountId": "620279278505092015",
+      "source": "GR THƯƠNG HIỆU!A8",
+      "name": "THỰC ĐƠN GIẢM CÂN CÙNG BẾP YÊU THƯƠNG",
+      "ownerGroupId": "6216179328115663472",
+      "oldCreatorId": "620279278505092015",
+      "tanMemberId": "6367374315249137001",
+      "ok": true,
+      "result": {
+        "time": 1779980048493
+      },
+      "newCreatorId": "6367374315249137001"
+    }
+  ],
+  "skipped": [
+    {
+      "session": "Phương Anh",
+      "reason": "getAllFriends failed: zpw_sek bị thiếu hoặc không đúng"
+    }
+  ],
+  "after": {
+    "total": 56,
+    "tanOwner": 36,
+    "notTanOwner": 20,
+    "notOwned": [
+      {
+        "source": "GR SĂN SALE!A3",
+        "name": "HỘI GOM ĐƠN GIÁ TỐT",
+        "groupId": "5148560983495480408",
+        "creatorId": "2695829868612381762",
+        "found": true
+      },
+      {
+        "source": "GR SĂN SALE!A4",
+        "name": "MUA LẺ RẺ NHƯ MUA BUÔN",
+        "groupId": "5182900380990638790",
+        "creatorId": "2695829868612381762",
+        "found": true
+      },
+      {
+        "source": "GR SĂN SALE!A5",
+        "name": "RỦ NHAU MUA CHUNG",
+        "groupId": "7200543799908445894",
+        "creatorId": "2695829868612381762",
+        "found": true
+      },
+      {
+        "source": "GR SĂN SALE!A6",
+        "name": "NGHIỆN SALE",
+        "groupId": "571143994892831430",
+        "creatorId": "2695829868612381762",
+        "found": true
+      },
+      {
+        "source": "GR SĂN SALE!A7",
+        "name": "SALE SẬP SÀN",
+        "groupId": "3021126381069100230",
+        "creatorId": "2695829868612381762",
+        "found": true
+      },
+      {
+        "source": "GR SĂN SALE!A8",
+        "name": "MÓN NGON GIÁ HỜI",
+        "groupId": "3813756616464890310",
+        "creatorId": "2695829868612381762",
+        "found": true
+      },
+      {
+        "source": "GR SĂN SALE!A9",
+        "name": "CHỢ SỈ TIÊU DÙNG THÔNG MINH",
+        "groupId": "6876228002232865350",
+        "creatorId": "2695829868612381762",
+        "found": true
+      },
+      {
+        "source": "GR SĂN SALE!A10",
+        "name": "CỘNG ĐỒNG TIÊU DÙNG THÔNG MINH",
+        "groupId": "6948346069024451910",
+        "creatorId": "2695829868612381762",
+        "found": true
+      },
+      {
+        "source": "GR SĂN SALE!A11",
+        "name": "HỘI GOM ĐƠN GIÁ GỐC",
+        "groupId": "391002758551914566",
+        "creatorId": "2695829868612381762",
+        "found": true
+      },
+      {
+        "source": "GR SĂN SALE!A12",
+        "name": "SĂN GIÁ TỐT",
+        "groupId": "1183615402030095686",
+        "creatorId": "2695829868612381762",
+        "found": true
+      },
+      {
+        "source": "GR KIẾM TIỀN!A4",
+        "name": "LIÊN MINH TIÊU DÙNG & ĐIỂM BÁN",
+        "groupId": "1000668212350635720",
+        "creatorId": "8290809350840802597",
+        "found": true
+      },
+      {
+        "source": "GR KIẾM TIỀN!A5",
+        "name": "KHỞI NGHIỆP TỪ BẾP",
+        "groupId": "2009450339256719560",
+        "creatorId": "8290809350840802597",
+        "found": true
+      },
+      {
+        "source": "GR KIẾM TIỀN!A6",
+        "name": "KIẾM THÊM 10TR/1 THÁNG VỚI AFF",
+        "groupId": "4315328532305639624",
+        "creatorId": "8290809350840802597",
+        "found": true
+      },
+      {
+        "source": "GR KIẾM TIỀN!A7",
+        "name": "MẸ BỈM KIẾM THÊM THU NHẬP TẠI NHÀ",
+        "groupId": "6801356757822020936",
+        "creatorId": "8290809350840802597",
+        "found": true
+      },
+      {
+        "source": "GR KIẾM TIỀN!A8",
+        "name": "CỘNG ĐỒNG TẠO DÒNG TIỀN",
+        "groupId": "7161700802920128584",
+        "creatorId": "8290809350840802597",
+        "found": true
+      },
+      {
+        "source": "GR KIẾM TIỀN!A9",
+        "name": "MẸ BỈM BÁN HÀNG TẠI NHÀ",
+        "groupId": "532300998038733896",
+        "creatorId": "8290809350840802597",
+        "found": true
+      },
+      {
+        "source": "GR KIẾM TIỀN!A10",
+        "name": "LIÊN MINH DỊCH VỤ & BÁN CHÉO KH",
+        "groupId": "2766122696544576840",
+        "creatorId": "8290809350840802597",
+        "found": true
+      },
+      {
+        "source": "GR KIẾM TIỀN!A11",
+        "name": "ĐIỂM HẸN GIAO TIỆN ÍCH CƯ DÂN",
+        "groupId": "5107747661888292041",
+        "creatorId": "8290809350840802597",
+        "found": true
+      },
+      {
+        "source": "GR KIẾM TIỀN!A12",
+        "name": "CỘNG ĐỒNG KINH DOANH 0 VỐN",
+        "groupId": "7773899531257588169",
+        "creatorId": "8290809350840802597",
+        "found": true
+      },
+      {
+        "source": "GR KIẾM TIỀN!A13",
+        "name": "CỘNG ĐỒNG CÓ KHÁCH - CÙNG TẠO DOANH THU",
+        "groupId": "784208457601337545",
+        "creatorId": "8290809350840802597",
+        "found": true
+      }
+    ]
+  },
+  "summary": {
+    "beforeTanOwner": 10,
+    "beforeNotTanOwner": 46,
+    "transferAttempts": 26,
+    "transferSucceeded": 26,
+    "transferFailed": 0,
+    "afterTanOwner": 36,
+    "afterNotTanOwner": 20
+  }
+}

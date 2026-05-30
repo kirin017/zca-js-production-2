@@ -1,0 +1,266 @@
+{
+  "checkedAt": "2026-05-28T15:07:26.849Z",
+  "accountId": "287231962953199012",
+  "ownId": "287231962953199012",
+  "tan": {
+    "username": "t_m7ci7zgibn",
+    "memberIdInJinSession": "8178400235444821031"
+  },
+  "targetRows": [
+    {
+      "source": "GR KIẾM TIỀN!A4",
+      "name": "LIÊN MINH TIÊU DÙNG & ĐIỂM BÁN",
+      "groupId": "1000668212350635720",
+      "creatorId": "8290809350840802597",
+      "found": true
+    },
+    {
+      "source": "GR KIẾM TIỀN!A5",
+      "name": "KHỞI NGHIỆP TỪ BẾP",
+      "groupId": "2009450339256719560",
+      "creatorId": "8290809350840802597",
+      "found": true
+    },
+    {
+      "source": "GR KIẾM TIỀN!A6",
+      "name": "KIẾM THÊM 10TR/1 THÁNG VỚI AFF",
+      "groupId": "4315328532305639624",
+      "creatorId": "8290809350840802597",
+      "found": true
+    },
+    {
+      "source": "GR KIẾM TIỀN!A7",
+      "name": "MẸ BỈM KIẾM THÊM THU NHẬP TẠI NHÀ",
+      "groupId": "6801356757822020936",
+      "creatorId": "8290809350840802597",
+      "found": true
+    },
+    {
+      "source": "GR KIẾM TIỀN!A8",
+      "name": "CỘNG ĐỒNG TẠO DÒNG TIỀN",
+      "groupId": "7161700802920128584",
+      "creatorId": "8290809350840802597",
+      "found": true
+    },
+    {
+      "source": "GR KIẾM TIỀN!A9",
+      "name": "MẸ BỈM BÁN HÀNG TẠI NHÀ",
+      "groupId": "532300998038733896",
+      "creatorId": "8290809350840802597",
+      "found": true
+    },
+    {
+      "source": "GR KIẾM TIỀN!A10",
+      "name": "LIÊN MINH DỊCH VỤ & BÁN CHÉO KH",
+      "groupId": "2766122696544576840",
+      "creatorId": "8290809350840802597",
+      "found": true
+    },
+    {
+      "source": "GR KIẾM TIỀN!A11",
+      "name": "ĐIỂM HẸN GIAO TIỆN ÍCH CƯ DÂN",
+      "groupId": "5107747661888292041",
+      "creatorId": "8290809350840802597",
+      "found": true
+    },
+    {
+      "source": "GR KIẾM TIỀN!A12",
+      "name": "CỘNG ĐỒNG KINH DOANH 0 VỐN",
+      "groupId": "7773899531257588169",
+      "creatorId": "8290809350840802597",
+      "found": true
+    },
+    {
+      "source": "GR KIẾM TIỀN!A13",
+      "name": "CỘNG ĐỒNG CÓ KHÁCH - CÙNG TẠO DOANH THU",
+      "groupId": "784208457601337545",
+      "creatorId": "8290809350840802597",
+      "found": true
+    }
+  ],
+  "transfers": [
+    {
+      "source": "GR KIẾM TIỀN!A12",
+      "name": "CỘNG ĐỒNG KINH DOANH 0 VỐN",
+      "ownerGroupId": "1950301290588526920",
+      "oldCreatorId": "287231962953199012",
+      "ok": true,
+      "result": {
+        "time": 1779980847153
+      },
+      "newCreatorId": "8178400235444821031"
+    },
+    {
+      "source": "GR KIẾM TIỀN!A8",
+      "name": "CỘNG ĐỒNG TẠO DÒNG TIỀN",
+      "ownerGroupId": "1410141464306110665",
+      "oldCreatorId": "287231962953199012",
+      "ok": true,
+      "result": {
+        "time": 1779980850306
+      },
+      "newCreatorId": "8178400235444821031"
+    },
+    {
+      "source": "GR KIẾM TIỀN!A10",
+      "name": "LIÊN MINH DỊCH VỤ & BÁN CHÉO KH",
+      "ownerGroupId": "6237926596410578377",
+      "oldCreatorId": "287231962953199012",
+      "ok": true,
+      "result": {
+        "time": 1779980853370
+      },
+      "newCreatorId": "8178400235444821031"
+    },
+    {
+      "source": "GR KIẾM TIỀN!A7",
+      "name": "MẸ BỈM KIẾM THÊM THU NHẬP TẠI NHÀ",
+      "ownerGroupId": "3355719593929993673",
+      "oldCreatorId": "287231962953199012",
+      "ok": true,
+      "result": {
+        "time": 1779980856432
+      },
+      "newCreatorId": "8178400235444821031"
+    },
+    {
+      "source": "GR KIẾM TIỀN!A9",
+      "name": "MẸ BỈM BÁN HÀNG TẠI NHÀ",
+      "ownerGroupId": "8615861285076317385",
+      "oldCreatorId": "287231962953199012",
+      "ok": true,
+      "result": {
+        "time": 1779980859507
+      },
+      "newCreatorId": "8178400235444821031"
+    },
+    {
+      "source": "GR KIẾM TIỀN!A4",
+      "name": "LIÊN MINH TIÊU DÙNG & ĐIỂM BÁN",
+      "ownerGroupId": "9012189597266067017",
+      "oldCreatorId": "287231962953199012",
+      "ok": true,
+      "result": {
+        "time": 1779980862581
+      },
+      "newCreatorId": "8178400235444821031"
+    },
+    {
+      "source": "GR KIẾM TIỀN!A6",
+      "name": "KIẾM THÊM 10TR/1 THÁNG VỚI AFF",
+      "ownerGroupId": "5409259317667006537",
+      "oldCreatorId": "287231962953199012",
+      "ok": true,
+      "result": {
+        "time": 1779980865658
+      },
+      "newCreatorId": "8178400235444821031"
+    },
+    {
+      "source": "GR KIẾM TIỀN!A13",
+      "name": "CỘNG ĐỒNG CÓ KHÁCH - CÙNG TẠO DOANH THU",
+      "ownerGroupId": "8795738638811117640",
+      "oldCreatorId": "287231962953199012",
+      "ok": true,
+      "result": {
+        "time": 1779980868729
+      },
+      "newCreatorId": "8178400235444821031"
+    },
+    {
+      "source": "GR KIẾM TIỀN!A5",
+      "name": "KHỞI NGHIỆP TỪ BẾP",
+      "ownerGroupId": "7715137511789668425",
+      "oldCreatorId": "287231962953199012",
+      "ok": true,
+      "result": {
+        "time": 1779980871798
+      },
+      "newCreatorId": "8178400235444821031"
+    },
+    {
+      "source": "GR KIẾM TIỀN!A11",
+      "name": "ĐIỂM HẸN GIAO TIỆN ÍCH CƯ DÂN",
+      "ownerGroupId": "3895879419709092936",
+      "oldCreatorId": "287231962953199012",
+      "ok": true,
+      "result": {
+        "time": 1779980874869
+      },
+      "newCreatorId": "8178400235444821031"
+    }
+  ],
+  "after": {
+    "matched": [
+      {
+        "name": "CỘNG ĐỒNG KINH DOANH 0 VỐN",
+        "groupId": "1950301290588526920",
+        "creatorId": "8178400235444821031",
+        "creatorIsTan": true
+      },
+      {
+        "name": "CỘNG ĐỒNG TẠO DÒNG TIỀN",
+        "groupId": "1410141464306110665",
+        "creatorId": "8178400235444821031",
+        "creatorIsTan": true
+      },
+      {
+        "name": "LIÊN MINH DỊCH VỤ & BÁN CHÉO KH",
+        "groupId": "6237926596410578377",
+        "creatorId": "8178400235444821031",
+        "creatorIsTan": true
+      },
+      {
+        "name": "MẸ BỈM KIẾM THÊM THU NHẬP TẠI NHÀ",
+        "groupId": "3355719593929993673",
+        "creatorId": "8178400235444821031",
+        "creatorIsTan": true
+      },
+      {
+        "name": "MẸ BỈM BÁN HÀNG TẠI NHÀ",
+        "groupId": "8615861285076317385",
+        "creatorId": "8178400235444821031",
+        "creatorIsTan": true
+      },
+      {
+        "name": "LIÊN MINH TIÊU DÙNG & ĐIỂM BÁN",
+        "groupId": "9012189597266067017",
+        "creatorId": "8178400235444821031",
+        "creatorIsTan": true
+      },
+      {
+        "name": "KIẾM THÊM 10TR/1 THÁNG VỚI AFF",
+        "groupId": "5409259317667006537",
+        "creatorId": "8178400235444821031",
+        "creatorIsTan": true
+      },
+      {
+        "name": "CỘNG ĐỒNG CÓ KHÁCH - CÙNG TẠO DOANH THU",
+        "groupId": "8795738638811117640",
+        "creatorId": "8178400235444821031",
+        "creatorIsTan": true
+      },
+      {
+        "name": "KHỞI NGHIỆP TỪ BẾP",
+        "groupId": "7715137511789668425",
+        "creatorId": "8178400235444821031",
+        "creatorIsTan": true
+      },
+      {
+        "name": "ĐIỂM HẸN GIAO TIỆN ÍCH CƯ DÂN",
+        "groupId": "3895879419709092936",
+        "creatorId": "8178400235444821031",
+        "creatorIsTan": true
+      }
+    ],
+    "transferredByJinView": 10,
+    "stillJinOwner": 0
+  },
+  "summary": {
+    "attempts": 10,
+    "succeeded": 10,
+    "failed": 0,
+    "afterTransferredByJinView": 10,
+    "afterStillJinOwner": 0
+  }
+}

@@ -1,0 +1,74 @@
+{
+  "totalWorkbookGroups": 56,
+  "completed": 55,
+  "incomplete": 1,
+  "completedBySheet": {
+    "GR SĂN SALE": 18,
+    "GR KIẾM TIỀN": 26,
+    "GR THƯƠNG HIỆU": 11
+  },
+  "incompleteGroups": [
+    {
+      "sheet": "GR SĂN SALE",
+      "row": 17,
+      "name": "VÒNG TRÒN DEAL TỐT",
+      "key": "GR SĂN SALE!A17:VÒNG TRÒN DEAL TỐT",
+      "groupId": "9071769653502490830",
+      "errors": [
+        "Retry limit"
+      ]
+    }
+  ],
+  "groupsWithPartialMembersLogged": [
+    {
+      "sheet": "GR THƯƠNG HIỆU",
+      "row": 8,
+      "name": "THỰC ĐƠN GIẢM CÂN CÙNG BẾP YÊU THƯƠNG",
+      "key": "GR THƯƠNG HIỆU!A8:THỰC ĐƠN GIẢM CÂN CÙNG BẾP YÊU THƯƠNG",
+      "groupId": "6216179328115663472",
+      "errors": []
+    },
+    {
+      "sheet": "GR THƯƠNG HIỆU",
+      "row": 9,
+      "name": "DƯỠNG NHAN CÙNG BẾP",
+      "key": "GR THƯƠNG HIỆU!A9:DƯỠNG NHAN CÙNG BẾP",
+      "groupId": "5495609984973928560",
+      "errors": []
+    },
+    {
+      "sheet": "GR THƯƠNG HIỆU",
+      "row": 10,
+      "name": "BẾP YÊU THƯƠNG - GIỌT LÀNH YÊU THƯƠNG",
+      "key": "GR THƯƠNG HIỆU!A10:BẾP YÊU THƯƠNG - GIỌT LÀNH YÊU THƯƠNG",
+      "groupId": "7008860142455608688",
+      "errors": []
+    },
+    {
+      "sheet": "GR THƯƠNG HIỆU",
+      "row": 11,
+      "name": "BẾP YÊU THƯƠNG - BAN MAI THỨC GIẤC",
+      "key": "GR THƯƠNG HIỆU!A11:BẾP YÊU THƯƠNG - BAN MAI THỨC GIẤC",
+      "groupId": "1784552083680505072",
+      "errors": []
+    },
+    {
+      "sheet": "GR THƯƠNG HIỆU",
+      "row": 12,
+      "name": "BẾP YÊU THƯƠNG - BÌNH MINH RỰC RỠ",
+      "key": "GR THƯƠNG HIỆU!A12:BẾP YÊU THƯƠNG - BÌNH MINH RỰC RỠ",
+      "groupId": "4090430277803150576",
+      "errors": []
+    },
+    {
+      "sheet": "GR THƯƠNG HIỆU",
+      "row": 13,
+      "name": "BẾP YÊU THƯƠNG - MẶT TRỜI BÉ CON",
+      "key": "GR THƯƠNG HIỆU!A13:BẾP YÊU THƯƠNG - MẶT TRỜI BÉ CON",
+      "groupId": "6900719324541348848",
+      "errors": []
+    }
+  ],
+  "missingMembersLog": "/Users/jin/zca-js/outputs/byt-zalo-groups-missing-members-log.json",
+  "checkpoint": "/Users/jin/zca-js/outputs/byt-zalo-groups-2805-checkpoint.json"
+}

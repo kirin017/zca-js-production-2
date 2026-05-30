@@ -2,7 +2,7 @@
 
 MCP (Model Context Protocol) server cho Zalo Web API, wrapper của thư viện [zca-js](https://github.com/RFS-ADRENO/zca-js).
 
-**67 tools** — tất cả đều đã được kiểm thử thực tế (✅ trong METHODS.md).
+**90+ tools** — gồm Phase 1 server-backed tools và direct Zalo SDK tools.
 
 ---
 
@@ -64,6 +64,39 @@ Thêm vào `~/.claude/claude_desktop_config.json`:
 | `group_id` | string | ID nhóm |
 | `user_id` | string | ID người dùng Zalo |
 | `member_id` | string \| string[] | ID thành viên, có thể truyền mảng |
+
+---
+
+### 📈 Phase 1 Server-Backed
+
+Các tool này gọi Operations Server và dùng store/action queue/guardrails thay vì mutate Zalo trực tiếp.
+
+#### `phase1_create_agent_job`
+Tạo agent job cho các việc như discovery, scoring, content, queue building, runner, audit.
+
+#### `phase1_list_agent_jobs`
+List agent jobs theo `status`, `type`, `campaign_id`, `assigned_agent`.
+
+#### `phase1_claim_agent_job`
+Agent claim job kế tiếp hoặc một `job_id` cụ thể.
+
+#### `phase1_complete_agent_job`
+Đánh dấu job thành công và lưu `output` / `action_ids`.
+
+#### `phase1_fail_agent_job`
+Đánh dấu job `failed`, `blocked`, `cancelled`, hoặc đưa về `queued`.
+
+#### `phase1_import_group_links`
+Import và dedupe link nhóm vào `group_candidates`.
+
+#### `phase1_inspect_group_links`
+Tạo/chạy inspect metadata nhóm bằng Phase 1.
+
+#### `phase1_enqueue_action`
+Tạo action queue. Outbound actions vẫn cần approval trước khi chạy.
+
+#### `phase1_run_next_action`
+Chạy action đã đủ điều kiện qua guardrails của server.
 
 ---
 

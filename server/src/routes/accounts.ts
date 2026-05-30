@@ -15,8 +15,10 @@ import {
     getStoredLogins,
     resolvePublicIp,
 } from "../sessions.ts";
+import { removeAccountSnapshot, removeStoredSession, saveAccountSnapshot } from "../store.ts";
 
 type QrCredentials = { cookie: unknown; imei: string; userAgent: string };
+type StoredQrCredentials = { imei?: string; userAgent?: string; language?: string };
 
 const app = new Hono();
 
@@ -37,12 +39,43 @@ function streamQrLoginError(c: Parameters<typeof streamSSE>[0], message: string)
     });
 }
 
+function listAccountSummaries() {
+    const sessions = listSessions();
+    const storedLogins = getStoredLogins();
+    const storedByAccount = new Map(storedLogins.map((item) => [item.accountId, item]));
+    const activeIds = new Set(sessions.map((session) => session.accountId));
+
+    return [
+        ...sessions.map((session) => {
+            const stored = storedByAccount.get(session.accountId);
+            return {
+                ...session,
+                active: true,
+                hasStoredCredentials: !!stored,
+                storedLoginAt: stored?.loginAt,
+            };
+        }),
+        ...storedLogins.filter((stored) => !activeIds.has(stored.accountId)).map((stored) => ({
+            accountId: stored.accountId,
+            displayName: stored.displayName,
+            ownId: stored.ownId,
+            ip: stored.ip,
+            loginAt: stored.loginAt,
+            proxyUrl: stored.proxyUrl,
+            active: false,
+            hasStoredCredentials: true,
+            storedLoginAt: stored.loginAt,
+        })),
+    ];
+}
+
 async function streamQrLogin(
     c: Parameters<typeof streamSSE>[0],
     options: {
         proxyUrl?: string;
         accountId?: string;
         expectedOwnId?: string;
+        storedCredentials?: StoredQrCredentials;
     },
 ) {
     return streamSSE(c, async (stream) => {
@@ -52,7 +85,11 @@ async function streamQrLogin(
             const zaloOptions = await buildZaloOptions(options.proxyUrl);
             const zalo = new Zalo(zaloOptions);
 
-            const api = await zalo.loginQR(undefined, async (event) => {
+            const api = await zalo.loginQR({
+                imei: options.storedCredentials?.imei,
+                userAgent: options.storedCredentials?.userAgent,
+                language: options.storedCredentials?.language,
+            }, async (event) => {
                 switch (event.type) {
                     case LoginQRCallbackEventType.QRCodeGenerated:
                         await stream.writeSSE({
@@ -113,6 +150,7 @@ async function streamQrLogin(
             });
             await stopBot(sessionId);
             if (qrCredentials) {
+                const loginAt = new Date();
                 persistLogin({
                     accountId: sessionId,
                     imei: qrCredentials.imei,
@@ -122,7 +160,14 @@ async function streamQrLogin(
                     proxyUrl: options.proxyUrl,
                     displayName,
                     ownId,
-                    loginAt: new Date(),
+                    loginAt,
+                });
+                saveAccountSnapshot({
+                    accountId: sessionId,
+                    ownId,
+                    displayName,
+                    proxyUrl: options.proxyUrl,
+                    loginAt: loginAt.toISOString(),
                 });
             }
             await stream.writeSSE({ event: "done", data: JSON.stringify({ accountId: sessionId, ownId, displayName }) });
@@ -134,7 +179,7 @@ async function streamQrLogin(
     });
 }
 
-app.get("/", (c) => c.json({ ok: true, data: listSessions() }));
+app.get("/", (c) => c.json({ ok: true, data: listAccountSummaries() }));
 
 app.post("/login", async (c) => {
     let body: unknown;
@@ -155,9 +200,17 @@ app.post("/login", async (c) => {
         const api = await zalo.login({ imei, userAgent, cookie: cookie as LoginRequest["cookie"], language });
         const { ownId, displayName } = await resolveSessionIdentity(api);
         const ip = await resolvePublicIp(proxyUrl);
+        const loginAt = new Date();
 
-        addSession(accountId, { api, accountId, displayName, ownId, ip, loginAt: new Date(), proxyUrl });
-        persistLogin({ accountId, imei, userAgent, cookie, ip, language, proxyUrl, displayName, ownId, loginAt: new Date() });
+        addSession(accountId, { api, accountId, displayName, ownId, ip, loginAt, proxyUrl });
+        persistLogin({ accountId, imei, userAgent, cookie, ip, language, proxyUrl, displayName, ownId, loginAt });
+        saveAccountSnapshot({
+            accountId,
+            ownId,
+            displayName,
+            proxyUrl,
+            loginAt: loginAt.toISOString(),
+        });
         return c.json({ ok: true, data: { accountId, ownId, displayName } });
     } catch (err) {
         const message = err instanceof ZaloApiError ? err.message : String(err);
@@ -174,22 +227,33 @@ app.get("/login/qr", async (c) => {
 // SSE: GET /accounts/:id/login/qr[?proxyUrl=http://...]
 app.get("/:id/login/qr", async (c) => {
     const accountId = c.req.param("id");
-    const proxyUrl = c.req.query("proxyUrl") || getSession(accountId)?.proxyUrl;
     const stored = getStoredLogins().find((item) => item.accountId === accountId);
+    const proxyUrl = c.req.query("proxyUrl") || getSession(accountId)?.proxyUrl || stored?.proxyUrl;
     const expectedOwnId = getSession(accountId)?.ownId || stored?.ownId;
 
     if (!getSession(accountId) && !stored) {
         return streamQrLoginError(c, `Account "${accountId}" not found`);
     }
 
-    return streamQrLogin(c, { proxyUrl, accountId, expectedOwnId });
+    return streamQrLogin(c, {
+        proxyUrl,
+        accountId,
+        expectedOwnId,
+        storedCredentials: stored
+            ? { imei: stored.imei, userAgent: stored.userAgent, language: stored.language }
+            : undefined,
+    });
 });
 
 app.delete("/:id", (c) => {
     const id = c.req.param("id");
     void stopBot(id);
-    const removed = removeSession(id);
-    if (!removed) return c.json({ ok: false, error: `Account "${id}" not found` }, 404);
+    const removedSession = removeSession(id);
+    const removedStored = removeStoredSession(id);
+    const removedSnapshot = removeAccountSnapshot(id);
+    if (!removedSession && !removedStored && !removedSnapshot) {
+        return c.json({ ok: false, error: `Account "${id}" not found` }, 404);
+    }
     return c.json({ ok: true, data: { accountId: id } });
 });
 

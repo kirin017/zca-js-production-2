@@ -175,6 +175,84 @@ async function main() {
                 inputSchema: { type: "object", properties: {} },
             },
             {
+                name: "phase1_create_agent_job",
+                description: "[Phase1] Create an agent job for discovery, scoring, content, queue building, running, or audit",
+                inputSchema: {
+                    type: "object",
+                    properties: {
+                        type: { type: "string" },
+                        priority: { type: "number" },
+                        campaign_id: { type: "string" },
+                        account_id: { type: "string" },
+                        source_id: { type: "string" },
+                        assigned_agent: { type: "string" },
+                        requested_by: { type: "string" },
+                        input: { type: "object" },
+                        depends_on: { oneOf: [{ type: "string" }, { type: "array", items: { type: "string" } }] },
+                    },
+                    required: ["type"],
+                },
+            },
+            {
+                name: "phase1_list_agent_jobs",
+                description: "[Phase1] List agent jobs by status, type, campaign, or assigned agent",
+                inputSchema: {
+                    type: "object",
+                    properties: {
+                        status: { type: "string" },
+                        type: { type: "string" },
+                        campaign_id: { type: "string" },
+                        assigned_agent: { type: "string" },
+                        limit: { type: "number" },
+                    },
+                },
+            },
+            {
+                name: "phase1_claim_agent_job",
+                description: "[Phase1] Claim the next queued agent job or a specific job for an agent",
+                inputSchema: {
+                    type: "object",
+                    properties: {
+                        agent_id: { type: "string" },
+                        job_id: { type: "string" },
+                        type: { type: "string" },
+                        types: { oneOf: [{ type: "string" }, { type: "array", items: { type: "string" } }] },
+                        campaign_id: { type: "string" },
+                        limit: { type: "number" },
+                    },
+                    required: ["agent_id"],
+                },
+            },
+            {
+                name: "phase1_complete_agent_job",
+                description: "[Phase1] Mark an agent job successful and store output/action IDs",
+                inputSchema: {
+                    type: "object",
+                    properties: {
+                        job_id: { type: "string" },
+                        output: { type: "object" },
+                        action_ids: { oneOf: [{ type: "string" }, { type: "array", items: { type: "string" } }] },
+                        reason: { type: "string" },
+                    },
+                    required: ["job_id"],
+                },
+            },
+            {
+                name: "phase1_fail_agent_job",
+                description: "[Phase1] Mark an agent job failed, blocked, cancelled, or requeue it",
+                inputSchema: {
+                    type: "object",
+                    properties: {
+                        job_id: { type: "string" },
+                        status: { type: "string" },
+                        error: { type: "string" },
+                        reason: { type: "string" },
+                        output: { type: "object" },
+                    },
+                    required: ["job_id"],
+                },
+            },
+            {
                 name: "phase1_update_customer_stage",
                 description: "[Phase1] Update customer stage and append customer_stage_history",
                 inputSchema: {
@@ -978,6 +1056,35 @@ async function main() {
             body: JSON.stringify(a),
         }),
         phase1_get_dashboard: () => phase1Request("/phase1/dashboard"),
+        phase1_create_agent_job: (a) => phase1Request("/phase1/agent-jobs", {
+            method: "POST",
+            body: JSON.stringify(a),
+        }),
+        phase1_list_agent_jobs: (a) => {
+            const params = new URLSearchParams();
+            for (const key of ["status", "type", "campaign_id", "assigned_agent", "limit"]) {
+                if (a[key] !== undefined)
+                    params.set(key, String(a[key]));
+            }
+            const query = params.toString();
+            return phase1Request(`/phase1/agent-jobs${query ? `?${query}` : ""}`);
+        },
+        phase1_claim_agent_job: (a) => phase1Request("/phase1/agent-jobs/claim", {
+            method: "POST",
+            body: JSON.stringify(a),
+        }),
+        phase1_complete_agent_job: (a) => phase1Request(`/phase1/agent-jobs/${encodeURIComponent(String(a.job_id))}/complete`, {
+            method: "POST",
+            body: JSON.stringify(a),
+        }),
+        phase1_fail_agent_job: (a) => {
+            const status = String(a.status ?? "failed");
+            const suffix = status === "blocked" ? "block" : status === "cancelled" ? "cancel" : status === "queued" ? "requeue" : "fail";
+            return phase1Request(`/phase1/agent-jobs/${encodeURIComponent(String(a.job_id))}/${suffix}`, {
+                method: "POST",
+                body: JSON.stringify(a),
+            });
+        },
         phase1_update_customer_stage: (a) => phase1Request(`/phase1/customers/${encodeURIComponent(String(a.customer_id))}/stage`, {
             method: "PATCH",
             body: JSON.stringify(a),

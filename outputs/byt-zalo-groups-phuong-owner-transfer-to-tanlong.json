@@ -1,0 +1,306 @@
+{
+  "checkedAt": "2026-05-28T14:59:43.663Z",
+  "accountId": "634345186169766319",
+  "ownId": "634345186169766319",
+  "tan": {
+    "username": "t_m7ci7zgibn",
+    "memberIdInPhuongSession": "3182083541976711499"
+  },
+  "targetRows": [
+    {
+      "source": "GR SĂN SALE!A3",
+      "name": "HỘI GOM ĐƠN GIÁ TỐT",
+      "groupId": "5148560983495480408",
+      "found": true,
+      "creatorId": "2695829868612381762",
+      "tanOwner": false,
+      "totalMember": 7,
+      "lockSendMsg": true,
+      "missingMembers": []
+    },
+    {
+      "source": "GR SĂN SALE!A4",
+      "name": "MUA LẺ RẺ NHƯ MUA BUÔN",
+      "groupId": "5182900380990638790",
+      "found": true,
+      "creatorId": "2695829868612381762",
+      "tanOwner": false,
+      "totalMember": 7,
+      "lockSendMsg": true,
+      "missingMembers": []
+    },
+    {
+      "source": "GR SĂN SALE!A5",
+      "name": "RỦ NHAU MUA CHUNG",
+      "groupId": "7200543799908445894",
+      "found": true,
+      "creatorId": "2695829868612381762",
+      "tanOwner": false,
+      "totalMember": 7,
+      "lockSendMsg": true,
+      "missingMembers": []
+    },
+    {
+      "source": "GR SĂN SALE!A6",
+      "name": "NGHIỆN SALE",
+      "groupId": "571143994892831430",
+      "found": true,
+      "creatorId": "2695829868612381762",
+      "tanOwner": false,
+      "totalMember": 7,
+      "lockSendMsg": true,
+      "missingMembers": []
+    },
+    {
+      "source": "GR SĂN SALE!A7",
+      "name": "SALE SẬP SÀN",
+      "groupId": "3021126381069100230",
+      "found": true,
+      "creatorId": "2695829868612381762",
+      "tanOwner": false,
+      "totalMember": 7,
+      "lockSendMsg": true,
+      "missingMembers": []
+    },
+    {
+      "source": "GR SĂN SALE!A8",
+      "name": "MÓN NGON GIÁ HỜI",
+      "groupId": "3813756616464890310",
+      "found": true,
+      "creatorId": "2695829868612381762",
+      "tanOwner": false,
+      "totalMember": 7,
+      "lockSendMsg": true,
+      "missingMembers": []
+    },
+    {
+      "source": "GR SĂN SALE!A9",
+      "name": "CHỢ SỈ TIÊU DÙNG THÔNG MINH",
+      "groupId": "6876228002232865350",
+      "found": true,
+      "creatorId": "2695829868612381762",
+      "tanOwner": false,
+      "totalMember": 7,
+      "lockSendMsg": true,
+      "missingMembers": []
+    },
+    {
+      "source": "GR SĂN SALE!A10",
+      "name": "CỘNG ĐỒNG TIÊU DÙNG THÔNG MINH",
+      "groupId": "6948346069024451910",
+      "found": true,
+      "creatorId": "2695829868612381762",
+      "tanOwner": false,
+      "totalMember": 7,
+      "lockSendMsg": true,
+      "missingMembers": []
+    },
+    {
+      "source": "GR SĂN SALE!A11",
+      "name": "HỘI GOM ĐƠN GIÁ GỐC",
+      "groupId": "391002758551914566",
+      "found": true,
+      "creatorId": "2695829868612381762",
+      "tanOwner": false,
+      "totalMember": 7,
+      "lockSendMsg": true,
+      "missingMembers": []
+    },
+    {
+      "source": "GR SĂN SALE!A12",
+      "name": "SĂN GIÁ TỐT",
+      "groupId": "1183615402030095686",
+      "found": true,
+      "creatorId": "2695829868612381762",
+      "tanOwner": false,
+      "totalMember": 7,
+      "lockSendMsg": true,
+      "missingMembers": []
+    }
+  ],
+  "transfers": [
+    {
+      "source": "GR SĂN SALE!A8",
+      "name": "MÓN NGON GIÁ HỜI",
+      "ownerGroupId": "1821996325760717867",
+      "oldCreatorId": "634345186169766319",
+      "ok": true,
+      "result": {
+        "time": 1779980383958
+      },
+      "newCreatorId": "3182083541976711499"
+    },
+    {
+      "source": "GR SĂN SALE!A6",
+      "name": "NGHIỆN SALE",
+      "ownerGroupId": "3047031500253488939",
+      "oldCreatorId": "634345186169766319",
+      "ok": true,
+      "result": {
+        "time": 1779980387027
+      },
+      "newCreatorId": "3182083541976711499"
+    },
+    {
+      "source": "GR SĂN SALE!A11",
+      "name": "HỘI GOM ĐƠN GIÁ GỐC",
+      "ownerGroupId": "2938943459971098027",
+      "oldCreatorId": "634345186169766319",
+      "ok": true,
+      "result": {
+        "time": 1779980390152
+      },
+      "newCreatorId": "3182083541976711499"
+    },
+    {
+      "source": "GR SĂN SALE!A7",
+      "name": "SALE SẬP SÀN",
+      "ownerGroupId": "308801145068374315",
+      "oldCreatorId": "634345186169766319",
+      "ok": true,
+      "result": {
+        "time": 1779980393218
+      },
+      "newCreatorId": "3182083541976711499"
+    },
+    {
+      "source": "GR SĂN SALE!A10",
+      "name": "CỘNG ĐỒNG TIÊU DÙNG THÔNG MINH",
+      "ownerGroupId": "5605112920754651307",
+      "oldCreatorId": "634345186169766319",
+      "ok": true,
+      "result": {
+        "time": 1779980396301
+      },
+      "newCreatorId": "3182083541976711499"
+    },
+    {
+      "source": "GR SĂN SALE!A12",
+      "name": "SĂN GIÁ TỐT",
+      "ownerGroupId": "4452138640931877035",
+      "oldCreatorId": "634345186169766319",
+      "ok": true,
+      "result": {
+        "time": 1779980399365
+      },
+      "newCreatorId": "3182083541976711499"
+    },
+    {
+      "source": "GR SĂN SALE!A3",
+      "name": "HỘI GOM ĐƠN GIÁ TỐT",
+      "ownerGroupId": "7698757882774862261",
+      "oldCreatorId": "634345186169766319",
+      "ok": true,
+      "result": {
+        "time": 1779980402434
+      },
+      "newCreatorId": "3182083541976711499"
+    },
+    {
+      "source": "GR SĂN SALE!A4",
+      "name": "MUA LẺ RẺ NHƯ MUA BUÔN",
+      "ownerGroupId": "7658787886351296299",
+      "oldCreatorId": "634345186169766319",
+      "ok": true,
+      "result": {
+        "time": 1779980405510
+      },
+      "newCreatorId": "3182083541976711499"
+    },
+    {
+      "source": "GR SĂN SALE!A5",
+      "name": "RỦ NHAU MUA CHUNG",
+      "ownerGroupId": "5641144466493965099",
+      "oldCreatorId": "634345186169766319",
+      "ok": true,
+      "result": {
+        "time": 1779980408809
+      },
+      "newCreatorId": "3182083541976711499"
+    },
+    {
+      "source": "GR SĂN SALE!A9",
+      "name": "CHỢ SỈ TIÊU DÙNG THÔNG MINH",
+      "ownerGroupId": "8271251597024608171",
+      "oldCreatorId": "634345186169766319",
+      "ok": true,
+      "result": {
+        "time": 1779980411876
+      },
+      "newCreatorId": "3182083541976711499"
+    }
+  ],
+  "after": {
+    "matched": [
+      {
+        "name": "MÓN NGON GIÁ HỜI",
+        "groupId": "1821996325760717867",
+        "creatorId": "3182083541976711499",
+        "creatorIsTan": true
+      },
+      {
+        "name": "NGHIỆN SALE",
+        "groupId": "3047031500253488939",
+        "creatorId": "3182083541976711499",
+        "creatorIsTan": true
+      },
+      {
+        "name": "HỘI GOM ĐƠN GIÁ GỐC",
+        "groupId": "2938943459971098027",
+        "creatorId": "3182083541976711499",
+        "creatorIsTan": true
+      },
+      {
+        "name": "SALE SẬP SÀN",
+        "groupId": "308801145068374315",
+        "creatorId": "3182083541976711499",
+        "creatorIsTan": true
+      },
+      {
+        "name": "CỘNG ĐỒNG TIÊU DÙNG THÔNG MINH",
+        "groupId": "5605112920754651307",
+        "creatorId": "3182083541976711499",
+        "creatorIsTan": true
+      },
+      {
+        "name": "SĂN GIÁ TỐT",
+        "groupId": "4452138640931877035",
+        "creatorId": "3182083541976711499",
+        "creatorIsTan": true
+      },
+      {
+        "name": "HỘI GOM ĐƠN GIÁ TỐT",
+        "groupId": "7698757882774862261",
+        "creatorId": "3182083541976711499",
+        "creatorIsTan": true
+      },
+      {
+        "name": "MUA LẺ RẺ NHƯ MUA BUÔN",
+        "groupId": "7658787886351296299",
+        "creatorId": "3182083541976711499",
+        "creatorIsTan": true
+      },
+      {
+        "name": "RỦ NHAU MUA CHUNG",
+        "groupId": "5641144466493965099",
+        "creatorId": "3182083541976711499",
+        "creatorIsTan": true
+      },
+      {
+        "name": "CHỢ SỈ TIÊU DÙNG THÔNG MINH",
+        "groupId": "8271251597024608171",
+        "creatorId": "3182083541976711499",
+        "creatorIsTan": true
+      }
+    ],
+    "transferredByPhuongView": 10,
+    "stillPhuongOwner": 0
+  },
+  "summary": {
+    "attempts": 10,
+    "succeeded": 10,
+    "failed": 0,
+    "afterTransferredByPhuongView": 10,
+    "afterStillPhuongOwner": 0
+  }
+}
