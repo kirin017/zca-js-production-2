@@ -1,0 +1,23 @@
+01. README - Zalo Group Workflows -> 01-readme-zalo-group-workflows.pdf
+02. Reader Guide And Implementation Plan -> 02-reader-guide-and-implementation-plan.pdf
+03. Implementation Status Matrix -> 03-implementation-status-matrix.pdf
+04. Operator Template Pack -> 04-operator-template-pack.pdf
+05. First 7 Days Operating SOP -> 05-first-7-days-operating-sop.pdf
+06. End-To-End Zalo Operating Flow Audit -> 06-end-to-end-zalo-operating-flow-audit.pdf
+07. Zalo Group Workflows Context -> 07-zalo-group-workflows-context.pdf
+08. Zalo Group Workflows Compaction Context -> 08-zalo-group-workflows-compaction-context.pdf
+09. Zalo Operating Data Model -> 09-zalo-operating-data-model.pdf
+10. Zalo Operating Library Registry -> 10-zalo-operating-library-registry.pdf
+11. Business Inventory And Knowledge Base Registry -> 11-business-inventory-and-knowledge-base-registry.pdf
+12. Zalo Community Comprehensive Research Distill -> 12-zalo-community-comprehensive-research-distill.pdf
+13. Group Architecture By Goal And Customer Segment -> 13-group-architecture-by-goal-and-customer-segment.pdf
+14. Optimized Zalo Group Naming Strategy -> 14-optimized-zalo-group-naming-strategy.pdf
+15. Zalo Account Readiness And Profile Blueprint -> 15-zalo-account-readiness-and-profile-blueprint.pdf
+16. General Group Setup And Connection Workflow -> 16-general-group-setup-and-connection-workflow.pdf
+17. Source Group Discovery Playbook -> 17-source-group-discovery-playbook.pdf
+18. Invite Conversion Pack Playbook -> 18-invite-conversion-pack-playbook.pdf
+19. Owned Group Care And Moderation Playbook -> 19-owned-group-care-and-moderation-playbook.pdf
+20. Customer State And Level Model -> 20-customer-state-and-level-model.pdf
+21. Sale Kit Conversion And Follow-Up Playbook -> 21-sale-kit-conversion-and-follow-up-playbook.pdf
+22. Quote Follow-Up Playbook -> 22-quote-follow-up-playbook.pdf
+23. Agent Runner Operating Model -> 23-agent-runner-operating-model.pdf

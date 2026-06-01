@@ -43,31 +43,38 @@ Khi cần tiếp tục nhanh sau compaction:
 1. `docs/zalo-group-workflows/CONTEXT.md`
 2. `docs/zalo-group-workflows/COMPACTION-CONTEXT.md`
 3. `docs/zalo-group-workflows/README.md`
-4. `docs/zalo-group-workflows/end-to-end-zalo-operating-flow-audit.md`
-5. `docs/zalo-group-workflows/zalo-operating-data-model.md`
-6. `docs/zalo-group-workflows/zalo-operating-library-registry.md`
-7. `docs/zalo-group-workflows/business-inventory-and-kb-registry.md`
-8. File playbook liên quan trực tiếp đến yêu cầu hiện tại.
+4. `docs/zalo-group-workflows/reader-guide-and-implementation-plan.md`
+5. `docs/zalo-group-workflows/implementation-status-matrix.md`
+6. `docs/zalo-group-workflows/operator-template-pack.md`
+7. `docs/zalo-group-workflows/first-7-days-operating-sop.md`
+8. `docs/zalo-group-workflows/end-to-end-zalo-operating-flow-audit.md`
+9. `docs/zalo-group-workflows/zalo-operating-data-model.md`
+10. `docs/zalo-group-workflows/zalo-operating-library-registry.md`
+11. `docs/zalo-group-workflows/business-inventory-and-kb-registry.md`
+12. File playbook liên quan trực tiếp đến yêu cầu hiện tại.
 
 ### Full Zalo Group Planning
 
 Khi cần lập plan tổng thể:
 
 1. `docs/zalo-group-workflows/CONTEXT.md`
-2. `docs/zalo-group-workflows/end-to-end-zalo-operating-flow-audit.md`
-3. `docs/zalo-group-workflows/zalo-operating-data-model.md`
-4. `docs/zalo-group-workflows/zalo-operating-library-registry.md`
-5. `docs/zalo-group-workflows/business-inventory-and-kb-registry.md`
-6. `docs/zalo-group-workflows/zalo-community-comprehensive-research-distill.md`
-7. `docs/zalo-group-workflows/group-architecture-by-goal-and-customer-segment.md`
-8. `docs/zalo-group-workflows/optimized-zalo-group-naming-strategy.md`
-9. `docs/zalo-group-workflows/zalo-account-readiness-and-profile-blueprint.md`
-10. `docs/zalo-group-workflows/invite-conversion-pack-playbook.md`
-11. `docs/zalo-group-workflows/owned-group-care-and-moderation-playbook.md`
-12. `docs/zalo-group-workflows/customer-state-and-level-model.md`
-13. `docs/zalo-group-workflows/sale-kit-conversion-and-follow-up-playbook.md`
-14. `docs/zalo-group-workflows/quote-follow-up-playbook.md`
-15. `docs/zalo-group-workflows/agent-runner-operating-model.md`
+2. `docs/zalo-group-workflows/reader-guide-and-implementation-plan.md`
+3. `docs/zalo-group-workflows/operator-template-pack.md`
+4. `docs/zalo-group-workflows/first-7-days-operating-sop.md`
+5. `docs/zalo-group-workflows/end-to-end-zalo-operating-flow-audit.md`
+6. `docs/zalo-group-workflows/zalo-operating-data-model.md`
+7. `docs/zalo-group-workflows/zalo-operating-library-registry.md`
+8. `docs/zalo-group-workflows/business-inventory-and-kb-registry.md`
+9. `docs/zalo-group-workflows/zalo-community-comprehensive-research-distill.md`
+10. `docs/zalo-group-workflows/group-architecture-by-goal-and-customer-segment.md`
+11. `docs/zalo-group-workflows/optimized-zalo-group-naming-strategy.md`
+12. `docs/zalo-group-workflows/zalo-account-readiness-and-profile-blueprint.md`
+13. `docs/zalo-group-workflows/invite-conversion-pack-playbook.md`
+14. `docs/zalo-group-workflows/owned-group-care-and-moderation-playbook.md`
+15. `docs/zalo-group-workflows/customer-state-and-level-model.md`
+16. `docs/zalo-group-workflows/sale-kit-conversion-and-follow-up-playbook.md`
+17. `docs/zalo-group-workflows/quote-follow-up-playbook.md`
+18. `docs/zalo-group-workflows/agent-runner-operating-model.md`
 
 ### Implementation Planning
 
@@ -81,10 +88,12 @@ Khi cần biến plan thành hệ thống agent/API/MCP:
 6. `docs/community-commerce-os/technical-ai-chatbot-agent-omnichannel.md`
 7. `docs/community-commerce-os/technical-ai-media-factory-content-flows.md`
 8. `docs/community-commerce-os/people-kanban-zalo-operating-model.md`
-9. `docs/zalo-group-workflows/zalo-operating-data-model.md`
-10. `docs/zalo-group-workflows/zalo-operating-library-registry.md`
-11. `docs/zalo-group-workflows/business-inventory-and-kb-registry.md`
-12. `docs/zalo-group-workflows/agent-runner-operating-model.md`
+9. `docs/zalo-group-workflows/reader-guide-and-implementation-plan.md`
+10. `docs/zalo-group-workflows/implementation-status-matrix.md`
+11. `docs/zalo-group-workflows/zalo-operating-data-model.md`
+12. `docs/zalo-group-workflows/zalo-operating-library-registry.md`
+13. `docs/zalo-group-workflows/business-inventory-and-kb-registry.md`
+14. `docs/zalo-group-workflows/agent-runner-operating-model.md`
 
 ### Source Pattern Lookup
 

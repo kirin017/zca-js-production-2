@@ -1,32 +1,96 @@
 # Zalo Group Workflows
 
-Folder này chứa các workflow chung cho vận hành nhóm Zalo:
+Folder này chứa workflow vận hành và tech plan cho hệ thống nhóm Zalo:
 
 - Lập nhóm mới từ danh sách đầu vào.
 - Chuẩn hóa quyền, thành viên, cài đặt nhóm.
 - Phân loại nhóm nguồn.
 - Nối nhóm nguồn sang nhóm đích.
 - Kéo/lọc thành viên theo batch.
-- Theo dõi metrics, log và rủi ro.
+- Chăm nhóm, sale/care, kiểm duyệt và follow-up.
+- Thiết kế data model, registry, queue, MCP, bot và agent runner.
 
-Các tài liệu trong folder này viết theo dạng reusable workflow, không phụ thuộc vào một file Excel, account hoặc dự án cụ thể.
+Các tài liệu trong folder này viết theo dạng reusable workflow, không phụ thuộc vào một file Excel, account hoặc dự án
+cụ thể.
 
-## Tài Liệu
+## Đọc Trước
 
-- `general-group-setup-and-connection-workflow.md`: workflow chung để lập nhóm, nối nhóm và kéo thành viên đúng tệp.
-- `end-to-end-zalo-operating-flow-audit.md`: bản rà soát master flow nối các playbook thành một operating spine và chỉ ra gap giữa docs với implementation.
-- `zalo-operating-data-model.md`: logical schema cho blueprint, audience, snapshot, customer profile, care log, sale kit, content memory và moderation task.
-- `zalo-operating-library-registry.md`: lớp thư viện tra cứu account, group, customer và data để tìm lại session, recovery, owner, role, khách hàng và log vận hành.
-- `business-inventory-and-kb-registry.md`: kho business inventory cho sản phẩm, SKU, offer, chính sách, chương trình, đối tác/leader, asset/quyền dùng và vận hành fulfillment.
-- `group-architecture-by-goal-and-customer-segment.md`: plan thiết kế hệ thống nhóm theo mục tiêu kinh doanh, tệp khách hàng và funnel chuyển đổi.
-- `source-group-discovery-playbook.md`: playbook mở rộng tầm tìm nhóm nguồn, xếp hạng chất lượng nguồn và tạo Group Candidate DB trước khi join/kéo người.
-- `agent-runner-operating-model.md`: mô hình để Codex CLI, Claude Code và các LLM agent chạy discovery, scoring, content, queue và runner có guardrail.
-- `zalo-account-readiness-and-profile-blueprint.md`: playbook chuẩn bị SIM/Zalo account, primary mobile session, QR login recovery, profile blueprint, trust warm-up, account health và readiness gate theo role.
-- `optimized-zalo-group-naming-strategy.md`: chiến lược đặt tên nhóm tối ưu, naming bank theo cluster và bộ 15 nhóm lõi nên tạo trước.
-- `invite-conversion-pack-playbook.md`: playbook thiết kế và đo gói lời mời gồm profile gửi, tin nhắn, ảnh, tên nhóm, link, opt-out và metrics.
-- `owned-group-care-and-moderation-playbook.md`: playbook chăm nhóm mình sở hữu, tách nhóm đóng/nhóm mở, bot kiểm duyệt, moderation ladder và metrics riêng.
-- `customer-state-and-level-model.md`: model trạng thái khách hàng đa chiều theo entry track, mua hàng, CTV/referral/điểm bán, follow-up, support và level vận hành nội bộ.
-- `sale-kit-conversion-and-follow-up-playbook.md`: playbook sale kit để tăng chuyển đổi, gắn kit vào funnel, bot follow-up, CTV/partner activation và đo hiệu quả theo kit/version.
-- `quote-follow-up-playbook.md`: playbook riêng cho sau báo giá, gồm state seen/no-reply, phản đối giá, not-now, order intent, giới hạn follow-up và metrics quote.
-- `COMPACTION-CONTEXT.md`: anchor ngữ cảnh để đọc lại nhanh sau compaction, gồm folder nguồn, thứ tự đọc và quyết định đang chốt.
-- `zalo-community-comprehensive-research-distill.md`: bản nghiên cứu tổng hợp toàn diện từ knowledge map Zalo/community của Bếp Yêu Thương.
+Không đọc folder này theo alphabet. Bắt đầu từ:
+
+1. `reader-guide-and-implementation-plan.md`: hướng dẫn đọc cho người vận hành và tech, kèm roadmap triển khai.
+2. `implementation-status-matrix.md`: code hiện có gì, còn thiếu gì, issue nào chịu trách nhiệm.
+3. `operator-template-pack.md`: bộ template để vận hành điền record/log chuẩn.
+4. `first-7-days-operating-sop.md`: SOP 7 ngày đầu cho team chạy thật.
+5. `end-to-end-zalo-operating-flow-audit.md`: master flow và gap giữa docs với implementation.
+6. `CONTEXT.md`: glossary và quyết định canonical.
+7. `COMPACTION-CONTEXT.md`: anchor để agent resume nhanh sau compaction.
+
+## Track Vận Hành
+
+Đọc khi cần lập nhóm, kéo người, chăm nhóm, sale/care, kiểm duyệt hoặc báo cáo:
+
+| Tài liệu | Dùng để |
+| --- | --- |
+| `zalo-community-comprehensive-research-distill.md` | Hiểu bức tranh Zalo/community commerce tổng thể |
+| `first-7-days-operating-sop.md` | Checklist 7 ngày đầu để team bắt đầu chạy đúng thứ tự |
+| `operator-template-pack.md` | Template blueprint, account, source, invite, snapshot, customer, sale kit |
+| `group-architecture-by-goal-and-customer-segment.md` | Thiết kế cụm nhóm theo mục tiêu, tệp khách hàng và funnel |
+| `optimized-zalo-group-naming-strategy.md` | Đặt tên, chấm điểm tên, gen group identity/avatar |
+| `zalo-account-readiness-and-profile-blueprint.md` | Chuẩn bị nick, SIM/recovery, profile, trust warm-up |
+| `general-group-setup-and-connection-workflow.md` | Tạo/cài nhóm, role roster, settings, report hằng ngày/2 tuần |
+| `source-group-discovery-playbook.md` | Mở rộng nguồn nhóm, chấm điểm source, tạo Group Candidate DB |
+| `invite-conversion-pack-playbook.md` | Tạo lời mời có sender persona, tin nhắn, ảnh, link và metrics |
+| `owned-group-care-and-moderation-playbook.md` | Chăm nhóm, onboarding, nhóm đóng/mở, bot kiểm duyệt |
+| `customer-state-and-level-model.md` | Theo dõi trạng thái khách, level, track CTV/referral/điểm bán |
+| `sale-kit-conversion-and-follow-up-playbook.md` | Gửi sale kit, theo dõi conversion và follow-up |
+| `quote-follow-up-playbook.md` | Chăm sau báo giá theo state, không spam |
+
+## Track Tech
+
+Đọc khi cần build API/store/MCP/bot/dashboard/agent:
+
+| Tài liệu | Dùng để |
+| --- | --- |
+| `zalo-operating-data-model.md` | Logical schema cho blueprint, audience, snapshot, customer, sale kit, content memory, moderation |
+| `implementation-status-matrix.md` | Đối chiếu docs với code hiện có, gap, issue và thứ tự implement |
+| `zalo-operating-library-registry.md` | Account/Group/Customer/Data Library và lookup recovery/context/log |
+| `business-inventory-and-kb-registry.md` | Product/SKU, offer/pricing, policy, campaign, partner, asset, fulfillment |
+| `agent-runner-operating-model.md` | Cách agent chạy discovery, scoring, content, queue, runner và audit |
+| `end-to-end-zalo-operating-flow-audit.md` | Implementation reality check và gap cần resolve |
+| `COMPACTION-CONTEXT.md` | Current implementation surface và quyết định đang chốt |
+
+Tech cần nhớ: repo đã có Phase 1 action queue, account/profile set, group candidates, group members, message campaign,
+group invite batch, customer stage, synced messages, agent jobs và MCP tools cơ bản. Triển khai mới nên **extend Phase
+1**, không build lại từ đầu.
+
+## Roadmap Ngắn
+
+Roadmap đầy đủ nằm trong `reader-guide-and-implementation-plan.md`. Tóm tắt:
+
+1. Vận hành chuẩn hóa market/brand/segment.
+2. Vận hành tạo Target Group Blueprint, identity, account readiness và setup group.
+3. Vận hành tạo Group Candidate DB, Approved Invite Audience và Invite Conversion Pack.
+4. Tech build registry foundation và Run Authorization.
+5. Tech build account readiness, business inventory, group blueprint/setup queue.
+6. Tech build source/audience/invite/onboarding.
+7. Tech build customer profile, unified private bot, sale kit và quote follow-up.
+8. Tech build content care, moderation, snapshot, MCP operating tools và audit loop.
+
+## Team Onboarding
+
+Khi đưa người mới vào team:
+
+1. Cho đọc `reader-guide-and-implementation-plan.md`.
+2. Nếu làm vận hành, cho đọc `first-7-days-operating-sop.md` và dùng `operator-template-pack.md`.
+3. Nếu làm tech, cho đọc `implementation-status-matrix.md` rồi chọn issue `#20-#34`.
+4. Nếu làm agent job, cho đọc `COMPACTION-CONTEXT.md` và `agent-runner-operating-model.md`.
+
+## Safety Rule
+
+Mọi action có thể làm thay đổi Zalo thật ở quy mô batch phải đi qua:
+
+```text
+Operating record -> queue -> Run Authorization -> execution -> log/report
+```
+
+Không để agent gọi direct Zalo mutation hàng loạt chỉ vì SDK/MCP có sẵn primitive.
