@@ -13,7 +13,7 @@ Copy từng template ra spreadsheet, markdown, form hoặc tool nội bộ tùy 
 | `research_version` |  |
 | `segment_name` |  |
 | `segment_tier` | S / A / B / C / D |
-| `primary_entry_track` | DEAL / HEALTHY / FAMILY / BUSY / PAIN / BUSINESS / B2B2C / COMMUNITY |
+| `primary_entry_track` | DEAL / HEALTHY / FAMILY / BUSY / MEMBERSHIP / PAIN / BUSINESS / B2B2C / POINT_OF_EXPERIENCE / BRAND_ALLIANCE / COMMUNITY |
 | `secondary_entry_tracks` |  |
 | `core_need` |  |
 | `pain_or_trigger` |  |
@@ -23,13 +23,14 @@ Copy từng template ra spreadsheet, markdown, form hoặc tool nội bộ tùy 
 | `objections` |  |
 | `trust_bar` |  |
 | `brand_role` | expert / friend / deal_source / partner / community_host |
+| `byt_growth_loop` | product_trial / membership / referral / open_point / build_team / brand_alliance |
 | `allowed_promises` |  |
 | `avoid_claims` |  |
 | `source_channels` |  |
 | `recommended_groups` |  |
 | `invite_angle` |  |
 | `content_pillars` |  |
-| `sale_kit_fit` | buyer_trial / pain_solution / ctv_starter / partner_starter |
+| `sale_kit_fit` | buyer_trial / membership_opening / pain_solution / referral_ambassador / ctv_starter / partner_starter / point_of_experience / brand_alliance |
 | `segment_priority_score` |  |
 | `confidence` | low / medium / high |
 | `evidence_refs` |  |
@@ -50,12 +51,14 @@ Minimum done:
 | `blueprint_id` |  |
 | `blueprint_version` |  |
 | `research_pack_id` |  |
-| `cluster` | DEAL / HEALTHY / PAIN / BUSINESS / B2B2C / COMMUNITY |
+| `cluster` | DEAL / HEALTHY / MEMBERSHIP / PAIN / BUSINESS / B2B2C / POINT_OF_EXPERIENCE / BRAND_ALLIANCE / COMMUNITY |
 | `entry_track` |  |
 | `entry_promise` |  |
 | `target_segment` |  |
 | `pain_or_trigger` |  |
-| `business_goal` | buyer / repeat / CTV / referral / POS / community |
+| `business_goal` | buyer / repeat / membership / ambassador / CTV / leader / referral / POS / point_of_experience / brand_alliance / community |
+| `byt_growth_loop` | product_trial / membership / referral / open_point / build_team / brand_alliance |
+| `brand_concept_ref` | `brand-concept-and-business-model-alignment.md` hoặc override đã duyệt |
 | `recommended_group_name` |  |
 | `name_score` | clarity / conversion / trust / segment fit / content fit |
 | `avatar_text_cue` | 1-4 từ |
@@ -189,7 +192,7 @@ Minimum done:
 | `research_pack_id` | usually `tcr_office_busy_team_202606` |
 | `leader_source_ref` | Partner And Leader Library / sheet / CRM ref |
 | `leader_count_planned` |  |
-| `leader_subtype_mix` | office_connector / community_connector / seller_connector / pos_connector / brand_advocate |
+| `leader_subtype_mix` | office_connector / community_connector / seller_connector / pos_connector / point_of_experience_host / membership_connector / brand_advocate |
 | `relationship_strength_filter` | warm / known / customer / referrer / partner |
 | `activation_storyline` |  |
 | `gift_or_value` | leader gift / menu team / trial set / policy pack |
@@ -261,7 +264,7 @@ Minimum done:
 | `development_plan_id` |  |
 | `partner_id` |  |
 | `customer_id` |  |
-| `partner_type` | office_connector / community_connector / seller_connector / pos_connector / brand_advocate / strategic_partner |
+| `partner_type` | office_connector / community_connector / seller_connector / pos_connector / point_of_experience_host / membership_connector / brand_advocate / brand_alliance_partner / strategic_partner |
 | `current_level` | L0-L6 for leader or P0-P5 for POS |
 | `target_level_next_30d` |  |
 | `research_pack_id` |  |

@@ -38,13 +38,15 @@ Mục tiêu: biết kéo ai và kéo từ đâu.
 
 - `reader-guide-and-implementation-plan.md`
 - `zalo-community-comprehensive-research-distill.md`
+- `brand-concept-and-business-model-alignment.md`
 - `target-customer-research-and-segmentation.md`
 - `source-group-discovery-playbook.md`
 
 Việc cần làm:
 
 1. Chọn 1-3 segment ưu tiên cho tuần đầu.
-2. Điền Target Customer Research Pack cho từng segment: pain, trigger, buying signal, objection, trust bar, brand role.
+2. Điền Target Customer Research Pack cho từng segment: pain, trigger, buying signal, objection, trust bar, brand role và
+   BYT growth loop.
 3. Chấm segment priority score và quyết định create/test/research/reject.
 4. Gom danh sách nguồn: competitor funnel, public web/social, owned account graph, leader/KOC/admin submission, mini event,
    offline QR, public directory.
@@ -57,12 +59,14 @@ Output bắt buộc:
 - `Target Customer Research Pack Template` cho 1-3 segment ưu tiên.
 - `Group Candidate Template` đã điền tối thiểu 20-50 nguồn hoặc theo phạm vi thực tế.
 - `Mini Event Activation Plan Template` nếu tuần đầu có workshop/pop-up/leader meetup để kéo nhóm và sale.
+- Brand concept alignment note: segment/nhóm này phục vụ product trial, membership, referral, open point, build team hay
+  brand alliance.
 - Segment priority list.
 - Source bucket: priority / research / reject.
 
 Done khi:
 
-- Segment có Entry Promise, source reachable, brand fit và avoid claims.
+- Segment có Entry Promise, source reachable, brand fit, BYT growth loop và avoid claims.
 - Operator lead chọn được source nào inspect/scan trước.
 - Không có nguồn nào được kéo người ngay khi chưa score.
 
@@ -94,6 +98,7 @@ Output bắt buộc:
 Done khi:
 
 - Mỗi nhóm có entry track + entry promise rõ.
+- Mỗi nhóm map được vào BYT growth loop: product trial, membership, referral, open point, build team hoặc brand alliance.
 - Không brand-first với khách lạnh nếu brand chưa phải lý do chính để tham gia.
 - Avatar/description/rules khớp group name.
 
@@ -105,6 +110,7 @@ Mục tiêu: có account dùng đúng role và có kho thông tin approved cho b
 
 - `zalo-account-readiness-and-profile-blueprint.md`
 - `business-inventory-and-kb-registry.md`
+- `brand-concept-and-business-model-alignment.md` phần Product And Membership Anchors.
 - `operator-template-pack.md` phần Account Library và Business Inventory.
 
 Việc cần làm:

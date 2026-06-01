@@ -12,11 +12,14 @@ chương trình phải lấy từ kho đã duyệt.
 
 Nguồn trong các đoạn chat cho thấy hệ Bếp Yêu Thương đang có nhiều lớp tài sản:
 
-- sản phẩm lõi: detox, ginger shot, sữa hạt, vang trà, hũ mạch, trái cây/hạt, set Ban Mai, Giọt Lành;
+- brand concept gốc: `TỔNG QUAN BẾP YÊU THƯƠNG.docx` định nghĩa BYT là hệ F&B healthy, dinh dưỡng chủ động, cộng đồng
+  B2B2C, membership, đại sứ, điểm/trạm chạm và liên minh thương hiệu;
+- sản phẩm lõi: sữa hạt/Giọt Lành, ginger shot, detox, enzim, overnight oats, set Ban Mai/Bình Minh/Mặt Trời, cơm gạo
+  lứt, trứng nướng thảo mộc, trái cây gọt sẵn, smoothie, nước ép;
 - sản phẩm phễu: set thử, voucher, quà nhỏ, hộp quà bí mật, thẻ hội viên, QR feedback/referral;
 - chương trình: thử thách 3-7 ngày, mini game, mở khóa quà, mua chung, membership, leader gift, activation;
-- chính sách: giá trải nghiệm, mua nhóm, tích điểm, referral, CTV/affiliate, leader, đại lý, điểm gom, đổi trả;
-- đối tác: spa, gym, yoga, cafe, văn phòng, chung cư, chủ cộng đồng, KOC, leader, điểm bán;
+- chính sách: giá trải nghiệm, mua nhóm, tích điểm, referral, CTV/affiliate, leader, mở thẻ, mở điểm, điểm gom, đổi trả;
+- đối tác: spa, gym, yoga, cafe, văn phòng, chung cư, chủ cộng đồng, KOC, leader, điểm bán, đối tác liên minh thương hiệu;
 - asset: menu, checklist, FAQ, video hướng dẫn, landing, QR, POSM, content leader copy-paste, dashboard.
 
 ## 2. Các Kho Lõi
@@ -78,6 +81,18 @@ Các nhóm sản phẩm nên có trong P1:
 | Partner/leader set | set đại lý/leader, card Healthy Leader, QR riêng, checklist rủ team | Gắn Partner/Leader Library |
 | Phễu thương hiệu | Giọt Lành, Ban Mai, thẻ hội viên, set Ban Mai gom đơn | Gắn offer, referral và campaign |
 
+### BYT Product Anchors Từ Brand Concept
+
+Các nhóm sản phẩm dưới đây nên được tạo thành record P1 nếu vận hành Zalo đã dùng để chào, chăm hoặc bán:
+
+| Product family | Ví dụ | Lưu ý inventory |
+| --- | --- | --- |
+| Nut milk / Giọt Lành | sữa hạt, Giọt Lành | Cần ingredient, allergen, shelf life, cold storage, daily limit nếu gắn thẻ |
+| Morning set | Ban Mai, Bình Minh, Mặt Trời, trứng nướng thảo mộc, cơm gạo lứt, trái cây gọt sẵn | Cần combo options, target customer, delivery window |
+| Functional beverage soft-claim | ginger shot, detox, detox extra, enzim, juice, smoothie | Cần health claim guardrail và nhóm không nên dùng |
+| Healthy meal / portion pack | cơm gạo lứt, gói ngày/tuần/tháng, đồ chia định lượng, hút chân không, cấp đông | Cần production batch, storage, fulfillment capacity |
+| Future convenience pack | nut mix, bột sữa hạt, smoothie cấp đông, rau củ cấp đông | Có thể `draft`, chưa cho bot bán nếu chưa approved |
+
 ## 4. Offer And Pricing Library
 
 Offer không nên bắn đại trà. Mỗi offer phải gắn stage, entry track, sản phẩm, margin, điều kiện, thời hạn và policy.
@@ -112,6 +127,21 @@ Ví dụ offer từ corpus:
 - mua chung 3/5 người giảm giá, credit x2 nếu không rút tiền mặt;
 - membership Silver/Gold/Diamond/Ambassador.
 
+### BYT Membership Card Records
+
+Các thẻ từ `TỔNG QUAN BẾP YÊU THƯƠNG.docx` phải được nhập như `Offer And Pricing Library` records, không để trong prompt
+rời. Trạng thái mặc định khi mới import là `draft/current_planned` cho tới khi owner business duyệt.
+
+| Offer record | Giá trong DOCX | Quyền lợi trong DOCX | Bot/sale chỉ được nói khi |
+| --- | ---: | --- | --- |
+| `byt_card_giot_lanh_yeu_thuong` | 199.000đ | Mua sữa hạt trọn đời 15.000đ/chai, định mức 1 chai/ngày, giá niêm yết 25.000đ/chai | `approval_status=active`, có rule định mức và fulfillment |
+| `byt_card_ban_mai_thuc_giac` | 249.000đ/năm | Mua set Ban Mai 55.000đ/set, giá niêm yết 75.000đ/set | `approval_status=active`, có SKU set Ban Mai |
+| `byt_card_binh_minh_ruc_ro` | 299.000đ/năm | Mua set Bình Minh 65.000đ/set, giá niêm yết 90.000đ/set | `approval_status=active`, có SKU set Bình Minh |
+| `byt_card_mat_troi_be_con` | 199.000đ/năm | Mua set Mặt Trời 49.000đ/set, giá niêm yết 65.000đ/set | `approval_status=active`, có guardrail cho trẻ em/phụ huynh |
+
+Rule: mọi hoa hồng mở thẻ, mở điểm hoặc quyền lợi leader trong DOCX là policy dự kiến. Phải đưa vào
+`Policy And Guardrail Library` và có version trước khi dùng cho CTV/leader/POS.
+
 ## 5. Policy And Guardrail Library
 
 Policy Library là lớp chặn bot/content/sale trước khi trả lời hoặc gửi offer.
@@ -129,6 +159,8 @@ Nhóm policy tối thiểu:
 | `referral_policy` | Mã giới thiệu, credit, thưởng, điều kiện ghi nhận |
 | `ctv_affiliate_policy` | Hoa hồng, payout, sale kit, nội dung được dùng, điều cấm |
 | `partner_policy` | Revenue share, co-brand, vùng, độc quyền, dashboard, hợp đồng |
+| `point_of_experience_policy` | QR, banner, sample, staff script, mã điểm, dữ liệu khách, đối soát, dừng hợp tác |
+| `brand_alliance_policy` | Đăng deal, trách nhiệm sản phẩm partner, data rights, bán chéo, tranh chấp |
 | `income_claim_policy` | Cách nói về kiếm thêm, tránh hứa thu nhập khủng |
 | `content_rights_policy` | Ảnh/video/feedback nào được dùng, kênh nào, thời hạn nào |
 
@@ -174,6 +206,7 @@ Program P1 nên có:
 - `Membership / Tích điểm`: giữ khách, quyền lợi định kỳ;
 - `Leader Gift / Hộp quà bí mật`: kích hoạt leader, QR riêng, content kit;
 - `Partner Activation`: spa/gym/yoga/cafe/văn phòng/chung cư.
+- `Brand Alliance Activation`: chủ thương hiệu/chủ cộng đồng có sản phẩm hoặc tệp khách phù hợp, có rule data/deal rõ.
 
 ## 7. Partner And Leader Library
 
@@ -209,6 +242,10 @@ Rule:
 - Track kiếm tiền online/CTV có thể vào thẳng, nhưng phải dùng policy thu nhập an toàn, không hứa quá đà.
 - Trả thưởng nên gắn retention/repeat/community quality, không chỉ số đơn đầu.
 - Strategic partner cần policy riêng: co-brand, vùng, dashboard, hợp đồng, asset rights.
+- Điểm/trạm chạm cần mã điểm, QR, vật phẩm đặt tại điểm, vị trí đặt, người phụ trách, data source rule và đối soát trước
+  khi ghi nhận quyền lợi.
+- Brand alliance partner chỉ được đăng deal/sản phẩm/chính sách hợp tác trong phạm vi đã duyệt; BYT không chịu trách
+  nhiệm thay cho sản phẩm/dịch vụ partner nếu không có thỏa thuận riêng.
 
 ## 8. Asset And Rights Library
 

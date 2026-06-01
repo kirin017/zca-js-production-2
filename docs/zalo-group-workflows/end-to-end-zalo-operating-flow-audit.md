@@ -35,6 +35,7 @@ Flow chuẩn:
 ```text
 Market Intelligence Layer
 -> Brand Strategy Layer
+-> BYT Brand Concept Alignment
 -> Group Strategy
 -> Target Group Blueprint Library
 -> Zalo Operating Library Registry
@@ -69,8 +70,8 @@ Owned Group Care Program
 | Flow stage | Source docs | Current status | Gap / grill point |
 | --- | --- | --- | --- |
 | Market intelligence | `zalo-community-comprehensive-research-distill.md`, `source-group-discovery-playbook.md` | Good | Cần tách rõ discovery để nghiên cứu thị trường và discovery để tạo invite audience |
-| Brand strategy | `CONTEXT.md`, `group-architecture-by-goal-and-customer-segment.md` | Good enough | Chưa có file brand guardrail riêng cho Bếp Yêu Thương nếu scale nhiều agent content |
-| Group strategy | `group-architecture-by-goal-and-customer-segment.md` | Good | Có 10/15 nhóm lõi, nhưng cần lưu thành blueprint records khi triển khai thật |
+| Brand strategy | `CONTEXT.md`, `brand-concept-and-business-model-alignment.md`, `group-architecture-by-goal-and-customer-segment.md` | Good | Brand concept BYT đã có file riêng; cần giữ file này là gate cho agent/content/sale kit |
+| Group strategy | `group-architecture-by-goal-and-customer-segment.md` | Good | Nhóm lõi đã có membership/trạm chạm/liên minh; cần lưu thành blueprint records khi triển khai thật |
 | Target Group Blueprint | `general-group-setup-and-connection-workflow.md`, `zalo-operating-data-model.md` | Good | Logical schema đã có; cần quyết định lưu Markdown/CSV/JSON hay Phase 1 store |
 | Operating libraries | `zalo-operating-library-registry.md`, `zalo-operating-data-model.md` | Good in docs, not persisted | Cần lưu Account/Group/Customer/Data Library để lookup recovery, owner, role, context và provenance |
 | Business inventory | `business-inventory-and-kb-registry.md`, `zalo-operating-data-model.md` | Good in docs, not persisted | Cần chuẩn hóa Product/SKU, Offer/Pricing, Policy/Guardrail, Program/Campaign, Partner/Leader, Asset/Rights, Fulfillment trước khi scale bot/sale/content |

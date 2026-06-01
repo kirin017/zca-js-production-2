@@ -7,6 +7,7 @@ Zalo mà không bỏ qua kiểm soát chất lượng, quyền riêng tư, quota
 
 Agent được phép làm việc nặng:
 
+- đọc `brand-concept-and-business-model-alignment.md` để giữ output đúng BYT concept;
 - mở rộng nguồn nhóm;
 - nhập link/candidate;
 - dedupe;
@@ -20,6 +21,7 @@ Agent được phép làm việc nặng:
 
 Agent không được tự ý làm trực tiếp:
 
+- gen group/content/sale kit khiến BYT bị lệch thành săn sale, healthy chung chung hoặc tuyển tuyến thuần túy;
 - tự động join nhóm lạ hàng loạt;
 - scan thành viên nhóm chưa được duyệt;
 - add/invite người vào nhóm nếu chưa có Run Authorization;
@@ -33,6 +35,7 @@ action; action có thể được chạy nếu đã `auto_approved_by_policy` ho
 Agent research/planning
 -> Group Candidate DB
 -> scoring + sample
+-> BYT brand concept alignment
 -> Run Authorization
 -> Phase 1 action queue
 -> guardrails
@@ -137,6 +140,7 @@ Input:
 - competitor/source group samples đã được duyệt;
 - public social/web evidence;
 - business inventory;
+- brand concept alignment;
 - owned customer signals;
 - operator assumptions.
 
@@ -146,6 +150,7 @@ Output:
 - segment priority score;
 - pain, buying trigger, objection, trust bar;
 - brand fit, allowed promises, avoid claims;
+- BYT growth loop: product_trial, membership, referral, open_point, build_team hoặc brand_alliance;
 - source reachability;
 - recommendation: create group, test campaign, research-only, reject.
 

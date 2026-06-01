@@ -5,6 +5,7 @@ sang nhóm cộng đồng mở cho thành viên tương tác.
 
 Tài liệu này dùng chung với:
 
+- `brand-concept-and-business-model-alignment.md`
 - `optimized-zalo-group-naming-strategy.md`
 - `invite-conversion-pack-playbook.md`
 - `agent-runner-operating-model.md`
@@ -17,6 +18,9 @@ Nguồn tri thức bổ sung nằm trong knowledge map:
 Các pattern được rút ra từ đó gồm: nhóm challenge 3-7 ngày, nhóm hỏi đáp sau mua, nhóm cộng đồng sau mua, nhóm chương
 trình hội viên/điểm thưởng, affiliate/đại lý, nội quy không body-shaming, không nói quá công dụng, không spam, không tư
 vấn bệnh và không bán ngoài.
+
+Theo concept BYT, group care không chỉ đăng nội dung healthy. Nội dung phải giữ được vòng lặp: trải nghiệm sản phẩm thật,
+mở thẻ/repeat, đại sứ/referral, điểm/trạm chạm, leader/team và liên minh thương hiệu khi phù hợp với nhóm.
 
 ## 1. Hai Mode Nhóm
 
@@ -141,6 +145,9 @@ Bot cần phân loại tối thiểu các nhóm tín hiệu sau.
 | `support_question` | hỏi cách dùng, bảo quản, lịch dùng | Trả FAQ đã duyệt hoặc handoff |
 | `positive_ugc` | feedback thật, ảnh dùng sản phẩm | Xin phép dùng lại, tag UGC |
 | `leader_signal` | rủ bạn, hỏi gom đơn, có nhóm riêng | Tạo leader/referral task |
+| `membership_signal` | hỏi thẻ, quyền lợi, dùng hằng ngày, lịch nhận | Tạo sale kit `membership_opening` nếu gate pass |
+| `point_signal` | hỏi đặt QR, điểm nhận, sample, trưng bày | Tạo point-of-experience/partner task |
+| `alliance_signal` | hỏi đăng deal, bán chéo, hợp tác thương hiệu | Tạo brand alliance task, human review |
 | `minor_off_topic` | nói chuyện lệch nhẹ | Nhắc mềm hoặc bỏ qua |
 | `spam_link` | link lạ, bán hàng ngoài, seeding thô | Xóa/ẩn nếu được duyệt, cảnh báo |
 | `external_selling` | bán sản phẩm khác, phá giá, kéo khách | Cảnh báo, tái phạm thì remove |
@@ -187,9 +194,12 @@ policy.
 | Menu / đặt hàng | Đặt theo mẫu, rõ giờ chốt, hết món báo rõ, đổi/hủy báo sớm |
 | Ghép đơn / gom đơn | Không gom ảo, công khai giá, phí ship minh bạch, người hủy báo sớm |
 | Chương trình hội viên / điểm thưởng | Tích điểm minh bạch, không gian lận, không chia sẻ mã nội bộ công khai |
+| Membership / thẻ BYT | Quyền lợi thẻ phải đúng bản approved, không chuyển nhượng nếu policy không cho phép, không tự đổi giá/định mức |
 | Affiliate / giới thiệu | Không spam, không nói quá công dụng, dùng nội dung chuẩn, tôn trọng người được giới thiệu |
 | CTV / kiếm thêm | Không hứa làm giàu nhanh, không spam nhóm ngoài, rõ chính sách hoa hồng, tư vấn trong phạm vi tài liệu |
-| Đại lý / điểm bán | Bảo quản đúng, bán đúng giá, không phá giá, không tranh khách nội bộ, không nói quá công dụng |
+| Đại sứ / referral | Chia sẻ trải nghiệm thật, xin phép trước khi dùng ảnh/feedback, không giả feedback |
+| Đại lý / điểm bán / trạm chạm | Bảo quản đúng, bán đúng giá, không phá giá, không tranh khách nội bộ, không nói quá công dụng, QR/mã điểm phải dùng đúng |
+| Liên minh thương hiệu | Đăng deal theo rule, chịu trách nhiệm sản phẩm riêng, không dùng data khách BYT ngoài phạm vi |
 | Khu dân cư / văn phòng | Tôn trọng quy định khu, không làm phiền cư dân/đồng nghiệp, giao nhận sạch gọn, giá minh bạch |
 
 ## 9. Welcome Message Cho Nhóm Mở

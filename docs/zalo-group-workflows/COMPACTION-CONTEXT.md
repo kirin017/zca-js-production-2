@@ -11,6 +11,7 @@ Chủ đề hiện tại: xây hệ thống Zalo group cho Bếp Yêu Thương t
 market intelligence
 -> target customer research
 -> brand strategy
+-> BYT brand concept alignment
 -> group strategy
 -> group identity/naming/avatar
 -> mini event activation
@@ -34,6 +35,7 @@ market intelligence
 | Folder | Vai trò |
 | --- | --- |
 | `docs/zalo-group-workflows/` | Workflow vận hành nhóm Zalo đã được distill trong repo: glossary, naming, invite, care, moderation, agent runner |
+| `TỔNG QUAN BẾP YÊU THƯƠNG.docx` | Brand concept gốc: BYT là hệ F&B healthy, dinh dưỡng chủ động, cộng đồng B2B2C, membership, đại sứ, điểm/trạm chạm, liên minh thương hiệu |
 | `docs/community-commerce-os/` | Bức tranh triển khai rộng hơn: Community Commerce OS, Zalo growth, media factory, chatbot, funnel, kanban, attribution |
 | `/Users/jin/Downloads/39effc082daa0c6966ba00a6b70c7076f6f0b4d7851bf907211dcf8a618a1723-2026-05-27-18-22-33-3604a1d5f16e46d5b4ed033b45b7ef81/knowledge_map/bep_yeu_thuong/05_sales_funnel_zalo_community/` | Corpus gốc từ các đoạn chat Bếp Yêu Thương/Zalo/community; dùng để lấy pattern chi tiết, rules, welcome, nhóm challenge, affiliate, chương trình hội viên/điểm thưởng, đại lý |
 
@@ -49,12 +51,13 @@ Khi cần tiếp tục nhanh sau compaction:
 4. `docs/zalo-group-workflows/reader-guide-and-implementation-plan.md`
 5. `docs/zalo-group-workflows/implementation-status-matrix.md`
 6. `docs/zalo-group-workflows/operator-template-pack.md`
-7. `docs/zalo-group-workflows/first-7-days-operating-sop.md`
-8. `docs/zalo-group-workflows/end-to-end-zalo-operating-flow-audit.md`
-9. `docs/zalo-group-workflows/zalo-operating-data-model.md`
-10. `docs/zalo-group-workflows/zalo-operating-library-registry.md`
-11. `docs/zalo-group-workflows/business-inventory-and-kb-registry.md`
-12. File playbook liên quan trực tiếp đến yêu cầu hiện tại.
+7. `docs/zalo-group-workflows/brand-concept-and-business-model-alignment.md`
+8. `docs/zalo-group-workflows/first-7-days-operating-sop.md`
+9. `docs/zalo-group-workflows/end-to-end-zalo-operating-flow-audit.md`
+10. `docs/zalo-group-workflows/zalo-operating-data-model.md`
+11. `docs/zalo-group-workflows/zalo-operating-library-registry.md`
+12. `docs/zalo-group-workflows/business-inventory-and-kb-registry.md`
+13. File playbook liên quan trực tiếp đến yêu cầu hiện tại.
 
 ### Full Zalo Group Planning
 
@@ -68,18 +71,19 @@ Khi cần lập plan tổng thể:
 6. `docs/zalo-group-workflows/zalo-operating-data-model.md`
 7. `docs/zalo-group-workflows/zalo-operating-library-registry.md`
 8. `docs/zalo-group-workflows/business-inventory-and-kb-registry.md`
-9. `docs/zalo-group-workflows/zalo-community-comprehensive-research-distill.md`
-10. `docs/zalo-group-workflows/target-customer-research-and-segmentation.md`
-11. `docs/zalo-group-workflows/leader-pos-profile-and-group-development-playbook.md`
-12. `docs/zalo-group-workflows/group-architecture-by-goal-and-customer-segment.md`
-13. `docs/zalo-group-workflows/optimized-zalo-group-naming-strategy.md`
-14. `docs/zalo-group-workflows/zalo-account-readiness-and-profile-blueprint.md`
-15. `docs/zalo-group-workflows/invite-conversion-pack-playbook.md`
-16. `docs/zalo-group-workflows/owned-group-care-and-moderation-playbook.md`
-17. `docs/zalo-group-workflows/customer-state-and-level-model.md`
-18. `docs/zalo-group-workflows/sale-kit-conversion-and-follow-up-playbook.md`
-19. `docs/zalo-group-workflows/quote-follow-up-playbook.md`
-20. `docs/zalo-group-workflows/agent-runner-operating-model.md`
+9. `docs/zalo-group-workflows/brand-concept-and-business-model-alignment.md`
+10. `docs/zalo-group-workflows/zalo-community-comprehensive-research-distill.md`
+11. `docs/zalo-group-workflows/target-customer-research-and-segmentation.md`
+12. `docs/zalo-group-workflows/leader-pos-profile-and-group-development-playbook.md`
+13. `docs/zalo-group-workflows/group-architecture-by-goal-and-customer-segment.md`
+14. `docs/zalo-group-workflows/optimized-zalo-group-naming-strategy.md`
+15. `docs/zalo-group-workflows/zalo-account-readiness-and-profile-blueprint.md`
+16. `docs/zalo-group-workflows/invite-conversion-pack-playbook.md`
+17. `docs/zalo-group-workflows/owned-group-care-and-moderation-playbook.md`
+18. `docs/zalo-group-workflows/customer-state-and-level-model.md`
+19. `docs/zalo-group-workflows/sale-kit-conversion-and-follow-up-playbook.md`
+20. `docs/zalo-group-workflows/quote-follow-up-playbook.md`
+21. `docs/zalo-group-workflows/agent-runner-operating-model.md`
 
 ### Implementation Planning
 
@@ -119,6 +123,10 @@ Các quyết định đang chốt:
 
 | Decision | Current rule |
 | --- | --- |
+| BYT brand concept | Theo `TỔNG QUAN BẾP YÊU THƯƠNG.docx`, BYT là hệ F&B healthy, dinh dưỡng chủ động, đào tạo/hỗ trợ sức khỏe và community commerce B2B2C với slogan `Ăn lành - Uống sạch - Sống yêu thương`; mọi group/content/bot phải map về sản phẩm thật, membership, đại sứ, điểm/trạm chạm, leader/team hoặc liên minh thương hiệu, không thu hẹp thành săn sale/healthy/CTV đơn tuyến |
+| BYT growth loops | Zalo group phải phục vụ ít nhất một loop: product trial, membership, referral/ambassador, open point, build team; Target Group Blueprint cần ghi loop chính và metric tương ứng |
+| Membership cards | Các thẻ Giọt Lành Yêu Thương, Ban Mai Thức Giấc, Bình Minh Rực Rỡ, Mặt Trời Bé Con là brand anchors từ DOCX nhưng giá/quyền lợi chỉ được bot/sale dùng khi đã approved trong Business Inventory |
+| Brand alliance and point of experience | `Trạm chạm` và `Liên Minh Thương Hiệu` là nhánh B2B2C chính: phải có QR/source tracking, policy, data rights, dispute handling và partner responsibility; không coi là điểm bán sỉ đơn giản |
 | Zalo operating | `Zalo Operating` là lớp vận hành kiểm soát bên trong `Zalo Community OS`, không phải tên mới cho toàn bộ strategy và không thay thế playbook riêng; dùng để nối spine, data model, role, queue, care, bot mode, metrics và audit |
 | Zalo operating data model | Initial logical schema đã được lưu ở `zalo-operating-data-model.md`; dùng lại term canonical, không tạo alias snapshot mới mà dùng `Group Operating Snapshot` |
 | Zalo operating libraries | Dùng `Zalo Operating Library Registry` gồm Account Library, Group Library, Customer Library và Data Library để tra cứu account/group/customer/data; không vận hành bằng Excel rời hoặc tên nick/group rời |

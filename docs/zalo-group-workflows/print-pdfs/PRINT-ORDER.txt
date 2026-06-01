@@ -9,17 +9,18 @@
 09. Zalo Operating Data Model -> 09-zalo-operating-data-model.pdf
 10. Zalo Operating Library Registry -> 10-zalo-operating-library-registry.pdf
 11. Business Inventory And Knowledge Base Registry -> 11-business-inventory-and-knowledge-base-registry.pdf
-12. Zalo Community Comprehensive Research Distill -> 12-zalo-community-comprehensive-research-distill.pdf
-13. Target Customer Research And Segmentation -> 13-target-customer-research-and-segmentation.pdf
-14. Leader POS Profile And Group Development Playbook -> 14-leader-pos-profile-and-group-development-playbook.pdf
-15. Group Architecture By Goal And Customer Segment -> 15-group-architecture-by-goal-and-customer-segment.pdf
-16. Optimized Zalo Group Naming Strategy -> 16-optimized-zalo-group-naming-strategy.pdf
-17. Zalo Account Readiness And Profile Blueprint -> 17-zalo-account-readiness-and-profile-blueprint.pdf
-18. General Group Setup And Connection Workflow -> 18-general-group-setup-and-connection-workflow.pdf
-19. Source Group Discovery Playbook -> 19-source-group-discovery-playbook.pdf
-20. Invite Conversion Pack Playbook -> 20-invite-conversion-pack-playbook.pdf
-21. Owned Group Care And Moderation Playbook -> 21-owned-group-care-and-moderation-playbook.pdf
-22. Customer State And Level Model -> 22-customer-state-and-level-model.pdf
-23. Sale Kit Conversion And Follow-Up Playbook -> 23-sale-kit-conversion-and-follow-up-playbook.pdf
-24. Quote Follow-Up Playbook -> 24-quote-follow-up-playbook.pdf
-25. Agent Runner Operating Model -> 25-agent-runner-operating-model.pdf
+12. Brand Concept And Business Model Alignment -> 12-brand-concept-and-business-model-alignment.pdf
+13. Zalo Community Comprehensive Research Distill -> 13-zalo-community-comprehensive-research-distill.pdf
+14. Target Customer Research And Segmentation -> 14-target-customer-research-and-segmentation.pdf
+15. Leader POS Profile And Group Development Playbook -> 15-leader-pos-profile-and-group-development-playbook.pdf
+16. Group Architecture By Goal And Customer Segment -> 16-group-architecture-by-goal-and-customer-segment.pdf
+17. Optimized Zalo Group Naming Strategy -> 17-optimized-zalo-group-naming-strategy.pdf
+18. Zalo Account Readiness And Profile Blueprint -> 18-zalo-account-readiness-and-profile-blueprint.pdf
+19. General Group Setup And Connection Workflow -> 19-general-group-setup-and-connection-workflow.pdf
+20. Source Group Discovery Playbook -> 20-source-group-discovery-playbook.pdf
+21. Invite Conversion Pack Playbook -> 21-invite-conversion-pack-playbook.pdf
+22. Owned Group Care And Moderation Playbook -> 22-owned-group-care-and-moderation-playbook.pdf
+23. Customer State And Level Model -> 23-customer-state-and-level-model.pdf
+24. Sale Kit Conversion And Follow-Up Playbook -> 24-sale-kit-conversion-and-follow-up-playbook.pdf
+25. Quote Follow-Up Playbook -> 25-quote-follow-up-playbook.pdf
+26. Agent Runner Operating Model -> 26-agent-runner-operating-model.pdf

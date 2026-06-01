@@ -29,6 +29,7 @@ const docs = [
     ["zalo-operating-data-model.md", "Zalo Operating Data Model"],
     ["zalo-operating-library-registry.md", "Zalo Operating Library Registry"],
     ["business-inventory-and-kb-registry.md", "Business Inventory And Knowledge Base Registry"],
+    ["brand-concept-and-business-model-alignment.md", "Brand Concept And Business Model Alignment"],
     ["zalo-community-comprehensive-research-distill.md", "Zalo Community Comprehensive Research Distill"],
     ["target-customer-research-and-segmentation.md", "Target Customer Research And Segmentation"],
     ["leader-pos-profile-and-group-development-playbook.md", "Leader POS Profile And Group Development Playbook"],
