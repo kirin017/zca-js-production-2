@@ -5,7 +5,7 @@ Playbook này là bước nghiên cứu khách hàng mục tiêu trước khi l�
 - Ta đang muốn kéo ai?
 - Họ có pain, trigger, niềm tin và rào cản gì?
 - Tệp đó có đáng tạo nhóm riêng không?
-- Tệp đó nên đi vào Entry Track nào: DEAL, HEALTHY, PAIN, BUSINESS, B2B2C hay COMMUNITY?
+- Tệp đó nên đi vào Entry Track nào: DEAL, HEALTHY, PAIN, MEMBERSHIP, BUSINESS, B2B2C, BRAND ALLIANCE hay COMMUNITY?
 - Thương hiệu Bếp Yêu Thương nên xuất hiện như thế nào để vừa chuyển đổi vừa không mất trust?
 
 Kết luận hiện tại: trong folder đã có `Customer Segment Matrix` ở
@@ -19,6 +19,7 @@ Target Customer Research thuộc **Market Intelligence Layer**, đứng trước
 ```text
 Target Customer Research
 -> Brand Strategy
+-> BYT Brand Concept Alignment
 -> Group Strategy
 -> Target Group Blueprint
 -> Group Setup
@@ -77,6 +78,7 @@ Nên gom evidence từ nhiều nguồn, không dựa vào một nguồn duy nh�
 | Offline/đối tác | Spa, gym, shop, chung cư, văn phòng, leader | B2B2C/POS/referral segment |
 | Mini event/workshop | RSVP, check-in, QR scan, câu hỏi tại sự kiện, đơn thử | Trust proof, opt-in audience, sale kit trigger |
 | Business inventory | Sản phẩm, offer, policy, claim allowed, capacity | Feasibility và conversion path |
+| Brand concept source | `TỔNG QUAN BẾP YÊU THƯƠNG.docx`: BYT brand, slogan, membership, đại sứ, điểm/trạm chạm, liên minh | Brand fit, growth loop, allowed role |
 | Owned customer data | Repeat, referral, CTV signal, complaint, retention | Segment priority và lifecycle path |
 
 Privacy rule: chỉ lưu insight, score và evidence ref cần thiết. Không đưa private health details, screenshot cá nhân hoặc
@@ -93,6 +95,7 @@ raw chat nhạy cảm vào docs/prompt nếu chưa có quyền dùng.
 | Mẹ bỉm/nội trợ | Vừa tiết kiệm vừa chăm nhà | Thiếu thời gian, muốn đồ tốt cho cả nhà | Bữa phụ/sữa hạt/set gia đình dễ dùng | FAMILY | Combo gia đình -> repeat -> referral mẹ bỉm |
 | Người mới bắt đầu healthy | Ăn lành nhưng không biết bắt đầu | Sợ khó theo, sợ đắt, sợ nhạt | Menu đơn giản, thử thói quen nhỏ | HEALTHY | Menu 7 ngày -> trial set -> buyer |
 | Dân văn phòng bận | Tiện, nhanh, đủ chất | Bỏ bữa sáng, ăn ngoài nhiều, mệt chiều | Bữa sáng/đồ uống lành cho người bận | BUSY / HEALTHY | Trial sáng -> subscription tuần |
+| Người uống sữa hạt/bữa sáng hằng ngày | Duy trì thói quen với chi phí hợp lý | Muốn dùng đều nhưng sợ giá cao nếu mua lẻ | Thẻ ưu đãi để uống sạch/ăn sáng lành mỗi ngày | MEMBERSHIP / HEALTHY | Trial -> mở thẻ -> repeat -> referral |
 | Người muốn kiểm soát cân nặng | Nhẹ bụng, no lâu, kiểm soát ăn uống | Tăng cân, bụng dưới, thèm ăn, chững cân | Giảm cân nhẹ nhàng, không cực đoan | PAIN | Checklist/menu -> set giảm cân/detox -> follow-up |
 | Phụ nữ sau sinh | Phục hồi nhẹ, tiện, đủ chất | Bận, mệt, muốn chăm mình nhưng sợ ảnh hưởng sức khỏe | Ăn lành sau sinh, nhẹ người, đủ chất | PAIN / FAMILY | Tư vấn nhẹ -> set tuần -> care 14/30 ngày |
 | Người mất ngủ/stress | Tối nhẹ bụng, ngủ tốt hơn | Ngủ muộn, stress, ăn uống thất thường | Routine tối và đồ uống nhẹ nhàng | PAIN | Routine -> evening combo -> retention |
@@ -109,6 +112,8 @@ raw chat nhạy cảm vào docs/prompt nếu chưa có quyền dùng.
 | Spa/gym/yoga/cafe nhỏ | Sản phẩm bổ trợ cho khách | Muốn thêm doanh thu, tăng trải nghiệm | Healthy drink/detox/quà khách | B2B2C | Partner consult -> point of sale |
 | Admin/leader cộng đồng | Lợi ích cho member + hoa hồng minh bạch | Muốn offer tốt cho cộng đồng, không mất uy tín | Gom đơn cộng đồng, referral rõ ràng | REFERRAL / B2B2C | Trạm gom -> leader -> recurring group buys |
 | Lễ tân/văn phòng/chung cư | Gom đơn tiện khu vực | Nhiều người cùng nhu cầu nhưng thiếu đầu mối | Trạm gom đơn gần nhà/văn phòng | B2B2C | Khu vực -> lịch gom -> repeat |
+| Brand ambassador / đại sứ | Chia sẻ trải nghiệm thật, có quyền lợi nhẹ | Thích sản phẩm nhưng chưa muốn bán chuyên | Lan tỏa ăn lành - uống sạch bằng trải nghiệm thật | REFERRAL / COMMUNITY | Feedback -> mã giới thiệu -> đại sứ -> CTV nếu phù hợp |
+| Đối tác liên minh thương hiệu | Bán chéo, trao đổi tệp khách, cùng làm cộng đồng | Có sản phẩm/tệp khách nhưng thiếu kênh hợp tác rõ | Liên minh thương hiệu có luật chơi và data rõ | BRAND_ALLIANCE / B2B2C | Partner intro -> deal rule -> event/cross-sell -> review |
 
 ## 6. Segment Scoring
 
@@ -176,6 +181,7 @@ Mỗi segment được chọn nên có một pack ngắn, đủ để downstream
 | `invite_angle` | Hook lời mời |
 | `content_pillars` | 3-5 pillar chăm nhóm |
 | `sale_kit_fit` | buyer trial / pain solution / CTV starter / partner starter |
+| `byt_growth_loop` | product_trial / membership / referral / open_point / build_team |
 | `evidence_refs` | Link/file/message sample refs |
 | `confidence` | low / medium / high |
 | `owner` | Người chịu trách nhiệm cập nhật |
@@ -204,15 +210,18 @@ join rate, retention, opt-out, intent và order/CTV/POS conversion.
 | `2026-05-19-chiến-dịch-tiếp-cận-chung-cư.md` | Khu dân cư/chung cư phù hợp gom đơn, leader khu vực và trạm giao nhận nếu có đầu mối |
 | `2026-05-23-auto-ma-trận-nội-dung-chuyển-đổi.md` | Content cần map theo funnel, trigger, sale kit và phản hồi thật, không đăng ngẫu nhiên |
 | `group-architecture-by-goal-and-customer-segment.md` | Segment matrix và nhóm lõi hiện có để map research sang blueprint |
+| `TỔNG QUAN BẾP YÊU THƯƠNG.docx` | Brand concept canonical: BYT là F&B healthy + dinh dưỡng chủ động + cộng đồng B2B2C; có membership cards, đại sứ, mở điểm/trạm chạm, leader/team và liên minh thương hiệu |
 
 ### 8.2. Priority Matrix
 
 | Research pack | Segment | Tier | Score | Decision | Lý do |
 | --- | --- | --- | ---: | --- | --- |
 | `tcr_office_busy_team_202606` | Dân văn phòng bận + leader văn phòng | S | 88 | `launch_beachhead` | Đã có 100+ leader warm, same profile và quen sẵn; source reachability/trust/referral cao hơn các segment khác |
+| `tcr_membership_daily_use_202606` | Khách dùng sữa hạt/bữa sáng hằng ngày, phù hợp mở thẻ | S | 84 | `create_membership_flow` | Gắn trực tiếp BYT Membership Engine, tăng repeat/cashflow và referral |
 | `tcr_family_morning_202606` | Gia đình, mẹ bỉm, nội trợ mua bữa sáng/bữa phụ | A | 78 | `create_group` | Khớp sản phẩm lõi, nhu cầu lặp lại, dễ bán combo gia đình và referral mẹ/bạn bè |
 | `tcr_pain_light_belly_202606` | Người muốn nhẹ bụng/kiểm soát cân nặng | A | 72 | `test_campaign` | Buying intent mạnh nhưng claim risk cao; cần lời hứa mềm và sale kit an toàn |
 | `tcr_b2b2c_leader_pos_202606` | Admin cộng đồng, trạm gom, shop/spa/gym nhỏ | A | 77 | `test_campaign` | Multiplier tốt, phù hợp B2B2C, nhưng cần policy/margin/fulfillment rõ |
+| `tcr_brand_alliance_partner_202606` | Chủ thương hiệu/chủ cộng đồng có sản phẩm/tệp khách phù hợp | A | 74 | `research_then_partner_test` | Sát mô hình liên minh nhưng cần rule data, deal, trách nhiệm sản phẩm và tranh chấp |
 | `tcr_deal_selective_202606` | Người săn deal có chọn lọc | A | 69 | `create_group` | Dễ kéo traffic và chốt thử, nhưng phải kiểm soát tệp quá nhạy giá |
 | `tcr_healthy_beginner_202606` | Người mới bắt đầu healthy | A | 66 | `test_campaign` | Brand fit cao, nuôi trust tốt, conversion chậm hơn deal/pain |
 | `tcr_mom_flex_ctv_202606` | Mẹ bỉm/người cần việc linh hoạt | A | 65 | `test_campaign` | Entry promise mạnh nếu dùng framing "việc linh hoạt", tránh hứa thu nhập quá đà |
@@ -248,6 +257,26 @@ Scoring shorthand:
 | Content pillars | Combo sáng; lịch gom tuần; feedback team; ăn lành cho người bận; poll món tuần |
 | Sale kit fit | `buyer_trial`, `partner_starter` nếu là leader/team admin |
 | Decision | Tạo nhóm/test đầu tiên vì vừa có B2C vừa có multiplier |
+
+| Field | `tcr_membership_daily_use_202606` |
+| --- | --- |
+| Segment | Khách dùng sữa hạt, bữa sáng hoặc đồ uống healthy hằng ngày; dân văn phòng/gia đình có nhu cầu lặp lại |
+| Primary / secondary tracks | `MEMBERSHIP` / `HEALTHY`, `FAMILY`, `REFERRAL` |
+| Core need | Dùng sản phẩm lành đều hơn với chi phí dễ duy trì |
+| Pain or trigger | Mua lẻ thấy đắt, hay bỏ bữa/uống đồ tiện lợi kém lành, muốn có cam kết nhẹ để duy trì |
+| Buying signals | Hỏi thẻ, giá thành viên, quyền lợi, định mức ngày, set Ban Mai/Bình Minh/Mặt Trời, lịch nhận |
+| Objections | Sợ mua thẻ rồi không dùng hết, sợ quyền lợi mập mờ, sợ sản phẩm không hợp vị |
+| Trust bar | Thẻ rõ quyền lợi, giá niêm yết và giá thẻ rõ, cách dùng/đổi vị/nhận hàng rõ, feedback dùng đều |
+| Brand role | `membership_host`: giúp khách bắt đầu uống sạch/ăn sáng lành mỗi ngày bằng sản phẩm thật |
+| Allowed promises | Ưu đãi dài hạn, thói quen hằng ngày dễ hơn, dùng thử trước khi mở thẻ nếu chính sách cho phép |
+| Avoid claims | Không nói thẻ giúp chữa bệnh hoặc đảm bảo cải thiện sức khỏe; không báo giá nếu offer chưa approved |
+| Source channels | Khách đã trial, nhóm bữa sáng/văn phòng/gia đình, event tasting, người hỏi sữa hạt/set sáng |
+| Recommended groups | Giọt Lành Mỗi Ngày; Ban Mai Thức Giấc - Bữa Sáng Lành; Sữa Hạt & Bữa Sáng Lành Cho Gia Đình |
+| Invite angle | "Nhóm này dành cho anh/chị muốn dùng sữa hạt/bữa sáng lành đều hơn, có thẻ quyền lợi và lịch nhận rõ." |
+| Content pillars | Quyền lợi thẻ; cách dùng đều; lịch set sáng; feedback dùng thẻ; referral nhẹ |
+| Sale kit fit | `membership_opening_kit`, `repeat_purchase_kit`, `referral_kit` |
+| BYT growth loop | `membership`, sau đó `referral` |
+| Decision | Tạo membership flow P1 vì gắn trực tiếp cashflow, repeat và brand promise |
 
 | Field | `tcr_family_morning_202606` |
 | --- | --- |
@@ -305,6 +334,25 @@ Scoring shorthand:
 | Content pillars | Mô hình trạm gom; margin; cách chốt batch; case điểm bán; POSM/ảnh/caption |
 | Sale kit fit | `partner_starter` |
 | Decision | Test campaign theo từng nguồn có quan hệ, chưa kéo lạnh đại trà |
+
+| Field | `tcr_brand_alliance_partner_202606` |
+| --- | --- |
+| Segment | Chủ thương hiệu, chủ sản phẩm, chủ shop hoặc chủ cộng đồng có tệp khách phù hợp BYT |
+| Primary / secondary tracks | `BRAND_ALLIANCE` / `B2B2C`, `REFERRAL`, `COMMUNITY` |
+| Core need | Có mạng lưới bán chéo, deal chung, sự kiện chung và khách hàng chung nhưng vẫn rõ trách nhiệm |
+| Pain or trigger | Có sản phẩm/tệp khách nhưng thiếu cơ chế hợp tác minh bạch, sợ tranh khách hoặc mập mờ data |
+| Buying signals | Hỏi đăng deal, bán chéo, điểm chạm, QR nhóm, chia doanh thu, data, đối soát, trách nhiệm sản phẩm |
+| Objections | Sợ mất data, sợ brand bị ảnh hưởng bởi đối tác khác, sợ tranh chấp nguồn khách |
+| Trust bar | Quy chế liên minh, rule đăng deal, data rights, dispute handling, partner responsibility, người phụ trách |
+| Brand role | `alliance_host`: kết nối giá trị giữa các thương hiệu và cộng đồng phù hợp |
+| Allowed promises | Cùng trao đổi giá trị, bán chéo có kiểm soát, mở điểm/trạm chạm nếu fit |
+| Avoid claims | Không hứa doanh thu, không nhận trách nhiệm thay sản phẩm partner nếu chưa có thỏa thuận |
+| Source channels | Chủ shop mẹ bé/healthy, spa/gym/yoga/cafe, community owner, warm partner/referral |
+| Recommended groups | Liên Minh Thương Hiệu Bếp Yêu Thương; Chủ Shop Nhỏ - Bán Thêm Tăng Thu Nhập; Điểm Trải Nghiệm Bếp Yêu Thương |
+| Invite angle | "Nhóm liên minh cho chủ thương hiệu/chủ cộng đồng có sản phẩm hoặc tệp khách thật, luật deal và data rõ." |
+| Content pillars | Rule đăng deal; partner intro; case bán chéo; QR/trạm chạm; data/dispute guardrail |
+| Sale kit fit | `brand_alliance_kit`, `partner_starter` |
+| Decision | Research rồi test partner nhỏ; không mở nhóm liên minh nếu chưa có rule và moderator |
 
 | Field | `tcr_deal_selective_202606` |
 | --- | --- |
@@ -406,9 +454,11 @@ Scoring shorthand:
 | Pack | Match | Urgency | Buying | Spend | Reach | Referral | Business | Brand | Ops penalty | Trust penalty | Final |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | `tcr_office_busy_team_202606` | 20 | 12 | 14 | 8 | 10 | 10 | 9 | 10 | 2 | 3 | 88 |
+| `tcr_membership_daily_use_202606` | 20 | 12 | 14 | 8 | 9 | 9 | 6 | 10 | 2 | 2 | 84 |
 | `tcr_family_morning_202606` | 20 | 12 | 13 | 8 | 8 | 8 | 5 | 10 | 3 | 3 | 78 |
 | `tcr_pain_light_belly_202606` | 20 | 15 | 14 | 7 | 7 | 7 | 4 | 8 | 6 | 4 | 72 |
 | `tcr_b2b2c_leader_pos_202606` | 18 | 11 | 12 | 8 | 8 | 10 | 10 | 9 | 5 | 4 | 77 |
+| `tcr_brand_alliance_partner_202606` | 17 | 9 | 10 | 8 | 8 | 10 | 10 | 9 | 5 | 2 | 74 |
 | `tcr_deal_selective_202606` | 16 | 10 | 15 | 7 | 8 | 9 | 4 | 8 | 3 | 5 | 69 |
 | `tcr_healthy_beginner_202606` | 20 | 9 | 10 | 7 | 7 | 6 | 3 | 10 | 3 | 3 | 66 |
 | `tcr_mom_flex_ctv_202606` | 15 | 12 | 12 | 5 | 7 | 8 | 10 | 8 | 5 | 7 | 65 |
@@ -420,10 +470,12 @@ Scoring shorthand:
 | Priority | Segment packs | Group action | Notes |
 | --- | --- | --- | --- |
 | P1 beachhead | `tcr_office_busy_team_202606` | Launch Warm Leader Audience trước, không chạy lạnh | 100+ leader quen sẵn là nguồn tốt nhất để test offer, group, care và referral loop |
+| P1 membership | `tcr_membership_daily_use_202606` | Tạo membership flow/thẻ và nhóm chăm dùng đều | Đây là vòng lặp brand/cashflow chính; phải có Business Inventory approved trước khi báo giá |
 | P1 | `tcr_family_morning_202606` | Tạo/ưu tiên nhóm bữa sáng, gia đình, gom khu vực | Đây là vùng giao giữa sản phẩm lõi, repeat và referral |
 | P1 | `tcr_deal_selective_202606` | Dùng nhóm deal/gom đơn để kéo traffic | Cần giữ chất lượng nguồn và tránh biến thành chợ spam |
 | P1 test | `tcr_pain_light_belly_202606` | Test nhóm/challenge nhẹ bụng 7 ngày | Chạy guardrail claim kỹ, không chốt bằng hứa giảm kg |
 | P1 test | `tcr_b2b2c_leader_pos_202606` | Test partner/leader/trạm gom | Chỉ chạy khi có chính sách/margin/fulfillment rõ |
+| P1 partner research | `tcr_brand_alliance_partner_202606` | Research rồi test nhóm liên minh nhỏ | Chỉ mở khi có rule data/deal/trách nhiệm partner và moderator |
 | P2 | `tcr_healthy_beginner_202606` | Nuôi brand và chuyển đổi mềm | Không kỳ vọng chốt nhanh; đo bằng engagement và inbox intent |
 | P2 | `tcr_mom_flex_ctv_202606`, `tcr_ctv_ready_seller_202606` | Test tuyển CTV bằng sale kit | Tách CTV mới và CTV đã có kênh; không gộp một message |
 | Later | `tcr_premium_personalized_202606` | Chưa mở nhóm lạnh | Dùng private care/referral/high-touch trước |
@@ -620,6 +672,8 @@ Mục tiêu:
 - Không chỉ liệt kê segment, mà phải chỉ ra pain, trigger, buying intent, trust bar, objection, source reachable,
   brand fit, conversion path và rủi ro claim/spam.
 - Tách rõ B2C buyer, healthy/pain user, CTV/affiliate, B2B2C/POS, referral/community leader.
+- Luôn map segment vào concept BYT: ăn lành, uống sạch, sống yêu thương, membership, đại sứ, điểm/trạm chạm,
+  leader/team hoặc liên minh thương hiệu.
 
 Input tôi cung cấp:
 - Chat logs / source group names / competitor funnel notes / offer hiện có / sản phẩm/chính sách.
@@ -636,9 +690,12 @@ Output bắt buộc:
    nhóm nên tạo, nhóm nên test, nhóm nên gộp, nhóm không nên tạo.
 4. Messaging Implications:
    invite hook, group name angle, avatar cue, content pillars, sale kit fit.
-5. Safety:
+5. BYT Brand Fit:
+   growth_loop chính: product_trial, membership, referral, open_point, build_team hoặc brand_alliance;
+   brand_role, membership/referral/POS/alliance implication nếu có.
+6. Safety:
    allowed promises, avoid claims, spam/trust risks.
-6. Evidence:
+7. Evidence:
    trích dẫn hoặc tóm tắt bằng chứng theo nguồn, không lưu thông tin cá nhân nhạy cảm nếu không cần.
 
 Nguyên tắc:

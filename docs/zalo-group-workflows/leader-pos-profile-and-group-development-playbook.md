@@ -1,10 +1,11 @@
 # Leader, POS Profile And Group Development Playbook
 
-Playbook này mô tả cách phát triển leader, điểm bán, trạm gom và partner nhỏ trong hệ Zalo Community OS của Bếp Yêu
-Thương. Đây là nhánh multiplier, khác với kéo người vào nhóm đại trà.
+Playbook này mô tả cách phát triển đại sứ, leader, điểm/trạm chạm, trạm gom và partner nhỏ trong hệ Zalo Community OS
+của Bếp Yêu Thương. Đây là nhánh multiplier, khác với kéo người vào nhóm đại trà.
 
 Mục tiêu không phải tuyển thật nhiều leader. Mục tiêu là xây được những node phân phối có trust, profile rõ, nhóm đúng
-tệp, sale kit đúng chính sách và khả năng chăm cộng đồng bền.
+tệp, sale kit đúng chính sách, khả năng mở thẻ/mở điểm và khả năng chăm cộng đồng bền. Theo concept BYT, leader/POS là
+trust bridge và `trạm chạm` cho hành trình ăn lành - uống sạch - sống yêu thương, không chỉ là người bán sỉ.
 
 ## 1. Boundary
 
@@ -17,8 +18,8 @@ Target Customer Research Pack
 -> Profile Development Kit
 -> Group Development Kit
 -> Mini Event Activation
--> Sale Kit / Partner Kit
--> first team/order/POS trial
+-> Sale Kit / Membership Kit / Partner Kit
+-> first trial / membership / team / POS activation
 -> repeat + dashboard
 -> active leader / active point of sale
 ```
@@ -36,10 +37,12 @@ Không dùng playbook này để:
 | Role | Chân dung | Mục tiêu | Không nên ép |
 | --- | --- | --- | --- |
 | `brand_advocate` | Khách thích sản phẩm, hay giới thiệu tự nhiên | Referral mềm, feedback, UGC | Không ép bán hoặc quản group |
+| `membership_connector` | Khách dùng thẻ/sản phẩm đều, có người quen cùng nhu cầu | Mở thẻ cho người quen, nhắc dùng đều | Không biến họ thành sale nếu chỉ muốn giới thiệu |
 | `office_connector` | Có team/văn phòng, rủ đồng nghiệp được | Team trial, gom đơn văn phòng | Không bắt làm CTV nếu họ chỉ muốn tiện |
 | `community_connector` | Admin/leader chung cư, mẹ bỉm, khu dân cư | Trạm gom, event nhỏ, group khu vực | Không đưa offer làm mất uy tín cộng đồng |
 | `seller_connector` | Từng bán online/CTV/affiliate | Kích hoạt bán hàng, dùng sale kit | Không giao chính sách POS nếu chưa đủ năng lực |
 | `pos_connector` | Shop/spa/gym/cafe/tạp hóa/điểm nhận | Điểm bán mini, ký gửi/nhập thử | Không kỳ vọng họ tự xây community ngay |
+| `point_of_experience_host` | Điểm có thể đặt QR/banner/sample/POSM | Trạm chạm, QR vào group, mở thẻ/đơn từ điểm | Không để tự đổi giá/claim/chính sách |
 | `strategic_partner` | Có kênh, mặt bằng, cộng đồng hoặc thương hiệu mạnh | Hợp tác dài hơn, co-brand, dashboard | Không chạy ad-hoc bằng chat |
 
 Rule: một người có thể chuyển role theo thời gian. Lưu role hiện tại, role tiềm năng và evidence trong Partner And Leader
@@ -67,12 +70,13 @@ Không lên level chỉ vì số người kéo vào nhóm. Lên level phải có
 | --- | --- | --- | --- |
 | `P0_candidate` | Shop/spa/gym/cafe phù hợp | Fit tệp, có khách nữ/healthy/gia đình/văn phòng | Partner pitch, sample, policy one-pager |
 | `P1_demo` | Đã nhận sample/demo | Có phản hồi, hỏi giá/chính sách/trưng bày | POSM mini, menu, QR, FAQ |
-| `P2_trial_point` | Nhập thử/ký gửi nhỏ | Có tồn/kệ/QR/tracking rõ | Inventory sheet, quote, sell-through tracking |
+| `P2_trial_point` | Nhập thử/ký gửi nhỏ hoặc đặt QR/POSM | Có tồn/kệ/QR/tracking rõ | Inventory sheet, quote, QR/mã điểm, sell-through tracking |
 | `P3_active_point` | Có đơn lặp lại | Bán được trong 1-2 chu kỳ, ít complaint | Reorder plan, content kit, staff script |
 | `P4_hub_point` | Điểm gom/điểm nhận | Có nhóm/khu vực/khách repeat | Group kit, leader QR, delivery cadence |
 | `P5_partner_node` | Đối tác ổn định | Volume, compliance, đối soát tốt | Agreement, dashboard, quarterly plan |
 
-POS không nhất thiết phải tự đăng bài nhiều. Có điểm chỉ cần QR + menu + nhân viên biết nói đúng 3 câu.
+POS không nhất thiết phải tự đăng bài nhiều. Có điểm chỉ cần QR + menu + nhân viên biết nói đúng 3 câu. Nếu điểm chỉ đặt
+QR/banner/sample và chưa bán trực tiếp, gọi là `point_of_experience` hoặc `trạm chạm`, không ép thành điểm bán.
 
 ## 4. Qualification Score
 
@@ -195,7 +199,7 @@ Event phải tạo `Event Activation Record` và post-event follow-up. Không đ
 | Profile | Audit, cấp direction/asset | Dùng profile thật, không claim sai | Check profile checklist |
 | Group setup | Tạo blueprint, settings, role | Host/giới thiệu đúng tệp | Welcome, post, handoff |
 | Content | Cấp kit 14 ngày, proof, FAQ | Đăng/chia sẻ theo lịch phù hợp | Gen caption, nhắc lịch |
-| Sale | Cấp offer/giá/policy, chốt khi cần | Giới thiệu nhu cầu, không tự bịa giá | Sale kit, quote follow-up |
+| Sale/membership | Cấp offer/giá/policy, chốt khi cần | Giới thiệu nhu cầu, không tự bịa giá/quyền lợi thẻ | Sale kit, membership kit, quote follow-up |
 | CSKH | Xử lý order/khiếu nại | Báo lại case, không tranh luận công khai | Log, handoff |
 | Reporting | Dashboard/review | Gửi feedback, số đơn, câu hỏi | Tổng hợp metrics |
 
@@ -218,6 +222,7 @@ và care.
 | Việc | Mục tiêu |
 | --- | --- |
 | Lặp lịch gom/order | Tạo repeat, không chỉ đơn đầu |
+| Mở thẻ membership khi khách phù hợp | Chuyển trial thành repeat/cashflow |
 | Chuẩn hóa content kit | Leader/POS không bị bí bài |
 | Gắn quote/follow-up | Không mất lead sau báo giá |
 | Đối soát mã/QR | Đo đúng nguồn |
@@ -231,6 +236,7 @@ và care.
 | Mở thêm group/node theo model đúng | Clone/split theo khu vực hoặc segment |
 | Cấp dashboard đơn giản | Leader/POS thấy kết quả và quyền lợi |
 | Training nâng cấp | CTV -> leader, POS -> hub point |
+| Mở rộng trạm chạm/liên minh khi đủ policy | Scale B2B2C mà vẫn giữ data và brand guardrail |
 | Chốt agreement nếu cần | Bảo vệ brand, dữ liệu, quyền lợi, chính sách |
 
 ## 10. Metrics
@@ -244,6 +250,7 @@ và care.
 | `group_join_from_leader` | Leader kéo được đúng người không |
 | `team_creation_rate` | Có tạo team nhỏ/gom nhóm không |
 | `trial_order_rate` | Có đơn thử từ network không |
+| `membership_open_rate` | Có chuyển trial/repeat thành mở thẻ không |
 | `repeat_or_gom_rate` | Có mua lại/gom tuần không |
 | `leader_content_action_rate` | Leader có đăng/chia sẻ/check-in không |
 | `compliance_issue_rate` | Có claim sai, spam, discount sai không |
@@ -254,6 +261,7 @@ và care.
 | --- | --- |
 | `demo_to_trial_rate` | Demo có chuyển thành nhập/ký gửi không |
 | `qr_scan_rate` | POSM/QR tại điểm có hoạt động không |
+| `membership_from_point_rate` | Có thẻ/đơn phát sinh từ mã điểm không |
 | `sell_through_rate` | Hàng có bán qua chu kỳ không |
 | `reorder_rate` | Điểm bán có lấy lại không |
 | `stock_issue_rate` | Tồn/hỏng/hạn dùng/cold-chain risk |
@@ -284,7 +292,7 @@ Pause khi:
 | `development_plan_id` |  |
 | `partner_id` |  |
 | `customer_id` |  |
-| `partner_type` | office_connector / community_connector / seller_connector / pos_connector / brand_advocate / strategic_partner |
+| `partner_type` | office_connector / community_connector / seller_connector / pos_connector / point_of_experience_host / membership_connector / brand_advocate / strategic_partner |
 | `current_level` | L0-L6 hoặc P0-P5 |
 | `target_level_next_30d` |  |
 | `research_pack_id` |  |
@@ -325,7 +333,8 @@ Input tôi cung cấp:
 
 Nhiệm vụ:
 1. Phân loại từng người/điểm theo role:
-   brand_advocate, office_connector, community_connector, seller_connector, pos_connector, strategic_partner.
+   brand_advocate, membership_connector, office_connector, community_connector, seller_connector, pos_connector,
+   point_of_experience_host, strategic_partner.
 2. Chấm Qualification Score:
    segment_fit, trust_relationship, network_access, action_intent, profile_readiness, content_capacity,
    commercial_fit, compliance_fit.
@@ -336,7 +345,8 @@ Nhiệm vụ:
 5. Đề xuất Group Development Kit:
    group_model, target group name angle, role roster, settings, welcome, content starter, sale/CSKH handoff.
 6. Đề xuất Activation:
-   leader gift, office tasting, workshop, POS demo, CTV orientation, community booth.
+   leader gift, membership intro, office tasting, workshop, POS demo, point-of-experience QR/POSM setup,
+   CTV orientation, community booth.
 7. Đề xuất Support Plan:
    content kit, sale kit, event kit, dashboard, review cadence, owner.
 8. Nêu guardrail:
@@ -347,6 +357,7 @@ Output bắt buộc:
 - Bảng ưu tiên leader/POS.
 - 30-day action plan.
 - Profile kit và group kit cho nhóm ưu tiên.
+- Membership/open-point/alliance implication nếu có.
 - Metrics để scale/pause.
 - Những điểm cần human approve.
 ```

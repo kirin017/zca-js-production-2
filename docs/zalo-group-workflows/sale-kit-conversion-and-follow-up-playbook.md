@@ -6,6 +6,7 @@ script bán hàng cứng. Sale kit là bộ asset đã duyệt để bot, CTV, s
 Mục tiêu:
 
 - Tăng tỷ lệ từ member quan tâm thành người mua, CTV, referral hoặc điểm bán.
+- Tăng tỷ lệ mở thẻ membership, đại sứ lan tỏa, trạm chạm và liên minh thương hiệu đúng concept BYT.
 - Giữ bot follow-up có ngữ cảnh, không hỏi lại từ đầu.
 - Chuẩn hóa bằng chứng, FAQ, objection handling, CTA và guardrail.
 - Đo được kit nào tạo reply, intent, đơn, CTV mới hoặc partner lead.
@@ -83,11 +84,15 @@ Rule: người tham dự event không nhận sale kit chỉ vì có mặt. Cần
 | `buyer_trial_kit` | DEAL, HEALTHY, FAMILY, BUSY, PAIN có intent mua | Chốt set thử/combo nhỏ | Offer card, ảnh sản phẩm, FAQ, giá, CTA đặt thử |
 | `pain_solution_kit` | Người có pain như giảm cân, nhẹ bụng, sau sinh, mất ngủ | Chốt tư vấn/set phù hợp mà không claim quá đà | Checklist, menu mẫu, proof nhẹ, FAQ an toàn |
 | `repeat_purchase_kit` | Người đã mua/đã dùng thử | Tăng mua lại, combo tuần, subscription | Routine dùng, lịch đặt lại, feedback, combo tuần |
+| `membership_opening_kit` | Khách dùng sữa hạt/set sáng thường xuyên hoặc đã trial tốt | Mở thẻ Giọt Lành/Ban Mai/Bình Minh/Mặt Trời | Card quyền lợi thẻ, giá/quyền lợi approved, FAQ định mức, lịch nhận |
 | `referral_kit` | Khách hài lòng, hay tag bạn | Kéo referral tự nhiên | Mã giới thiệu, quà nhỏ, mẫu tin giới thiệu mềm |
+| `ambassador_referral_kit` | Khách thích BYT, có uy tín nhỏ hoặc hay chia sẻ | Nâng từ khách hài lòng thành đại sứ lan tỏa | Vai trò đại sứ, quyền lợi/referral, UGC consent, mẫu chia sẻ |
 | `ctv_starter_kit` | Người muốn kiếm thêm, mẹ bỉm, sale tự do | Đăng ký CTV thử | Chính sách, sản phẩm dễ bán, FAQ, case đơn đầu |
 | `ctv_activation_kit` | CTV đã sẵn sàng bán | Tạo đơn đầu tiên | Deal hôm nay, ảnh/caption, objection cards, order flow |
 | `partner_starter_kit` | Chủ shop, spa, gym, admin chung cư, điểm bán | Tạo partner lead | Mô hình hợp tác, margin, trưng bày, điều kiện nhập thử |
 | `community_leader_kit` | Admin/leader cộng đồng | Mở trạm gom/referral cộng đồng | Lịch gom, quyền lợi leader, mã theo dõi, rules minh bạch |
+| `point_of_experience_kit` | Shop/spa/gym/cafe/văn phòng muốn làm trạm chạm | Đặt QR/POSM/sample và ghi nhận nguồn | Quy chế điểm, QR/mã điểm, staff script, bàn giao vật phẩm, đối soát |
+| `brand_alliance_kit` | Chủ thương hiệu/chủ cộng đồng có sản phẩm/tệp khách thật | Mở quan hệ liên minh bán chéo có kiểm soát | Quy chế liên minh, rule đăng deal, data rights, partner responsibility |
 | `event_recap_kit` | Người tham dự mini event/workshop/pop-up | Chuyển event trust thành group care + sale signal | Recap, ảnh/menu/checklist, QR nhóm, offer đã duyệt, CTA nhẹ |
 | `recovery_care_kit` | Khách có vấn đề nhẹ đã được xử lý | Phục hồi trust, xin feedback sau hỗ trợ | CSKH recap, hướng dẫn dùng/bảo quản, voucher xin lỗi nếu approved |
 
@@ -171,10 +176,13 @@ Giới hạn mặc định:
 | HEALTHY | Xin menu, hỏi dùng thế nào, quan tâm sữa hạt | `buyer_trial_kit` hoặc `pain_solution_kit` nhẹ | Hỏi mục tiêu, gợi ý set bắt đầu |
 | FAMILY | Hỏi set cho nhà, bữa sáng, trẻ em/người lớn | `buyer_trial_kit` | Gợi ý combo gia đình, lịch dùng tuần |
 | BUSY | Hỏi nhanh/gọn/tiện | `buyer_trial_kit` | Nhấn tiện, tiết kiệm thời gian, đặt theo lịch |
+| MEMBERSHIP | Hỏi thẻ, quyền lợi, dùng hằng ngày, giá thành viên | `membership_opening_kit` | Gợi ý thẻ phù hợp sau trial, nhắc quyền lợi rõ |
 | PAIN | Nói giảm cân, nhẹ bụng, sau sinh, mất ngủ | `pain_solution_kit` | Hỏi tình trạng nhẹ, không chẩn đoán |
 | BUSINESS | Hỏi kiếm thêm, CTV, hoa hồng | `ctv_starter_kit` | Mời làm thử 7 ngày, gửi deal dễ bán |
 | B2B2C | Chủ shop/spa/gym/admin hỏi hợp tác | `partner_starter_kit` | Tạo partner task, đề xuất gói nhập thử |
-| COMMUNITY | Khách cũ hài lòng, hay feedback/tag bạn | `referral_kit` | Mời chia sẻ/mã giới thiệu, không ép bán |
+| COMMUNITY | Khách cũ hài lòng, hay feedback/tag bạn | `referral_kit` hoặc `ambassador_referral_kit` | Mời chia sẻ/mã giới thiệu, không ép bán |
+| POINT_OF_EXPERIENCE | Hỏi đặt QR, sample, điểm nhận/gom | `point_of_experience_kit` | Tạo task điểm, kiểm chính sách/đối soát |
+| BRAND_ALLIANCE | Hỏi đăng deal, bán chéo, hợp tác cộng đồng | `brand_alliance_kit` | Tạo partner review task, không auto-chốt điều khoản |
 
 ## 8. Unified Private Care Bot Behavior
 
@@ -338,12 +346,13 @@ Reject nếu có health claim, income claim, giá/chính sách chưa approved, d
 
 ## 13. MVP Implementation Order
 
-1. Tạo `Sale Kit Pack` records cho 4 kit lõi: buyer trial, pain solution, CTV starter, partner starter.
+1. Tạo `Sale Kit Pack` records cho 7 kit lõi: buyer trial, membership opening, pain solution, referral/ambassador, CTV starter, partner starter, point/alliance.
 2. Gắn mỗi kit với Entry Track, lifecycle stage, trigger signal, asset IDs và follow-up sequence.
 3. Cho Unified Private Care Bot chỉ dùng kit `approved_for_small_test` trở lên.
 4. Ghi `Sale Kit Usage Log` mỗi lần gửi kit hoặc follow-up.
 5. Update `Customer Care Profile.lifecycle_stage`, `intent_tags`, `care_asset_history`, `next_best_action`.
 6. Review hằng tuần theo reply/order/CTV/partner/opt-out, rồi mới scale.
 
-P1 không cần tự động tạo mọi kit. Ưu tiên 4 kit lõi có nhiều khả năng chuyển đổi nhất, chạy nhỏ, đo kỹ, sau đó mới tách
-thêm theo ngách như sau sinh, văn phòng, spa, gym, chung cư hoặc khách premium.
+P1 không cần tự động tạo mọi kit. Ưu tiên các kit khớp vòng lặp BYT nhất: trial, membership, referral/ambassador,
+CTV/leader, điểm/trạm chạm và liên minh. Chạy nhỏ, đo kỹ, sau đó mới tách thêm theo ngách như sau sinh, văn phòng, spa,
+gym, chung cư hoặc khách premium.

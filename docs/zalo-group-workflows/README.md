@@ -13,6 +13,10 @@ Folder này chứa workflow vận hành và tech plan cho hệ thống nhóm Zal
 Các tài liệu trong folder này viết theo dạng reusable workflow, không phụ thuộc vào một file Excel, account hoặc dự án
 cụ thể.
 
+Brand context canonical cho toàn folder nằm ở `brand-concept-and-business-model-alignment.md`: Bếp Yêu Thương là hệ sinh
+thái F&B healthy, dinh dưỡng chủ động và community commerce theo mô hình B2B2C, không phải chỉ là hệ săn sale, shop
+healthy đơn lẻ hoặc hệ tuyển CTV.
+
 ## Đọc Trước
 
 Không đọc folder này theo alphabet. Bắt đầu từ:
@@ -20,10 +24,11 @@ Không đọc folder này theo alphabet. Bắt đầu từ:
 1. `reader-guide-and-implementation-plan.md`: hướng dẫn đọc cho người vận hành và tech, kèm roadmap triển khai.
 2. `implementation-status-matrix.md`: code hiện có gì, còn thiếu gì, issue nào chịu trách nhiệm.
 3. `operator-template-pack.md`: bộ template để vận hành điền record/log chuẩn.
-4. `first-7-days-operating-sop.md`: SOP 7 ngày đầu cho team chạy thật.
-5. `end-to-end-zalo-operating-flow-audit.md`: master flow và gap giữa docs với implementation.
-6. `CONTEXT.md`: glossary và quyết định canonical.
-7. `COMPACTION-CONTEXT.md`: anchor để agent resume nhanh sau compaction.
+4. `brand-concept-and-business-model-alignment.md`: concept BYT, B2B2C, membership, đại sứ, điểm/trạm chạm và guardrail.
+5. `first-7-days-operating-sop.md`: SOP 7 ngày đầu cho team chạy thật.
+6. `end-to-end-zalo-operating-flow-audit.md`: master flow và gap giữa docs với implementation.
+7. `CONTEXT.md`: glossary và quyết định canonical.
+8. `COMPACTION-CONTEXT.md`: anchor để agent resume nhanh sau compaction.
 
 ## Track Vận Hành
 
@@ -32,6 +37,7 @@ Không đọc folder này theo alphabet. Bắt đầu từ:
 | Tài liệu | Dùng để |
 | --- | --- |
 | `zalo-community-comprehensive-research-distill.md` | Hiểu bức tranh Zalo/community commerce tổng thể |
+| `brand-concept-and-business-model-alignment.md` | Chốt concept BYT, slogan, B2B2C, membership, đại sứ, điểm/trạm chạm và brand guardrail |
 | `target-customer-research-and-segmentation.md` | Nghiên cứu khách hàng mục tiêu, pain, trigger, objection, trust bar trước khi lập nhóm |
 | `leader-pos-profile-and-group-development-playbook.md` | Phát triển leader, điểm bán, profile, group riêng/co-managed, QR tracking và activation |
 | `first-7-days-operating-sop.md` | Checklist 7 ngày đầu để team bắt đầu chạy đúng thứ tự |
@@ -69,7 +75,7 @@ group invite batch, customer stage, synced messages, agent jobs và MCP tools c�
 
 Roadmap đầy đủ nằm trong `reader-guide-and-implementation-plan.md`. Tóm tắt:
 
-1. Vận hành chuẩn hóa market/brand/segment.
+1. Vận hành chuẩn hóa market, BYT brand concept, B2B2C model và segment.
 2. Vận hành tạo Target Group Blueprint, identity, account readiness và setup group.
 3. Vận hành tạo Group Candidate DB, Approved Invite Audience và Invite Conversion Pack.
 4. Tech build registry foundation và Run Authorization.

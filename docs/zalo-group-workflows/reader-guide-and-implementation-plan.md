@@ -25,6 +25,8 @@ Mục tiêu là để một người mới hiểu được nên đọc gì trư�
 Kết quả cần nắm:
 
 - Zalo group không bắt đầu từ tạo nhóm, mà bắt đầu từ market/brand/group strategy.
+- Brand concept canonical: Bếp Yêu Thương là hệ sinh thái F&B healthy, dinh dưỡng chủ động và cộng đồng B2B2C với
+  slogan "Ăn lành - Uống sạch - Sống yêu thương"; không đọc hệ nhóm như chợ deal hoặc hệ tuyển CTV thuần túy.
 - Mỗi nhóm cần blueprint, identity pack, role roster, settings profile, care plan và metrics.
 - Tech không được gọi direct Zalo mutation hàng loạt; việc chạy thật phải qua queue, authorization và log.
 
@@ -33,19 +35,20 @@ Kết quả cần nắm:
 Đọc các phần:
 
 1. `zalo-community-comprehensive-research-distill.md`
-2. `first-7-days-operating-sop.md`
-3. `operator-template-pack.md`
-4. `target-customer-research-and-segmentation.md`
-5. `leader-pos-profile-and-group-development-playbook.md`
-6. `group-architecture-by-goal-and-customer-segment.md`
-7. `optimized-zalo-group-naming-strategy.md`
-8. `zalo-account-readiness-and-profile-blueprint.md`
-9. `general-group-setup-and-connection-workflow.md`
-10. `source-group-discovery-playbook.md`
-11. `invite-conversion-pack-playbook.md`
-12. `owned-group-care-and-moderation-playbook.md`
-13. `sale-kit-conversion-and-follow-up-playbook.md`
-14. `quote-follow-up-playbook.md`
+2. `brand-concept-and-business-model-alignment.md`
+3. `first-7-days-operating-sop.md`
+4. `operator-template-pack.md`
+5. `target-customer-research-and-segmentation.md`
+6. `leader-pos-profile-and-group-development-playbook.md`
+7. `group-architecture-by-goal-and-customer-segment.md`
+8. `optimized-zalo-group-naming-strategy.md`
+9. `zalo-account-readiness-and-profile-blueprint.md`
+10. `general-group-setup-and-connection-workflow.md`
+11. `source-group-discovery-playbook.md`
+12. `invite-conversion-pack-playbook.md`
+13. `owned-group-care-and-moderation-playbook.md`
+14. `sale-kit-conversion-and-follow-up-playbook.md`
+15. `quote-follow-up-playbook.md`
 
 Không cần đọc full `zalo-operating-data-model.md` ngay từ đầu. Chỉ cần biết mỗi workflow phải để lại record/log nào cho
 tech và agent dùng lại.
@@ -81,6 +84,7 @@ Vì vậy phần lớn việc là **extend existing Phase 1**, không build lạ
 | `zalo-operating-data-model.md` | Khi thiết kế storage/API/MCP | Record schema logic |
 | `zalo-operating-library-registry.md` | Khi cần account/group/customer/data lookup | Library registry |
 | `business-inventory-and-kb-registry.md` | Khi bot/content/sale cần sản phẩm, giá, chính sách | Business inventory |
+| `brand-concept-and-business-model-alignment.md` | Khi cần giữ đúng concept BYT trước khi tạo nhóm/content/sale kit | Brand definition, B2B2C model, growth loops, membership anchors, guardrails |
 | `target-customer-research-and-segmentation.md` | Khi quyết định đánh tệp khách nào trước khi lập nhóm | Segment hypothesis, pain, trigger, trust bar, brand fit |
 | `leader-pos-profile-and-group-development-playbook.md` | Khi phát triển leader/điểm bán/profile/group riêng | Leader/POS ladder, profile kit, group kit, activation plan |
 | `group-architecture-by-goal-and-customer-segment.md` | Khi quyết định tạo nhóm nào | Segment matrix, funnel map, launch priority |
@@ -103,6 +107,7 @@ Vì vậy phần lớn việc là **extend existing Phase 1**, không build lạ
 Market Intelligence
 -> Target Customer Research
 -> Brand Strategy
+-> BYT Brand Concept Alignment
 -> Group Strategy
 -> Target Group Blueprint Library
 -> Business Inventory + Operating Libraries
@@ -127,6 +132,8 @@ Quy tắc:
 - Vận hành có thể chạy thủ công ở mỗi bước, nhưng vẫn phải ghi log/record để tech và bot dùng lại.
 - Tech chỉ nên automate bước đã có dữ liệu, gate và owner rõ.
 - Agent chỉ được chạy mutation qua queue/authorization; direct SDK/MCP mutation chỉ dùng cho thao tác operator có chủ đích.
+- Nếu group/content/sale kit làm BYT bị lệch thành "săn sale", "healthy chung chung" hoặc "tuyển tuyến", phải quay lại
+  `brand-concept-and-business-model-alignment.md` trước khi chạy tiếp.
 
 ## 4. Kế Hoạch Triển Khai Cho Vận Hành
 
@@ -138,6 +145,7 @@ Mục tiêu: biết đánh ai, bằng lời hứa gì, và không tạo nhóm sa
 
 - `first-7-days-operating-sop.md` ngày 1
 - `zalo-community-comprehensive-research-distill.md`
+- `brand-concept-and-business-model-alignment.md`
 - `target-customer-research-and-segmentation.md`
 - `group-architecture-by-goal-and-customer-segment.md`
 - `source-group-discovery-playbook.md`
@@ -146,6 +154,7 @@ Mục tiêu: biết đánh ai, bằng lời hứa gì, và không tạo nhóm sa
 Output:
 
 - Target Customer Research Pack cho 1-3 segment ưu tiên.
+- Brand concept alignment: segment này phục vụ vòng lặp product trial, membership, referral, open point hay build team.
 - Danh sách customer segment kèm score/tier.
 - Pain point và buying trigger.
 - Trust bar, objection, allowed promises và avoid claims.
@@ -157,6 +166,8 @@ Done khi:
 
 - Có segment priority rõ.
 - Segment được chọn có evidence/source reachable và brand fit.
+- Có lý do vì sao segment đó đúng với BYT: ăn lành, uống sạch, chăm sức khỏe chủ động, membership, đại sứ, điểm/trạm
+  chạm hoặc liên minh B2B2C.
 - Có nhóm nguồn được bucket priority/research/reject.
 - Có lý do vì sao tệp này đáng kéo vào nhóm đích.
 
@@ -569,6 +580,7 @@ Vận hành nên dùng `operator-template-pack.md` để tạo các record dư�
 | Vận hành tạo | Tech cần để làm gì |
 | --- | --- |
 | Segment, pain, competitor notes | Build group blueprint, source scoring, content prompt |
+| Brand concept alignment | Giữ group/content/bot đúng BYT: sản phẩm thật, membership, đại sứ, điểm/trạm chạm, liên minh |
 | Target Group Blueprint | Generate setup plan, verify group, route invite/content |
 | Group Identity Pack | Apply name/avatar/description/welcome |
 | Account Role Roster | Gate role/action authorization |
@@ -595,6 +607,7 @@ Tech output trả lại cho vận hành:
 ### Vận hành
 
 - [ ] Segment và target group có lý do rõ.
+- [ ] Segment/group map được vào BYT growth loops: product trial, membership, referral, open point hoặc build team.
 - [ ] Blueprint đã reviewed/setup-ready/invite-ready/care-ready đúng giai đoạn.
 - [ ] Group identity đủ tên/avatar/description/rules/welcome.
 - [ ] Account role roster đủ owner, phó nhóm, bot, invite account.

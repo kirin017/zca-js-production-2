@@ -235,8 +235,9 @@ phải Customer Care Profile của một người thật và không thay thế G
 | `research_version` | yes | Version research |
 | `segment_name` | yes | Tệp khách mục tiêu |
 | `segment_tier` | yes | S, A, B, C, D |
-| `primary_entry_track` | yes | Track chính: DEAL, HEALTHY, FAMILY, BUSY, PAIN, BUSINESS, B2B2C, COMMUNITY |
+| `primary_entry_track` | yes | Track chính: DEAL, HEALTHY, FAMILY, BUSY, MEMBERSHIP, PAIN, BUSINESS, B2B2C, POINT_OF_EXPERIENCE, BRAND_ALLIANCE, COMMUNITY |
 | `secondary_entry_tracks` | no | Track có thể phát triển sau |
+| `byt_growth_loop` | yes | product_trial, membership, referral, open_point, build_team, brand_alliance |
 | `core_need` | yes | Họ muốn gì |
 | `pain_or_trigger` | yes | Vì sao họ hành động bây giờ |
 | `desired_outcome` | yes | Kết quả họ muốn |
@@ -371,7 +372,9 @@ Source of truth cho việc tạo thêm nhóm, setup nhóm, gen identity, chuẩn
 | `approval_policy` | yes | `auto_check`, `llm_as_judge`, `human_review` |
 | `approved_expansion_boundary` | no | Clone/region/segment được phép mở rộng |
 | `research_pack_id` | yes | Ref Target Customer Research Pack hoặc human override reason |
-| `entry_track` | yes | DEAL, HEALTHY, FAMILY, BUSY, PAIN, BUSINESS, B2B2C, COMMUNITY |
+| `entry_track` | yes | DEAL, HEALTHY, FAMILY, BUSY, MEMBERSHIP, PAIN, BUSINESS, B2B2C, POINT_OF_EXPERIENCE, BRAND_ALLIANCE, COMMUNITY |
+| `byt_growth_loop` | yes | product_trial, membership, referral, open_point, build_team, brand_alliance |
+| `brand_concept_ref` | no | Ref brand alignment hoặc human override nếu lệch concept chuẩn |
 | `entry_promise` | yes | Lý do đúng người muốn vào nhóm |
 | `target_segment` | yes | Tệp khách chính |
 | `group_name` | yes | Tên nhóm đề xuất |
@@ -468,7 +471,7 @@ Partner And Leader Library với profile readiness, group model, activation, sal
 | `development_plan_id` | yes | ID ổn định `ldev_...` |
 | `partner_id` | yes | Partner/leader/POS trong Partner And Leader Library |
 | `customer_id` | no | Link Customer Care Profile nếu có |
-| `partner_type` | yes | office_connector, community_connector, seller_connector, pos_connector, brand_advocate, strategic_partner |
+| `partner_type` | yes | membership_connector, office_connector, community_connector, seller_connector, pos_connector, point_of_experience_host, brand_advocate, brand_alliance_partner, strategic_partner |
 | `current_level` | yes | L0-L6 leader hoặc P0-P5 POS |
 | `target_level_next_30d` | yes | Level muốn đạt trong 30 ngày tới |
 | `research_pack_id` | yes | Tệp khách/segment đang đánh |
@@ -750,10 +753,10 @@ Sale Kit Pack là record versioned cho một bộ chuyển đổi đã duyệt. 
 | `sale_kit_id` | yes | ID ổn định |
 | `sale_kit_version` | yes | Version kit |
 | `status` | yes | `draft`, `reviewed`, `approved_for_small_test`, `approved_for_automation`, `paused`, `retired` |
-| `entry_track` | yes | DEAL, HEALTHY, FAMILY, BUSY, PAIN, BUSINESS, B2B2C, COMMUNITY |
+| `entry_track` | yes | DEAL, HEALTHY, FAMILY, BUSY, MEMBERSHIP, PAIN, BUSINESS, B2B2C, POINT_OF_EXPERIENCE, BRAND_ALLIANCE, COMMUNITY |
 | `lifecycle_stage` | yes | joined, onboarding, engaged, qualified, buyer, repeat, ctv_interest, partner_interest... |
 | `target_persona` | yes | Ai nhận kit |
-| `use_case` | yes | `buyer_trial`, `pain_solution`, `repeat_purchase`, `referral`, `ctv_starter`, `ctv_activation`, `partner_starter`, `community_leader`, `recovery_care` |
+| `use_case` | yes | `buyer_trial`, `membership_opening`, `pain_solution`, `repeat_purchase`, `referral`, `ambassador_referral`, `ctv_starter`, `ctv_activation`, `partner_starter`, `point_of_experience`, `brand_alliance`, `community_leader`, `recovery_care` |
 | `trigger_signals` | yes | hỏi giá, click offer, xin menu, hỏi CTV, hỏi chính sách điểm bán... |
 | `promise` | yes | Lợi ích chính của kit |
 | `care_asset_ids` | yes | Asset trong Care Asset Library: offer, proof, FAQ, objection, image, caption... |

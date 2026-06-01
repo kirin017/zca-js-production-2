@@ -1,6 +1,6 @@
 # Implementation Status Matrix
 
-Last reviewed: 2026-05-31.
+Last reviewed: 2026-06-01.
 
 Tài liệu này giúp dev, agent và operator biết phần nào đã có trong code, phần nào mới là docs/plan, issue nào đang
 chịu trách nhiệm implement, và đọc file nào trước khi làm.
@@ -28,6 +28,7 @@ chịu trách nhiệm implement, và đọc file nào trước khi làm.
 | Real owned group registry | `partial` | Account snapshots can show group summaries; group candidates exist for source groups | Thiếu owned group record, role roster, settings profile, setup state, live operating state | `#23` |
 | Group setup actions | `partial` | SDK/MCP direct tools can create group, change identity/settings/roles/owner | Phase 1 queue chưa có setup action types và verification; direct batch mutation không an toàn | `#23` |
 | Business inventory | `docs-only` | Docs define product/offer/policy/campaign/partner/asset/fulfillment libraries | Chưa có registry, approval/version/retrieval gate | `#24` |
+| BYT brand concept alignment | `docs-only` | `brand-concept-and-business-model-alignment.md` defines BYT concept, B2B2C model, membership, đại sứ, trạm chạm, alliance and guardrails | Chưa có persisted brand profile/policy gate để agent auto-check output lệch concept | `#24` / `#31` |
 | Target customer research | `docs-only` | Docs define research pack, segment scoring, trust bar, brand fit and group implications | Chưa có persisted research pack hoặc link bắt buộc từ blueprint sang research evidence | `#20` / `#23` |
 | Source discovery | `partial` | Import links, inspect link, join/scan members, enrich gender, score basic candidate | Thiếu V2 metrics, source buckets, large-weak-match research bucket, source quality tier | `#25` |
 | Approved Invite Audience | `docs-only` | Docs define audience header/member schema | Existing invite/message batch can use raw UIDs/group members but chưa có approved audience record | `#26` |

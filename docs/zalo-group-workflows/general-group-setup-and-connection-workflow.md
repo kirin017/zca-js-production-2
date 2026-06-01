@@ -29,9 +29,11 @@ Mỗi nhóm đích nên có blueprint tối thiểu:
 | Cột | Ý nghĩa |
 | --- | --- |
 | `blueprint_id` | ID ổn định để tái dùng khi gen thêm nhóm |
-| `entry_track` | Lý do người dùng vào nhóm: deal, healthy, pain, family, busy, business, B2B2C... |
+| `entry_track` | Lý do người dùng vào nhóm: deal, healthy, membership, pain, family, busy, business, B2B2C, point of experience, brand alliance... |
 | `entry_promise` | Lời hứa chính khiến đúng tệp muốn vào nhóm |
 | `target_segment` | Chân dung/tệp khách phù hợp |
+| `byt_growth_loop` | Nhóm phục vụ vòng lặp BYT nào: product_trial, membership, referral, open_point, build_team, brand_alliance |
+| `brand_concept_ref` | Link/ref tới `brand-concept-and-business-model-alignment.md` hoặc override đã duyệt |
 | `group_name` | Tên nhóm đã tối ưu theo Entry Promise |
 | `group_identity_direction` | Hướng avatar/visual/text cue |
 | `group_mode` | `closed_broadcast` hoặc `interactive_community` |

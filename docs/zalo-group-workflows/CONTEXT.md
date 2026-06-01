@@ -1,9 +1,44 @@
 # Zalo Group Workflows Context
 
 This context defines the business language for designing and operating a Zalo-based community commerce system for
-Bếp Yêu Thương and related healthy lifestyle brands.
+Bếp Yêu Thương. BYT is a healthy F&B, proactive nutrition, and community-care ecosystem, not only a product shop,
+deal channel, or CTV recruiting system.
 
 ## Language
+
+**Bếp Yêu Thương Brand Concept**:
+The canonical brand frame from `TỔNG QUAN BẾP YÊU THƯƠNG.docx`: Bếp Yêu Thương is a healthy F&B, proactive nutrition,
+training/support, and community-care ecosystem with the slogan `Ăn lành - Uống sạch - Sống yêu thương`. Zalo groups must
+support the brand journey from eating/drinking healthier into trust, membership, ambassador/referral, point-of-experience,
+leader/team, and brand alliance loops.
+_Avoid_: reducing BYT to a săn sale group, a generic healthy content page, a product-only shop, or a CTV recruitment funnel
+
+**BYT B2B2C Model**:
+The business model where BYT sells and cares through businesses, leaders, point-of-experience partners, and communities
+into end customers. `B2B2C` means Business to Business to Community/Customer, so the system must track products,
+membership, QR/source, referral, partner/leader rights, fulfillment, and customer care together.
+_Avoid_: treating partners as only wholesale buyers, treating communities as raw member pools, paying rewards without tracked real customer/order data
+
+**BYT Membership Engine**:
+The retention and cashflow loop built around approved membership cards and recurring product usage, such as Giọt Lành
+Yêu Thương, Ban Mai Thức Giấc, Bình Minh Rực Rỡ, and Mặt Trời Bé Con. These cards are business inventory items and must
+be versioned/approved before bot/sale quotes prices or rights.
+_Avoid_: confusing this with Group Membership State, letting bots quote draft prices, treating membership as only a discount
+
+**Brand Ambassador / Đại Sứ Lan Tỏa**:
+A customer or trusted connector who likes BYT, shares real experience, introduces others, collects feedback, or hosts a
+small community path before becoming CTV/leader if appropriate.
+_Avoid_: forcing every advocate into sales, calling a cold lead an ambassador, using fake testimonials or unapproved UGC
+
+**Point Of Experience / Trạm Chạm**:
+An offline or community touchpoint such as a shop, spa, gym, cafe, office, school, apartment group, or community booth
+where BYT places QR, banner, menu, membership information, sample/trial policy, or pickup/group-buy flow.
+_Avoid_: treating it as only a sales point, placing QR/POSM without tracking, letting a point change price/claim/policy
+
+**Brand Alliance / Liên Minh Thương Hiệu**:
+A partner network for brand owners, product owners, shop owners, and community owners who can exchange value, cross-sell,
+run deals, introduce customers, and grow communities under clear product, data, rights, and dispute rules.
+_Avoid_: uncontrolled cross-posting, unclear responsibility for partner products, sharing BYT customer data without scope/consent
 
 **Zalo Community OS**:
 The full operating system for moving people from market insight into owned Zalo communities, then into content
@@ -276,7 +311,7 @@ _Avoid_: assuming a role exists because it is in the plan, treating ordinary mem
 **Entry Track**:
 The primary motivation that brings a person into the Zalo ecosystem, such as saving money, solving a health pain,
 building a healthy habit, feeding a family conveniently, saving time as a busy person, earning income, becoming a point
-of sale, or joining a customer community.
+of sale, opening membership, becoming an ambassador, joining a brand alliance, or entering a customer community.
 _Avoid_: one-size-fits-all funnel, generic segment
 
 **Primary Entry Track**:

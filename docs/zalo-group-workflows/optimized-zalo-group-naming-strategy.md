@@ -1,7 +1,8 @@
 # Optimized Zalo Group Naming Strategy
 
 Tài liệu này distill chiến lược đặt tên nhóm Zalo cho hệ sinh thái Bếp Yêu Thương theo mục tiêu chuyển đổi:
-kéo người đúng tệp, nuôi tin, chốt đơn, repeat, CTV/referral và điểm bán.
+kéo người đúng tệp, nuôi tin, chốt đơn, mở thẻ/repeat, đại sứ/referral, CTV/leader, điểm/trạm chạm và liên minh thương
+hiệu.
 
 ## Nguyên Tắc Chính
 
@@ -32,9 +33,12 @@ Entry Track cho biết người được kéo vào đang bấm vì động cơ g
 | HEALTHY | Bắt đầu ăn lành dễ hơn | Kết quả mong muốn + tần suất | Nuôi nhu cầu, bán sản phẩm lõi |
 | FAMILY | Bữa ăn tiện, an toàn, đủ chất cho cả nhà | Đối tượng gia đình + lợi ích sinh hoạt | Chốt combo gia đình, repeat tuần |
 | BUSY | Nhanh, gọn, đỡ phải nghĩ mỗi ngày | Bối cảnh bận rộn + giải pháp nhanh | Bán set sáng, set văn phòng, subscription |
+| MEMBERSHIP | Dùng đều với quyền lợi rõ | Sản phẩm/thói quen + tần suất hoặc tên thẻ | Mở thẻ, tăng repeat, referral |
 | PAIN | Vấn đề cụ thể được giải bằng hướng mềm | Pain + lời hứa mềm hoặc đối tượng | Bán theo pain, tăng buying intent |
 | BUSINESS | Kiếm thêm thật, rào cản thấp | Cơ hội + đối tượng rõ + ít rủi ro | Tuyển CTV, affiliate, người giới thiệu |
 | B2B2C | Bán thêm hoặc gom đơn dễ vận hành | Vai trò kinh doanh + mô hình hợp tác | Mở điểm bán, trạm gom, đối tác khu vực |
+| POINT_OF_EXPERIENCE | Có trạm chạm/QR/sample rõ | Điểm/trạm + trải nghiệm hoặc nhận hàng | Mở điểm trải nghiệm, QR, đơn/thẻ từ điểm |
+| BRAND_ALLIANCE | Hợp tác bán chéo có rule | Liên minh/kết nối + vai trò đối tác | Chủ thương hiệu, chủ cộng đồng, partner network |
 | COMMUNITY | Được chăm, được thuộc về, có quyền lợi | Thuộc về cộng đồng + quyền lợi | Giữ chân, repeat, referral |
 
 ## Quy Tắc Theo Cụm
@@ -99,6 +103,17 @@ Không mở đầu bằng sản phẩm. Nên mở đầu bằng vấn đề ho�
 
 Tránh claim sức khỏe quá mạnh, hứa hẹn kết quả tuyệt đối hoặc tạo cảm giác chẩn đoán bệnh.
 
+### MEMBERSHIP
+
+Tên nên làm rõ thói quen hằng ngày hoặc quyền lợi thẻ, không chỉ nói "thành viên":
+
+- Giọt Lành Mỗi Ngày
+- Ban Mai Thức Giấc
+- Bữa Sáng Lành Có Thẻ Quyền Lợi
+- Uống Sạch Mỗi Ngày
+
+Tránh tên khiến khách tưởng đây là membership mơ hồ, tích điểm chung chung hoặc quyền lợi chưa được duyệt.
+
 ### BUSINESS
 
 Nên nói về cơ hội kiếm thêm ở mức tin cậy, dễ bắt đầu, có đối tượng rõ:
@@ -122,6 +137,28 @@ Tên phải giúp chủ điểm bán hoặc đầu mối cộng đồng hiểu n
 
 Ưu tiên tên ngắn, mô tả đúng vai trò vận hành.
 
+### POINT OF EXPERIENCE
+
+Tên phải thể hiện đây là điểm chạm thật, có QR, sample, nhận hàng hoặc trải nghiệm:
+
+- Điểm Trải Nghiệm Bếp Yêu Thương
+- Trạm Chạm Ăn Lành
+- Điểm Nhận Bữa Sáng Healthy
+- QR Ăn Lành Tại Văn Phòng
+
+Tránh tên "đại lý", "nhượng quyền", "độc quyền" nếu chưa có policy.
+
+### BRAND ALLIANCE
+
+Tên phải gợi hợp tác thật, bán chéo có quy chế, không phải nhóm spam deal:
+
+- Liên Minh Thương Hiệu Bếp Yêu Thương
+- Kết Nối Chủ Thương Hiệu Healthy
+- Cộng Đồng Deal Liên Minh
+- Chủ Shop Bán Chéo Có Kiểm Soát
+
+Tránh tên quá to như "liên minh tỷ đô", "thị trường không đối thủ" hoặc wording dễ giống đa cấp.
+
 ### COMMUNITY
 
 Mục tiêu là giữ chân và tạo cảm giác thuộc về:
@@ -143,8 +180,10 @@ Thương hiệu có thể xuất hiện ở nhóm community vì thành viên đ�
 | 4 | Bối cảnh bận rộn + giải pháp nhanh | Bữa Sáng Nhanh Cho Người Bận, Set Sáng Mang Đi Làm |
 | 5 | Pain + đối tượng | Sau Sinh Ăn Gì, Ăn Uống Cho Người Mỡ Máu |
 | 6 | Đối tượng + cơ hội kiếm thêm | Việc Làm Online Cho Mẹ Bỉm, Cơ Hội CTV Tại Nhà |
-| 7 | Vai trò + mô hình bán thêm | Điểm Bán Healthy, Chủ Shop Bán Kèm Healthy |
-| 8 | Địa điểm + hành vi | Gom Đơn Chung Cư, Mua Chung Khu Vực, Healthy Văn Phòng |
+| 7 | Thói quen + quyền lợi | Giọt Lành Mỗi Ngày, Ban Mai Thức Giấc |
+| 8 | Vai trò + mô hình bán thêm | Điểm Bán Healthy, Chủ Shop Bán Kèm Healthy |
+| 9 | Địa điểm + hành vi | Gom Đơn Chung Cư, Mua Chung Khu Vực, Healthy Văn Phòng |
+| 10 | Liên minh + vai trò | Liên Minh Thương Hiệu, Kết Nối Chủ Shop Healthy |
 
 ## Scoring Rubric
 
@@ -217,7 +256,7 @@ risk_notes:
 | Field | Ý nghĩa |
 | --- | --- |
 | `group_name` | Tên nhóm chính |
-| `entry_track` | DEAL, HEALTHY, FAMILY, BUSY, PAIN, BUSINESS, B2B2C, COMMUNITY |
+| `entry_track` | DEAL, HEALTHY, FAMILY, BUSY, MEMBERSHIP, PAIN, BUSINESS, B2B2C, POINT_OF_EXPERIENCE, BRAND_ALLIANCE, COMMUNITY |
 | `entry_promise` | Lý do chính khiến đúng người muốn vào nhóm |
 | `target_segment` | Tệp người được kéo vào |
 | `strong_but_credible_reason` | Vì sao tên đủ mạnh nhưng vẫn đáng tin |
@@ -315,6 +354,19 @@ Ngưỡng quyết định:
 | Sữa Hạt Và Bữa Sáng | 25 | Rất sát sản phẩm lõi |
 | Menu Lành Mỗi Tuần | 23 | Dễ vận hành theo lịch content |
 
+### MEMBERSHIP
+
+| Tên nhóm | Score | Ghi chú |
+| --- | ---: | --- |
+| Giọt Lành Mỗi Ngày | 25 | Sát thẻ sữa hạt, rõ thói quen hằng ngày |
+| Ban Mai Thức Giấc | 25 | Brandable, sát set bữa sáng |
+| Bình Minh Rực Rỡ | 24 | Hợp set sáng đầy đủ hơn, cần mô tả rõ quyền lợi |
+| Mặt Trời Bé Con | 24 | Hợp phụ huynh/trẻ em, cần guardrail claim cho bé |
+| Uống Sạch Mỗi Ngày | 24 | Rõ lợi ích, mở rộng ngoài một thẻ |
+| Bữa Sáng Lành Có Thẻ Quyền Lợi | 23 | Rõ membership nhưng hơi dài |
+| Thẻ Ăn Lành Mỗi Ngày | 22 | Rộng, cần description giải thích |
+| Thành Viên Bữa Sáng Lành | 23 | Hợp chăm khách đã biết BYT |
+
 ### PAIN
 
 | Tên nhóm | Score | Ghi chú |
@@ -380,6 +432,19 @@ Ngưỡng quyết định:
 | Mở Điểm Bán Healthy | 24 | CTA mạnh |
 | Kết Nối Điểm Bán | 22 | Rộng, hợp đối tác |
 
+### POINT OF EXPERIENCE / BRAND ALLIANCE
+
+| Tên nhóm | Score | Ghi chú |
+| --- | ---: | --- |
+| Điểm Trải Nghiệm Bếp Yêu Thương | 25 | Đúng concept trạm chạm, có brand fit |
+| Trạm Chạm Ăn Lành | 24 | Ngắn, brandable, cần description rõ QR/sample |
+| Điểm Nhận Bữa Sáng Healthy | 24 | Rõ vận hành nhận hàng/gom đơn |
+| QR Ăn Lành Tại Văn Phòng | 22 | Rất cụ thể, hợp campaign văn phòng |
+| Liên Minh Thương Hiệu Bếp Yêu Thương | 25 | Rõ partner network, hợp B2B2C |
+| Kết Nối Chủ Thương Hiệu Healthy | 24 | Rõ tệp đối tác |
+| Cộng Đồng Deal Liên Minh | 22 | Dùng khi đã có quy chế đăng deal |
+| Chủ Shop Bán Chéo Có Kiểm Soát | 23 | Rõ promise nhưng dài |
+
 ### COMMUNITY
 
 | Tên nhóm | Score | Ghi chú |
@@ -395,7 +460,7 @@ Ngưỡng quyết định:
 | Cùng Nhau Ăn Lành | 24 | Có tính cộng đồng |
 | Mỗi Ngày Một Thói Quen Tốt | 23 | Dễ làm content đều |
 
-## Top 15 Nhóm Lõi Nên Tạo Trước
+## Top Nhóm Lõi Nên Tạo Trước
 
 | Priority | Tên nhóm | Cluster | Vai trò |
 | --- | --- | --- | --- |
@@ -404,39 +469,46 @@ Ngưỡng quyết định:
 | P1 | Gom Đơn Tiết Kiệm | DEAL | Gom đơn định kỳ |
 | P1 | Ăn Lành Mỗi Ngày | HEALTHY | Nuôi trust, bán sản phẩm lõi |
 | P1 | Bữa Sáng Đủ Chất | HEALTHY | Bán sữa hạt, set sáng, combo tuần |
+| P1 | Giọt Lành Mỗi Ngày | MEMBERSHIP | Mở thẻ sữa hạt, tăng repeat |
+| P1 | Ban Mai Thức Giấc | MEMBERSHIP | Mở thẻ/set bữa sáng |
 | P1 | Giảm Cân Cùng Nhau | PAIN | Chốt theo pain giảm cân |
 | P1 | Ngủ Ngon Mỗi Tối | PAIN | Chốt combo buổi tối, routine nhẹ |
 | P1 | Kiếm Thêm Từ Giới Thiệu | BUSINESS | Kéo lead CTV/referral |
 | P1 | Bán Thêm Không Ôm Hàng | BUSINESS | Tuyển CTV, affiliate, seller nhỏ |
 | P1 | Điểm Bán Healthy | B2B2C | Mở điểm bán |
+| P1 | Điểm Trải Nghiệm Bếp Yêu Thương | POINT_OF_EXPERIENCE | Mở trạm chạm QR/POSM/sample |
 | P2 | Trạm Gom Đơn Chung Cư | B2B2C | Gom đơn cộng đồng/khu dân cư |
 | P2 | Healthy Văn Phòng | B2B2C | Gom đơn công sở |
+| P2 | Liên Minh Thương Hiệu Bếp Yêu Thương | BRAND_ALLIANCE | Kết nối partner bán chéo có rule |
 | P2 | Hội Khách Hàng Bếp Yêu Thương | COMMUNITY | Giữ khách, repeat |
 | P2 | Thử Thách Ăn Lành 7 Ngày | COMMUNITY | Kích hoạt hành vi và UGC |
 | P2 | Đại Sứ Ăn Lành | REFERRAL | Biến khách/CTV tốt thành người giới thiệu |
 
-## Hệ 15 Nhóm Lõi Theo Funnel
+## Hệ Nhóm Lõi Theo Funnel
 
-Nếu cần hệ nhóm ít nhưng chất, nên chạy 15 nhóm lõi thay vì mở rộng đủ 56 nhóm ngay từ đầu.
+Nếu cần hệ nhóm ít nhưng chất, nên chạy hệ nhóm lõi theo funnel thay vì mở rộng đủ 56 nhóm ngay từ đầu.
 
 | Funnel stage | Nhóm lõi |
 | --- | --- |
 | Traffic | Mua Chung Giá Tốt; Mua Lẻ Giá Sỉ; Gom Đơn Tiết Kiệm |
 | Nhu cầu và pain | Ăn Lành Mỗi Ngày; Bữa Sáng Đủ Chất; Giảm Cân Cùng Nhau; Ngủ Ngon Mỗi Tối |
+| Membership/repeat | Giọt Lành Mỗi Ngày; Ban Mai Thức Giấc |
 | Business | Kiếm Thêm Từ Giới Thiệu; Bán Thêm Không Ôm Hàng |
-| B2B2C | Điểm Bán Healthy; Trạm Gom Đơn Chung Cư; Healthy Văn Phòng |
+| B2B2C/trạm chạm | Điểm Bán Healthy; Điểm Trải Nghiệm Bếp Yêu Thương; Trạm Gom Đơn Chung Cư; Healthy Văn Phòng |
+| Brand alliance | Liên Minh Thương Hiệu Bếp Yêu Thương |
 | Community/referral | Hội Khách Hàng Bếp Yêu Thương; Thử Thách Ăn Lành 7 Ngày; Đại Sứ Ăn Lành |
 
 ## Quyết Định Vận Hành
 
 Không nên dùng 56 nhóm khác nhau ngay từ đầu nếu chưa có đủ nguồn content, sale, tracking và nguồn kéo người đều.
-Ưu tiên chạy 15 nhóm lõi để bao phủ toàn bộ funnel:
+Ưu tiên chạy hệ nhóm lõi để bao phủ toàn bộ funnel:
 
 1. Khách lạ vào qua lợi ích giá tốt hoặc vấn đề cá nhân.
 2. Khách được nuôi bằng content đúng nhu cầu.
 3. Khách chuyển sang mua thử, mua combo hoặc theo lịch gom.
-4. Khách tốt được đưa sang community để repeat.
-5. Người có khả năng bán hoặc giới thiệu được chuyển sang CTV, referral hoặc điểm bán.
+4. Khách phù hợp được mở thẻ membership để repeat.
+5. Khách tốt được đưa sang community để referral/đại sứ.
+6. Người có khả năng bán, giới thiệu hoặc mở điểm được chuyển sang CTV, leader, trạm chạm hoặc liên minh.
 
 Sau khi có dữ liệu thật về retention, conversion và chất lượng thành viên, mới tách tiếp các nhóm nhỏ hơn như sau sinh,
 mỡ máu, detox, người bận, premium hoặc khu vực cụ thể.
