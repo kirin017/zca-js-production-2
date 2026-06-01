@@ -32,8 +32,10 @@ Không đọc folder này theo alphabet. Bắt đầu từ:
 | Tài liệu | Dùng để |
 | --- | --- |
 | `zalo-community-comprehensive-research-distill.md` | Hiểu bức tranh Zalo/community commerce tổng thể |
+| `target-customer-research-and-segmentation.md` | Nghiên cứu khách hàng mục tiêu, pain, trigger, objection, trust bar trước khi lập nhóm |
+| `leader-pos-profile-and-group-development-playbook.md` | Phát triển leader, điểm bán, profile, group riêng/co-managed, QR tracking và activation |
 | `first-7-days-operating-sop.md` | Checklist 7 ngày đầu để team bắt đầu chạy đúng thứ tự |
-| `operator-template-pack.md` | Template blueprint, account, source, invite, snapshot, customer, sale kit |
+| `operator-template-pack.md` | Template blueprint, account, source, mini event, invite, snapshot, customer, sale kit |
 | `group-architecture-by-goal-and-customer-segment.md` | Thiết kế cụm nhóm theo mục tiêu, tệp khách hàng và funnel |
 | `optimized-zalo-group-naming-strategy.md` | Đặt tên, chấm điểm tên, gen group identity/avatar |
 | `zalo-account-readiness-and-profile-blueprint.md` | Chuẩn bị nick, SIM/recovery, profile, trust warm-up |

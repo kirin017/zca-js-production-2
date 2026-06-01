@@ -8,6 +8,9 @@ Hệ thống nhóm Zalo không nên được tạo chỉ để có nhiều nhóm
 Kéo người -> Nuôi tin -> Chốt đơn -> Repeat -> CTV/referral/điểm bán
 ```
 
+File này dùng kết quả từ `target-customer-research-and-segmentation.md`. Nếu segment chưa có pain/trigger, trust bar,
+brand fit và source reachability rõ, chưa nên biến nó thành Target Group Blueprint.
+
 Sáu mục tiêu chính:
 
 | Mục tiêu | Vai trò nhóm | Cụm nhóm phù hợp |

@@ -149,7 +149,7 @@ Field tối thiểu:
 | --- | --- |
 | `program_id` | ID chương trình |
 | `program_name` | Tên chương trình |
-| `program_type` | challenge, mini_game, gift_campaign, group_buy, membership, referral, leader_activation, partner_activation |
+| `program_type` | challenge, mini_game, mini_event, gift_campaign, group_buy, membership, referral, leader_activation, partner_activation |
 | `business_goal` | data, first_order, repeat, CTV, partner, referral, brand trust |
 | `target_segment` | Tệp tham gia |
 | `entry_track` | Track liên quan |
@@ -168,6 +168,7 @@ Field tối thiểu:
 Program P1 nên có:
 
 - `Trial Gift / Quà trải nghiệm`: kéo data, xin feedback, mời mua nhóm;
+- `Mini Event / Workshop nhỏ`: giới thiệu chương trình, kéo QR nhóm, tạo trust và chốt set thử/CTV/partner lead;
 - `Challenge 3-7 ngày`: check-in, tạo niềm tin, chuyển sang combo;
 - `Mua Chung / Gom Đơn`: tạo group buying và repeat;
 - `Membership / Tích điểm`: giữ khách, quyền lợi định kỳ;
@@ -194,6 +195,7 @@ Field tối thiểu:
 | `assigned_set_type` | set 5, set 10, set 20, set 30, set leader, set khách cũ, set VVIP |
 | `referral_code` / `qr_ref` | Tracking |
 | `commission_policy_ref` | Chính sách hoa hồng |
+| `development_plan_ref` | Kế hoạch phát triển profile/group/POS nếu đang active |
 | `content_kit_ref` | Bộ content được cấp |
 | `dashboard_ref` | Dashboard mini nếu có |
 | `lifecycle_stage` | candidate, gift_planned, gift_sent, feedback_collected, group_activated, promoted_to_leader, active, paused |

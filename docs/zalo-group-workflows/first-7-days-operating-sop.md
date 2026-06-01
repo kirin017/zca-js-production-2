@@ -38,25 +38,31 @@ Mục tiêu: biết kéo ai và kéo từ đâu.
 
 - `reader-guide-and-implementation-plan.md`
 - `zalo-community-comprehensive-research-distill.md`
+- `target-customer-research-and-segmentation.md`
 - `source-group-discovery-playbook.md`
 
 Việc cần làm:
 
 1. Chọn 1-3 segment ưu tiên cho tuần đầu.
-2. Ghi pain point, buying trigger, objection và entry track cho từng segment.
-3. Gom danh sách nguồn: competitor funnel, public web/social, owned account graph, leader/KOC/admin submission, offline QR, public directory.
-4. Tạo Group Candidate DB sơ bộ.
-5. Loại ngay nhóm private/tiny/spam/không liên quan.
-6. Tách nhóm nhiều member nhưng chưa đúng tệp vào bucket `large_weak_match`.
+2. Điền Target Customer Research Pack cho từng segment: pain, trigger, buying signal, objection, trust bar, brand role.
+3. Chấm segment priority score và quyết định create/test/research/reject.
+4. Gom danh sách nguồn: competitor funnel, public web/social, owned account graph, leader/KOC/admin submission, mini event,
+   offline QR, public directory.
+5. Tạo Group Candidate DB sơ bộ.
+6. Loại ngay nhóm private/tiny/spam/không liên quan.
+7. Tách nhóm nhiều member nhưng chưa đúng tệp vào bucket `large_weak_match`.
 
 Output bắt buộc:
 
+- `Target Customer Research Pack Template` cho 1-3 segment ưu tiên.
 - `Group Candidate Template` đã điền tối thiểu 20-50 nguồn hoặc theo phạm vi thực tế.
+- `Mini Event Activation Plan Template` nếu tuần đầu có workshop/pop-up/leader meetup để kéo nhóm và sale.
 - Segment priority list.
 - Source bucket: priority / research / reject.
 
 Done khi:
 
+- Segment có Entry Promise, source reachable, brand fit và avoid claims.
 - Operator lead chọn được source nào inspect/scan trước.
 - Không có nguồn nào được kéo người ngay khi chưa score.
 

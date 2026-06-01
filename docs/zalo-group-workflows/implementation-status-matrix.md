@@ -28,6 +28,7 @@ chịu trách nhiệm implement, và đọc file nào trước khi làm.
 | Real owned group registry | `partial` | Account snapshots can show group summaries; group candidates exist for source groups | Thiếu owned group record, role roster, settings profile, setup state, live operating state | `#23` |
 | Group setup actions | `partial` | SDK/MCP direct tools can create group, change identity/settings/roles/owner | Phase 1 queue chưa có setup action types và verification; direct batch mutation không an toàn | `#23` |
 | Business inventory | `docs-only` | Docs define product/offer/policy/campaign/partner/asset/fulfillment libraries | Chưa có registry, approval/version/retrieval gate | `#24` |
+| Target customer research | `docs-only` | Docs define research pack, segment scoring, trust bar, brand fit and group implications | Chưa có persisted research pack hoặc link bắt buộc từ blueprint sang research evidence | `#20` / `#23` |
 | Source discovery | `partial` | Import links, inspect link, join/scan members, enrich gender, score basic candidate | Thiếu V2 metrics, source buckets, large-weak-match research bucket, source quality tier | `#25` |
 | Approved Invite Audience | `docs-only` | Docs define audience header/member schema | Existing invite/message batch can use raw UIDs/group members but chưa có approved audience record | `#26` |
 | Invite batch | `partial` | Message campaigns, group-invite batch, dry run, rate limits, stats, duplicate guard | Thiếu invite conversion pack metadata, sender persona validation, image/message variants as first-class records | `#26` |
@@ -71,6 +72,7 @@ chịu trách nhiệm implement, và đọc file nào trước khi làm.
 | Account readiness | Yes | Existing account/profile/session data is enough for P1 | `#22` |
 | Group setup | Yes, after `#21` | SDK primitives exist; needs queue/gates | `#23` |
 | Business inventory | Yes | Pure storage/retrieval first, no external dependency | `#24` |
+| Target customer research | Yes | Docs define record/template; can start as Data Library record and blueprint ref | `#20` / `#23` |
 | Source scoring | Yes | Existing group candidate flow already works | `#25` |
 | Invite V2 | After `#22-#25` | Needs account readiness, target group and source scoring | `#26` |
 | Private bot | After `#24` and `#28` | Needs customer context and business inventory | `#29` |

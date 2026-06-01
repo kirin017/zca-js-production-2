@@ -41,6 +41,21 @@ Approved Invite Audience
 -> conversion / nurture / opt-out
 ```
 
+Event path:
+
+```text
+Mini Event Activation
+-> RSVP / check-in / QR opt-in
+-> target Zalo group
+-> event recap / value gift
+-> Sale Kit Eligibility Gate
+-> buyer kit / CTV kit / leader kit / partner kit
+-> quote / order / partner task / nurture
+```
+
+Rule: người tham dự event không nhận sale kit chỉ vì có mặt. Cần có opt-in, QR scan, bot message, hỏi giá, nhận quà,
+đăng ký tư vấn hoặc tín hiệu phù hợp khác. Event tạo trust và context, nhưng follow-up vẫn phải đi qua gate.
+
 ### Customer Funnel States
 
 | State | Ý nghĩa | Bot action mặc định | Không làm |
@@ -73,6 +88,7 @@ Approved Invite Audience
 | `ctv_activation_kit` | CTV đã sẵn sàng bán | Tạo đơn đầu tiên | Deal hôm nay, ảnh/caption, objection cards, order flow |
 | `partner_starter_kit` | Chủ shop, spa, gym, admin chung cư, điểm bán | Tạo partner lead | Mô hình hợp tác, margin, trưng bày, điều kiện nhập thử |
 | `community_leader_kit` | Admin/leader cộng đồng | Mở trạm gom/referral cộng đồng | Lịch gom, quyền lợi leader, mã theo dõi, rules minh bạch |
+| `event_recap_kit` | Người tham dự mini event/workshop/pop-up | Chuyển event trust thành group care + sale signal | Recap, ảnh/menu/checklist, QR nhóm, offer đã duyệt, CTA nhẹ |
 | `recovery_care_kit` | Khách có vấn đề nhẹ đã được xử lý | Phục hồi trust, xin feedback sau hỗ trợ | CSKH recap, hướng dẫn dùng/bảo quản, voucher xin lỗi nếu approved |
 
 `recovery_care_kit` không được dùng để bán trong lúc khách đang bức xúc. Chỉ dùng sau khi case đã được giải quyết hoặc
@@ -241,6 +257,8 @@ Hard fail:
 | `positive_reply_signal_rate` | positive_or_warm_reply_signals / replies | Kit có tạo cảm xúc/tone tốt không |
 | `objection_signal_rate` | objection_signals / replies | Kit đang vướng phản đối nào |
 | `support_or_complaint_signal_rate` | support_or_complaint_signals / replies | Có đang bán sai lúc hoặc gây khó chịu không |
+| `event_to_kit_rate` | sale_kit_sent_after_event / event_opt_ins | Event có tạo tín hiệu đủ để gửi kit không |
+| `event_to_order_rate` | buyers_after_event / event_opt_ins | Event có chuyển đổi thành đơn không |
 
 Nếu `negative_or_opt_out_rate` tăng, dừng kit trước khi scale. Nếu reply cao nhưng order thấp, xem lại offer/FAQ/giá.
 Nếu click cao nhưng reply thấp, CTA hoặc next step chưa đủ rõ.
