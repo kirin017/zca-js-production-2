@@ -51,11 +51,29 @@ The research layer that studies competitors, market behavior, customer portraits
 objections, and source-group opportunities before any owned group is designed.
 _Avoid_: setup phase, competitor scan only, customer research only
 
+**Target Customer Research**:
+The branch of Market Intelligence Layer that studies who the system should target before group strategy is chosen. It
+defines customer segments, pain points, buying triggers, trust barriers, objections, brand fit, reachable source channels,
+and conversion paths.
+_Avoid_: individual customer profile, source group discovery, demographic label without buying reason
+
+**Target Customer Research Pack**:
+A reusable synthesis for one customer segment. It explains the segment's Entry Track, Entry Promise, pain or trigger,
+trust bar, objections, brand role, allowed promises, claims to avoid, source channels, content pillars, and recommended
+group implications.
+_Avoid_: raw chat dump, Customer Care Profile, one-off prompt answer, group blueprint without research evidence
+
 **Source Group Discovery**:
 The branch of Market Intelligence Layer that expands the searchable universe of potential Zalo source groups through
-public web footprints, social posts, competitor funnels, leader/KOC submissions, owned-account graph data, and offline QR
-collection. Its output is a candidate database, not an immediate join or invite action.
+public web footprints, social posts, competitor funnels, leader/KOC submissions, owned-account graph data, mini events,
+and offline QR collection. Its output is a candidate database, not an immediate join or invite action.
 _Avoid_: auto-join scan, scrape everything, pull members immediately
+
+**Mini Event Activation**:
+A small online or offline event designed to introduce a program, create trust, collect explicit opt-in, move qualified
+participants into the right Zalo group, and hand warm signals to sale kit or partner follow-up. It can be a tasting,
+workshop, office pop-up, leader meetup, community booth, CTV orientation, or partner demo.
+_Avoid_: event as vague branding, collecting attendees without consent, pushing bare group links without follow-up
 
 **Group Candidate**:
 A discovered source group, invite link, QR code, or competitor/community funnel endpoint that has not yet been approved
@@ -115,8 +133,8 @@ _Avoid_: per-bot memory only, duplicate lead rows, messaging customers without s
 
 **Data Library**:
 The source and output index for reusable operating data such as Group Candidate DB, Approved Invite Audience, Invite
-Batch, Care Asset Library, Content Memory, Sale Kit Pack, Quote Follow-Up Record, snapshots, reports, and import/export
-refs.
+Batch, Event Activation Record, Care Asset Library, Content Memory, Sale Kit Pack, Quote Follow-Up Record, snapshots,
+reports, and import/export refs.
 _Avoid_: dumping files without owner/status/version, using unapproved raw scanned data as invite audience
 
 **Business Inventory Registry**:
@@ -142,13 +160,26 @@ _Avoid_: bot answering sensitive questions without policy, promising income or h
 
 **Program And Campaign Library**:
 The library of active or reusable programs such as trial gifts, 3-7 day challenges, mini games, group buying, membership,
-leader gift boxes, partner activation, campaign schedules, reward rules, assets, KPIs, and tracking rules.
+mini events, leader gift boxes, partner activation, campaign schedules, reward rules, assets, KPIs, and tracking rules.
 _Avoid_: running games without rules, reward promises without tracking, campaigns detached from product/offer/policy
 
 **Partner And Leader Library**:
 The roster of CTVs, affiliates, leaders, KOCs, community partners, points of sale, strategic partners, referral codes,
 commission policies, lifecycle stage, owner, dashboard, content kit, and risk notes.
 _Avoid_: treating every referrer as equal, paying commission without source, partner promises outside approved policy
+
+**Warm Leader Audience**:
+A relationship-backed audience of known leaders, admins, office connectors, community connectors, KOCs, CTVs, or point-of-sale
+candidates who already have enough context or trust to be approached with a leader activation storyline. It should be
+stored through Partner And Leader Library and/or Approved Invite Audience before any batch action.
+_Avoid_: cold scraped leader list, raw contact dump, assuming familiarity equals consent to mass message
+
+**Leader/POS Development Plan**:
+A versioned operating plan for turning a qualified leader, CTV, community connector, shop, spa, gym, cafe, or point of
+sale into an active distribution node. It covers qualification, profile readiness, group model, QR/referral tracking,
+content kit, sale kit, event activation, metrics, owner, and scale/pause rule.
+_Avoid_: one-off partner chat, raw commission promise, profile advice without tracking, giving a group to an unqualified
+leader
 
 **Asset And Rights Library**:
 The library of photos, videos, feedback, POSM, menus, checklists, QR, landing pages, scripts, and training assets with

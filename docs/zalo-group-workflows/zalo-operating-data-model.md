@@ -12,11 +12,14 @@ Không tạo khái niệm mới nếu đã có term chuẩn trong `CONTEXT.md`.
 | --- | --- | --- |
 | Thư viện tra cứu vận hành | `Zalo Operating Library Registry` | Excel rời, nhớ bằng tên nick/group |
 | Kho business inventory | `Business Inventory Registry` | sản phẩm/giá/chính sách trong chat rời |
+| Nghiên cứu khách hàng mục tiêu | `Target Customer Research Pack` | demographic label, cảm tính, prompt rời |
 | Thiết kế nhóm được duyệt | `Target Group Blueprint` / `Target Group Blueprint Library` | group plan rời, Excel row |
 | Account vận hành | `Account Library` / `Zalo Account Record` / `Account Profile Blueprint` | QR session rời, nick không rõ role |
 | Nhóm thật đang vận hành | `Group Library` / `Real Owned Group Record` | group link rời, group name only |
 | Data vận hành | `Data Library` | folder dump, unversioned export |
 | Tệp người được phép invite | `Approved Invite Audience` | raw scanned members, invite campaign blueprint |
+| Sự kiện kéo nhóm/chốt sale | `Mini Event Activation` / `Event Activation Record` | event rời, danh sách khách tham dự không consent |
+| Kế hoạch phát triển leader/POS | `Leader/POS Development Plan` | hứa hoa hồng trong chat, profile/group advice rời |
 | Snapshot nhóm đang chạy | `Group Operating Snapshot` | live snapshot mới, report rời |
 | Hồ sơ người dùng | `Customer Care Profile` | bot memory riêng, lead row rời |
 | Trạng thái khách hàng | `Customer Operating State` | một lifecycle/status duy nhất |
@@ -44,8 +47,14 @@ Business Inventory Registry
 -> Policy And Guardrail Library
 -> Program And Campaign Library
 -> Partner And Leader Library
+-> Leader/POS Development Plan
 -> Asset And Rights Library
 -> Operations And Fulfillment Library
+
+Target Customer Research Pack
+-> Brand Strategy
+-> Group Strategy
+-> Target Group Blueprint
 
 Target Group Blueprint
 -> real Zalo group
@@ -60,6 +69,7 @@ Zalo Account Record
 -> approved role roster
 
 Group Candidate DB
+-> Mini Event Activation
 -> Approved Invite Audience
 -> Invite Batch
 -> Customer Care Profile
@@ -89,6 +99,7 @@ Interactive Community Group
 
 | Prefix | Record |
 | --- | --- |
+| `tcr_` | Target Customer Research Pack |
 | `bp_` | Target Group Blueprint |
 | `grp_` | Real owned Zalo group record |
 | `acct_` | Zalo Account Record |
@@ -97,6 +108,8 @@ Interactive Community Group
 | `cand_` | Group Candidate |
 | `aud_` | Approved Invite Audience |
 | `batch_` | Invite or action batch |
+| `event_` | Event Activation Record |
+| `ldev_` | Leader/POS Development Plan |
 | `cust_` | Customer Care Profile |
 | `mem_` | Customer Memory Item |
 | `int_` | Care Interaction Log item |
@@ -174,7 +187,7 @@ nhưng phải giữ liên kết giữa các thư viện lõi:
 | `Account Library` | Zalo Account Record, SIM Ownership Record, Account Profile Blueprint | Account nào, role gì, điện thoại nào đang giữ session, ai quét QR, đang giữ nhóm nào? |
 | `Group Library` | Real Owned Group Record, Target Group Blueprint, Group Operating Snapshot | Nhóm nào, blueprint nào, owner/phó nhóm/bot nào, settings/care/invite state ra sao? |
 | `Customer Library` | Customer Care Profile, Customer Identity Record, Customer Memory, Care Interaction Log | Người này là ai, vào từ đâu, đang ở nhóm nào, trạng thái chăm/sale/CTV/CSKH thế nào? |
-| `Data Library` | Group Candidate DB, Approved Invite Audience, Invite Batch, Care Asset, Sale Kit, Quote, Report | Data này từ đâu, version nào, ai duyệt, dùng cho nhóm/account/khách nào? |
+| `Data Library` | Target Customer Research Pack, Group Candidate DB, Approved Invite Audience, Invite Batch, Event Activation Record, Leader/POS Development Plan, Care Asset, Sale Kit, Quote, Report | Data này từ đâu, version nào, ai duyệt, dùng cho nhóm/account/khách nào? |
 | `Business Inventory Registry` | Product/SKU, Offer/Pricing, Policy/Guardrail, Program/Campaign, Partner/Leader, Asset/Rights, Fulfillment | Ta được bán gì, nói gì, tặng gì, chạy chương trình gì, đối tác nào, policy nào đang active? |
 
 MVP invariant:
@@ -195,8 +208,8 @@ Business Inventory Registry là logical schema tổng quát. Chi tiết vận h�
 | `Product And SKU Library` | `product_id`, `sku`, `product_name`, `category`, `ingredients`, `allowed_claims`, `avoid_claims`, `usage_instruction`, `storage_instruction`, `shelf_life`, `cost`, `retail_price`, `active_status` | Product KB, sale, content, production |
 | `Offer And Pricing Library` | `offer_id`, `offer_name`, `offer_type`, `target_stage`, `entry_track`, `product_refs`, `price`, `eligibility_rule`, `expiry_rule`, `policy_refs`, `approval_status` | Offer engine, sale kit, quote follow-up |
 | `Policy And Guardrail Library` | `policy_id`, `policy_type`, `policy_version`, `allowed`, `not_allowed`, `handoff_rule`, `approval_status` | Bot guardrail, content quality, human review |
-| `Program And Campaign Library` | `program_id`, `program_name`, `program_type`, `business_goal`, `offer_refs`, `product_refs`, `reward_rule`, `tracking_rule`, `kpi`, `status` | Group care, campaign overlay, onboarding |
-| `Partner And Leader Library` | `partner_id`, `partner_type`, `customer_id`, `relationship_tier`, `leader_score`, `referral_code`, `commission_policy_ref`, `lifecycle_stage`, `owner_user` | CTV/affiliate/leader/partner ops |
+| `Program And Campaign Library` | `program_id`, `program_name`, `program_type`, `business_goal`, `offer_refs`, `product_refs`, `reward_rule`, `tracking_rule`, `kpi`, `status` | Group care, event activation, campaign overlay, onboarding |
+| `Partner And Leader Library` | `partner_id`, `partner_type`, `customer_id`, `relationship_tier`, `leader_score`, `referral_code`, `commission_policy_ref`, `development_plan_ref`, `lifecycle_stage`, `owner_user` | CTV/affiliate/leader/partner ops |
 | `Asset And Rights Library` | `asset_id`, `asset_type`, `source`, `rights_scope`, `allowed_channels`, `claim_notes`, `approval_status`, `version` | Content, invite image, POSM, UGC/review |
 | `Operations And Fulfillment Library` | `ops_record_id`, `record_type`, `product_refs`, `quantity`, `reserved_quantity`, `qc_status`, `shelf_life_or_expiry`, `delivery_constraint`, `status` | Stock/capacity check before sale |
 
@@ -206,6 +219,52 @@ Rule:
 - Health claim, income claim, partner commission và refund/payment policy phải có policy ref trước khi trả lời.
 - Offer chỉ active khi Product/SKU và Operations/Fulfillment không ở trạng thái paused/risk.
 - Mọi quote/sale kit/campaign phải log `product_refs`, `offer_refs`, `policy_refs` và `program_refs` nếu có.
+- Warm Leader Audience phải được biểu diễn qua Partner And Leader Library và/hoặc Approved Invite Audience trước khi chạy
+  batch; không dùng raw contact list trong prompt hoặc docs.
+- Mini Event Activation phải có `program_id`, `event_id`, tracked QR/link, consent rule, target group và post-event
+  follow-up trước khi dùng để nhắn riêng hoặc chốt sale.
+
+## 2.3. Target Customer Research Pack
+
+Target Customer Research Pack là record nghiên cứu một tệp khách mục tiêu trước khi tạo Target Group Blueprint. Nó không
+phải Customer Care Profile của một người thật và không thay thế Group Candidate DB.
+
+| Field | Required | Ý nghĩa |
+| --- | --- | --- |
+| `research_pack_id` | yes | ID ổn định `tcr_...` |
+| `research_version` | yes | Version research |
+| `segment_name` | yes | Tệp khách mục tiêu |
+| `segment_tier` | yes | S, A, B, C, D |
+| `primary_entry_track` | yes | Track chính: DEAL, HEALTHY, FAMILY, BUSY, PAIN, BUSINESS, B2B2C, COMMUNITY |
+| `secondary_entry_tracks` | no | Track có thể phát triển sau |
+| `core_need` | yes | Họ muốn gì |
+| `pain_or_trigger` | yes | Vì sao họ hành động bây giờ |
+| `desired_outcome` | yes | Kết quả họ muốn |
+| `current_alternative` | no | Cách họ đang tự giải quyết |
+| `buying_signals` | no | Keyword/hành vi mua |
+| `objections` | yes | Rào cản chính |
+| `trust_bar` | yes | Cần thấy gì để tin |
+| `brand_role` | yes | Vai trò thương hiệu trong tệp này |
+| `allowed_promises` | yes | Lời hứa được dùng |
+| `avoid_claims` | yes | Claim/wording tránh |
+| `source_channels` | yes | Nguồn tiếp cận khả thi |
+| `recommended_groups` | no | Blueprint/group nên tạo hoặc dùng |
+| `invite_angle` | no | Hook invite chính |
+| `content_pillars` | yes | 3-5 trụ cột chăm nhóm |
+| `sale_kit_fit` | no | buyer_trial, pain_solution, ctv_starter, partner_starter |
+| `segment_priority_score` | yes | Score theo playbook research |
+| `confidence` | yes | low, medium, high |
+| `evidence_refs` | yes | Link/file/message sample refs, không dump raw sensitive data |
+| `decision` | yes | create_group, test_campaign, research_only, reject |
+| `owner` | yes | Người chịu trách nhiệm cập nhật |
+| `created_at`, `updated_at` | yes | Audit |
+
+Rule:
+
+- Target Group Blueprint nên link về `research_pack_id` hoặc có human override rõ.
+- New segment/pain/claim không được policy auto-approve chỉ vì score cao.
+- Nếu confidence thấp, chỉ được test nhỏ hoặc research thêm, không scale invite.
+- Target Customer Research Pack không lưu raw personal data nếu chỉ cần insight tổng hợp.
 
 ### Recovery Lookup Card Fields
 
@@ -311,6 +370,7 @@ Source of truth cho việc tạo thêm nhóm, setup nhóm, gen identity, chuẩn
 | `status` | yes | `draft`, `reviewed`, `setup_ready`, `invite_ready`, `care_ready`, `paused` |
 | `approval_policy` | yes | `auto_check`, `llm_as_judge`, `human_review` |
 | `approved_expansion_boundary` | no | Clone/region/segment được phép mở rộng |
+| `research_pack_id` | yes | Ref Target Customer Research Pack hoặc human override reason |
 | `entry_track` | yes | DEAL, HEALTHY, FAMILY, BUSY, PAIN, BUSINESS, B2B2C, COMMUNITY |
 | `entry_promise` | yes | Lý do đúng người muốn vào nhóm |
 | `target_segment` | yes | Tệp khách chính |
@@ -360,7 +420,82 @@ Record cho một nhóm Zalo thật đã hoặc sẽ được tạo từ blueprin
 
 Rule: `owned_group_id` tồn tại trước khi có `zalo_group_id` để agent có thể lập plan/setup queue trước khi tạo nhóm thật.
 
-## 6. Approved Invite Audience
+## 6. Event Activation Record
+
+Event Activation Record lưu một mini event/workshop/pop-up/leader meetup có mục tiêu kéo người về nhóm, tạo trust và
+chuyển sang sale/CTV/partner follow-up. Nó là execution record của `Program And Campaign Library`, không thay thế
+program rule.
+
+| Field | Required | Ý nghĩa |
+| --- | --- | --- |
+| `event_id` | yes | ID ổn định `event_...` |
+| `program_id` | yes | Program/Campaign đang chạy |
+| `research_pack_id` | yes | Tệp khách event đang đánh |
+| `event_type` | yes | office_tasting, healthy_workshop, community_booth, leader_meetup, ctv_orientation, partner_demo |
+| `event_name` | yes | Tên dễ đọc |
+| `host_or_partner_ref` | no | Leader/đối tác/nhân sự host |
+| `target_group_id` | yes | Nhóm Zalo đích |
+| `tracked_qr_or_link` | yes | QR/link có tracking theo event/source |
+| `offer_refs` | no | Quà/giá/chương trình dùng tại event |
+| `sale_kit_refs` | no | Kit được phép dùng sau event |
+| `check_in_method` | yes | QR, form, bot message, manual import |
+| `consent_rule` | yes | Điều kiện được follow-up riêng |
+| `attendee_count` | no | Số người tham dự |
+| `group_join_count` | no | Số người join group từ event |
+| `gift_claim_count` | no | Số người nhận quà/menu/checklist |
+| `order_intent_count` | no | Số người hỏi mua/báo giá |
+| `buyer_count` | no | Số người mua |
+| `ctv_or_partner_signal_count` | no | Số tín hiệu CTV/leader/POS |
+| `post_event_follow_up_status` | yes | not_started, running, done, paused |
+| `owner` | yes | Người phụ trách event |
+| `created_at`, `updated_at` | yes | Audit |
+
+Rule:
+
+- Attendee không tự động trở thành Approved Invite Audience nếu không có opt-in, QR scan, bot message, purchase intent
+  hoặc interaction hợp lệ khác.
+- Event offer, quà, giá, commission và claim phải lấy từ Business Inventory.
+- Follow-up sau event phải cập nhật Customer Care Profile, Care Interaction Log và Sale Kit Usage Log nếu có gửi kit.
+- Event dùng cho leader/partner phải tạo partner task hoặc leader state update riêng, không chỉ đếm đơn tại chỗ.
+
+## 7. Leader/POS Development Plan
+
+Leader/POS Development Plan là record phát triển một partner/leader/POS cụ thể từ candidate thành active node. Nó link
+Partner And Leader Library với profile readiness, group model, activation, sale kit và metrics.
+
+| Field | Required | Ý nghĩa |
+| --- | --- | --- |
+| `development_plan_id` | yes | ID ổn định `ldev_...` |
+| `partner_id` | yes | Partner/leader/POS trong Partner And Leader Library |
+| `customer_id` | no | Link Customer Care Profile nếu có |
+| `partner_type` | yes | office_connector, community_connector, seller_connector, pos_connector, brand_advocate, strategic_partner |
+| `current_level` | yes | L0-L6 leader hoặc P0-P5 POS |
+| `target_level_next_30d` | yes | Level muốn đạt trong 30 ngày tới |
+| `research_pack_id` | yes | Tệp khách/segment đang đánh |
+| `target_group_blueprint_id` | no | Nhóm hoặc group model sẽ dùng |
+| `profile_type` | yes | healthy_team_host, family_care_host, seller_ctv_profile, pos_shop_profile, community_partner_profile |
+| `profile_readiness_score` | no | 0-100 |
+| `group_model` | yes | brand_owned_leader_hosted, co_managed_group, leader_owned_supported, pos_qr_group, campaign_event_group |
+| `group_or_event_refs` | no | Group/Event liên quan |
+| `qr_or_referral_code` | no | Tracking code |
+| `content_kit_ref` | no | Bộ content đã cấp |
+| `sale_kit_refs` | no | Sale/partner/leader kit được dùng |
+| `offer_policy_refs` | yes | Offer/commission/policy refs |
+| `first_activation_action` | yes | gift, tasting, demo, orientation, workshop, group launch |
+| `support_owner` | yes | Người chăm partner/leader |
+| `next_review_at` | yes | Lịch review |
+| `scale_or_pause_rule` | yes | Điều kiện scale/pause |
+| `status` | yes | draft, active, watch, paused, graduated |
+| `created_at`, `updated_at` | yes | Audit |
+
+Rule:
+
+- Không có `offer_policy_refs` thì không được hứa hoa hồng, giá riêng hoặc quyền lợi partner.
+- Không có `profile_type` và `profile_readiness_score` thì chưa cấp quyền host group hoặc chạy invite rộng.
+- Group model phải ghi rõ owner/role roster trước khi setup nhóm cho leader/POS.
+- POS/leader plan phải có scale/pause rule; không giữ active chỉ vì quan hệ quen.
+
+## 8. Approved Invite Audience
 
 Không invite từ raw member list. Tệp invite phải đi qua discovery, scoring, dedupe, opt-out, source context và approval.
 
@@ -402,7 +537,7 @@ Không invite từ raw member list. Tệp invite phải đi qua discovery, scori
 Rule: Audience Member không phải Customer Care Profile. Profile chỉ được tạo/cập nhật khi có interaction, join, reply,
 gift, handoff, order, CTV/partner signal hoặc dữ liệu hợp lệ khác.
 
-## 7. Invite Batch
+## 9. Invite Batch
 
 Batch là execution record của một Invite Conversion Pack.
 
@@ -425,7 +560,7 @@ Batch là execution record của một Invite Conversion Pack.
 | `buyer_count`, `ctv_signup_count` | no | Conversion |
 | `created_at`, `updated_at` | yes | Audit |
 
-## 8. Group Operating Snapshot
+## 10. Group Operating Snapshot
 
 Snapshot dùng để quyết định keep/fix/pause/scale/split. Đây không phải blueprint và không phải setup log.
 
@@ -451,7 +586,7 @@ Snapshot dùng để quyết định keep/fix/pause/scale/split. Đây không ph
 | `recommendation` | yes | `keep`, `fix`, `pause`, `scale`, `split` |
 | `created_by`, `created_at` | yes | Audit |
 
-## 9. Customer Care Profile
+## 11. Customer Care Profile
 
 Profile là cấp cá nhân toàn hệ, không nằm riêng trong từng group.
 
@@ -528,7 +663,7 @@ Rule:
 
 Rule: giới tính/cách xưng hô chỉ dùng chắc khi source và confidence đủ tốt.
 
-## 10. Customer Memory Item
+## 12. Customer Memory Item
 
 Không lưu raw chat dump làm memory. Memory phải có provenance.
 
@@ -545,7 +680,7 @@ Không lưu raw chat dump làm memory. Memory phải có provenance.
 | `usable_in_reply` | yes | Bot có được dùng trực tiếp không |
 | `created_at`, `updated_at` | yes | Audit |
 
-## 11. Care Interaction Log
+## 13. Care Interaction Log
 
 Append-only log cho group care, private bot, gift, asset, handoff, opt-out.
 
@@ -570,7 +705,7 @@ Append-only log cho group care, private bot, gift, asset, handoff, opt-out.
 
 Rule: mọi mode transition, gift state, handoff, opt-out phải có log.
 
-## 12. Reply Signal Analysis
+## 14. Reply Signal Analysis
 
 Reply Signal Analysis là inference từ nội dung tin nhắn hoặc một cửa sổ hội thoại ngắn. Nó giúp bot hiểu cách khách phản
 hồi, nhưng không được coi là chẩn đoán tâm lý hoặc sự thật tuyệt đối.
@@ -606,7 +741,7 @@ Rule:
 - `angry`, `complaint`, `opt_out`, `sensitive_health`, hoặc `public_escalation` phải ưu tiên CSKH/human review.
 - Chỉ đưa signal vào Customer Memory khi nó ổn định, hữu ích, có nguồn rõ và không quá nhạy cảm.
 
-## 13. Sale Kit Pack
+## 15. Sale Kit Pack
 
 Sale Kit Pack là record versioned cho một bộ chuyển đổi đã duyệt. Nó dùng Care Asset IDs thay vì tạo kho asset song song.
 
@@ -638,7 +773,7 @@ Rule:
 - Giá, chính sách, hoa hồng, ảnh feedback và health/income claims phải là asset/policy đã duyệt.
 - Kit version mới không tự thay thế version đã gửi trong usage log.
 
-## 14. Sale Kit Follow-Up Sequence
+## 16. Sale Kit Follow-Up Sequence
 
 Sequence là state-based, không phải lịch spam cố định.
 
@@ -655,7 +790,7 @@ Sequence là state-based, không phải lịch spam cố định.
 
 Rule: mỗi follow-up step phải update Customer Care Profile, Care Interaction Log và Sale Kit Usage Log.
 
-## 15. Sale Kit Usage Log
+## 17. Sale Kit Usage Log
 
 Usage log dùng để biết kit nào thật sự tạo reply, intent, đơn, CTV hoặc partner lead.
 
@@ -686,7 +821,7 @@ Rule:
 - Nếu outcome là complaint/support, pause sales sequence và chuyển private bot mode sang `cskh`.
 - Nếu outcome là order intent, tạo draft order hoặc Sales Handoff Task, không để usage log là nơi xử lý tiền.
 
-## 16. Quote Follow-Up Record
+## 18. Quote Follow-Up Record
 
 Quote Follow-Up Record lưu trạng thái sau khi đã báo giá/combo/chính sách approved. Nó không thay thế Sales Handoff Task;
 nó giúp bot biết đã báo giá gì, follow-up đến đâu và khi nào phải dừng.
@@ -720,7 +855,7 @@ Rule:
 - `price_objection` không cho phép auto-discount; chỉ dùng offer/chính sách approved.
 - `support_pause`, `complaint`, `angry`, hoặc `opt_out` dừng quote follow-up và chuyển CSKH/human nếu cần.
 
-## 17. Content Memory
+## 19. Content Memory
 
 Content Memory là lịch sử nội dung đã dùng và kết quả, không phải lịch đăng tương lai.
 
@@ -751,7 +886,7 @@ Rule chống lặp:
 - Post thắng có thể reuse nhưng phải đổi angle/format hoặc chờ `reuse_after`.
 - Health/income claim phải qua safety status trước khi queue.
 
-## 18. Moderation Task
+## 20. Moderation Task
 
 Moderation Task là record kiểm soát nhóm mở. Nó không đồng nghĩa với action đã execute.
 
@@ -779,7 +914,7 @@ Rule:
 - `L2-L3` thường cần task và human duyệt trừ spam rõ.
 - `L4-L6` cần human deputy hoặc policy đã duyệt.
 
-## 19. Implementation Mapping Hiện Tại
+## 21. Implementation Mapping Hiện Tại
 
 | Logical record | Existing surface | Gap |
 | --- | --- | --- |
@@ -788,8 +923,10 @@ Rule:
 | Zalo Account Record / Profile Blueprint | `Phase1AccountRole`, `update_profile` surface | Chưa có full SIM/recovery/profile/health/readiness inventory |
 | Group Library / Real Owned Group Record | Group APIs và group candidate/link store | Chưa có inventory nhóm sở hữu đầy đủ: owner, deputy, bot, settings, snapshot |
 | Customer Library | Conversation/memory surface | Chưa có customer-level index đầy đủ cho shared groups, consent, operating state, next action |
-| Data Library | Docs/exports/store rời | Chưa có index chung cho source/audience/batch/asset/sale kit/quote/report |
+| Data Library | Docs/exports/store rời | Chưa có index chung cho source/audience/batch/event/leader-dev/asset/sale kit/quote/report |
 | Group Candidate DB | `StoredGroupCandidate` | Có basic fields, chưa đủ source quality/use-case/care sample |
+| Event Activation Record | Chưa thấy persisted record riêng | Có thể MVP bằng CSV/JSON/event report, sau đó nối vào Customer/Profile/Sale Kit attribution |
+| Leader/POS Development Plan | Chưa thấy persisted record riêng | Có thể MVP bằng CSV/JSON/partner report, sau đó nối Partner Library, profile readiness, group setup và sale attribution |
 | Group Member scan | `StoredGroupMember` | Có UID/name/gender/tags/stage, chưa tách Approved Invite Audience |
 | Action Queue | `StoredActionQueueItem` | Có queue/action/status/approval, chưa có setup/moderation action types |
 | Agent Job | `StoredAgentJob` | Có job lifecycle, đủ cho discovery/scoring/content/queue/audit |
@@ -806,7 +943,7 @@ Không nên code automation scale trước khi quyết định:
 2. Record nào chỉ là report/export CSV giai đoạn đầu.
 3. Action nào cần Phase 1 queue trước khi agent được phép chạy.
 
-## 20. MVP Storage Strategy
+## 22. MVP Storage Strategy
 
 P1 không cần DB phức tạp. Có thể đi theo 3 lớp:
 
@@ -823,10 +960,12 @@ Khuyến nghị thứ tự implement:
 3. `Zalo Account Record` + `Account Profile Blueprint` + `Recovery Lookup Card` tối thiểu cho account đang vận hành.
 4. `Target Group Blueprint Library` + `Real Owned Group Record`.
 5. `Approved Invite Audience` + `Invite Batch`.
-6. `Customer Care Profile` + `Care Interaction Log`.
-7. `Reply Signal Analysis` tối thiểu cho reply private/group quan trọng.
-8. `Quote Follow-Up Record` tối thiểu sau báo giá.
-9. `Sale Kit Pack` + `Sale Kit Usage Log` cho 4 kit lõi.
-10. `Content Memory`.
-11. `Moderation Task`.
-12. Mở rộng action queue cho setup/moderation.
+6. `Event Activation Record` cho mini event kéo nhóm + sale attribution.
+7. `Leader/POS Development Plan` cho leader/điểm bán/profile/group support.
+8. `Customer Care Profile` + `Care Interaction Log`.
+9. `Reply Signal Analysis` tối thiểu cho reply private/group quan trọng.
+10. `Quote Follow-Up Record` tối thiểu sau báo giá.
+11. `Sale Kit Pack` + `Sale Kit Usage Log` cho 4 kit lõi.
+12. `Content Memory`.
+13. `Moderation Task`.
+14. Mở rộng action queue cho setup/moderation/event/leader follow-up.

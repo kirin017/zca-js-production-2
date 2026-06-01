@@ -9,9 +9,11 @@ Chủ đề hiện tại: xây hệ thống Zalo group cho Bếp Yêu Thương t
 
 ```text
 market intelligence
+-> target customer research
 -> brand strategy
 -> group strategy
 -> group identity/naming/avatar
+-> mini event activation
 -> account readiness/profile blueprint
 -> invite conversion
 -> owned group care
@@ -20,6 +22,7 @@ market intelligence
 -> sales handoff
 -> sale kit conversion/follow-up
 -> quote follow-up
+-> leader/pos development
 -> content/image generation
 -> cross-channel engagement loop
 ```
@@ -66,15 +69,17 @@ Khi cần lập plan tổng thể:
 7. `docs/zalo-group-workflows/zalo-operating-library-registry.md`
 8. `docs/zalo-group-workflows/business-inventory-and-kb-registry.md`
 9. `docs/zalo-group-workflows/zalo-community-comprehensive-research-distill.md`
-10. `docs/zalo-group-workflows/group-architecture-by-goal-and-customer-segment.md`
-11. `docs/zalo-group-workflows/optimized-zalo-group-naming-strategy.md`
-12. `docs/zalo-group-workflows/zalo-account-readiness-and-profile-blueprint.md`
-13. `docs/zalo-group-workflows/invite-conversion-pack-playbook.md`
-14. `docs/zalo-group-workflows/owned-group-care-and-moderation-playbook.md`
-15. `docs/zalo-group-workflows/customer-state-and-level-model.md`
-16. `docs/zalo-group-workflows/sale-kit-conversion-and-follow-up-playbook.md`
-17. `docs/zalo-group-workflows/quote-follow-up-playbook.md`
-18. `docs/zalo-group-workflows/agent-runner-operating-model.md`
+10. `docs/zalo-group-workflows/target-customer-research-and-segmentation.md`
+11. `docs/zalo-group-workflows/leader-pos-profile-and-group-development-playbook.md`
+12. `docs/zalo-group-workflows/group-architecture-by-goal-and-customer-segment.md`
+13. `docs/zalo-group-workflows/optimized-zalo-group-naming-strategy.md`
+14. `docs/zalo-group-workflows/zalo-account-readiness-and-profile-blueprint.md`
+15. `docs/zalo-group-workflows/invite-conversion-pack-playbook.md`
+16. `docs/zalo-group-workflows/owned-group-care-and-moderation-playbook.md`
+17. `docs/zalo-group-workflows/customer-state-and-level-model.md`
+18. `docs/zalo-group-workflows/sale-kit-conversion-and-follow-up-playbook.md`
+19. `docs/zalo-group-workflows/quote-follow-up-playbook.md`
+20. `docs/zalo-group-workflows/agent-runner-operating-model.md`
 
 ### Implementation Planning
 
@@ -118,9 +123,13 @@ Các quyết định đang chốt:
 | Zalo operating data model | Initial logical schema đã được lưu ở `zalo-operating-data-model.md`; dùng lại term canonical, không tạo alias snapshot mới mà dùng `Group Operating Snapshot` |
 | Zalo operating libraries | Dùng `Zalo Operating Library Registry` gồm Account Library, Group Library, Customer Library và Data Library để tra cứu account/group/customer/data; không vận hành bằng Excel rời hoặc tên nick/group rời |
 | Business inventory | Dùng `Business Inventory Registry` cho sản phẩm/SKU, offer/giá, policy/guardrail, chương trình, đối tác/leader, asset/quyền dùng và fulfillment; bot/sale/content không tự bịa giá/chính sách/claim/quyền lợi |
+| Target customer research | Dùng `Target Customer Research Pack` trước Group Strategy để chốt segment, pain/trigger, trust bar, objection, brand fit, source reachability, allowed promises và avoid claims; không coi demographic label hoặc Excel group list là đủ |
+| Beachhead audience | Chốt `tcr_office_busy_team_202606` là S-tier beachhead vì có Warm Leader Audience 100+ leader cùng profile và quen sẵn; xử lý như Partner/Leader Library hoặc Approved Invite Audience, không paste raw list vào docs/prompt |
+| Mini event activation | Dùng event nhỏ/workshop/pop-up/leader meetup như trust bridge: giới thiệu chương trình, cho trải nghiệm, kéo QR nhóm, tạo sale/CTV/partner signal; phải có `Event Activation Record`, opt-in/consent, tracked link và post-event follow-up |
+| Leader/POS development | Dùng `Leader/POS Development Plan` để nâng leader/điểm bán theo ladder: qualification, profile kit, group model, QR/referral tracking, content kit, sale kit, event activation, metrics và scale/pause rule |
 | Run authorization | Queue hóa không đồng nghĩa người duyệt từng action; runner được chạy khi action có `auto_approved_by_policy` hoặc `human_approved`; dữ liệu chuẩn + policy pass thì agent có thể tự chạy trong boundary |
 | Policy auto-approval | Dùng cho action lặp lại, đủ dữ liệu, đúng blueprint/audience/role roster/account role/limit/opt-out/version; không dùng cho owner transfer, role ngoài roster, segment/pain/claim mới, high-volume invite, refund/payment, delete/remove/block nhạy cảm |
-| Group setup | Chỉ là bước execute sau Market Intelligence Layer, Brand Strategy Layer và Group Strategy |
+| Group setup | Chỉ là bước execute sau Target Customer Research, Brand Strategy Layer và Group Strategy |
 | Target group blueprint | Mỗi nhóm nên có `Target Group Blueprint` trước khi tạo/chỉnh; Excel là input, blueprint là nguồn quyết định để setup và tái tạo nhanh |
 | Blueprint library | Lưu `Target Group Blueprint Library` để khi nhóm đầy hoặc thêm target mới có thể gen thêm nhóm mà không phải planning lại thủ công trên ChatGPT web |
 | Expansion logic | `Group Expansion Logic` có 3 pattern mặc định: `clone_same_segment`, `split_by_segment`, `split_by_region_or_source` |

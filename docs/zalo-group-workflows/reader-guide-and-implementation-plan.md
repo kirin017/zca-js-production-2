@@ -35,15 +35,17 @@ Kết quả cần nắm:
 1. `zalo-community-comprehensive-research-distill.md`
 2. `first-7-days-operating-sop.md`
 3. `operator-template-pack.md`
-4. `group-architecture-by-goal-and-customer-segment.md`
-5. `optimized-zalo-group-naming-strategy.md`
-6. `zalo-account-readiness-and-profile-blueprint.md`
-7. `general-group-setup-and-connection-workflow.md`
-8. `source-group-discovery-playbook.md`
-9. `invite-conversion-pack-playbook.md`
-10. `owned-group-care-and-moderation-playbook.md`
-11. `sale-kit-conversion-and-follow-up-playbook.md`
-12. `quote-follow-up-playbook.md`
+4. `target-customer-research-and-segmentation.md`
+5. `leader-pos-profile-and-group-development-playbook.md`
+6. `group-architecture-by-goal-and-customer-segment.md`
+7. `optimized-zalo-group-naming-strategy.md`
+8. `zalo-account-readiness-and-profile-blueprint.md`
+9. `general-group-setup-and-connection-workflow.md`
+10. `source-group-discovery-playbook.md`
+11. `invite-conversion-pack-playbook.md`
+12. `owned-group-care-and-moderation-playbook.md`
+13. `sale-kit-conversion-and-follow-up-playbook.md`
+14. `quote-follow-up-playbook.md`
 
 Không cần đọc full `zalo-operating-data-model.md` ngay từ đầu. Chỉ cần biết mỗi workflow phải để lại record/log nào cho
 tech và agent dùng lại.
@@ -79,6 +81,8 @@ Vì vậy phần lớn việc là **extend existing Phase 1**, không build lạ
 | `zalo-operating-data-model.md` | Khi thiết kế storage/API/MCP | Record schema logic |
 | `zalo-operating-library-registry.md` | Khi cần account/group/customer/data lookup | Library registry |
 | `business-inventory-and-kb-registry.md` | Khi bot/content/sale cần sản phẩm, giá, chính sách | Business inventory |
+| `target-customer-research-and-segmentation.md` | Khi quyết định đánh tệp khách nào trước khi lập nhóm | Segment hypothesis, pain, trigger, trust bar, brand fit |
+| `leader-pos-profile-and-group-development-playbook.md` | Khi phát triển leader/điểm bán/profile/group riêng | Leader/POS ladder, profile kit, group kit, activation plan |
 | `group-architecture-by-goal-and-customer-segment.md` | Khi quyết định tạo nhóm nào | Segment matrix, funnel map, launch priority |
 | `optimized-zalo-group-naming-strategy.md` | Khi đặt tên và gen avatar nhóm | Naming score, identity pack |
 | `zalo-account-readiness-and-profile-blueprint.md` | Khi chuẩn bị nick Zalo | Account role, SIM, QR recovery, warm-up |
@@ -97,6 +101,7 @@ Vì vậy phần lớn việc là **extend existing Phase 1**, không build lạ
 
 ```text
 Market Intelligence
+-> Target Customer Research
 -> Brand Strategy
 -> Group Strategy
 -> Target Group Blueprint Library
@@ -111,6 +116,7 @@ Market Intelligence
 -> Owned Group Care
 -> Unified Private Care Bot
 -> Sale Kit / Quote Follow-Up / CSKH / CTV
+-> Leader/POS Development
 -> Moderation
 -> Group Operating Snapshot
 -> Agent Runner + Audit Feedback
@@ -132,14 +138,17 @@ Mục tiêu: biết đánh ai, bằng lời hứa gì, và không tạo nhóm sa
 
 - `first-7-days-operating-sop.md` ngày 1
 - `zalo-community-comprehensive-research-distill.md`
+- `target-customer-research-and-segmentation.md`
 - `group-architecture-by-goal-and-customer-segment.md`
 - `source-group-discovery-playbook.md`
 - `operator-template-pack.md` phần Group Candidate
 
 Output:
 
-- Danh sách customer segment.
+- Target Customer Research Pack cho 1-3 segment ưu tiên.
+- Danh sách customer segment kèm score/tier.
 - Pain point và buying trigger.
+- Trust bar, objection, allowed promises và avoid claims.
 - Competitor/source notes.
 - Cụm nhóm nên chạy trước: DEAL, HEALTHY, PAIN, BUSINESS, B2B2C, COMMUNITY.
 - Danh sách nhóm nguồn dạng Group Candidate, chưa kéo người ngay.
@@ -147,6 +156,7 @@ Output:
 Done khi:
 
 - Có segment priority rõ.
+- Segment được chọn có evidence/source reachable và brand fit.
 - Có nhóm nguồn được bucket priority/research/reject.
 - Có lý do vì sao tệp này đáng kéo vào nhóm đích.
 
@@ -239,18 +249,19 @@ Mục tiêu: kéo đúng người, không kéo rác.
 - `source-group-discovery-playbook.md`
 - `invite-conversion-pack-playbook.md`
 - `general-group-setup-and-connection-workflow.md` phần lọc thành viên.
-- `operator-template-pack.md` phần Approved Invite Audience
+- `operator-template-pack.md` phần Approved Invite Audience và Mini Event Activation Plan
 
 Output:
 
 - Group Candidate DB.
 - Source scoring.
+- Mini Event Activation Plan nếu dùng workshop/pop-up/leader meetup để kéo nhóm.
 - Approved Invite Audience.
 - Exclude list: private/tiny/spam/wrong-fit/opt-out.
 
 Done khi:
 
-- Có source group phù hợp target group.
+- Có source group hoặc mini event phù hợp target group.
 - Có audience được duyệt.
 - Large but weak-match groups được lưu riêng để nghiên cứu, không đẩy vào batch chính.
 

@@ -127,6 +127,36 @@ cần human approval.
 
 ## 3. Vai Trò Agent
 
+### 3.0. Customer Research Agent
+
+Mục tiêu: distill khách hàng mục tiêu trước khi lập nhóm hoặc mở rộng segment.
+
+Input:
+
+- sales/inbox notes;
+- competitor/source group samples đã được duyệt;
+- public social/web evidence;
+- business inventory;
+- owned customer signals;
+- operator assumptions.
+
+Output:
+
+- `Target Customer Research Pack`;
+- segment priority score;
+- pain, buying trigger, objection, trust bar;
+- brand fit, allowed promises, avoid claims;
+- source reachability;
+- recommendation: create group, test campaign, research-only, reject.
+
+Quyền tool:
+
+- Được đọc corpus/docs/evidence đã cấp quyền.
+- Được tổng hợp và chấm điểm segment.
+- Được đề xuất group implications cho Strategy Agent.
+- Không tự tạo nhóm, join source, scan member hoặc invite người.
+- Segment/pain/claim mới không được tự auto-approve chỉ vì score cao.
+
 ### 3.1. Discovery Agent
 
 Mục tiêu: mở rộng tầm tìm nhóm.
@@ -429,7 +459,22 @@ curl -X POST http://localhost:3324/phase1/action-queue \
 
 ## 7. Workflow End-To-End
 
-### Bước 1: Market Discovery
+### Bước 1: Target Customer Research
+
+Customer Research Agent distill segment trước:
+
+```text
+sales/inbox notes
+competitor/source evidence
+business inventory
+owned customer signals
+operator assumptions
+-> Target Customer Research Pack
+```
+
+Output: segment priority, pain/trigger, trust bar, brand fit, source reachability, recommended group implications.
+
+### Bước 2: Market Discovery
 
 Discovery Agent mở rộng nguồn:
 
@@ -438,6 +483,7 @@ competitor funnel
 public social/web footprint
 owned account graph
 leader/KOC submission
+mini event activation
 offline QR
 public directory seed
 ```
@@ -447,7 +493,11 @@ Với Facebook/TikTok/Google/landing page, Discovery Agent có thể dùng brows
 
 Output: candidate list.
 
-### Bước 2: Candidate Import
+Mini event activation is handled as a source with stronger context than a bare QR: the runner can prepare an
+`Event Activation Record`, tracked QR/link, post-event care sequence and sale kit attribution, but it cannot message
+attendees unless consent/interaction rules are satisfied.
+
+### Bước 3: Candidate Import
 
 Agent import link vào Phase 1:
 
@@ -457,7 +507,7 @@ phase1_import_group_links
 
 Output: deduped `group_candidates`.
 
-### Bước 3: Inspect
+### Bước 4: Inspect
 
 Agent inspect metadata:
 
@@ -469,7 +519,7 @@ phase1_inspect_group_links(run=true) for approved batch
 
 Output: tên nhóm, group id nếu có, member count, raw metadata.
 
-### Bước 4: Score
+### Bước 5: Score
 
 Scoring Agent chấm theo use case:
 
@@ -479,12 +529,12 @@ match + buying + pain + spending + referral + business + group quality - spam ri
 
 Output: priority/watchlist/large wrong-fit/rejected.
 
-### Bước 5: Group Care Sample
+### Bước 6: Group Care Sample
 
 Nếu đã có quyền hợp lệ, Group Care Analyst đọc sample và rút pattern. Nếu chưa có sample, candidate không được đẩy thẳng
 sang kéo người.
 
-### Bước 6: Mapping
+### Bước 7: Mapping
 
 Strategy Agent map:
 
@@ -496,7 +546,7 @@ source group
 -> sales/CTV/B2B2C path
 ```
 
-### Bước 7: Queue
+### Bước 8: Queue
 
 Queue Builder Agent tạo action:
 
@@ -506,7 +556,7 @@ Queue Builder Agent tạo action:
 - post chăm sóc nhóm đích;
 - send follow-up nếu có consent/context.
 
-### Bước 8: Run Authorization
+### Bước 9: Run Authorization
 
 Action queue được cấp quyền chạy bằng một trong hai cách:
 

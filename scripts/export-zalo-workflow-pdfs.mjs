@@ -1,6 +1,15 @@
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+    existsSync,
+    mkdirSync,
+    mkdtempSync,
+    readFileSync,
+    rmSync,
+    statSync,
+    writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
 import { basename, join, resolve } from "node:path";
-import { spawnSync } from "node:child_process";
+import { spawn } from "node:child_process";
 
 const repoRoot = resolve(import.meta.dirname, "..");
 const sourceDir = join(repoRoot, "docs", "zalo-group-workflows");
@@ -21,6 +30,8 @@ const docs = [
     ["zalo-operating-library-registry.md", "Zalo Operating Library Registry"],
     ["business-inventory-and-kb-registry.md", "Business Inventory And Knowledge Base Registry"],
     ["zalo-community-comprehensive-research-distill.md", "Zalo Community Comprehensive Research Distill"],
+    ["target-customer-research-and-segmentation.md", "Target Customer Research And Segmentation"],
+    ["leader-pos-profile-and-group-development-playbook.md", "Leader POS Profile And Group Development Playbook"],
     ["group-architecture-by-goal-and-customer-segment.md", "Group Architecture By Goal And Customer Segment"],
     ["optimized-zalo-group-naming-strategy.md", "Optimized Zalo Group Naming Strategy"],
     ["zalo-account-readiness-and-profile-blueprint.md", "Zalo Account Readiness And Profile Blueprint"],
@@ -266,22 +277,96 @@ ${body}
 </html>`;
 }
 
-function runChrome(htmlPath, pdfPath) {
-    const result = spawnSync(chromePath, [
-        "--headless=new",
-        "--disable-gpu",
-        "--no-sandbox",
-        "--print-to-pdf-no-header",
-        `--print-to-pdf=${pdfPath}`,
-        `file://${htmlPath}`,
-    ], { encoding: "utf8" });
+function sleep(ms) {
+    return new Promise((resolveSleep) => setTimeout(resolveSleep, ms));
+}
 
-    if (result.status !== 0) {
-        throw new Error(`Chrome failed for ${basename(pdfPath)}\n${result.stderr || result.stdout}`);
+async function stopChrome(child) {
+    if (child.exitCode !== null || child.signalCode !== null) return;
+
+    child.kill("SIGTERM");
+    await Promise.race([
+        new Promise((resolveExit) => child.once("exit", resolveExit)),
+        sleep(2_000),
+    ]);
+
+    if (child.exitCode === null && child.signalCode === null) {
+        child.kill("SIGKILL");
+        await sleep(250);
     }
 }
 
-rmSync(htmlDir, { recursive: true, force: true });
+async function waitForPdf(pdfPath, child, timeoutMs) {
+    const startedAt = Date.now();
+    let lastSize = 0;
+    let stableSince = 0;
+
+    while (Date.now() - startedAt < timeoutMs) {
+        if (existsSync(pdfPath)) {
+            const size = statSync(pdfPath).size;
+
+            if (size > 0 && size === lastSize) {
+                stableSince ||= Date.now();
+                if (Date.now() - stableSince >= 750) return;
+            } else {
+                lastSize = size;
+                stableSince = 0;
+            }
+        }
+
+        if (child.exitCode !== null || child.signalCode !== null) {
+            if (existsSync(pdfPath) && statSync(pdfPath).size > 0) return;
+            throw new Error(`Chrome exited before creating ${basename(pdfPath)}`);
+        }
+
+        await sleep(250);
+    }
+
+    throw new Error(`Chrome timed out while exporting ${basename(pdfPath)}`);
+}
+
+async function runChrome(htmlPath, pdfPath) {
+    const profileDir = mkdtempSync(join(tmpdir(), "zalo-workflow-pdf-"));
+    let stdout = "";
+    let stderr = "";
+
+    try {
+        const child = spawn(chromePath, [
+            "--headless=new",
+            "--disable-gpu",
+            "--no-sandbox",
+            "--disable-background-networking",
+            "--disable-extensions",
+            "--disable-sync",
+            "--no-first-run",
+            "--no-default-browser-check",
+            "--print-to-pdf-no-header",
+            `--user-data-dir=${profileDir}`,
+            `--print-to-pdf=${pdfPath}`,
+            `file://${htmlPath}`,
+        ], { stdio: ["ignore", "pipe", "pipe"] });
+
+        child.stdout.on("data", (chunk) => {
+            stdout += chunk.toString();
+        });
+        child.stderr.on("data", (chunk) => {
+            stderr += chunk.toString();
+        });
+
+        try {
+            await waitForPdf(pdfPath, child, 30_000);
+        } catch (error) {
+            const detail = stderr || stdout || error.message;
+            throw new Error(`Chrome failed for ${basename(pdfPath)}\n${detail}`);
+        } finally {
+            await stopChrome(child);
+        }
+    } finally {
+        rmSync(profileDir, { recursive: true, force: true });
+    }
+}
+
+rmSync(outputDir, { recursive: true, force: true });
 mkdirSync(htmlDir, { recursive: true });
 
 const manifest = [];
@@ -295,7 +380,8 @@ for (const [index, [fileName, title]] of docs.entries()) {
     const pdfPath = join(outputDir, outputBase);
 
     writeFileSync(htmlPath, pageHtml(title, fileName, renderMarkdown(markdown)));
-    runChrome(htmlPath, pdfPath);
+    console.log(`Exporting ${number}/${docs.length}: ${outputBase}`);
+    await runChrome(htmlPath, pdfPath);
     manifest.push(`${number}. ${title} -> ${outputBase}`);
 }
 

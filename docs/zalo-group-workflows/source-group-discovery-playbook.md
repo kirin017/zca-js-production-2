@@ -6,12 +6,15 @@ và có khả năng chuyển đổi cao.
 
 ## 1. Nguyên Tắc
 
-Source Group Discovery thuộc **Market Intelligence Layer**, đứng trước Group Strategy và Group Setup.
+Source Group Discovery thuộc **Market Intelligence Layer**, nhưng nó không thay thế Target Customer Research. Trước khi
+mở rộng nguồn, cần biết tệp khách nào đang được ưu tiên, pain/trigger là gì và source nào có khả năng tiếp cận hợp lệ.
+Discovery đứng trước Group Strategy và Group Setup.
 
 Luồng chuẩn:
 
 ```text
-Market keywords
+Target Customer Research Pack
+-> Market keywords
 -> discovery channels
 -> browser adapter evidence when needed
 -> Group Candidate DB
@@ -50,6 +53,7 @@ Ví dụ:
 | T1 | Competitor funnel, landing page, ads, QR, OA, bài ghim của đối thủ | Cao | Ưu tiên phân tích vì phản ánh funnel thật |
 | T1 | Leader/KOC/admin giới thiệu nhóm | Cao | Ưu tiên nếu có quan hệ hoặc quyền mời hợp lệ |
 | T1 | Nhóm trong account graph hiện có: `getAllGroups`, `getRelatedFriendGroup` | Cao | Dùng để phân tích tệp gần và nhóm chung |
+| T1 | Owned/partner mini event có RSVP/check-in/opt-in | Cao | Dùng để kéo nhóm, sale, CTV/leader/POS vì có trust context thật |
 | T2 | Facebook/TikTok/Google public footprint có link/QR nhóm Zalo | Trung bình | Dùng để mở rộng danh sách, cần verify kỹ |
 | T2 | Offline QR từ shop, spa, gym, chung cư, sự kiện | Trung bình | Tốt cho B2B2C/khu vực nếu có ngữ cảnh |
 | T3 | Public link directory như ZoLink | Thấp | Chỉ dùng làm seed keyword/candidate, cần xác minh nguồn phụ |
@@ -135,7 +139,34 @@ Thu QR/link tại:
 
 Offline QR thường ít scale hơn web search nhưng context rõ hơn, đặc biệt phù hợp với nhóm khu vực và điểm bán.
 
-### 3.6. Public Link Directory
+### 3.6. Mini Event Activation Source
+
+Mini event khác với việc nhặt QR offline. Đây là nguồn chủ động do mình hoặc partner/leader tổ chức để:
+
+- giới thiệu chương trình hoặc offer;
+- cho trải nghiệm sản phẩm/menu/checklist/chính sách;
+- kéo người vào đúng target group qua QR/link có tracking;
+- tạo tín hiệu sale, CTV, leader hoặc điểm bán ngay sau sự kiện.
+
+Event nên được lưu như source có `event_id`, không chỉ lưu link nhóm:
+
+| Field | Ý nghĩa |
+| --- | --- |
+| `event_id` | ID sự kiện/activation |
+| `event_type` | office_tasting, healthy_workshop, community_booth, leader_meetup, ctv_orientation, partner_demo |
+| `research_pack_id` | Tệp khách event đang đánh |
+| `host_or_partner_ref` | Leader/đối tác/người tổ chức |
+| `event_context` | Vì sao người tham gia phù hợp |
+| `target_group_id` | Nhóm Zalo đích |
+| `tracked_qr_or_link` | QR/link gắn event/source |
+| `offer_refs` | Quà, giá trải nghiệm, chính sách dùng tại event |
+| `consent_rule` | Người tham dự đồng ý nhận follow-up như thế nào |
+| `post_event_follow_up` | Care/sale/CTV/partner sequence sau event |
+
+Nguồn từ event chỉ được đưa sang Approved Invite Audience hoặc Customer Care Profile khi có opt-in hoặc tương tác hợp lệ:
+đăng ký, check-in, quét QR, nhắn bot, nhận quà, hỏi giá, hỏi CTV, hỏi chính sách hoặc mua thử.
+
+### 3.7. Public Link Directory
 
 ZoLink và các directory tương tự chỉ nên dùng ở vai trò:
 

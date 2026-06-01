@@ -5,12 +5,51 @@ mà là tạo đủ record để hệ thống có thể setup, invite, care, sal
 
 Copy từng template ra spreadsheet, markdown, form hoặc tool nội bộ tùy giai đoạn.
 
+## 0. Target Customer Research Pack Template
+
+| Field | Value |
+| --- | --- |
+| `research_pack_id` |  |
+| `research_version` |  |
+| `segment_name` |  |
+| `segment_tier` | S / A / B / C / D |
+| `primary_entry_track` | DEAL / HEALTHY / FAMILY / BUSY / PAIN / BUSINESS / B2B2C / COMMUNITY |
+| `secondary_entry_tracks` |  |
+| `core_need` |  |
+| `pain_or_trigger` |  |
+| `desired_outcome` |  |
+| `current_alternative` |  |
+| `buying_signals` |  |
+| `objections` |  |
+| `trust_bar` |  |
+| `brand_role` | expert / friend / deal_source / partner / community_host |
+| `allowed_promises` |  |
+| `avoid_claims` |  |
+| `source_channels` |  |
+| `recommended_groups` |  |
+| `invite_angle` |  |
+| `content_pillars` |  |
+| `sale_kit_fit` | buyer_trial / pain_solution / ctv_starter / partner_starter |
+| `segment_priority_score` |  |
+| `confidence` | low / medium / high |
+| `evidence_refs` |  |
+| `decision` | create_group / test_campaign / research_only / reject |
+| `owner` |  |
+| `notes` |  |
+
+Minimum done:
+
+- Segment has a clear Entry Promise and not just a broad demographic label.
+- Source reachability, trust bar, brand fit and avoid claims are explicit.
+- Segment decision is create, test, research-only or reject.
+
 ## 1. Target Group Blueprint Template
 
 | Field | Value |
 | --- | --- |
 | `blueprint_id` |  |
 | `blueprint_version` |  |
+| `research_pack_id` |  |
 | `cluster` | DEAL / HEALTHY / PAIN / BUSINESS / B2B2C / COMMUNITY |
 | `entry_track` |  |
 | `entry_promise` |  |
@@ -91,7 +130,7 @@ Minimum done:
 | Field | Value |
 | --- | --- |
 | `candidate_id` |  |
-| `source_channel` | competitor / public web / owned account graph / leader submission / offline QR / directory |
+| `source_channel` | competitor / public web / owned account graph / leader submission / mini event / offline QR / directory |
 | `source_group_name` |  |
 | `group_link_or_ref` |  |
 | `member_count` |  |
@@ -142,7 +181,116 @@ Minimum done:
 - Every approved member has target group and reason included.
 - Opt-out and wrong-fit are excluded.
 
-## 6. Invite Conversion Pack Template
+## 6. Warm Leader Activation Batch Template
+
+| Field | Value |
+| --- | --- |
+| `leader_batch_id` |  |
+| `research_pack_id` | usually `tcr_office_busy_team_202606` |
+| `leader_source_ref` | Partner And Leader Library / sheet / CRM ref |
+| `leader_count_planned` |  |
+| `leader_subtype_mix` | office_connector / community_connector / seller_connector / pos_connector / brand_advocate |
+| `relationship_strength_filter` | warm / known / customer / referrer / partner |
+| `activation_storyline` |  |
+| `gift_or_value` | leader gift / menu team / trial set / policy pack |
+| `target_group_id` |  |
+| `sender_account_id` |  |
+| `private_care_bot_id` |  |
+| `approved_offer_refs` |  |
+| `approved_policy_refs` |  |
+| `message_variant_id` |  |
+| `status` | draft / approved / queued / running / done / paused |
+| `leader_response_count` |  |
+| `accepted_gift_count` |  |
+| `team_created_count` |  |
+| `trial_order_count` |  |
+| `repeat_or_gom_signal_count` |  |
+| `opt_out_or_negative_count` |  |
+| `scale_decision` | scale / revise / pause |
+| `notes` |  |
+
+Minimum done:
+
+- Raw leader list is not pasted into docs or prompts.
+- Each leader has relationship/source context before activation.
+- Gift, commission, group invite and policy references are approved.
+- First batch should be 20-30 leaders before scaling the 100+ list.
+
+## 7. Mini Event Activation Plan Template
+
+| Field | Value |
+| --- | --- |
+| `event_id` |  |
+| `program_id` |  |
+| `research_pack_id` |  |
+| `event_type` | office_tasting / healthy_workshop / community_booth / leader_meetup / ctv_orientation / partner_demo |
+| `event_name` |  |
+| `host_or_partner_ref` |  |
+| `target_segment` |  |
+| `entry_track` |  |
+| `event_promise` |  |
+| `location_or_channel` | offline address / online room / partner location |
+| `schedule` |  |
+| `expected_attendees` |  |
+| `target_group_id` |  |
+| `tracked_qr_or_link` |  |
+| `offer_refs` |  |
+| `product_refs` |  |
+| `policy_refs` |  |
+| `sale_kit_refs` | buyer_trial / community_leader / ctv_starter / partner_starter |
+| `care_bot_handoff` |  |
+| `check_in_method` | QR / form / manual list / bot message |
+| `consent_rule` |  |
+| `event_content_assets` | slide / menu / checklist / tasting card / POSM |
+| `post_event_follow_up_sequence` | recap / gift / group join / sale kit / quote / CTV task |
+| `approval_status` | draft / approved / blocked |
+| `owner` |  |
+| `notes` |  |
+
+Minimum done:
+
+- Event links to a Target Customer Research Pack and a target group.
+- QR/link has source tracking, not a generic group link.
+- Offer, gift, policy and sale kit references are approved.
+- Attendee follow-up requires opt-in, QR scan, bot message, purchase intent or another valid interaction.
+
+## 8. Leader/POS Development Plan Template
+
+| Field | Value |
+| --- | --- |
+| `development_plan_id` |  |
+| `partner_id` |  |
+| `customer_id` |  |
+| `partner_type` | office_connector / community_connector / seller_connector / pos_connector / brand_advocate / strategic_partner |
+| `current_level` | L0-L6 for leader or P0-P5 for POS |
+| `target_level_next_30d` |  |
+| `research_pack_id` |  |
+| `target_group_blueprint_id` |  |
+| `profile_type` | healthy_team_host / family_care_host / seller_ctv_profile / pos_shop_profile / community_partner_profile |
+| `profile_readiness_score` |  |
+| `profile_fix_needed` |  |
+| `group_model` | brand_owned_leader_hosted / co_managed_group / leader_owned_supported / pos_qr_group / campaign_event_group |
+| `group_or_event_refs` |  |
+| `qr_or_referral_code` |  |
+| `content_kit_ref` |  |
+| `sale_kit_refs` |  |
+| `offer_policy_refs` |  |
+| `first_activation_action` | gift / tasting / demo / orientation / workshop / group launch |
+| `support_owner` |  |
+| `next_review_at` |  |
+| `scale_or_pause_rule` |  |
+| `status` | draft / active / watch / paused / graduated |
+| `notes` |  |
+
+Minimum done:
+
+- Partner has source/context and consent.
+- Profile role is truthful and not misleading.
+- Group model and ownership are explicit.
+- QR/referral tracking is ready.
+- Offer, commission, content and claim policy refs are approved.
+
+## 9. Invite Conversion Pack Template
 
 | Field | Value |
 | --- | --- |
@@ -169,7 +317,7 @@ Minimum done:
 - Sender persona matches audience.
 - No unrealistic health/income/investment claim.
 
-## 7. Invite Batch Log Template
+## 10. Invite Batch Log Template
 
 | Field | Value |
 | --- | --- |
@@ -196,7 +344,7 @@ Minimum done:
 - Batch has source, target, sender and invite pack.
 - Failed/opt-out/quota errors are not hidden.
 
-## 8. Group Operating Snapshot Template
+## 11. Group Operating Snapshot Template
 
 | Field | Value |
 | --- | --- |
@@ -228,7 +376,7 @@ Minimum done:
 - Stable groups are reviewed every two weeks.
 - Next action is explicit.
 
-## 9. Customer Care Profile Template
+## 12. Customer Care Profile Template
 
 | Field | Value |
 | --- | --- |
@@ -259,7 +407,7 @@ Minimum done:
 - Bot knows source, shared groups, entry track and recent interaction.
 - Sensitive memory has source/confidence and is not treated as fact without evidence.
 
-## 10. Sale Kit Pack Template
+## 13. Sale Kit Pack Template
 
 | Field | Value |
 | --- | --- |
@@ -283,7 +431,7 @@ Minimum done:
 - Product, price, policy and claim come from Business Inventory.
 - Follow-up limit is defined.
 
-## 11. Quote Follow-Up Template
+## 14. Quote Follow-Up Template
 
 | Field | Value |
 | --- | --- |
@@ -307,7 +455,7 @@ Minimum done:
 - No auto-discount outside approved offer.
 - Stop when opt-out, complaint, angry, support pause or closed.
 
-## 12. Content Care Program Template
+## 15. Content Care Program Template
 
 | Field | Value |
 | --- | --- |
@@ -332,7 +480,7 @@ Minimum done:
 - Campaign overlay is separate from always-on rhythm.
 - Repeated hooks/offers are tracked.
 
-## 13. Moderation Task Template
+## 16. Moderation Task Template
 
 | Field | Value |
 | --- | --- |
@@ -354,7 +502,7 @@ Minimum done:
 - Open community has moderation log.
 - Delete/remove/block is not direct batch mutation without authorization.
 
-## 14. Business Inventory Item Template
+## 17. Business Inventory Item Template
 
 | Field | Value |
 | --- | --- |
