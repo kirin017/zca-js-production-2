@@ -1718,10 +1718,15 @@ function isInviteSourceRowBlank(row: JsonRecord): boolean {
         && !getInviteString(row, INVITE_SOURCE_LINK_KEYS);
 }
 
-function resolveInviteTargetId(row: JsonRecord, targetGroupName: string): string {
+function resolveInviteTargetId(row: JsonRecord, targetGroupName: string, targetLink: string): string {
     const explicitId = getInviteString(row, INVITE_TARGET_ID_KEYS);
     if (explicitId) return explicitId;
-    return `tg_${sha256Prefix(normalizeInviteName(targetGroupName))}`;
+    const name = targetGroupName.trim();
+    const normalizedName = normalizeInviteName(name);
+    if (name) return `tg_${sha256Prefix(normalizedName || name)}`;
+    const link = targetLink.trim();
+    if (link) return `tg_${sha256Prefix(link)}`;
+    throw new Error("target_group_id requires target group name or link");
 }
 
 function resolveInviteTargetTrafficStatus(
@@ -1755,11 +1760,11 @@ function buildInviteTargetGroupFromRow(
         ?? existingForId?.target_group_name
         ?? explicitId
         ?? "";
-    const targetGroupId = explicitId ?? resolveInviteTargetId(row, targetGroupName);
-    const existing = existingById.get(targetGroupId);
     const targetLink = getInviteString(row, INVITE_TARGET_LINK_KEYS)
-        ?? existing?.target_link
+        ?? existingForId?.target_link
         ?? "";
+    const targetGroupId = explicitId ?? resolveInviteTargetId(row, targetGroupName, targetLink);
+    const existing = existingById.get(targetGroupId);
     const isLinkEnabled = getInviteBoolean(
         row,
         INVITE_TARGET_LINK_ENABLED_KEYS,
@@ -3034,6 +3039,13 @@ app.post("/invite-candidates/:candidateId/approve", async (c) => {
     const candidateId = c.req.param("candidateId");
     const candidate = getInviteCandidate(candidateId);
     if (!candidate) return c.json({ ok: false, error: `Invite candidate "${candidateId}" not found` }, 404);
+    if (candidate.action_id) {
+        return c.json({
+            ok: false,
+            error: "Invite candidate is already queued and cannot be approved again",
+            data: { action_id: candidate.action_id },
+        }, 400);
+    }
 
     const overrideRisk = getBoolean(body, "override_risk", getBoolean(body, "overrideRisk", false));
     const blockingRiskFlags = candidate.risk_flags.filter((flag) => INVITE_APPROVAL_BLOCKING_RISK_FLAGS.has(flag));
