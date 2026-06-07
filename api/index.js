@@ -5,4 +5,8 @@ export const config = {
     runtime: "nodejs",
 };
 
-export default handle(app);
+const handler = handle(app);
+
+export default {
+    fetch: handler,
+};
