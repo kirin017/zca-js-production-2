@@ -1756,15 +1756,23 @@ function buildInviteTargetGroupFromRow(
 ): StoredInviteTargetGroup {
     const explicitId = getInviteString(row, INVITE_TARGET_ID_KEYS);
     const existingForId = explicitId ? existingById.get(explicitId) : undefined;
-    const targetGroupName = getInviteString(row, INVITE_TARGET_NAME_KEYS)
+    const rowTargetName = getInviteString(row, INVITE_TARGET_NAME_KEYS);
+    const rowTargetLink = getInviteString(row, INVITE_TARGET_LINK_KEYS);
+    const targetGroupNameForId = rowTargetName
         ?? existingForId?.target_group_name
         ?? explicitId
         ?? "";
-    const targetLink = getInviteString(row, INVITE_TARGET_LINK_KEYS)
+    const targetGroupId = explicitId ?? resolveInviteTargetId(row, targetGroupNameForId, rowTargetLink ?? "");
+    const existing = existingById.get(targetGroupId);
+    const targetGroupName = rowTargetName
+        ?? existing?.target_group_name
+        ?? existingForId?.target_group_name
+        ?? explicitId
+        ?? "";
+    const targetLink = rowTargetLink
+        ?? existing?.target_link
         ?? existingForId?.target_link
         ?? "";
-    const targetGroupId = explicitId ?? resolveInviteTargetId(row, targetGroupName, targetLink);
-    const existing = existingById.get(targetGroupId);
     const isLinkEnabled = getInviteBoolean(
         row,
         INVITE_TARGET_LINK_ENABLED_KEYS,
