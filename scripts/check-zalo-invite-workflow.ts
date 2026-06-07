@@ -488,7 +488,9 @@ for (const exportName of [
 
 const routeSource = readRepoFile("server", "src", "routes", "zalo-phase1.ts");
 for (const routePath of [
+    '"/invite-target-groups"',
     '"/invite-target-groups/import"',
+    '"/invite-source-groups"',
     '"/invite-source-groups/import"',
     '"/invite-candidates/generate"',
     '"/invite-candidates"',
@@ -522,6 +524,7 @@ for (const uiId of [
 }
 for (const functionName of [
     "refreshPhase1Invites",
+    "buildPhase1InviteGenerateBody",
     "importPhase1InviteTargetGroups",
     "importPhase1InviteSourceGroups",
     "dryRunPhase1InviteCandidates",
