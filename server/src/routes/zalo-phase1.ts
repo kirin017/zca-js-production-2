@@ -694,6 +694,72 @@ function canRunAction(action: StoredActionQueueItem): { ok: true } | { ok: false
     return { ok: true };
 }
 
+function inviteCandidateIdFromAction(action: StoredActionQueueItem): string | undefined {
+    const value = action.payload?.invite_candidate_id;
+    return typeof value === "string" && value.trim() ? value.trim() : undefined;
+}
+
+function syncInviteCandidateForAction(action: StoredActionQueueItem): StoredInviteCandidate | undefined {
+    const candidateId = inviteCandidateIdFromAction(action);
+    if (!candidateId) return undefined;
+
+    const candidate = getInviteCandidate(candidateId);
+    if (!candidate) return undefined;
+
+    const timestamp = action.executed_at ?? action.updated_at ?? nowIso();
+    const eventPayload = {
+        action_id: action.action_id,
+        action_status: action.status,
+        reason: action.reason,
+        error: action.error,
+    };
+
+    if (action.status === "success") {
+        if (candidate.approval_status === "sent" && candidate.sent_at) return candidate;
+        const updated = saveInviteCandidate({
+            ...candidate,
+            approval_status: "sent",
+            sent_at: candidate.sent_at ?? timestamp,
+            updated_at: timestamp,
+        });
+        saveInviteWorkflowEvent({ candidate_id: updated.candidate_id, event_type: "sent", event_payload: eventPayload });
+        return updated;
+    }
+
+    if (action.status === "failed" || action.status === "blocked") {
+        if (candidate.approval_status === "failed" && candidate.failed_at) return candidate;
+        const updated = saveInviteCandidate({
+            ...candidate,
+            approval_status: "failed",
+            failed_at: candidate.failed_at ?? timestamp,
+            updated_at: timestamp,
+        });
+        saveInviteWorkflowEvent({ candidate_id: updated.candidate_id, event_type: "failed", event_payload: eventPayload });
+        return updated;
+    }
+
+    if (action.status === "skipped") {
+        if (candidate.approval_status === "skipped" && candidate.skipped_at) return candidate;
+        const updated = saveInviteCandidate({
+            ...candidate,
+            approval_status: "skipped",
+            skipped_at: candidate.skipped_at ?? timestamp,
+            reason: action.reason ?? candidate.reason,
+            updated_at: timestamp,
+        });
+        saveInviteWorkflowEvent({ candidate_id: updated.candidate_id, event_type: "skipped", event_payload: eventPayload });
+        return updated;
+    }
+
+    return undefined;
+}
+
+function saveActionQueueItemAndSyncInvite(action: StoredActionQueueItem): StoredActionQueueItem {
+    const saved = saveActionQueueItem(action);
+    syncInviteCandidateForAction(saved);
+    return saved;
+}
+
 function claimActionForRun(action: StoredActionQueueItem): StoredActionQueueItem | undefined {
     const latest = getActionQueueItem(action.action_id) ?? action;
     if (latest.status === "running" && !isStaleRunningAction(latest)) return undefined;
@@ -728,7 +794,7 @@ function updateActionFailure(
         updated_at: nowIso(),
         executed_at: action.executed_at ?? nowIso(),
     };
-    saveActionQueueItem(updated);
+    saveActionQueueItemAndSyncInvite(updated);
     if (status === "failed" || status === "blocked") {
         saveNotification({
             notification_id: makePhase1Id("noti"),
@@ -962,7 +1028,7 @@ async function executeAction(action: StoredActionQueueItem): Promise<StoredActio
             }
         }
 
-        return saveActionQueueItem({
+        return saveActionQueueItemAndSyncInvite({
             ...running,
             status: "success",
             result,
@@ -1419,6 +1485,25 @@ function resolveMessageCampaignAccounts(body: JsonRecord): {
     return { accounts, rejected };
 }
 
+function validateActiveInviteSendingAccount(
+    accountId: string,
+): { ok: true; account: StoredZaloAccount } | { ok: false; reason: string } {
+    const account = getOrCreateAccount(accountId);
+    if (!account) return { ok: false, reason: "not_configured" };
+    if (account.status !== "active") return { ok: false, reason: `account_status_${account.status}` };
+    const session = getSession(account.account_id);
+    if (!session) return { ok: false, reason: "no_active_session" };
+
+    return {
+        ok: true,
+        account: {
+            ...account,
+            own_id: account.own_id ?? session.ownId,
+            display_name: account.display_name ?? session.displayName,
+        },
+    };
+}
+
 function accountMessageCapacity(account: StoredZaloAccount, perAccountLimit: number): JsonRecord {
     recoverStaleRunningActions();
 
@@ -1601,8 +1686,40 @@ function inviteRows(body: JsonRecord): JsonRecord[] {
     return Array.isArray(body.rows) ? body.rows.filter(isRecord) : [];
 }
 
+const INVITE_TARGET_ID_KEYS = ["target_group_id", "targetGroupId", "group_id", "groupId", "id"];
+const INVITE_TARGET_NAME_KEYS = ["Tên nhóm", "target_group_name", "targetGroupName", "name"];
+const INVITE_TARGET_LINK_KEYS = ["Link nhóm", "target_link", "targetLink", "link"];
+const INVITE_TARGET_LINK_ENABLED_KEYS = [
+    "Bật link nhóm",
+    "is_link_enabled",
+    "isLinkEnabled",
+    "link_enabled",
+    "linkEnabled",
+];
+const INVITE_TARGET_STATUS_KEYS = ["Trạng thái kéo nhóm", "traffic_status", "trafficStatus", "status"];
+const INVITE_SOURCE_ID_KEYS = ["group_id", "groupId", "source_group_id", "sourceGroupId", "id"];
+const INVITE_SOURCE_NAME_KEYS = ["name", "source_group_name", "sourceGroupName"];
+const INVITE_SOURCE_LINK_KEYS = ["link", "source_link", "sourceLink"];
+const INVITE_SOURCE_STATUS_KEYS = ["status", "source_status", "sourceStatus"];
+
+function hasInviteValue(row: JsonRecord, keys: string[]): boolean {
+    return keys.some((key) => row[key] !== undefined && row[key] !== null && row[key] !== "");
+}
+
+function isInviteTargetRowBlank(row: JsonRecord): boolean {
+    return !getInviteString(row, INVITE_TARGET_ID_KEYS)
+        && !getInviteString(row, INVITE_TARGET_NAME_KEYS)
+        && !getInviteString(row, INVITE_TARGET_LINK_KEYS);
+}
+
+function isInviteSourceRowBlank(row: JsonRecord): boolean {
+    return !getInviteString(row, INVITE_SOURCE_ID_KEYS)
+        && !getInviteString(row, INVITE_SOURCE_NAME_KEYS)
+        && !getInviteString(row, INVITE_SOURCE_LINK_KEYS);
+}
+
 function resolveInviteTargetId(row: JsonRecord, targetGroupName: string): string {
-    const explicitId = getInviteString(row, ["target_group_id", "targetGroupId", "group_id", "groupId", "id"]);
+    const explicitId = getInviteString(row, INVITE_TARGET_ID_KEYS);
     if (explicitId) return explicitId;
     return `tg_${sha256Prefix(normalizeInviteName(targetGroupName))}`;
 }
@@ -1611,10 +1728,19 @@ function resolveInviteTargetTrafficStatus(
     row: JsonRecord,
     targetLink: string,
     isLinkEnabled: boolean,
+    existing?: StoredInviteTargetGroup,
 ): StoredInviteTargetGroup["traffic_status"] {
-    const status = getInviteString(row, ["Trạng thái kéo nhóm", "traffic_status", "trafficStatus", "status"]);
+    const status = getInviteString(row, INVITE_TARGET_STATUS_KEYS);
     const normalized = normalizeInviteName(status);
     if (normalized === "paused" || normalized.includes("tam dung")) return "paused";
+    if (normalized === "ready" || normalized.includes("san sang")) return "ready";
+    if (normalized === "not ready" || normalized === "not_ready" || normalized.includes("chua")) return "not_ready";
+
+    const linkChanged = hasInviteValue(row, INVITE_TARGET_LINK_KEYS) && targetLink !== (existing?.target_link ?? "");
+    const linkEnabledChanged = hasInviteValue(row, INVITE_TARGET_LINK_ENABLED_KEYS)
+        && isLinkEnabled !== (existing?.is_link_enabled ?? false);
+    if (existing?.traffic_status === "paused" && !linkChanged && !linkEnabledChanged) return "paused";
+
     return targetLink && isLinkEnabled ? "ready" : "not_ready";
 }
 
@@ -1623,20 +1749,20 @@ function buildInviteTargetGroupFromRow(
     existingById: Map<string, StoredInviteTargetGroup>,
     timestamp: string,
 ): StoredInviteTargetGroup {
-    const explicitId = getInviteString(row, ["target_group_id", "targetGroupId", "group_id", "groupId", "id"]);
+    const explicitId = getInviteString(row, INVITE_TARGET_ID_KEYS);
     const existingForId = explicitId ? existingById.get(explicitId) : undefined;
-    const targetGroupName = getInviteString(row, ["Tên nhóm", "target_group_name", "targetGroupName", "name"])
+    const targetGroupName = getInviteString(row, INVITE_TARGET_NAME_KEYS)
         ?? existingForId?.target_group_name
         ?? explicitId
         ?? "";
     const targetGroupId = explicitId ?? resolveInviteTargetId(row, targetGroupName);
     const existing = existingById.get(targetGroupId);
-    const targetLink = getInviteString(row, ["Link nhóm", "target_link", "targetLink", "link"])
+    const targetLink = getInviteString(row, INVITE_TARGET_LINK_KEYS)
         ?? existing?.target_link
         ?? "";
     const isLinkEnabled = getInviteBoolean(
         row,
-        ["Bật link nhóm", "is_link_enabled", "isLinkEnabled", "link_enabled", "linkEnabled"],
+        INVITE_TARGET_LINK_ENABLED_KEYS,
         existing?.is_link_enabled ?? false,
     );
     const explicitCluster = getInviteString(row, [
@@ -1691,7 +1817,7 @@ function buildInviteTargetGroupFromRow(
             ],
             existing?.is_pull_content_ready ?? false,
         ),
-        traffic_status: resolveInviteTargetTrafficStatus(row, targetLink, isLinkEnabled),
+        traffic_status: resolveInviteTargetTrafficStatus(row, targetLink, isLinkEnabled, existing),
         raw: row,
         created_at: existing?.created_at ?? timestamp,
         updated_at: timestamp,
@@ -1699,14 +1825,16 @@ function buildInviteTargetGroupFromRow(
 }
 
 function resolveInviteSourceId(row: JsonRecord, sourceGroupName: string, sourceLink: string): string {
-    const explicitId = getInviteString(row, ["group_id", "groupId", "source_group_id", "sourceGroupId", "id"]);
+    const explicitId = getInviteString(row, INVITE_SOURCE_ID_KEYS);
     if (explicitId) return explicitId;
     return `sg_${sha256Prefix(sourceLink || sourceGroupName)}`;
 }
 
 function explicitInviteSourceStatus(row: JsonRecord): StoredInviteSourceGroup["status"] | undefined {
-    const status = getInviteString(row, ["status", "source_status", "sourceStatus"]);
+    const status = getInviteString(row, INVITE_SOURCE_STATUS_KEYS);
     const normalized = normalizeInviteName(status);
+    if (normalized === "active") return "active";
+    if (normalized === "needs review" || normalized === "needs_review") return "needs_review";
     if (normalized === "paused" || normalized.includes("tam dung")) return "paused";
     if (normalized === "rejected" || normalized.includes("tu choi") || normalized.includes("reject")) return "rejected";
     return undefined;
@@ -1718,8 +1846,8 @@ function buildInviteSourceGroupFromRow(
     existingById: Map<string, StoredInviteSourceGroup>,
     timestamp: string,
 ): StoredInviteSourceGroup {
-    const sourceGroupName = getInviteString(row, ["name", "source_group_name", "sourceGroupName"]);
-    const sourceLink = getInviteString(row, ["link", "source_link", "sourceLink"]) ?? "";
+    const sourceGroupName = getInviteString(row, INVITE_SOURCE_NAME_KEYS);
+    const sourceLink = getInviteString(row, INVITE_SOURCE_LINK_KEYS) ?? "";
     const sourceGroupId = resolveInviteSourceId(row, sourceGroupName ?? "", sourceLink);
     const existing = existingById.get(sourceGroupId);
     const accountValue = row.accounts ?? row.source_account ?? row.sourceAccount;
@@ -1760,11 +1888,17 @@ function buildInviteSourceGroupFromRow(
     };
     const mapping = mapSourceToTarget(baseSource, targetGroups);
     const preservedStatus = explicitInviteSourceStatus(row);
+    const manualStatus = existing && (existing.status === "paused" || existing.status === "rejected")
+        ? existing.status
+        : undefined;
+    const matchedTargetGroupId = mapping.target?.target_group_id
+        ?? explicitMatchedTargetId
+        ?? existing?.matched_target_group_id;
 
     return {
         ...baseSource,
-        matched_target_group_id: mapping.target?.target_group_id,
-        status: preservedStatus ?? (mapping.target && !mapping.needsReview ? "active" : "needs_review"),
+        matched_target_group_id: matchedTargetGroupId,
+        status: preservedStatus ?? manualStatus ?? (mapping.target && !mapping.needsReview ? "active" : "needs_review"),
     };
 }
 
@@ -2615,10 +2749,12 @@ app.post("/invite-target-groups/import", async (c) => {
     const body = await readJson(c);
     const rows = inviteRows(body);
     if (!rows.length) return c.json({ ok: false, error: "rows must contain at least one invite target group" }, 400);
+    const validRows = rows.filter((row) => !isInviteTargetRowBlank(row));
+    if (!validRows.length) return c.json({ ok: false, error: "rows do not contain any valid invite target group" }, 400);
 
     const timestamp = nowIso();
     const existingById = new Map(loadInviteTargetGroups().map((group) => [group.target_group_id, group]));
-    const groups = rows.map((row) => buildInviteTargetGroupFromRow(row, existingById, timestamp));
+    const groups = validRows.map((row) => buildInviteTargetGroupFromRow(row, existingById, timestamp));
     saveInviteTargetGroups(groups);
 
     return c.json({
@@ -2638,11 +2774,13 @@ app.post("/invite-source-groups/import", async (c) => {
     const body = await readJson(c);
     const rows = inviteRows(body);
     if (!rows.length) return c.json({ ok: false, error: "rows must contain at least one invite source group" }, 400);
+    const validRows = rows.filter((row) => !isInviteSourceRowBlank(row));
+    if (!validRows.length) return c.json({ ok: false, error: "rows do not contain any valid invite source group" }, 400);
 
     const timestamp = nowIso();
     const targetGroups = loadInviteTargetGroups();
     const existingById = new Map(loadInviteSourceGroups().map((group) => [group.source_group_id, group]));
-    const groups = rows.map((row) => buildInviteSourceGroupFromRow(row, targetGroups, existingById, timestamp));
+    const groups = validRows.map((row) => buildInviteSourceGroupFromRow(row, targetGroups, existingById, timestamp));
     saveInviteSourceGroups(groups);
 
     return c.json({
@@ -2750,25 +2888,54 @@ app.post("/invite-candidates/enqueue-approved", async (c) => {
     const selectedCandidates = approvedCandidates.slice(0, limit);
     const needsFallbackAccount = selectedCandidates.some((candidate) => !candidate.sending_account_id);
     const resolved = needsFallbackAccount ? resolveMessageCampaignAccounts(body) : { accounts: [], rejected: [] };
+    const fallbackAccounts: StoredZaloAccount[] = [];
+    const rejectedFallbackAccounts = resolved.rejected.slice();
 
-    if (needsFallbackAccount && !resolved.accounts.length) {
+    for (const account of resolved.accounts) {
+        const validation = validateActiveInviteSendingAccount(account.account_id);
+        if (validation.ok) {
+            fallbackAccounts.push(validation.account);
+            continue;
+        }
+        rejectedFallbackAccounts.push({ account_id: account.account_id, reason: validation.reason });
+    }
+
+    if (needsFallbackAccount && !fallbackAccounts.length) {
         return c.json({
             ok: false,
             error: "No active sending accounts available for unassigned invite candidates",
-            data: { rejected_accounts: resolved.rejected },
+            data: { rejected_accounts: rejectedFallbackAccounts },
         }, 400);
     }
 
     const timestamp = nowIso();
     const actions: StoredActionQueueItem[] = [];
     const queuedCandidates: StoredInviteCandidate[] = [];
+    const skippedCandidates: JsonRecord[] = [];
     let accountIndex = 0;
 
     for (const candidate of selectedCandidates) {
-        const resolvedAccountId = resolved.accounts[accountIndex % Math.max(resolved.accounts.length, 1)]?.account_id;
-        const actionAccountId = candidate.sending_account_id ?? resolvedAccountId;
-        if (!actionAccountId) continue;
-        if (!candidate.sending_account_id) accountIndex += 1;
+        let actionAccountId: string | undefined;
+        if (candidate.sending_account_id) {
+            const validation = validateActiveInviteSendingAccount(candidate.sending_account_id);
+            if (!validation.ok) {
+                skippedCandidates.push({
+                    candidate_id: candidate.candidate_id,
+                    account_id: candidate.sending_account_id,
+                    reason: validation.reason,
+                });
+                continue;
+            }
+            actionAccountId = validation.account.account_id;
+        } else {
+            actionAccountId = fallbackAccounts[accountIndex % fallbackAccounts.length]?.account_id;
+            accountIndex += 1;
+        }
+
+        if (!actionAccountId) {
+            skippedCandidates.push({ candidate_id: candidate.candidate_id, reason: "no_active_sending_account" });
+            continue;
+        }
 
         const action = createAction({
             type: "send_message",
@@ -2815,32 +2982,12 @@ app.post("/invite-candidates/enqueue-approved", async (c) => {
 
     const run = getBoolean(body, "run", false);
     const executed = run ? await executeActionsSequentialWithDelay(actions, delayMs, jitterMs) : [];
-    const latestCandidates = new Map(queuedCandidates.map((candidate) => [candidate.candidate_id, candidate]));
-
-    for (const action of executed) {
-        const candidate = queuedCandidates.find((item) => item.action_id === action.action_id);
-        if (!candidate) continue;
-
-        const isSent = action.status === "success";
-        const updated = saveInviteCandidate({
-            ...candidate,
-            approval_status: isSent ? "sent" : "failed",
-            sent_at: isSent ? nowIso() : candidate.sent_at,
-            failed_at: isSent ? candidate.failed_at : nowIso(),
-            updated_at: nowIso(),
-        });
-        saveInviteWorkflowEvent({
-            candidate_id: updated.candidate_id,
-            event_type: isSent ? "sent" : "failed",
-            event_payload: {
-                action_id: action.action_id,
-                action_status: action.status,
-                reason: action.reason,
-                error: action.error,
-            },
-        });
-        latestCandidates.set(updated.candidate_id, updated);
-    }
+    const latestCandidates = new Map(
+        queuedCandidates.map((candidate) => [
+            candidate.candidate_id,
+            getInviteCandidate(candidate.candidate_id) ?? candidate,
+        ]),
+    );
 
     return c.json({
         ok: true,
@@ -2850,6 +2997,7 @@ app.post("/invite-candidates/enqueue-approved", async (c) => {
             actions,
             executed,
             candidates: queuedCandidates.map((candidate) => latestCandidates.get(candidate.candidate_id) ?? candidate),
+            skipped: skippedCandidates,
             rate_limit: {
                 delay_ms: delayMs,
                 jitter_ms: jitterMs,
@@ -2902,10 +3050,19 @@ app.post("/invite-candidates/:candidateId/approve", async (c) => {
 
     const timestamp = nowIso();
     const sendingAccountId = getAnyString(body, ["sending_account_id", "sendingAccountId", "account_id", "accountId"]);
+    const sendingAccount = sendingAccountId ? validateActiveInviteSendingAccount(sendingAccountId) : undefined;
+    if (sendingAccount?.ok === false) {
+        return c.json({
+            ok: false,
+            error: "Invalid sending account for invite candidate approval",
+            data: { account_id: sendingAccountId, reason: sendingAccount.reason },
+        }, 400);
+    }
+
     const updated = saveInviteCandidate({
         ...candidate,
         approval_status: "approved",
-        sending_account_id: sendingAccountId ?? candidate.sending_account_id,
+        sending_account_id: sendingAccount?.account.account_id ?? candidate.sending_account_id,
         approved_at: timestamp,
         updated_at: timestamp,
     });
@@ -2927,19 +3084,46 @@ app.post("/invite-candidates/:candidateId/skip", async (c) => {
 
     const timestamp = nowIso();
     const reason = getAnyString(body, ["reason", "skip_reason", "skipReason"]);
+    const skipReason = reason ?? "Invite candidate skipped by operator";
+    let actionSyncedCandidate = false;
+
+    if (candidate.action_id) {
+        const action = getActionQueueItem(candidate.action_id);
+        if (action?.status === "running" || action?.status === "success") {
+            return c.json({
+                ok: false,
+                error: "Cannot skip a candidate after its queued action has started or succeeded",
+                data: { action_id: action.action_id, action_status: action.status },
+            }, 400);
+        }
+
+        if (action?.status === "queued" || action?.status === "approved") {
+            saveActionQueueItemAndSyncInvite({
+                ...action,
+                status: "skipped",
+                reason: skipReason,
+                updated_at: timestamp,
+            });
+            actionSyncedCandidate = true;
+        }
+    }
+
+    const candidateAfterActionSkip = getInviteCandidate(candidateId) ?? candidate;
     const updated = saveInviteCandidate({
-        ...candidate,
+        ...candidateAfterActionSkip,
         approval_status: "skipped",
-        skipped_at: timestamp,
-        reason: reason ?? candidate.reason,
+        skipped_at: candidateAfterActionSkip.skipped_at ?? timestamp,
+        reason: skipReason,
         updated_at: timestamp,
     });
-    saveInviteWorkflowEvent({
-        candidate_id: updated.candidate_id,
-        event_type: "skipped",
-        operator: getAnyString(body, ["operator"]),
-        event_payload: { reason },
-    });
+    if (!actionSyncedCandidate) {
+        saveInviteWorkflowEvent({
+            candidate_id: updated.candidate_id,
+            event_type: "skipped",
+            operator: getAnyString(body, ["operator"]),
+            event_payload: { reason: skipReason },
+        });
+    }
 
     return c.json({ ok: true, data: updated });
 });
@@ -2949,6 +3133,13 @@ app.post("/invite-candidates/:candidateId/message", async (c) => {
     const candidateId = c.req.param("candidateId");
     const candidate = getInviteCandidate(candidateId);
     if (!candidate) return c.json({ ok: false, error: `Invite candidate "${candidateId}" not found` }, 404);
+    if (candidate.action_id) {
+        return c.json({
+            ok: false,
+            error: "Cannot edit a candidate after it has been queued; skip/cancel it first",
+            data: { action_id: candidate.action_id },
+        }, 400);
+    }
 
     const message = getAnyString(body, ["message", "message_text", "messageText"]);
     if (!message) return c.json({ ok: false, error: "message required" }, 400);
