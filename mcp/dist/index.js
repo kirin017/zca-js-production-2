@@ -372,6 +372,101 @@ async function main() {
                     },
                 },
             },
+            {
+                name: "phase1_import_invite_target_groups",
+                description: "[Phase1] Import invite target groups from pasted/exported rows",
+                inputSchema: {
+                    type: "object",
+                    properties: {
+                        rows: { type: "array", items: { type: "object", additionalProperties: true } },
+                    },
+                    required: ["rows"],
+                },
+            },
+            {
+                name: "phase1_import_invite_source_groups",
+                description: "[Phase1] Import invite source groups from pasted/exported rows",
+                inputSchema: {
+                    type: "object",
+                    properties: {
+                        rows: { type: "array", items: { type: "object", additionalProperties: true } },
+                    },
+                    required: ["rows"],
+                },
+            },
+            {
+                name: "phase1_generate_invite_candidates",
+                description: "[Phase1] Generate controlled invite workflow candidates from source and target groups",
+                inputSchema: {
+                    type: "object",
+                    properties: {
+                        campaign_id: { type: "string" },
+                        source_group_ids: { oneOf: [{ type: "string" }, { type: "array", items: { type: "string" } }] },
+                        target_group_ids: { oneOf: [{ type: "string" }, { type: "array", items: { type: "string" } }] },
+                        account_ids: { oneOf: [{ type: "string" }, { type: "array", items: { type: "string" } }] },
+                        per_source_limit: { type: "number" },
+                        dry_run: { type: "boolean" },
+                    },
+                    required: ["campaign_id"],
+                },
+            },
+            {
+                name: "phase1_list_invite_candidates",
+                description: "[Phase1] List invite candidates by status, campaign, source, target, cluster, or limit",
+                inputSchema: {
+                    type: "object",
+                    properties: {
+                        status: { type: "string" },
+                        campaign_id: { type: "string" },
+                        source_group_id: { type: "string" },
+                        target_group_id: { type: "string" },
+                        cluster: { type: "string" },
+                        limit: { type: "number" },
+                    },
+                },
+            },
+            {
+                name: "phase1_approve_invite_candidate",
+                description: "[Phase1] Approve an invite candidate for queueing through server guardrails",
+                inputSchema: {
+                    type: "object",
+                    properties: {
+                        candidate_id: { type: "string" },
+                        sending_account_id: { type: "string" },
+                        operator: { type: "string" },
+                        override_risk: { type: "boolean" },
+                    },
+                    required: ["candidate_id"],
+                },
+            },
+            {
+                name: "phase1_skip_invite_candidate",
+                description: "[Phase1] Skip an invite candidate and store the operator reason",
+                inputSchema: {
+                    type: "object",
+                    properties: {
+                        candidate_id: { type: "string" },
+                        reason: { type: "string" },
+                        operator: { type: "string" },
+                    },
+                    required: ["candidate_id"],
+                },
+            },
+            {
+                name: "phase1_enqueue_approved_invite_candidates",
+                description: "[Phase1] Enqueue approved invite candidates as guarded server actions",
+                inputSchema: {
+                    type: "object",
+                    properties: {
+                        campaign_id: { type: "string" },
+                        account_id: { type: "string" },
+                        limit: { type: "number" },
+                        delay_ms: { type: "number" },
+                        jitter_ms: { type: "number" },
+                        run: { type: "boolean" },
+                    },
+                },
+            },
             // ═══════════════════════════════════════════════════════════════════
             // 🏠 TÀI KHOẢN (Account)
             // ═══════════════════════════════════════════════════════════════════
@@ -1210,6 +1305,39 @@ async function main() {
             body: JSON.stringify(a),
         }),
         phase1_send_test_notification: (a) => phase1Request("/phase1/notifications/test", {
+            method: "POST",
+            body: JSON.stringify(a),
+        }),
+        phase1_import_invite_target_groups: (a) => phase1Request("/phase1/invite-target-groups/import", {
+            method: "POST",
+            body: JSON.stringify(a),
+        }),
+        phase1_import_invite_source_groups: (a) => phase1Request("/phase1/invite-source-groups/import", {
+            method: "POST",
+            body: JSON.stringify(a),
+        }),
+        phase1_generate_invite_candidates: (a) => phase1Request("/phase1/invite-candidates/generate", {
+            method: "POST",
+            body: JSON.stringify(a),
+        }),
+        phase1_list_invite_candidates: (a) => {
+            const params = new URLSearchParams();
+            for (const key of ["status", "campaign_id", "source_group_id", "target_group_id", "cluster", "limit"]) {
+                if (a[key] !== undefined)
+                    params.set(key, String(a[key]));
+            }
+            const query = params.toString();
+            return phase1Request(`/phase1/invite-candidates${query ? `?${query}` : ""}`);
+        },
+        phase1_approve_invite_candidate: (a) => phase1Request(`/phase1/invite-candidates/${encodeURIComponent(String(a.candidate_id))}/approve`, {
+            method: "POST",
+            body: JSON.stringify(a),
+        }),
+        phase1_skip_invite_candidate: (a) => phase1Request(`/phase1/invite-candidates/${encodeURIComponent(String(a.candidate_id))}/skip`, {
+            method: "POST",
+            body: JSON.stringify(a),
+        }),
+        phase1_enqueue_approved_invite_candidates: (a) => phase1Request("/phase1/invite-candidates/enqueue-approved", {
             method: "POST",
             body: JSON.stringify(a),
         }),

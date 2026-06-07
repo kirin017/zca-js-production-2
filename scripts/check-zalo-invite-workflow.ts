@@ -642,6 +642,7 @@ for (const functionName of [
 }
 
 const mcpSource = readRepoFile("mcp", "src", "index.ts");
+const mcpRuntime = readRepoFile("mcp", "dist", "index.js");
 for (const toolName of [
     "phase1_import_invite_target_groups",
     "phase1_import_invite_source_groups",
@@ -652,6 +653,7 @@ for (const toolName of [
     "phase1_enqueue_approved_invite_candidates",
 ]) {
     assertSourceIncludes(mcpSource, toolName, `mcp/src/index.ts is missing MCP tool ${toolName}`);
+    assertSourceIncludes(mcpRuntime, toolName, `mcp/dist/index.js is missing MCP tool ${toolName}`);
 }
 
 console.log("zalo invite workflow checks passed");
