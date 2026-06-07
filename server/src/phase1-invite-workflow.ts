@@ -21,14 +21,15 @@ export type InviteMessageInput = {
 };
 
 export type InviteCandidateBuildInput = {
-    campaignId?: string;
-    campaign_id?: string;
-    members: StoredGroupMember[];
+    campaignId: string;
     sourceGroups: StoredInviteSourceGroup[];
     targetGroups: StoredInviteTargetGroup[];
-    existingCandidates?: StoredInviteCandidate[];
-    sendingAccountIds?: string[];
-    now?: string;
+    groupMembers: StoredGroupMember[];
+    existingCandidates: StoredInviteCandidate[];
+    accountIds: string[];
+    perSourceLimit: number;
+    nowIso: string;
+    makeId: (prefix: string) => string;
 };
 
 const BRAND_CLUSTER: Phase1InviteCluster = "GR ĂN LÀNH - SỐNG KHỎE";
@@ -149,33 +150,25 @@ function candidateKey(recipientId: string, targetGroupId: string): string {
     return `${recipientId}:${targetGroupId}`;
 }
 
-function normalizeIdPart(value: string): string {
-    return normalizeInviteName(value).replace(/\s+/g, "_") || "unknown";
-}
-
-function buildCandidateId(campaignId: string, recipientId: string, targetGroupId: string): string {
-    return `invite_${normalizeIdPart(campaignId)}_${normalizeIdPart(targetGroupId)}_${normalizeIdPart(recipientId)}`;
-}
-
 export function buildInviteCandidates(input: InviteCandidateBuildInput): {
     candidates: StoredInviteCandidate[];
     skipped: Record<string, number>;
 } {
-    const now = input.now ?? new Date().toISOString();
-    const campaignId = input.campaignId ?? input.campaign_id ?? "phase1_invite";
     const sourceById = new Map(input.sourceGroups.map((source) => [source.source_group_id, source]));
     const activeDuplicateKeys = new Set(
-        (input.existingCandidates ?? [])
+        input.existingCandidates
             .filter((candidate) => ACTIVE_DUPLICATE_STATUSES.has(candidate.approval_status))
             .map((candidate) => candidateKey(candidate.recipient_id, candidate.target_group_id)),
     );
     const generatedKeys = new Set<string>();
-    const sendingAccountIds = (input.sendingAccountIds ?? []).map((item) => item.trim()).filter(Boolean);
+    const accountIds = input.accountIds.map((item) => item.trim()).filter(Boolean);
+    const sourceGeneratedCounts = new Map<string, number>();
+    const perSourceLimit = Math.max(0, Math.floor(input.perSourceLimit));
     const candidates: StoredInviteCandidate[] = [];
     const skipped: Record<string, number> = {};
     let nextAccountIndex = 0;
 
-    for (const member of input.members) {
+    for (const member of input.groupMembers) {
         const recipientId = member.zalo_uid.trim();
         if (!recipientId) {
             addSkipped(skipped, "missing_recipient_id");
@@ -190,6 +183,11 @@ export function buildInviteCandidates(input: InviteCandidateBuildInput): {
 
         if (source.status === "paused" || source.status === "rejected") {
             addSkipped(skipped, "source_paused_or_rejected");
+            continue;
+        }
+
+        if ((sourceGeneratedCounts.get(source.source_group_id) ?? 0) >= perSourceLimit) {
+            addSkipped(skipped, "per_source_limit");
             continue;
         }
 
@@ -215,14 +213,14 @@ export function buildInviteCandidates(input: InviteCandidateBuildInput): {
             continue;
         }
 
-        const riskFlags = mapping.needsReview ? ["mapping_needs_review"] : [];
-        const sendingAccountId = sendingAccountIds.length
-            ? sendingAccountIds[nextAccountIndex % sendingAccountIds.length]
+        const riskFlags = source.status === "needs_review" || mapping.needsReview ? ["mapping_needs_review"] : [];
+        const sendingAccountId = accountIds.length
+            ? accountIds[nextAccountIndex % accountIds.length]
             : undefined;
         nextAccountIndex += 1;
 
         const candidate: StoredInviteCandidate = {
-            candidate_id: buildCandidateId(campaignId, recipientId, mapping.target.target_group_id),
+            candidate_id: input.makeId("inv"),
             recipient_id: recipientId,
             recipient_display_name: member.name,
             source_group_id: source.source_group_id,
@@ -231,7 +229,7 @@ export function buildInviteCandidates(input: InviteCandidateBuildInput): {
             target_group_name: mapping.target.target_group_name,
             target_link: mapping.target.target_link,
             sending_account_id: sendingAccountId,
-            campaign_id: campaignId,
+            campaign_id: input.campaignId,
             template_key: mapping.target.canonical_cluster,
             message_text: renderInviteMessage({
                 recipientName: member.name,
@@ -242,12 +240,13 @@ export function buildInviteCandidates(input: InviteCandidateBuildInput): {
             approval_status: "pending",
             risk_flags: riskFlags,
             reason: mapping.reason,
-            created_at: now,
-            updated_at: now,
+            created_at: input.nowIso,
+            updated_at: input.nowIso,
         };
 
         candidates.push(candidate);
         generatedKeys.add(key);
+        sourceGeneratedCounts.set(source.source_group_id, (sourceGeneratedCounts.get(source.source_group_id) ?? 0) + 1);
     }
 
     return { candidates, skipped };

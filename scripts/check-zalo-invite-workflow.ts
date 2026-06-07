@@ -51,6 +51,7 @@ type InviteSource = {
     source_group_name?: string;
     canonical_cluster: InviteCluster;
     recommended_target_group?: string;
+    matched_target_group_id?: string;
     matched_keywords: string[];
     status: "active" | "needs_review" | "paused" | "rejected";
     created_at: string;
@@ -101,12 +102,14 @@ type WorkflowExports = {
     ) => { target?: InviteTarget; needsReview: boolean; reason: string };
     buildInviteCandidates: (input: {
         campaignId: string;
-        members: InviteMember[];
         sourceGroups: InviteSource[];
         targetGroups: InviteTarget[];
-        existingCandidates?: InviteCandidate[];
-        sendingAccountIds?: string[];
-        now?: string;
+        groupMembers: InviteMember[];
+        existingCandidates: InviteCandidate[];
+        accountIds: string[];
+        perSourceLimit: number;
+        nowIso: string;
+        makeId: (prefix: string) => string;
     }) => { candidates: InviteCandidate[]; skipped: Record<string, number> };
 };
 
@@ -195,6 +198,13 @@ const notReadyHealthTarget: InviteTarget = {
     canonical_cluster: "GR ĂN LÀNH - SỐNG KHỎE",
     is_content_ready: false,
 };
+const missingLinkSaleTarget: InviteTarget = {
+    ...readySaleTarget,
+    target_group_id: "target-sale-missing-link",
+    target_group_name: "Sale Chưa Bật Link",
+    target_link: "",
+    is_link_enabled: false,
+};
 const saleSource: InviteSource = {
     source_group_id: "source-sale",
     source_group_name: "Nguồn săn sale",
@@ -204,6 +214,10 @@ const saleSource: InviteSource = {
     status: "active",
     created_at: now,
     updated_at: now,
+};
+const saleLimitSource: InviteSource = {
+    ...saleSource,
+    source_group_id: "source-sale-limit",
 };
 const moneySource: InviteSource = {
     source_group_id: "source-money",
@@ -232,6 +246,17 @@ const partnerSource: InviteSource = {
     created_at: now,
     updated_at: now,
 };
+const needsReviewSource: InviteSource = {
+    ...partnerSource,
+    source_group_id: "source-review",
+    recommended_target_group: "CTV Cộng Đồng",
+    status: "needs_review",
+};
+const missingLinkSource: InviteSource = {
+    ...saleSource,
+    source_group_id: "source-missing-link",
+    recommended_target_group: "Sale Chưa Bật Link",
+};
 const pausedSource: InviteSource = {
     ...saleSource,
     source_group_id: "source-paused",
@@ -254,9 +279,10 @@ assert.deepEqual(
     "mapSourceToTarget should require review when no recommended or cluster target exists",
 );
 
+let generatedIdCount = 0;
 const build = workflow.buildInviteCandidates({
     campaignId: "campaign-a",
-    members: [
+    groupMembers: [
         {
             group_id: "source-sale",
             zalo_uid: "uid-1",
@@ -270,6 +296,24 @@ const build = workflow.buildInviteCandidates({
             group_id: "source-sale",
             zalo_uid: "uid-2",
             name: "Hai",
+            stage: "engaged",
+            tags: [],
+            created_at: now,
+            updated_at: now,
+        },
+        {
+            group_id: "source-sale-limit",
+            zalo_uid: "uid-7",
+            name: "Bảy",
+            stage: "engaged",
+            tags: [],
+            created_at: now,
+            updated_at: now,
+        },
+        {
+            group_id: "source-sale-limit",
+            zalo_uid: "uid-8",
+            name: "Tám",
             stage: "engaged",
             tags: [],
             created_at: now,
@@ -303,6 +347,24 @@ const build = workflow.buildInviteCandidates({
             updated_at: now,
         },
         {
+            group_id: "source-review",
+            zalo_uid: "uid-9",
+            name: "Chín",
+            stage: "engaged",
+            tags: [],
+            created_at: now,
+            updated_at: now,
+        },
+        {
+            group_id: "source-missing-link",
+            zalo_uid: "uid-10",
+            name: "Mười",
+            stage: "engaged",
+            tags: [],
+            created_at: now,
+            updated_at: now,
+        },
+        {
             group_id: "source-paused",
             zalo_uid: "uid-6",
             name: "Sáu",
@@ -312,8 +374,17 @@ const build = workflow.buildInviteCandidates({
             updated_at: now,
         },
     ],
-    sourceGroups: [saleSource, moneySource, healthSource, partnerSource, pausedSource],
-    targetGroups: [readySaleTarget, readyMoneyTarget, notReadyHealthTarget],
+    sourceGroups: [
+        saleSource,
+        saleLimitSource,
+        moneySource,
+        healthSource,
+        partnerSource,
+        needsReviewSource,
+        missingLinkSource,
+        pausedSource,
+    ],
+    targetGroups: [readySaleTarget, readyMoneyTarget, notReadyHealthTarget, missingLinkSaleTarget],
     existingCandidates: [
         {
             candidate_id: "existing-1",
@@ -331,27 +402,36 @@ const build = workflow.buildInviteCandidates({
             updated_at: now,
         },
     ],
-    sendingAccountIds: ["account-a", "account-b"],
-    now,
+    accountIds: ["account-a", "account-b"],
+    perSourceLimit: 1,
+    nowIso: now,
+    makeId: (prefix) => `${prefix}-id-${++generatedIdCount}`,
 });
 
 assert.deepEqual(
     build.candidates.map((candidate) => [
+        candidate.candidate_id,
         candidate.recipient_id,
         candidate.target_group_id,
         candidate.sending_account_id,
         candidate.approval_status,
+        candidate.risk_flags,
+        candidate.created_at,
     ]),
     [
-        ["uid-2", "target-sale", "account-a", "pending"],
-        ["uid-3", "target-money", "account-b", "pending"],
+        ["inv-id-1", "uid-2", "target-sale", "account-a", "pending", [], now],
+        ["inv-id-2", "uid-7", "target-sale", "account-b", "pending", [], now],
+        ["inv-id-3", "uid-3", "target-money", "account-a", "pending", [], now],
+        ["inv-id-4", "uid-9", "target-money", "account-b", "pending", ["mapping_needs_review"], now],
     ],
-    "buildInviteCandidates should create pending candidates, skip duplicates and unsafe sources, and assign accounts round-robin",
+    "buildInviteCandidates should create pending candidates with plan IDs, timestamps, risk flags, per-source limits, and round-robin accounts",
 );
 assert.equal(build.skipped.duplicate_recent, 1, "buildInviteCandidates should count duplicate_recent skips");
 assert.equal(build.skipped.target_not_ready, 1, "buildInviteCandidates should count target_not_ready skips");
 assert.equal(build.skipped.mapping_needs_review, 1, "buildInviteCandidates should count mapping_needs_review skips");
 assert.equal(build.skipped.source_paused_or_rejected, 1, "buildInviteCandidates should count paused/rejected source skips");
+assert.equal(build.skipped.missing_target_link, 1, "buildInviteCandidates should count disabled or missing target links");
+assert.equal(build.skipped.per_source_limit, 1, "buildInviteCandidates should count per-source limit skips");
 
 const storeSource = readRepoFile("server", "src", "store.ts");
 for (const exportedType of [
@@ -390,36 +470,40 @@ for (const exportName of [
 
 const routeSource = readRepoFile("server", "src", "routes", "zalo-phase1.ts");
 for (const routePath of [
-    '"/invite-workflow/target-groups"',
-    '"/invite-workflow/source-groups"',
-    '"/invite-workflow/candidates/build"',
-    '"/invite-workflow/candidates"',
-    '"/invite-workflow/candidates/:candidateId/approve"',
-    '"/invite-workflow/candidates/:candidateId/skip"',
-    '"/invite-workflow/candidates/:candidateId/queue"',
-    '"/invite-workflow/events"',
+    '"/invite-target-groups/import"',
+    '"/invite-source-groups/import"',
+    '"/invite-candidates/generate"',
+    '"/invite-candidates"',
+    '"/invite-candidates/:candidateId/approve"',
+    '"/invite-candidates/:candidateId/skip"',
+    '"/invite-candidates/:candidateId/message"',
+    '"/invite-candidates/enqueue-approved"',
+    '"/invite-candidates/stats"',
+    '"/invite-events"',
 ]) {
     assertSourceIncludes(routeSource, routePath, `server/src/routes/zalo-phase1.ts is missing route path ${routePath}`);
 }
 
 const uiSource = readRepoFile("server", "src", "ui.ts");
 for (const uiId of [
-    "phase1InviteWorkflowTargetGroups",
-    "phase1InviteWorkflowSourceGroups",
-    "phase1InviteWorkflowCandidates",
-    "phase1InviteCandidateApprovalDrawer",
-    "phase1InviteCandidateMessageEditor",
+    "phase1-sub-invites",
+    "phase1-view-invites",
+    "phase1InviteCandidatesTbody",
+    "generatePhase1InviteCandidates",
+    "enqueueApprovedPhase1InviteCandidates",
 ]) {
     assertSourceIncludes(uiSource, uiId, `server/src/ui.ts is missing invite workflow UI id ${uiId}`);
 }
 
 const mcpSource = readRepoFile("mcp", "src", "index.ts");
 for (const toolName of [
-    "phase1_invite_workflow_build_candidates",
-    "phase1_invite_workflow_list_candidates",
-    "phase1_invite_workflow_approve_candidate",
-    "phase1_invite_workflow_skip_candidate",
-    "phase1_invite_workflow_queue_candidate",
+    "phase1_import_invite_target_groups",
+    "phase1_import_invite_source_groups",
+    "phase1_generate_invite_candidates",
+    "phase1_list_invite_candidates",
+    "phase1_approve_invite_candidate",
+    "phase1_skip_invite_candidate",
+    "phase1_enqueue_approved_invite_candidates",
 ]) {
     assertSourceIncludes(mcpSource, toolName, `mcp/src/index.ts is missing MCP tool ${toolName}`);
 }
