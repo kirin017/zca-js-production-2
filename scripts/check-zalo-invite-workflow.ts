@@ -433,16 +433,24 @@ assert.deepEqual(
         ["inv-id-1", "uid-2", "target-sale", "account-a", "pending", [], now],
         ["inv-id-2", "uid-7", "target-sale", "account-b", "pending", [], now],
         ["inv-id-3", "uid-3", "target-money", "account-a", "pending", [], now],
-        ["inv-id-4", "uid-4", "target-health", "account-b", "paused", ["target_not_ready"], now],
-        ["inv-id-5", "uid-9", "target-money", "account-a", "pending", ["mapping_needs_review"], now],
-        ["inv-id-6", "uid-10", "target-sale-missing-link", "account-b", "paused", ["missing_target_link"], now],
+        ["inv-id-4", "uid-9", "target-money", "account-b", "pending", ["mapping_needs_review"], now],
     ],
-    "buildInviteCandidates should create visible candidates with plan IDs, timestamps, risk flags, per-source limits, and round-robin accounts",
+    "buildInviteCandidates should create only safe pending candidates with plan IDs, timestamps, risk flags, per-source limits, and round-robin accounts",
 );
 assert.equal(
     build.candidates.some((candidate) => candidate.recipient_id === "uid-1"),
     false,
     "active duplicate candidates must be skipped instead of generated",
+);
+assert.equal(
+    build.candidates.some((candidate) => candidate.recipient_id === "uid-4"),
+    false,
+    "not-ready target candidates must be skipped instead of generated",
+);
+assert.equal(
+    build.candidates.some((candidate) => candidate.recipient_id === "uid-10"),
+    false,
+    "missing-link target candidates must be skipped instead of generated",
 );
 assert.equal(build.skipped.duplicate_recent, 1, "buildInviteCandidates should count duplicate_recent skips");
 assert.equal(build.skipped.target_not_ready, 1, "buildInviteCandidates should count target_not_ready skips");

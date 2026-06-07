@@ -198,26 +198,21 @@ export function buildInviteCandidates(input: InviteCandidateBuildInput): {
             continue;
         }
 
+        const missingTargetLink = !hasTargetLink(mapping.target);
+        const targetNotReady = !isTargetReady(mapping.target);
+        if (missingTargetLink) addSkipped(skipped, "missing_target_link");
+        if (targetNotReady) addSkipped(skipped, "target_not_ready");
+        if (missingTargetLink || targetNotReady) {
+            continue;
+        }
+
         if ((sourceGeneratedCounts.get(source.source_group_id) ?? 0) >= perSourceLimit) {
             addSkipped(skipped, "per_source_limit");
             continue;
         }
 
-        const riskFlags: StoredInviteCandidate["risk_flags"] = [];
-        const missingTargetLink = !hasTargetLink(mapping.target);
-        const targetNotReady = !isTargetReady(mapping.target);
-        if (source.status === "needs_review" || mapping.needsReview) riskFlags.push("mapping_needs_review");
-        if (missingTargetLink) {
-            riskFlags.push("missing_target_link");
-            addSkipped(skipped, "missing_target_link");
-        }
-        if (targetNotReady) {
-            riskFlags.push("target_not_ready");
-            addSkipped(skipped, "target_not_ready");
-        }
-
-        const approvalStatus: StoredInviteCandidate["approval_status"] =
-            missingTargetLink || targetNotReady ? "paused" : "pending";
+        const riskFlags: StoredInviteCandidate["risk_flags"] =
+            source.status === "needs_review" || mapping.needsReview ? ["mapping_needs_review"] : [];
         const sendingAccountId = accountIds.length
             ? accountIds[nextAccountIndex % accountIds.length]
             : undefined;
@@ -241,7 +236,7 @@ export function buildInviteCandidates(input: InviteCandidateBuildInput): {
                 targetLink: mapping.target.target_link,
                 cluster: mapping.target.canonical_cluster,
             }),
-            approval_status: approvalStatus,
+            approval_status: "pending",
             risk_flags: riskFlags,
             reason: mapping.reason,
             created_at: input.nowIso,
