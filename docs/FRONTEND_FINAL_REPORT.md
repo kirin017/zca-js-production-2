@@ -4,6 +4,40 @@ Current source of truth: use the latest dated section first. Older sections are 
 browser evidence has been moved to `docs/archive/frontend-qa-legacy/` so `docs/frontend-qa/` can hold only current QA
 artifacts.
 
+Date: 2026-06-07
+
+## Checkpoint 4 - Invite Workflow MCP Tools
+
+## Request Summary
+
+Add a controlled Zalo invite/kéo nhóm workflow to the main Phase 1 console, with server-backed MCP tools for import,
+candidate generation, review approval/skipping, and enqueueing approved invite candidates.
+
+## Files Changed So Far
+
+- `server/src/ui.ts`
+- `server/src/routes/zalo-phase1.ts`
+- `server/src/store.ts`
+- `server/src/phase1-invite-workflow.ts`
+- `mcp/src/index.ts`
+- `scripts/check-zalo-invite-workflow.ts`
+
+## Validation So Far
+
+- `node --experimental-strip-types scripts/check-zalo-invite-workflow.ts`: passes after the MCP tools were added. The
+  script already covered the UI workflow markers and failed before this checkpoint on the missing MCP tool entries.
+- `bun run build:esm`: passed in this checkpoint.
+- `bun run lint`: passed in this checkpoint.
+
+## Browser QA Status
+
+Pending final checkpoint. A prior attempt was blocked by a stale existing server and missing `@hono/node-server` in
+`server/`; startup and browser verification need to be resolved and rerun in the final checkpoint.
+
+## Known Limitations
+
+- Google Sheet direct OAuth sync is not included. Import uses pasted/exported JSON rows.
+
 Date: 2026-05-21
 
 ## Request Summary
