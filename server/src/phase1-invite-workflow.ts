@@ -33,10 +33,10 @@ export type InviteCandidateBuildInput = {
 };
 
 const BRAND_CLUSTER: Phase1InviteCluster = "GR ĂN LÀNH - SỐNG KHỎE";
-const ACTIVE_DUPLICATE_STATUSES = new Set(["approved", "queued", "sent"]);
+const ACTIVE_DUPLICATE_STATUSES = new Set(["pending", "approved", "queued", "sent"]);
 
 const KEYWORDS: Record<Phase1InviteCluster, string[]> = {
-    "GR SĂN SALE": ["sale", "deal", "gom don", "mua buon", "re", "san sale"],
+    "GR SĂN SALE": ["sale", "deal", "gom don", "mua buon", "gia re", "hang re", "re nhu", "san sale"],
     "GR KIẾM TIỀN": ["affiliate", "kiem them", "ctv", "ban hang", "khoi nghiep", "thu nhap"],
     "GR ĂN LÀNH - SỐNG KHỎE": [
         "khoe",
@@ -66,6 +66,22 @@ export function normalizeInviteName(value: string | undefined): string {
         .replace(/[^a-z0-9]+/g, " ")
         .trim()
         .replace(/\s+/g, " ");
+}
+
+export function isSafeZaloGroupLink(targetLink: string | undefined): boolean {
+    const value = targetLink?.trim();
+    if (!value) return false;
+
+    try {
+        const url = new URL(value);
+        const protocol = url.protocol.toLowerCase();
+        if (protocol !== "https:" && protocol !== "http:") return false;
+        if (url.hostname.toLowerCase() !== "zalo.me") return false;
+        if (url.username || url.password || url.search || url.hash) return false;
+        return /^\/g\/[A-Za-z0-9_-]+\/?$/.test(url.pathname);
+    } catch {
+        return false;
+    }
 }
 
 export function classifyInviteCluster(name: string | undefined): Phase1InviteCluster {
@@ -113,6 +129,12 @@ export function mapSourceToTarget(
     source: StoredInviteSourceGroup,
     targets: StoredInviteTargetGroup[],
 ): { target?: StoredInviteTargetGroup; needsReview: boolean; reason: string } {
+    const matchedTargetGroupId = source.matched_target_group_id?.trim();
+    if (matchedTargetGroupId) {
+        const target = targets.find((item) => item.target_group_id === matchedTargetGroupId);
+        if (target) return { target, needsReview: false, reason: "matched_target_group_id_match" };
+    }
+
     const recommendedName = normalizeInviteName(source.recommended_target_group);
 
     if (recommendedName) {
@@ -143,7 +165,7 @@ function isTargetReady(target: StoredInviteTargetGroup): boolean {
 }
 
 function hasTargetLink(target: StoredInviteTargetGroup): boolean {
-    return target.is_link_enabled && target.target_link.trim().length > 0;
+    return target.is_link_enabled && isSafeZaloGroupLink(target.target_link);
 }
 
 function candidateKey(recipientId: string, targetGroupId: string): string {

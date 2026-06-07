@@ -90,6 +90,7 @@ type WorkflowExports = {
     normalizeInviteCluster: (input: string | undefined) => InviteCluster;
     classifyInviteCluster: (name: string | undefined) => InviteCluster;
     normalizeInviteName: (value: string | undefined) => string;
+    isSafeZaloGroupLink: (targetLink: string | undefined) => boolean;
     renderInviteMessage: (input: {
         recipientName?: string;
         targetGroupName: string;
@@ -149,6 +150,36 @@ assert.equal(
     workflow.normalizeInviteName("  GR Ăn Lành - Sống Khỏe!! "),
     "gr an lanh song khoe",
     "normalizeInviteName should trim, lowercase, remove Vietnamese accents, and collapse punctuation",
+);
+assert.equal(
+    workflow.classifyInviteCluster("Bạn trẻ yêu nấu ăn"),
+    "GR ĂN LÀNH - SỐNG KHỎE",
+    "classifyInviteCluster must not treat bare substring 're' as the sale keyword",
+);
+assert.equal(
+    workflow.isSafeZaloGroupLink("https://zalo.me/g/healthy123"),
+    true,
+    "isSafeZaloGroupLink should allow https Zalo group links",
+);
+assert.equal(
+    workflow.isSafeZaloGroupLink("http://zalo.me/g/healthy123"),
+    true,
+    "isSafeZaloGroupLink should allow http Zalo group links for compatibility",
+);
+assert.equal(
+    workflow.isSafeZaloGroupLink("javascript:alert(1)"),
+    false,
+    "isSafeZaloGroupLink should reject javascript URLs",
+);
+assert.equal(
+    workflow.isSafeZaloGroupLink("https://example.com/g/healthy123"),
+    false,
+    "isSafeZaloGroupLink should reject unrelated domains",
+);
+assert.equal(
+    workflow.isSafeZaloGroupLink("https://zalo.me/u/healthy123"),
+    false,
+    "isSafeZaloGroupLink should reject non-group Zalo URLs",
 );
 
 const rendered = workflow.renderInviteMessage({
@@ -216,6 +247,12 @@ const missingLinkSaleTarget: InviteTarget = {
     target_link: "",
     is_link_enabled: false,
 };
+const unsafeLinkSaleTarget: InviteTarget = {
+    ...readySaleTarget,
+    target_group_id: "target-sale-unsafe-link",
+    target_group_name: "Sale Link Không An Toàn",
+    target_link: "javascript:alert(1)",
+};
 const saleSource: InviteSource = {
     source_group_id: "source-sale",
     source_group_name: "Nguồn săn sale",
@@ -268,6 +305,11 @@ const missingLinkSource: InviteSource = {
     source_group_id: "source-missing-link",
     recommended_target_group: "Sale Chưa Bật Link",
 };
+const unsafeLinkSource: InviteSource = {
+    ...saleSource,
+    source_group_id: "source-unsafe-link",
+    recommended_target_group: "Sale Link Không An Toàn",
+};
 const pausedSource: InviteSource = {
     ...saleSource,
     source_group_id: "source-paused",
@@ -283,6 +325,22 @@ assert.equal(
     workflow.mapSourceToTarget(moneySource, [readyMoneyTarget]).target?.target_group_id,
     "target-money",
     "mapSourceToTarget should fall back to canonical_cluster match",
+);
+assert.equal(
+    workflow.mapSourceToTarget(
+        { ...saleSource, matched_target_group_id: "target-sale-explicit", recommended_target_group: "Sale Hay Mỗi Ngày" },
+        [
+            readySaleTarget,
+            {
+                ...readySaleTarget,
+                target_group_id: "target-sale-explicit",
+                target_group_name: "Sale Explicit",
+                target_link: "https://zalo.me/g/explicit",
+            },
+        ],
+    ).target?.target_group_id,
+    "target-sale-explicit",
+    "mapSourceToTarget should prefer matched_target_group_id over recommended name and cluster fallback",
 );
 assert.deepEqual(
     workflow.mapSourceToTarget(partnerSource, [readySaleTarget]),
@@ -376,6 +434,15 @@ const build = workflow.buildInviteCandidates({
             updated_at: now,
         },
         {
+            group_id: "source-unsafe-link",
+            zalo_uid: "uid-11",
+            name: "Mười một",
+            stage: "engaged",
+            tags: [],
+            created_at: now,
+            updated_at: now,
+        },
+        {
             group_id: "source-paused",
             zalo_uid: "uid-6",
             name: "Sáu",
@@ -393,9 +460,10 @@ const build = workflow.buildInviteCandidates({
         partnerSource,
         needsReviewSource,
         missingLinkSource,
+        unsafeLinkSource,
         pausedSource,
     ],
-    targetGroups: [readySaleTarget, readyMoneyTarget, notReadyHealthTarget, missingLinkSaleTarget],
+    targetGroups: [readySaleTarget, readyMoneyTarget, notReadyHealthTarget, missingLinkSaleTarget, unsafeLinkSaleTarget],
     existingCandidates: [
         {
             candidate_id: "existing-1",
@@ -408,6 +476,21 @@ const build = workflow.buildInviteCandidates({
             template_key: "GR SĂN SALE",
             message_text: "old",
             approval_status: "approved",
+            risk_flags: [],
+            created_at: now,
+            updated_at: now,
+        },
+        {
+            candidate_id: "existing-2",
+            recipient_id: "uid-3",
+            source_group_id: "source-money",
+            target_group_id: "target-money",
+            target_group_name: "CTV Cộng Đồng",
+            target_link: "https://zalo.me/g/ctv",
+            campaign_id: "campaign-a",
+            template_key: "GR KIẾM TIỀN",
+            message_text: "old pending",
+            approval_status: "pending",
             risk_flags: [],
             created_at: now,
             updated_at: now,
@@ -432,8 +515,7 @@ assert.deepEqual(
     [
         ["inv-id-1", "uid-2", "target-sale", "account-a", "pending", [], now],
         ["inv-id-2", "uid-7", "target-sale", "account-b", "pending", [], now],
-        ["inv-id-3", "uid-3", "target-money", "account-a", "pending", [], now],
-        ["inv-id-4", "uid-9", "target-money", "account-b", "pending", ["mapping_needs_review"], now],
+        ["inv-id-3", "uid-9", "target-money", "account-a", "pending", ["mapping_needs_review"], now],
     ],
     "buildInviteCandidates should create only safe pending candidates with plan IDs, timestamps, risk flags, per-source limits, and round-robin accounts",
 );
@@ -441,6 +523,11 @@ assert.equal(
     build.candidates.some((candidate) => candidate.recipient_id === "uid-1"),
     false,
     "active duplicate candidates must be skipped instead of generated",
+);
+assert.equal(
+    build.candidates.some((candidate) => candidate.recipient_id === "uid-3"),
+    false,
+    "pending duplicate candidates must be skipped instead of generated",
 );
 assert.equal(
     build.candidates.some((candidate) => candidate.recipient_id === "uid-4"),
@@ -452,11 +539,16 @@ assert.equal(
     false,
     "missing-link target candidates must be skipped instead of generated",
 );
-assert.equal(build.skipped.duplicate_recent, 1, "buildInviteCandidates should count duplicate_recent skips");
+assert.equal(
+    build.candidates.some((candidate) => candidate.recipient_id === "uid-11"),
+    false,
+    "unsafe-link target candidates must be skipped instead of generated",
+);
+assert.equal(build.skipped.duplicate_recent, 2, "buildInviteCandidates should count active duplicate skips");
 assert.equal(build.skipped.target_not_ready, 1, "buildInviteCandidates should count target_not_ready skips");
 assert.equal(build.skipped.mapping_needs_review, 1, "buildInviteCandidates should count mapping_needs_review skips");
 assert.equal(build.skipped.source_paused_or_rejected, 1, "buildInviteCandidates should count paused/rejected source skips");
-assert.equal(build.skipped.missing_target_link, 1, "buildInviteCandidates should count disabled or missing target links");
+assert.equal(build.skipped.missing_target_link, 2, "buildInviteCandidates should count disabled, missing, or unsafe target links");
 assert.equal(build.skipped.per_source_limit, 1, "buildInviteCandidates should count per-source limit skips");
 
 const storeSource = readRepoFile("server", "src", "store.ts");
