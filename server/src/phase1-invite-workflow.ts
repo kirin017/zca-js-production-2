@@ -95,18 +95,18 @@ export function renderInviteMessage(input: InviteMessageInput): string {
     const greeting = input.recipientName?.trim() ? `Em chào ${input.recipientName.trim()},` : "Em chào anh/chị,";
 
     if (cluster === "GR SĂN SALE") {
-        return `${greeting} em đang kết nối các anh/chị quan tâm deal tốt và kinh nghiệm mua sắm chọn lọc. Em mời mình vào nhóm ${targetGroupName}: ${targetLink}. Nếu chưa phù hợp em xin phép không làm phiền thêm ạ.`;
+        return `${greeting} em đang kết nối các anh/chị quan tâm deal tốt và kinh nghiệm mua sắm chọn lọc. Em mời anh/chị vào xem nhóm ${targetGroupName}: ${targetLink}. Nếu chưa phù hợp em xin phép không làm phiền thêm ạ.`;
     }
 
     if (cluster === "GR KIẾM TIỀN") {
-        return `${greeting} em đang kết nối các anh/chị quan tâm CTV, bán hàng và học hỏi vận hành cộng đồng. Em mời mình vào nhóm ${targetGroupName} để xem thông tin phù hợp: ${targetLink}. Nếu chưa phù hợp em xin phép bỏ qua ạ.`;
+        return `${greeting} em đang kết nối các anh/chị quan tâm CTV, bán hàng và học hỏi vận hành cộng đồng. Em mời anh/chị vào xem nhóm ${targetGroupName} để tham khảo thông tin phù hợp: ${targetLink}. Nếu chưa phù hợp em xin phép bỏ qua ạ.`;
     }
 
     if (cluster === "GR LIÊN MINH / ĐIỂM BÁN / CHỦ SHOP") {
-        return `${greeting} em đang kết nối các điểm bán, chủ shop và đối tác quan tâm hợp tác cộng đồng. Em mời mình vào nhóm ${targetGroupName}: ${targetLink}. Nếu chưa phù hợp em xin phép không làm phiền thêm ạ.`;
+        return `${greeting} em đang kết nối các điểm bán, chủ shop và đối tác quan tâm hợp tác cộng đồng. Em mời anh/chị tham khảo nhóm ${targetGroupName}: ${targetLink}. Nếu chưa phù hợp em xin phép không làm phiền thêm ạ.`;
     }
 
-    return `${greeting} em mời mình vào nhóm ${targetGroupName} để cùng chia sẻ thực đơn, thói quen ăn uống và lối sống cân bằng: ${targetLink}. Nếu chưa phù hợp em xin phép bỏ qua ạ.`;
+    return `${greeting} em mời anh/chị tham khảo nhóm ${targetGroupName} để cùng chia sẻ thực đơn, thói quen ăn uống và lối sống cân bằng: ${targetLink}. Nếu chưa phù hợp em xin phép bỏ qua ạ.`;
 }
 
 export function mapSourceToTarget(
@@ -186,24 +186,9 @@ export function buildInviteCandidates(input: InviteCandidateBuildInput): {
             continue;
         }
 
-        if ((sourceGeneratedCounts.get(source.source_group_id) ?? 0) >= perSourceLimit) {
-            addSkipped(skipped, "per_source_limit");
-            continue;
-        }
-
         const mapping = mapSourceToTarget(source, input.targetGroups);
         if (!mapping.target) {
             addSkipped(skipped, "mapping_needs_review");
-            continue;
-        }
-
-        if (!hasTargetLink(mapping.target)) {
-            addSkipped(skipped, "missing_target_link");
-            continue;
-        }
-
-        if (!isTargetReady(mapping.target)) {
-            addSkipped(skipped, "target_not_ready");
             continue;
         }
 
@@ -213,7 +198,26 @@ export function buildInviteCandidates(input: InviteCandidateBuildInput): {
             continue;
         }
 
-        const riskFlags = source.status === "needs_review" || mapping.needsReview ? ["mapping_needs_review"] : [];
+        if ((sourceGeneratedCounts.get(source.source_group_id) ?? 0) >= perSourceLimit) {
+            addSkipped(skipped, "per_source_limit");
+            continue;
+        }
+
+        const riskFlags: StoredInviteCandidate["risk_flags"] = [];
+        const missingTargetLink = !hasTargetLink(mapping.target);
+        const targetNotReady = !isTargetReady(mapping.target);
+        if (source.status === "needs_review" || mapping.needsReview) riskFlags.push("mapping_needs_review");
+        if (missingTargetLink) {
+            riskFlags.push("missing_target_link");
+            addSkipped(skipped, "missing_target_link");
+        }
+        if (targetNotReady) {
+            riskFlags.push("target_not_ready");
+            addSkipped(skipped, "target_not_ready");
+        }
+
+        const approvalStatus: StoredInviteCandidate["approval_status"] =
+            missingTargetLink || targetNotReady ? "paused" : "pending";
         const sendingAccountId = accountIds.length
             ? accountIds[nextAccountIndex % accountIds.length]
             : undefined;
@@ -237,7 +241,7 @@ export function buildInviteCandidates(input: InviteCandidateBuildInput): {
                 targetLink: mapping.target.target_link,
                 cluster: mapping.target.canonical_cluster,
             }),
-            approval_status: "pending",
+            approval_status: approvalStatus,
             risk_flags: riskFlags,
             reason: mapping.reason,
             created_at: input.nowIso,

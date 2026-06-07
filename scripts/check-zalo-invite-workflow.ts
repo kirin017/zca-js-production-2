@@ -165,6 +165,17 @@ assert.doesNotMatch(
     /cam kết|đảm bảo|thu nhập|kiếm tiền|chữa|điều trị|giảm cân|khỏi bệnh/i,
     "invite message must not promise income or make health/medical claims",
 );
+for (const cluster of workflow.INVITE_CLUSTERS) {
+    assert.doesNotMatch(
+        workflow.renderInviteMessage({
+            targetGroupName: "Nhóm mẫu",
+            targetLink: "https://zalo.me/g/sample",
+            cluster,
+        }),
+        /mình/i,
+        `invite message template for ${cluster} must not contain "mình"`,
+    );
+}
 
 const now = "2026-06-07T00:00:00.000Z";
 const readySaleTarget: InviteTarget = {
@@ -422,9 +433,16 @@ assert.deepEqual(
         ["inv-id-1", "uid-2", "target-sale", "account-a", "pending", [], now],
         ["inv-id-2", "uid-7", "target-sale", "account-b", "pending", [], now],
         ["inv-id-3", "uid-3", "target-money", "account-a", "pending", [], now],
-        ["inv-id-4", "uid-9", "target-money", "account-b", "pending", ["mapping_needs_review"], now],
+        ["inv-id-4", "uid-4", "target-health", "account-b", "paused", ["target_not_ready"], now],
+        ["inv-id-5", "uid-9", "target-money", "account-a", "pending", ["mapping_needs_review"], now],
+        ["inv-id-6", "uid-10", "target-sale-missing-link", "account-b", "paused", ["missing_target_link"], now],
     ],
-    "buildInviteCandidates should create pending candidates with plan IDs, timestamps, risk flags, per-source limits, and round-robin accounts",
+    "buildInviteCandidates should create visible candidates with plan IDs, timestamps, risk flags, per-source limits, and round-robin accounts",
+);
+assert.equal(
+    build.candidates.some((candidate) => candidate.recipient_id === "uid-1"),
+    false,
+    "active duplicate candidates must be skipped instead of generated",
 );
 assert.equal(build.skipped.duplicate_recent, 1, "buildInviteCandidates should count duplicate_recent skips");
 assert.equal(build.skipped.target_not_ready, 1, "buildInviteCandidates should count target_not_ready skips");
@@ -488,11 +506,36 @@ const uiSource = readRepoFile("server", "src", "ui.ts");
 for (const uiId of [
     "phase1-sub-invites",
     "phase1-view-invites",
+    "phase1InviteTargetRowsJson",
+    "phase1InviteSourceRowsJson",
+    "phase1InviteCampaignId",
+    "phase1InviteAccountIds",
+    "phase1InviteClusterFilter",
+    "phase1InviteSourceFilter",
+    "phase1InviteTargetFilter",
+    "phase1InviteStatusFilter",
+    "phase1InvitePerSourceLimit",
     "phase1InviteCandidatesTbody",
-    "generatePhase1InviteCandidates",
-    "enqueueApprovedPhase1InviteCandidates",
+    "phase1InviteResult",
 ]) {
     assertSourceIncludes(uiSource, uiId, `server/src/ui.ts is missing invite workflow UI id ${uiId}`);
+}
+for (const functionName of [
+    "refreshPhase1Invites",
+    "importPhase1InviteTargetGroups",
+    "importPhase1InviteSourceGroups",
+    "dryRunPhase1InviteCandidates",
+    "generatePhase1InviteCandidates",
+    "approvePhase1InviteCandidate",
+    "skipPhase1InviteCandidate",
+    "editPhase1InviteCandidateMessage",
+    "approveSelectedPhase1InviteCandidates",
+    "skipSelectedPhase1InviteCandidates",
+    "enqueueApprovedPhase1InviteCandidates",
+    "renderPhase1InviteCandidates",
+    "renderPhase1InviteStats",
+]) {
+    assertSourceIncludes(uiSource, functionName, `server/src/ui.ts is missing invite workflow function ${functionName}`);
 }
 
 const mcpSource = readRepoFile("mcp", "src", "index.ts");
