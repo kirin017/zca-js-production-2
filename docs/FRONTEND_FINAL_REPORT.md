@@ -24,6 +24,8 @@ and QA target is the main operations console, not the standalone QR console.
 - Added seven MCP tools for the server-backed invite workflow and updated both `mcp/src/index.ts` and the tracked
   runtime `mcp/dist/index.js`.
 - Hardened the static workflow check so it now fails if MCP source or runtime dist is missing the invite tools.
+- Hardened review follow-up guards so approve/enqueue reject missing or unsafe target links, enqueue relinks an existing
+  active invite action instead of creating a duplicate, and skip no longer hides failed/blocked/missing linked actions.
 
 ## Files Changed
 
@@ -49,6 +51,8 @@ and QA target is the main operations console, not the standalone QR console.
 - Empty invite dashboard/stats state.
 - Empty candidates table state.
 - Client-side error state from `Xem thử ứng viên` without a campaign id.
+- In-memory route guard QA with temporary `DATA_DIR`: approve missing/unsafe target links, enqueue duplicate active
+  invite action, and skip linked failed action.
 
 ## Viewport Coverage
 
@@ -78,6 +82,7 @@ and QA target is the main operations console, not the standalone QR console.
 - `bun run build:esm`: passed.
 - `bun run build`: passed.
 - `bun run build` in `mcp/`: passed and regenerated MCP runtime dist.
+- In-memory route guard QA script: passed.
 
 ## Accessibility And Production Checks
 
