@@ -208,6 +208,107 @@ export type Phase1AgentJobType =
     | "audit_campaign";
 export type Phase1AgentJobStatus = "queued" | "running" | "success" | "failed" | "blocked" | "cancelled";
 
+export type Phase1InviteCluster =
+    | "GR SĂN SALE"
+    | "GR KIẾM TIỀN"
+    | "GR ĂN LÀNH - SỐNG KHỎE"
+    | "GR LIÊN MINH / ĐIỂM BÁN / CHỦ SHOP";
+
+export type Phase1InviteCandidateStatus =
+    | "pending"
+    | "approved"
+    | "skipped"
+    | "queued"
+    | "sent"
+    | "failed"
+    | "paused";
+
+export type Phase1InviteEventType =
+    | "generated"
+    | "approved"
+    | "skipped"
+    | "message_edited"
+    | "queued"
+    | "sent"
+    | "failed"
+    | "paused"
+    | "manual_note";
+
+export type StoredInviteTargetGroup = {
+    target_group_id: string;
+    target_group_name: string;
+    target_link: string;
+    canonical_cluster: Phase1InviteCluster;
+    owner_account?: string;
+    is_permission_ready: boolean;
+    is_setting_ready: boolean;
+    is_description_ready: boolean;
+    is_link_enabled: boolean;
+    is_avatar_ready: boolean;
+    is_content_ready: boolean;
+    is_pull_content_ready: boolean;
+    traffic_status: "ready" | "not_ready" | "paused";
+    raw?: unknown;
+    created_at: string;
+    updated_at: string;
+};
+
+export type StoredInviteSourceGroup = {
+    source_group_id: string;
+    source_group_name?: string;
+    source_link?: string;
+    source_account?: string;
+    classification?: string;
+    priority?: string;
+    canonical_cluster: Phase1InviteCluster;
+    recommended_target_group?: string;
+    matched_target_group_id?: string;
+    conversion_score?: number;
+    member_count?: number;
+    access_status?: string;
+    matched_keywords: string[];
+    status: "active" | "needs_review" | "paused" | "rejected";
+    pause_reason?: string;
+    raw?: unknown;
+    created_at: string;
+    updated_at: string;
+};
+
+export type StoredInviteCandidate = {
+    candidate_id: string;
+    recipient_id: string;
+    recipient_display_name?: string;
+    source_group_id: string;
+    source_group_name?: string;
+    target_group_id: string;
+    target_group_name: string;
+    target_link: string;
+    sending_account_id?: string;
+    campaign_id: string;
+    template_key: Phase1InviteCluster;
+    message_text: string;
+    approval_status: Phase1InviteCandidateStatus;
+    risk_flags: string[];
+    reason?: string;
+    action_id?: string;
+    created_at: string;
+    updated_at: string;
+    approved_at?: string;
+    skipped_at?: string;
+    queued_at?: string;
+    sent_at?: string;
+    failed_at?: string;
+};
+
+export type StoredInviteEvent = {
+    event_id: string;
+    candidate_id: string;
+    event_type: Phase1InviteEventType;
+    operator?: string;
+    event_payload?: Record<string, unknown>;
+    created_at: string;
+};
+
 export type StoredZaloAccount = {
     account_id: string;
     phone?: string;
@@ -557,6 +658,10 @@ type StoreData = {
     customerStageHistory: StoredCustomerStageHistory[];
     notifications: StoredNotification[];
     agentJobs: StoredAgentJob[];
+    inviteTargetGroups: StoredInviteTargetGroup[];
+    inviteSourceGroups: StoredInviteSourceGroup[];
+    inviteCandidates: StoredInviteCandidate[];
+    inviteEvents: StoredInviteEvent[];
 };
 
 function emptyStoreData(): StoreData {
@@ -582,6 +687,10 @@ function emptyStoreData(): StoreData {
         customerStageHistory: [],
         notifications: [],
         agentJobs: [],
+        inviteTargetGroups: [],
+        inviteSourceGroups: [],
+        inviteCandidates: [],
+        inviteEvents: [],
     };
 }
 
@@ -610,6 +719,10 @@ function normalizeStoreData(raw: unknown): StoreData {
         customerStageHistory: Array.isArray(data.customerStageHistory) ? data.customerStageHistory : [],
         notifications: Array.isArray(data.notifications) ? data.notifications : [],
         agentJobs: Array.isArray(data.agentJobs) ? data.agentJobs : [],
+        inviteTargetGroups: Array.isArray(data.inviteTargetGroups) ? data.inviteTargetGroups : [],
+        inviteSourceGroups: Array.isArray(data.inviteSourceGroups) ? data.inviteSourceGroups : [],
+        inviteCandidates: Array.isArray(data.inviteCandidates) ? data.inviteCandidates : [],
+        inviteEvents: Array.isArray(data.inviteEvents) ? data.inviteEvents : [],
     };
 }
 
@@ -1541,6 +1654,73 @@ export function saveGroupMembers(members: StoredGroupMember[]): StoredGroupMembe
     }
     flush();
     return members;
+}
+
+export function loadInviteTargetGroups(): StoredInviteTargetGroup[] {
+    return get().inviteTargetGroups;
+}
+
+export function saveInviteTargetGroups(groups: StoredInviteTargetGroup[]): StoredInviteTargetGroup[] {
+    const d = get();
+    for (const group of groups) {
+        d.inviteTargetGroups = upsertBy(
+            d.inviteTargetGroups,
+            group,
+            (item) => item.target_group_id === group.target_group_id,
+        );
+    }
+    flush();
+    return groups;
+}
+
+export function loadInviteSourceGroups(): StoredInviteSourceGroup[] {
+    return get().inviteSourceGroups;
+}
+
+export function saveInviteSourceGroups(groups: StoredInviteSourceGroup[]): StoredInviteSourceGroup[] {
+    const d = get();
+    for (const group of groups) {
+        d.inviteSourceGroups = upsertBy(
+            d.inviteSourceGroups,
+            group,
+            (item) => item.source_group_id === group.source_group_id,
+        );
+    }
+    flush();
+    return groups;
+}
+
+export function loadInviteCandidates(): StoredInviteCandidate[] {
+    return get().inviteCandidates;
+}
+
+export function getInviteCandidate(candidateId: string): StoredInviteCandidate | undefined {
+    return get().inviteCandidates.find((item) => item.candidate_id === candidateId);
+}
+
+export function saveInviteCandidates(candidates: StoredInviteCandidate[]): StoredInviteCandidate[] {
+    const d = get();
+    for (const candidate of candidates) {
+        d.inviteCandidates = upsertBy(
+            d.inviteCandidates,
+            candidate,
+            (item) => item.candidate_id === candidate.candidate_id,
+        );
+    }
+    flush();
+    return candidates;
+}
+
+export function saveInviteEvent(event: StoredInviteEvent): StoredInviteEvent {
+    const d = get();
+    d.inviteEvents = upsertBy(d.inviteEvents, event, (item) => item.event_id === event.event_id);
+    flush();
+    return event;
+}
+
+export function loadInviteEvents(candidateId?: string): StoredInviteEvent[] {
+    const events = get().inviteEvents;
+    return candidateId ? events.filter((item) => item.candidate_id === candidateId) : events;
 }
 
 export function loadActionQueue(): StoredActionQueueItem[] {
