@@ -3290,6 +3290,7 @@ export const UI_HTML = /* html */ `<!DOCTYPE html>
           <button id="phase1-sub-dashboard" onclick="switchPhase1View('dashboard')" class="phase1-subtab active">Tổng quan</button>
           <button id="phase1-sub-leads" onclick="switchPhase1View('leads')" class="phase1-subtab">Khách tiềm năng</button>
           <button id="phase1-sub-groups" onclick="switchPhase1View('groups')" class="phase1-subtab">Nhóm</button>
+          <button id="phase1-sub-invites" onclick="switchPhase1View('invites')" class="phase1-subtab">Kéo nhóm</button>
           <button id="phase1-sub-queue" onclick="switchPhase1View('queue')" class="phase1-subtab">Hàng đợi</button>
           <button id="phase1-sub-accounts" onclick="switchPhase1View('accounts')" class="phase1-subtab phase1-advanced-subtab hidden">Tài khoản</button>
           <button id="phase1-sub-crm" onclick="switchPhase1View('crm')" class="phase1-subtab phase1-advanced-subtab hidden">Đồng bộ CRM</button>
@@ -3318,6 +3319,10 @@ export const UI_HTML = /* html */ `<!DOCTYPE html>
             </button>
             <button onclick="switchPhase1View('groups')" class="campaign-action-tile">
               <span><span class="campaign-action-title">Tìm nhóm</span><span class="campaign-action-meta">Link nhóm, chấm điểm và quét thành viên</span></span>
+              <span class="campaign-action-arrow">→</span>
+            </button>
+            <button onclick="switchPhase1View('invites')" class="campaign-action-tile">
+              <span><span class="campaign-action-title">Kéo nhóm</span><span class="campaign-action-meta">Import nhóm đích/nguồn, duyệt ứng viên và xếp hàng gửi mời</span></span>
               <span class="campaign-action-arrow">→</span>
             </button>
             <button onclick="switchPhase1View('queue')" class="campaign-action-tile">
@@ -3557,7 +3562,7 @@ export const UI_HTML = /* html */ `<!DOCTYPE html>
                 <button onclick="refreshPhase1GroupInviteStats()" class="phase1-btn secondary">Làm mới</button>
               </div>
             </div>
-            <div id="phase1InviteStatsCards" class="phase1-card-bd grid gap-3 md:grid-cols-2 xl:grid-cols-4"></div>
+            <div id="phase1GroupInviteStatsCards" class="phase1-card-bd grid gap-3 md:grid-cols-2 xl:grid-cols-4"></div>
             <div id="phase1InviteAccountStats" class="px-4 pb-4 grid gap-3 md:grid-cols-2 xl:grid-cols-3"></div>
             <div class="campaign-table-wrap max-h-[24rem]">
               <table class="phase1-table">
@@ -3799,7 +3804,7 @@ export const UI_HTML = /* html */ `<!DOCTYPE html>
                       <button onclick="dryRunPhase1GroupInviteBatch()" class="phase1-btn secondary">Xem thử</button>
                       <button onclick="runPhase1GroupInviteBatch()" class="phase1-btn">Chạy hàng loạt</button>
                     </div>
-                    <div id="phase1InviteResult" class="campaign-result-panel whitespace-pre-wrap"></div>
+                    <div id="phase1GroupInviteResult" class="campaign-result-panel whitespace-pre-wrap"></div>
                   </div>
 
                   <div class="group-action-panel">
@@ -3936,6 +3941,154 @@ export const UI_HTML = /* html */ `<!DOCTYPE html>
                   <tbody id="phase1MembersTbody"></tbody>
                 </table>
               </div>
+            </div>
+          </div>
+        </section>
+
+        <section id="phase1-view-invites" class="campaign-view phase1-view hidden space-y-4">
+          <div class="phase1-card">
+            <div class="phase1-card-hd flex-wrap">
+              <div>
+                <h3 class="text-sm font-semibold text-white">Kéo nhóm</h3>
+                <p class="campaign-card-subtitle">Chuẩn bị nhóm đích, nhóm nguồn, sinh ứng viên mời và duyệt trước khi xếp hàng.</p>
+              </div>
+              <button onclick="refreshPhase1Invites()" class="phase1-btn secondary ml-auto">Làm mới</button>
+            </div>
+            <div id="phase1InviteStatsCards" class="phase1-card-bd grid gap-3 md:grid-cols-2 xl:grid-cols-4"></div>
+          </div>
+
+          <div class="grid gap-4 xl:grid-cols-2">
+            <div class="phase1-card">
+              <div class="phase1-card-hd">
+                <div>
+                  <h3 class="text-sm font-semibold text-white">Import nhóm đích</h3>
+                  <p class="campaign-card-subtitle">JSON dạng <span class="mono">{ "rows": [...] }</span> hoặc mảng dòng.</p>
+                </div>
+              </div>
+              <div class="phase1-card-bd space-y-3">
+                <textarea id="phase1InviteTargetRowsJson" rows="9" class="phase1-field resize-y mono" placeholder='{"rows":[{"target_group_id":"tg_healthy","target_group_name":"Ăn lành mỗi ngày","target_link":"https://zalo.me/g/xxxx","canonical_cluster":"GR ĂN LÀNH - SỐNG KHỎE","is_link_enabled":true}]}'></textarea>
+                <div class="campaign-button-row">
+                  <button onclick="importPhase1InviteTargetGroups()" class="phase1-btn">Import nhóm đích</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="phase1-card">
+              <div class="phase1-card-hd">
+                <div>
+                  <h3 class="text-sm font-semibold text-white">Import nhóm nguồn</h3>
+                  <p class="campaign-card-subtitle">Nguồn đã quét thành viên, gắn cụm và nhóm đích khuyến nghị.</p>
+                </div>
+              </div>
+              <div class="phase1-card-bd space-y-3">
+                <textarea id="phase1InviteSourceRowsJson" rows="9" class="phase1-field resize-y mono" placeholder='[{"source_group_id":"4213078906177653637","source_group_name":"Healthy moms","canonical_cluster":"GR ĂN LÀNH - SỐNG KHỎE","matched_target_group_id":"tg_healthy","status":"active"}]'></textarea>
+                <div class="campaign-button-row">
+                  <button onclick="importPhase1InviteSourceGroups()" class="phase1-btn">Import nhóm nguồn</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="phase1-card">
+            <div class="phase1-card-hd flex-wrap">
+              <div>
+                <h3 class="text-sm font-semibold text-white">Sinh ứng viên mời nhóm</h3>
+                <p class="campaign-card-subtitle">Tạo danh sách pending từ thành viên nhóm nguồn và chỉ duyệt khi đã kiểm tra rủi ro.</p>
+              </div>
+            </div>
+            <div class="phase1-card-bd space-y-3">
+              <div class="campaign-form-grid">
+                <div>
+                  <label class="phase1-label">Mã chiến dịch</label>
+                  <input id="phase1InviteCampaignId" class="phase1-field" placeholder="invite_pull_june" />
+                </div>
+                <div>
+                  <label class="phase1-label">Giới hạn / nhóm nguồn</label>
+                  <input id="phase1InvitePerSourceLimit" type="number" min="1" max="30" class="phase1-field" value="10" />
+                </div>
+                <div>
+                  <label class="phase1-label">Lọc cụm</label>
+                  <select id="phase1InviteClusterFilter" onchange="renderPhase1InviteCandidates()" class="phase1-field">
+                    <option value="">Cụm: tất cả</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="phase1-label">Trạng thái</label>
+                  <select id="phase1InviteStatusFilter" onchange="renderPhase1InviteCandidates()" class="phase1-field">
+                    <option value="all">Trạng thái: tất cả</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="phase1-label">Lọc nhóm nguồn</label>
+                  <input id="phase1InviteSourceFilter" oninput="renderPhase1InviteCandidates()" class="phase1-field mono" placeholder="source_group_id / tên" />
+                </div>
+                <div>
+                  <label class="phase1-label">Lọc nhóm đích</label>
+                  <input id="phase1InviteTargetFilter" oninput="renderPhase1InviteCandidates()" class="phase1-field mono" placeholder="target_group_id / tên" />
+                </div>
+              </div>
+              <div class="campaign-form-grid two">
+                <div>
+                  <label class="phase1-label">Exact source_group_id để sinh ứng viên, mỗi dòng một ID</label>
+                  <textarea id="phase1InviteGenerateSourceIds" rows="3" class="phase1-field resize-y mono" placeholder="4213078906177653637&#10;..."></textarea>
+                </div>
+                <div>
+                  <label class="phase1-label">Exact target_group_id để sinh ứng viên, mỗi dòng một ID</label>
+                  <textarea id="phase1InviteGenerateTargetIds" rows="3" class="phase1-field resize-y mono" placeholder="tg_healthy&#10;..."></textarea>
+                </div>
+              </div>
+              <div>
+                <label class="phase1-label">ID tài khoản gửi, mỗi dòng một tài khoản. Bỏ trống để dùng tất cả tài khoản active.</label>
+                <textarea id="phase1InviteAccountIds" rows="3" class="phase1-field resize-y mono" placeholder="638758290572055343&#10;..."></textarea>
+              </div>
+              <div class="campaign-button-row">
+                <button onclick="dryRunPhase1InviteCandidates()" class="phase1-btn secondary">Xem thử ứng viên</button>
+                <button onclick="generatePhase1InviteCandidates()" class="phase1-btn">Lưu ứng viên pending</button>
+                <button onclick="approveSelectedPhase1InviteCandidates()" class="phase1-btn secondary">Duyệt đã chọn</button>
+                <button onclick="skipSelectedPhase1InviteCandidates()" class="phase1-btn secondary">Bỏ qua đã chọn</button>
+              </div>
+              <div id="phase1InviteResult" class="campaign-result-panel whitespace-pre-wrap"></div>
+            </div>
+          </div>
+
+          <div class="phase1-card">
+            <div class="phase1-card-hd flex-wrap">
+              <div>
+                <h3 class="text-sm font-semibold text-white">Ứng viên mời nhóm</h3>
+                <p class="campaign-card-subtitle">Duyệt, sửa tin nhắn và chuyển các ứng viên approved sang hàng đợi gửi tin.</p>
+              </div>
+              <div class="campaign-filter-bar">
+                <label class="text-xs text-gray-400 flex items-center gap-2">
+                  Tải
+                  <input id="phase1InviteCandidateLimit" onchange="refreshPhase1Invites()" type="number" min="50" max="2000" class="phase1-field w-24 py-1.5" value="500" />
+                </label>
+                <input id="phase1InviteEnqueueAccountId" class="phase1-field w-56 py-1.5 mono" placeholder="Tài khoản enqueue: tất cả" />
+                <input id="phase1InviteEnqueueLimit" type="number" min="1" max="30" class="phase1-field w-24 py-1.5" value="10" />
+                <input id="phase1InviteEnqueueDelay" type="number" min="10000" class="phase1-field w-32 py-1.5" value="15000" />
+                <input id="phase1InviteEnqueueJitter" type="number" min="0" class="phase1-field w-32 py-1.5" value="5000" />
+                <label class="text-xs text-gray-400 flex items-center gap-2 px-2 py-1 rounded border border-gray-800">
+                  <input id="phase1InviteEnqueueRunNow" type="checkbox" class="accent-indigo-500" /> Chạy ngay
+                </label>
+                <button onclick="enqueueApprovedPhase1InviteCandidates()" class="phase1-btn">Xếp hàng approved</button>
+              </div>
+            </div>
+            <div class="campaign-table-wrap max-h-[34rem]">
+              <table class="phase1-table">
+                <thead>
+                  <tr>
+                    <th><span class="sr-only">Chọn</span></th>
+                    <th>Trạng thái</th>
+                    <th>Người nhận</th>
+                    <th>Nguồn</th>
+                    <th>Nhóm đích</th>
+                    <th>Tài khoản</th>
+                    <th>Rủi ro</th>
+                    <th>Tin nhắn</th>
+                    <th>Thao tác</th>
+                  </tr>
+                </thead>
+                <tbody id="phase1InviteCandidatesTbody"></tbody>
+              </table>
             </div>
           </div>
         </section>
@@ -4780,6 +4933,11 @@ let phase1Data = {
   groups: [],
   groupProgress: null,
   groupMembers: [],
+  inviteTargetGroups: [],
+  inviteSourceGroups: [],
+  inviteCandidates: [],
+  inviteStats: null,
+  inviteEvents: [],
   queue: [],
   queueStats: null,
   friendStats: null,
@@ -4795,6 +4953,8 @@ const PHASE1_ACCOUNT_STATUSES = ['warming','active','limited','reported','locked
 const PHASE1_ACTION_TYPES = ['resolve_phone','inspect_group','join_group','scan_group_member','send_message','send_friend_request','invite_group','post_group','update_profile'];
 const PHASE1_TARGET_TYPES = ['phone','user','group','group_link','thread'];
 const PHASE1_QUEUE_STATUSES = ['queued','approved','running','success','failed','blocked','skipped'];
+const PHASE1_INVITE_CLUSTERS = ['GR SĂN SALE','GR KIẾM TIỀN','GR ĂN LÀNH - SỐNG KHỎE','GR LIÊN MINH / ĐIỂM BÁN / CHỦ SHOP'];
+const PHASE1_INVITE_STATUSES = ['pending','approved','skipped','queued','sent','failed','paused'];
 const PHASE1_UI_LABELS = {
   new_lead: 'Khách mới',
   engaged: 'Đã tương tác',
@@ -4829,12 +4989,19 @@ const PHASE1_UI_LABELS = {
   group_link: 'Link nhóm',
   thread: 'Hội thoại',
   queued: 'Đang chờ',
+  pending: 'Chờ duyệt',
   approved: 'Đã duyệt',
   running: 'Đang chạy',
   success: 'Thành công',
+  sent: 'Đã gửi',
   failed: 'Lỗi',
   blocked: 'Bị chặn',
   skipped: 'Bỏ qua',
+  paused: 'Tạm dừng',
+  needs_review: 'Cần rà soát',
+  not_ready: 'Chưa sẵn sàng',
+  mapping_needs_review: 'Mapping cần rà soát',
+  missing_target_link: 'Thiếu link nhóm đích',
   uids: 'Danh sách UID',
   phone_leads: 'Khách SĐT',
   group_members: 'Thành viên nhóm',
@@ -7391,6 +7558,22 @@ function phase1Short(value, max = 26) {
   return text.length > max ? text.slice(0, max - 1) + '…' : text;
 }
 
+function phase1SafeZaloGroupHref(value) {
+  const text = String(value || '').trim();
+  if (!text) return '';
+  try {
+    const url = new URL(text);
+    const protocol = url.protocol.toLowerCase();
+    if (protocol !== 'http:' && protocol !== 'https:') return '';
+    if (url.hostname.toLowerCase() !== 'zalo.me') return '';
+    if (url.username || url.password || url.search || url.hash) return '';
+    if (!new RegExp('^/g/[A-Za-z0-9_-]+/?$').test(url.pathname)) return '';
+    return url.href;
+  } catch {
+    return '';
+  }
+}
+
 function phase1EmptyRow(cols, text) {
   return '<tr><td colspan="' + cols + '" class="px-4 py-6"><div class="campaign-empty-state text-sm">' + escHtml(text) + '</div></td></tr>';
 }
@@ -7407,13 +7590,16 @@ function phase1StatusBadge(status) {
     limited: 'text-amber-300 border-amber-900 bg-amber-950/30',
     reported: 'text-red-300 border-red-900 bg-red-950/30',
     locked: 'text-red-200 border-red-800 bg-red-950/50',
+    pending: 'text-amber-300 border-amber-900 bg-amber-950/30',
     queued: 'text-gray-300 border-gray-700 bg-gray-950',
     approved: 'text-indigo-300 border-indigo-900 bg-indigo-950/30',
     running: 'text-cyan-300 border-cyan-900 bg-cyan-950/30',
     success: 'text-emerald-300 border-emerald-900 bg-emerald-950/30',
+    sent: 'text-emerald-300 border-emerald-900 bg-emerald-950/30',
     failed: 'text-red-300 border-red-900 bg-red-950/30',
     blocked: 'text-orange-300 border-orange-900 bg-orange-950/30',
     skipped: 'text-gray-400 border-gray-800 bg-gray-950/50',
+    paused: 'text-gray-400 border-gray-800 bg-gray-950/50',
     priority: 'text-emerald-300 border-emerald-900 bg-emerald-950/30',
     inspected: 'text-cyan-300 border-cyan-900 bg-cyan-950/30',
     joined: 'text-indigo-300 border-indigo-900 bg-indigo-950/30',
@@ -7523,6 +7709,16 @@ function seedPhase1StaticSelects() {
     queueType.innerHTML = phase1SelectOptions(PHASE1_ACTION_TYPES, '', 'Loại: tất cả');
     queueType.dataset.seeded = '1';
   }
+  const inviteCluster = document.getElementById('phase1InviteClusterFilter');
+  if (inviteCluster && !inviteCluster.dataset.seeded) {
+    inviteCluster.innerHTML = phase1SelectOptions(PHASE1_INVITE_CLUSTERS, '', 'Cụm: tất cả');
+    inviteCluster.dataset.seeded = '1';
+  }
+  const inviteStatus = document.getElementById('phase1InviteStatusFilter');
+  if (inviteStatus && !inviteStatus.dataset.seeded) {
+    inviteStatus.innerHTML = '<option value="all">Trạng thái: tất cả</option>' + phase1SelectOptions(PHASE1_INVITE_STATUSES, '');
+    inviteStatus.dataset.seeded = '1';
+  }
   const payload = document.getElementById('phase1NewActionPayload');
   if (payload && !payload.value.trim()) payload.value = '{\\n  "message": "Xin chào"\\n}';
 }
@@ -7572,7 +7768,7 @@ function renderPhase1AccountOptions() {
 
 function switchPhase1View(name) {
   phase1ActiveView = name;
-  ['dashboard','accounts','leads','groups','queue','crm'].forEach((view) => {
+  ['dashboard','accounts','leads','groups','invites','queue','crm'].forEach((view) => {
     const panel = document.getElementById('phase1-view-' + view);
     const btn = document.getElementById('phase1-sub-' + view);
     if (panel) panel.classList.toggle('hidden', view !== name);
@@ -7581,6 +7777,7 @@ function switchPhase1View(name) {
   if (name === 'accounts') refreshPhase1Accounts();
   if (name === 'leads') refreshPhase1Leads();
   if (name === 'groups') refreshPhase1Groups();
+  if (name === 'invites') refreshPhase1Invites();
   if (name === 'queue') refreshPhase1Queue();
   if (name === 'crm') {
     refreshPhase1Notifications();
@@ -7608,6 +7805,11 @@ async function refreshPhase1All() {
     ['groups', phase1Request('/group-candidates')],
     ['groupProgress', phase1Request('/group-candidates/progress')],
     ['groupMembers', phase1Request('/group-members')],
+    ['inviteTargetGroups', phase1Request('/invite-target-groups')],
+    ['inviteSourceGroups', phase1Request('/invite-source-groups')],
+    ['inviteCandidates', phase1Request(phase1InviteCandidatesPath())],
+    ['inviteStats', phase1Request('/invite-candidates/stats')],
+    ['inviteEvents', phase1Request('/invite-events?limit=100')],
     ['queue', phase1Request('/action-queue')],
     ['queueStats', phase1Request('/action-queue/stats')],
     ['friendStats', phase1Request('/friend-requests/stats')],
@@ -7632,6 +7834,8 @@ async function refreshPhase1All() {
   renderPhase1GroupProgress();
   renderPhase1GroupInviteDashboard();
   renderPhase1GroupMembers();
+  renderPhase1InviteStats();
+  renderPhase1InviteCandidates();
   renderPhase1Queue();
   renderPhase1FriendQueueStats();
   renderPhase1MessageCampaignStats();
@@ -7649,6 +7853,8 @@ function renderPhase1Dashboard() {
   const queue = d.action_queue || {};
   const friend = d.friend_requests || {};
   const inbox = d.inbox || {};
+  const inviteStats = phase1Data.inviteStats || {};
+  const inviteByStatus = inviteStats.by_status || {};
   const cards = [
     {
       title: 'Tổng tài khoản',
@@ -7677,6 +7883,13 @@ function renderPhase1Dashboard() {
       meta: 'Đang chờ ' + phase1Num(friend.pending) + ' / đã gửi hôm nay ' + phase1Num(friend.today?.sent),
       cls: 'text-amber-300',
       glow: 'rgba(251,191,36,.16)',
+    },
+    {
+      title: 'Kéo nhóm',
+      value: phase1Num(inviteStats.total),
+      meta: 'Chờ duyệt ' + phase1Num(inviteByStatus.pending) + ' · approved ' + phase1Num(inviteByStatus.approved) + ' · queued ' + phase1Num(inviteByStatus.queued),
+      cls: 'text-violet-300',
+      glow: 'rgba(167,139,250,.16)',
     },
     {
       title: 'Inbox / SLA',
@@ -8051,7 +8264,7 @@ async function refreshPhase1GroupInviteStats() {
 }
 
 function renderPhase1GroupInviteDashboard() {
-  const cardsEl = document.getElementById('phase1InviteStatsCards');
+  const cardsEl = document.getElementById('phase1GroupInviteStatsCards');
   const accountsEl = document.getElementById('phase1InviteAccountStats');
   const tbody = document.getElementById('phase1InviteRecentTbody');
   if (!cardsEl || !accountsEl || !tbody) return;
@@ -8304,7 +8517,7 @@ function prefillPhase1InviteBatchGroup(groupId) {
   const groupAccount = document.getElementById('phase1GroupAccount');
   const selectedAccount = document.getElementById('selectedAccount');
   if (account && !account.value) account.value = groupAccount?.value || selectedAccount?.value || '';
-  const result = document.getElementById('phase1InviteResult');
+  const result = document.getElementById('phase1GroupInviteResult');
   if (result) result.textContent = 'Đã chọn nhóm nguồn ' + groupId + '. Nhập ID nhóm đích rồi bấm Xem thử trước khi mời.';
   openPhase1GroupDisclosure('phase1GroupFollowupDetails');
 }
@@ -8315,7 +8528,7 @@ function prefillPhase1InviteBatchUid(uid) {
   const values = new Set(parsePhase1InviteManualUids(textarea.value));
   values.add(uid);
   textarea.value = Array.from(values).join('\\n');
-  const result = document.getElementById('phase1InviteResult');
+  const result = document.getElementById('phase1GroupInviteResult');
   if (result) result.textContent = 'Đã thêm UID ' + uid + ' vào danh sách mời vào nhóm.';
   openPhase1GroupDisclosure('phase1GroupFollowupDetails');
 }
@@ -8514,7 +8727,7 @@ function buildPhase1GroupInviteBody(run) {
 }
 
 function renderPhase1GroupInviteResult(data, dryRun) {
-  const el = document.getElementById('phase1InviteResult');
+  const el = document.getElementById('phase1GroupInviteResult');
   if (!el) return;
   const rate = data.rate_limit || {};
   const lines = [
@@ -8543,7 +8756,7 @@ async function dryRunPhase1GroupInviteBatch() {
     renderPhase1GroupInviteResult(data, true);
     setPhase1Status('Xem thử danh sách mời vào nhóm OK.', 'text-emerald-400');
   } catch (e) {
-    document.getElementById('phase1InviteResult').textContent = 'Xem thử lỗi: ' + e.message;
+    document.getElementById('phase1GroupInviteResult').textContent = 'Xem thử lỗi: ' + e.message;
     setPhase1Status('Xem thử danh sách mời vào nhóm lỗi: ' + e.message, 'text-red-400');
   }
 }
@@ -8555,16 +8768,458 @@ async function runPhase1GroupInviteBatch() {
     const limit = Number(body.limit || 0);
     const minutes = limit > 1 ? Math.ceil(((limit - 1) * delayMs) / 60000) : 0;
     if (!confirm('Mời thật tối đa ' + limit + ' UID vào nhóm ' + body.target_group_id + '? Thời gian ước tính tối thiểu ' + minutes + ' phút. Nếu Zalo báo quota, batch sẽ tự dừng.')) return;
-    document.getElementById('phase1InviteResult').textContent = 'Đang mời vào nhóm theo lô...';
+    document.getElementById('phase1GroupInviteResult').textContent = 'Đang mời vào nhóm theo lô...';
     const data = await phase1Post('/group-invites/batch', body);
     renderPhase1GroupInviteResult(data, false);
     await refreshPhase1Queue();
     await refreshPhase1GroupInviteStats();
     setPhase1Status('Đã xử lý batch mời vào nhóm.', 'text-emerald-400');
   } catch (e) {
-    document.getElementById('phase1InviteResult').textContent = 'Mời vào nhóm lỗi: ' + e.message;
+    document.getElementById('phase1GroupInviteResult').textContent = 'Mời vào nhóm lỗi: ' + e.message;
     setPhase1Status('Mời vào nhóm lỗi: ' + e.message, 'text-red-400');
   }
+}
+
+function phase1InviteSetResult(text) {
+  const el = document.getElementById('phase1InviteResult');
+  if (el) el.textContent = text;
+}
+
+function phase1InviteRowsFromJson(id) {
+  const raw = document.getElementById(id)?.value.trim();
+  if (!raw) throw new Error('Nhập JSON rows trước.');
+  const parsed = JSON.parse(raw);
+  const rows = Array.isArray(parsed) ? parsed : Array.isArray(parsed?.rows) ? parsed.rows : [];
+  if (!rows.length) throw new Error('JSON phải là mảng hoặc object có rows.');
+  return rows;
+}
+
+function phase1FindInviteCandidate(candidateId) {
+  return (phase1Data.inviteCandidates || []).find((candidate) => candidate.candidate_id === candidateId) || null;
+}
+
+function phase1SelectedInviteCandidateIds() {
+  return Array.from(document.querySelectorAll('.phase1-invite-candidate-check:checked'))
+    .map((item) => item.dataset.candidateId)
+    .filter(Boolean);
+}
+
+function phase1InviteCandidateLimit() {
+  const n = Number(document.getElementById('phase1InviteCandidateLimit')?.value || 500);
+  if (!Number.isFinite(n)) return 500;
+  return Math.max(50, Math.min(2000, Math.floor(n)));
+}
+
+function phase1InviteCandidatesPath() {
+  const params = new URLSearchParams();
+  params.set('limit', String(phase1InviteCandidateLimit()));
+  const status = document.getElementById('phase1InviteStatusFilter')?.value || 'all';
+  const campaignId = document.getElementById('phase1InviteCampaignId')?.value.trim();
+  const sourceIds = phase1ParseLines(document.getElementById('phase1InviteGenerateSourceIds')?.value || '');
+  const targetIds = phase1ParseLines(document.getElementById('phase1InviteGenerateTargetIds')?.value || '');
+  if (status && status !== 'all') params.set('status', status);
+  if (campaignId) params.set('campaign_id', campaignId);
+  if (sourceIds.length === 1) params.set('source_group_id', sourceIds[0]);
+  if (targetIds.length === 1) params.set('target_group_id', targetIds[0]);
+  return '/invite-candidates?' + params.toString();
+}
+
+function phase1InviteCanApprove(candidate) {
+  return candidate?.approval_status === 'pending' || candidate?.approval_status === 'paused';
+}
+
+function phase1InviteCanSkip(candidate) {
+  return !!candidate && ['pending','approved','queued','paused'].includes(candidate.approval_status);
+}
+
+function phase1InviteCanSelect(candidate) {
+  return phase1InviteCanApprove(candidate) || phase1InviteCanSkip(candidate);
+}
+
+function phase1InviteCanEdit(candidate) {
+  return !!candidate && !candidate.action_id && !['sent','skipped','queued'].includes(candidate.approval_status);
+}
+
+function phase1InviteRenderActionResult(data, action) {
+  const skipped = Array.isArray(data?.skipped) ? data.skipped.length : 0;
+  const executed = Array.isArray(data?.executed) ? data.executed.length : 0;
+  const actions = Array.isArray(data?.actions) ? data.actions.length : 0;
+  const candidates = Array.isArray(data?.candidates) ? data.candidates.length : 0;
+  const lines = [
+    action,
+    data?.requested !== undefined ? ('Yêu cầu: ' + phase1Num(data.requested)) : '',
+    data?.generated !== undefined ? ('Đã sinh: ' + phase1Num(data.generated)) : '',
+    data?.enqueued !== undefined ? ('Đã xếp hàng: ' + phase1Num(data.enqueued)) : '',
+    actions ? ('Action: ' + phase1Num(actions)) : '',
+    candidates ? ('Ứng viên: ' + phase1Num(candidates)) : '',
+    skipped ? ('Bỏ qua: ' + phase1Num(skipped)) : '',
+    executed ? ('Đã chạy ngay: ' + phase1Num(executed)) : '',
+  ].filter(Boolean);
+  const skippedByReason = data?.skipped && !Array.isArray(data.skipped) ? data.skipped : null;
+  if (skippedByReason) {
+    lines.push('Skipped: ' + Object.entries(skippedByReason).map(([key, value]) => key + '=' + phase1Num(value)).join(', '));
+  }
+  phase1InviteSetResult(lines.join('\\n'));
+}
+
+async function refreshPhase1Invites() {
+  seedPhase1StaticSelects();
+  try {
+    setPhase1Status('Đang tải dữ liệu kéo nhóm...', 'text-cyan-400');
+    const [targets, sources, candidates, stats, events] = await Promise.all([
+      phase1Request('/invite-target-groups'),
+      phase1Request('/invite-source-groups'),
+      phase1Request(phase1InviteCandidatesPath()),
+      phase1Request('/invite-candidates/stats'),
+      phase1Request('/invite-events?limit=100'),
+    ]);
+    phase1Data.inviteTargetGroups = Array.isArray(targets) ? targets : [];
+    phase1Data.inviteSourceGroups = Array.isArray(sources) ? sources : [];
+    phase1Data.inviteCandidates = Array.isArray(candidates) ? candidates : [];
+    phase1Data.inviteStats = stats || null;
+    phase1Data.inviteEvents = Array.isArray(events) ? events : [];
+    renderPhase1InviteStats();
+    renderPhase1InviteCandidates();
+    renderPhase1Dashboard();
+    setPhase1Status('Dữ liệu kéo nhóm cập nhật lúc ' + new Date().toLocaleTimeString('vi-VN'), 'text-emerald-400');
+  } catch (e) {
+    setPhase1Status('Tải dữ liệu kéo nhóm lỗi: ' + e.message, 'text-red-400');
+    phase1InviteSetResult('Tải dữ liệu kéo nhóm lỗi: ' + e.message);
+  }
+}
+
+async function importPhase1InviteTargetGroups() {
+  try {
+    const rows = phase1InviteRowsFromJson('phase1InviteTargetRowsJson');
+    const data = await phase1Post('/invite-target-groups/import', { rows });
+    phase1Data.inviteTargetGroups = data.groups || await phase1Request('/invite-target-groups');
+    renderPhase1InviteStats();
+    phase1InviteSetResult('Đã import ' + phase1Num(data.imported) + ' nhóm đích · ready ' + phase1Num(data.ready) + ' · chưa sẵn sàng ' + phase1Num(data.not_ready) + '.');
+    setPhase1Status('Import nhóm đích kéo nhóm OK.', 'text-emerald-400');
+  } catch (e) {
+    phase1InviteSetResult('Import nhóm đích lỗi: ' + e.message);
+    setPhase1Status('Import nhóm đích lỗi: ' + e.message, 'text-red-400');
+  }
+}
+
+async function importPhase1InviteSourceGroups() {
+  try {
+    const rows = phase1InviteRowsFromJson('phase1InviteSourceRowsJson');
+    const data = await phase1Post('/invite-source-groups/import', { rows });
+    phase1Data.inviteSourceGroups = data.groups || await phase1Request('/invite-source-groups');
+    renderPhase1InviteStats();
+    phase1InviteSetResult('Đã import ' + phase1Num(data.imported) + ' nhóm nguồn · matched ' + phase1Num(data.matched) + ' · cần rà soát ' + phase1Num(data.needs_review) + '.');
+    setPhase1Status('Import nhóm nguồn kéo nhóm OK.', 'text-emerald-400');
+  } catch (e) {
+    phase1InviteSetResult('Import nhóm nguồn lỗi: ' + e.message);
+    setPhase1Status('Import nhóm nguồn lỗi: ' + e.message, 'text-red-400');
+  }
+}
+
+function buildPhase1InviteGenerateBody(dryRun) {
+  const campaignId = document.getElementById('phase1InviteCampaignId')?.value.trim();
+  if (!campaignId) throw new Error('Nhập mã chiến dịch kéo nhóm.');
+  const accountIds = phase1ParseLines(document.getElementById('phase1InviteAccountIds')?.value || '');
+  let sourceGroupIds = phase1ParseLines(document.getElementById('phase1InviteGenerateSourceIds')?.value || '');
+  let targetGroupIds = phase1ParseLines(document.getElementById('phase1InviteGenerateTargetIds')?.value || '');
+  const cluster = document.getElementById('phase1InviteClusterFilter')?.value || '';
+  if (cluster && !sourceGroupIds.length && !targetGroupIds.length) {
+    sourceGroupIds = (phase1Data.inviteSourceGroups || [])
+      .filter((group) => group.canonical_cluster === cluster)
+      .map((group) => group.source_group_id)
+      .filter(Boolean);
+    targetGroupIds = (phase1Data.inviteTargetGroups || [])
+      .filter((group) => group.canonical_cluster === cluster)
+      .map((group) => group.target_group_id)
+      .filter(Boolean);
+    if (!sourceGroupIds.length || !targetGroupIds.length) {
+      throw new Error('Không có đủ nhóm nguồn/đích khớp cụm "' + cluster + '". Import dữ liệu hoặc nhập exact ID.');
+    }
+  }
+  return {
+    campaign_id: campaignId,
+    account_ids: accountIds.length ? accountIds : undefined,
+    source_group_ids: sourceGroupIds.length ? sourceGroupIds : undefined,
+    target_group_ids: targetGroupIds.length ? targetGroupIds : undefined,
+    per_source_limit: Number(document.getElementById('phase1InvitePerSourceLimit')?.value || 10),
+    dry_run: !!dryRun,
+  };
+}
+
+async function dryRunPhase1InviteCandidates() {
+  try {
+    const data = await phase1Post('/invite-candidates/generate', buildPhase1InviteGenerateBody(true));
+    phase1InviteRenderActionResult(data, 'Xem thử ứng viên OK, chưa lưu.');
+    setPhase1Status('Xem thử ứng viên kéo nhóm OK.', 'text-emerald-400');
+  } catch (e) {
+    phase1InviteSetResult('Xem thử ứng viên lỗi: ' + e.message);
+    setPhase1Status('Xem thử ứng viên kéo nhóm lỗi: ' + e.message, 'text-red-400');
+  }
+}
+
+async function generatePhase1InviteCandidates() {
+  try {
+    const body = buildPhase1InviteGenerateBody(false);
+    const data = await phase1Post('/invite-candidates/generate', body);
+    phase1InviteRenderActionResult(data, 'Đã lưu ứng viên kéo nhóm.');
+    await refreshPhase1Invites();
+  } catch (e) {
+    phase1InviteSetResult('Lưu ứng viên lỗi: ' + e.message);
+    setPhase1Status('Lưu ứng viên kéo nhóm lỗi: ' + e.message, 'text-red-400');
+  }
+}
+
+async function approvePhase1InviteCandidate(candidateId, overrideRisk = false, refreshAfter = true) {
+  try {
+    const candidate = phase1FindInviteCandidate(candidateId);
+    const body = { override_risk: !!overrideRisk };
+    if (candidate?.sending_account_id) body.sending_account_id = candidate.sending_account_id;
+    const updated = await phase1Post('/invite-candidates/' + encodeURIComponent(candidateId) + '/approve', body);
+    phase1InviteSetResult('Đã duyệt ứng viên ' + updated.candidate_id + '.');
+    if (refreshAfter) await refreshPhase1Invites();
+    return updated;
+  } catch (e) {
+    const candidate = phase1FindInviteCandidate(candidateId);
+    const riskText = (candidate?.risk_flags || []).join(', ') || 'blocking risk';
+    if (!overrideRisk && /blocking risk/i.test(e.message) && confirm('Ứng viên có rủi ro chặn duyệt: ' + riskText + '. Vẫn override để duyệt?')) {
+      return approvePhase1InviteCandidate(candidateId, true, refreshAfter);
+    }
+    phase1InviteSetResult('Duyệt ứng viên lỗi: ' + e.message);
+    setPhase1Status('Duyệt ứng viên kéo nhóm lỗi: ' + e.message, 'text-red-400');
+    throw e;
+  }
+}
+
+async function skipPhase1InviteCandidate(candidateId, reason, refreshAfter = true) {
+  const skipReason = reason === undefined
+    ? prompt('Lý do bỏ qua ứng viên?', 'Operator skipped invite candidate')
+    : reason;
+  if (skipReason === null) return null;
+  try {
+    const updated = await phase1Post('/invite-candidates/' + encodeURIComponent(candidateId) + '/skip', {
+      reason: skipReason || 'Operator skipped invite candidate',
+    });
+    phase1InviteSetResult('Đã bỏ qua ứng viên ' + updated.candidate_id + '.');
+    if (refreshAfter) await refreshPhase1Invites();
+    return updated;
+  } catch (e) {
+    phase1InviteSetResult('Bỏ qua ứng viên lỗi: ' + e.message);
+    setPhase1Status('Bỏ qua ứng viên kéo nhóm lỗi: ' + e.message, 'text-red-400');
+    throw e;
+  }
+}
+
+async function editPhase1InviteCandidateMessage(candidateId) {
+  const candidate = phase1FindInviteCandidate(candidateId);
+  const message = prompt('Sửa nội dung tin nhắn mời nhóm:', candidate?.message_text || '');
+  if (message === null) return;
+  try {
+    const updated = await phase1Post('/invite-candidates/' + encodeURIComponent(candidateId) + '/message', { message });
+    phase1InviteSetResult('Đã cập nhật tin nhắn cho ứng viên ' + updated.candidate_id + '.');
+    await refreshPhase1Invites();
+  } catch (e) {
+    phase1InviteSetResult('Sửa tin nhắn lỗi: ' + e.message);
+    setPhase1Status('Sửa tin nhắn kéo nhóm lỗi: ' + e.message, 'text-red-400');
+  }
+}
+
+async function approveSelectedPhase1InviteCandidates() {
+  const ids = phase1SelectedInviteCandidateIds();
+  if (!ids.length) {
+    phase1InviteSetResult('Chọn ít nhất một ứng viên để duyệt.');
+    return;
+  }
+  if (!confirm('Duyệt ' + ids.length + ' ứng viên kéo nhóm đã chọn?')) return;
+  let approved = 0;
+  const failures = [];
+  for (const id of ids) {
+    const candidate = phase1FindInviteCandidate(id);
+    if (!phase1InviteCanApprove(candidate)) {
+      failures.push(id + ': trạng thái không thể duyệt (' + phase1Label(candidate?.approval_status, 'missing') + ')');
+      continue;
+    }
+    try {
+      await approvePhase1InviteCandidate(id, false, false);
+      approved += 1;
+    } catch (e) {
+      failures.push(id + ': ' + e.message);
+    }
+  }
+  await refreshPhase1Invites();
+  const lines = ['Đã duyệt ' + phase1Num(approved) + '/' + phase1Num(ids.length) + ' ứng viên đã chọn.'];
+  if (failures.length) lines.push('Lỗi ' + phase1Num(failures.length) + ': ' + failures.slice(0, 5).join(' | ') + (failures.length > 5 ? ' | ...' : ''));
+  phase1InviteSetResult(lines.join('\\n'));
+}
+
+async function skipSelectedPhase1InviteCandidates() {
+  const ids = phase1SelectedInviteCandidateIds();
+  if (!ids.length) {
+    phase1InviteSetResult('Chọn ít nhất một ứng viên để bỏ qua.');
+    return;
+  }
+  const reason = prompt('Lý do bỏ qua ' + ids.length + ' ứng viên?', 'Operator skipped selected invite candidates');
+  if (reason === null) return;
+  let skipped = 0;
+  const failures = [];
+  for (const id of ids) {
+    const candidate = phase1FindInviteCandidate(id);
+    if (!phase1InviteCanSkip(candidate)) {
+      failures.push(id + ': trạng thái không thể bỏ qua (' + phase1Label(candidate?.approval_status, 'missing') + ')');
+      continue;
+    }
+    try {
+      await skipPhase1InviteCandidate(id, reason, false);
+      skipped += 1;
+    } catch (e) {
+      failures.push(id + ': ' + e.message);
+    }
+  }
+  await refreshPhase1Invites();
+  const lines = ['Đã bỏ qua ' + phase1Num(skipped) + '/' + phase1Num(ids.length) + ' ứng viên đã chọn.'];
+  if (failures.length) lines.push('Lỗi ' + phase1Num(failures.length) + ': ' + failures.slice(0, 5).join(' | ') + (failures.length > 5 ? ' | ...' : ''));
+  phase1InviteSetResult(lines.join('\\n'));
+}
+
+async function enqueueApprovedPhase1InviteCandidates() {
+  const accountId = document.getElementById('phase1InviteEnqueueAccountId')?.value.trim();
+  const limit = Number(document.getElementById('phase1InviteEnqueueLimit')?.value || 10);
+  const delayMs = Number(document.getElementById('phase1InviteEnqueueDelay')?.value || 15000);
+  const jitterMs = Number(document.getElementById('phase1InviteEnqueueJitter')?.value || 5000);
+  const run = !!document.getElementById('phase1InviteEnqueueRunNow')?.checked;
+  const campaignId = document.getElementById('phase1InviteCampaignId')?.value.trim();
+  const body = {
+    campaign_id: campaignId || undefined,
+    account_id: accountId || undefined,
+    limit,
+    delay_ms: delayMs,
+    jitter_ms: jitterMs,
+    run,
+  };
+  const message = 'Xếp hàng tối đa ' + limit + ' ứng viên approved'
+    + (campaignId ? (' cho chiến dịch ' + campaignId) : '')
+    + '? Delay ' + delayMs + 'ms, jitter ' + jitterMs + 'ms, chạy ngay: ' + (run ? 'có' : 'không') + '.';
+  if (!confirm(message)) return;
+  try {
+    const data = await phase1Post('/invite-candidates/enqueue-approved', body);
+    phase1InviteRenderActionResult(data, 'Đã xếp hàng ứng viên approved.');
+    await refreshPhase1Queue();
+    await refreshPhase1Invites();
+  } catch (e) {
+    phase1InviteSetResult('Xếp hàng approved lỗi: ' + e.message);
+    setPhase1Status('Xếp hàng approved kéo nhóm lỗi: ' + e.message, 'text-red-400');
+  }
+}
+
+function renderPhase1InviteCandidates() {
+  const tbody = document.getElementById('phase1InviteCandidatesTbody');
+  if (!tbody) return;
+  const clusterFilter = document.getElementById('phase1InviteClusterFilter')?.value || '';
+  const statusFilter = document.getElementById('phase1InviteStatusFilter')?.value || 'all';
+  const sourceFilter = (document.getElementById('phase1InviteSourceFilter')?.value || '').trim().toLowerCase();
+  const targetFilter = (document.getElementById('phase1InviteTargetFilter')?.value || '').trim().toLowerCase();
+  let rows = Array.isArray(phase1Data.inviteCandidates) ? phase1Data.inviteCandidates.slice() : [];
+  rows = rows.filter((candidate) => {
+    if (clusterFilter && candidate.template_key !== clusterFilter) return false;
+    if (statusFilter !== 'all' && candidate.approval_status !== statusFilter) return false;
+    if (sourceFilter) {
+      const sourceHaystack = [
+        candidate.source_group_id,
+        candidate.source_group_name,
+      ].map((value) => String(value || '').toLowerCase()).join(' ');
+      if (!sourceHaystack.includes(sourceFilter)) return false;
+    }
+    if (targetFilter) {
+      const targetHaystack = [
+        candidate.target_group_id,
+        candidate.target_group_name,
+        candidate.target_link,
+      ].map((value) => String(value || '').toLowerCase()).join(' ');
+      if (!targetHaystack.includes(targetFilter)) return false;
+    }
+    return true;
+  }).sort((a, b) => String(b.updated_at || '').localeCompare(String(a.updated_at || '')));
+  if (!rows.length) {
+    tbody.innerHTML = phase1EmptyRow(9, 'Chưa có ứng viên kéo nhóm phù hợp.');
+    return;
+  }
+  tbody.innerHTML = rows.slice(0, phase1InviteCandidateLimit()).map((candidate) => {
+    const id = candidate.candidate_id || '';
+    const canApprove = phase1InviteCanApprove(candidate);
+    const canSkip = phase1InviteCanSkip(candidate);
+    const canEdit = phase1InviteCanEdit(candidate);
+    const canSelect = phase1InviteCanSelect(candidate);
+    const safeTargetHref = phase1SafeZaloGroupHref(candidate.target_link);
+    const targetLinkHtml = safeTargetHref
+      ? '<a href="' + escHtml(safeTargetHref) + '" target="_blank" rel="noopener noreferrer" class="text-xs text-cyan-300 hover:underline">Mở link</a>'
+      : '<div class="text-xs text-amber-300">' + escHtml(candidate.target_link ? 'Link không an toàn' : 'Thiếu link') + '</div>';
+    const risks = Array.isArray(candidate.risk_flags) && candidate.risk_flags.length
+      ? candidate.risk_flags.map((flag) => phase1Badge(phase1UiLabel(flag), 'text-amber-300 border-amber-900 bg-amber-950/30')).join(' ')
+      : phase1Badge('OK', 'text-emerald-300 border-emerald-900 bg-emerald-950/30');
+    return '<tr>' +
+      '<td>' + (canSelect ? '<input type="checkbox" class="phase1-invite-candidate-check accent-indigo-500" data-candidate-id="' + escHtml(id) + '" />' : '<span class="text-xs text-gray-700">—</span>') + '</td>' +
+      '<td>' + phase1StatusBadge(candidate.approval_status || 'pending') + (candidate.action_id ? '<div class="mt-1 text-xs text-gray-600 mono">' + escHtml(candidate.action_id) + '</div>' : '') + '</td>' +
+      '<td><div class="font-medium text-gray-200">' + escHtml(candidate.recipient_display_name || '—') + '</div><div class="text-xs text-cyan-300 mono">' + escHtml(candidate.recipient_id || '—') + '</div></td>' +
+      '<td><div class="text-gray-300 max-w-[180px] truncate">' + escHtml(candidate.source_group_name || '—') + '</div><div class="text-xs text-gray-600 mono">' + escHtml(candidate.source_group_id || '—') + '</div></td>' +
+      '<td><div class="text-gray-300 max-w-[220px] truncate">' + escHtml(candidate.target_group_name || '—') + '</div><div class="text-xs text-gray-600 mono">' + escHtml(candidate.target_group_id || '—') + '</div>' +
+        targetLinkHtml + '</td>' +
+      '<td>' + escHtml(phase1AccountLabel(candidate.sending_account_id)) + '<div class="text-xs text-gray-600 mono">' + escHtml(candidate.sending_account_id || 'unassigned') + '</div></td>' +
+      '<td><div class="flex gap-1 flex-wrap min-w-[140px]">' + risks + '</div></td>' +
+      '<td><div class="text-gray-300 max-w-[280px] line-clamp-3">' + escHtml(candidate.message_text || '—') + '</div><div class="mt-1 text-xs text-gray-600">' + escHtml(candidate.template_key || '') + '</div></td>' +
+      '<td><div class="campaign-button-row whitespace-nowrap">' +
+        (canApprove ? '<button onclick="approvePhase1InviteCandidate(&quot;' + escHtml(id) + '&quot;)" class="phase1-btn secondary">Duyệt</button>' : '') +
+        (canSkip ? '<button onclick="skipPhase1InviteCandidate(&quot;' + escHtml(id) + '&quot;)" class="phase1-btn secondary">Bỏ qua</button>' : '') +
+        (canEdit ? '<button onclick="editPhase1InviteCandidateMessage(&quot;' + escHtml(id) + '&quot;)" class="phase1-btn secondary">Sửa tin</button>' : '') +
+      '</div></td>' +
+    '</tr>';
+  }).join('');
+}
+
+function renderPhase1InviteStats() {
+  const el = document.getElementById('phase1InviteStatsCards');
+  if (!el) return;
+  const stats = phase1Data.inviteStats || {};
+  const byStatus = stats.by_status || {};
+  const byCluster = stats.by_cluster || {};
+  const topCluster = Object.entries(byCluster).sort((a, b) => Number(b[1] || 0) - Number(a[1] || 0))[0];
+  const targetReady = (phase1Data.inviteTargetGroups || []).filter((group) => group.traffic_status === 'ready').length;
+  const sourceActive = (phase1Data.inviteSourceGroups || []).filter((group) => group.status === 'active').length;
+  const cards = [
+    {
+      title: 'Ứng viên',
+      value: phase1Num(stats.total),
+      meta: 'Sinh hôm nay ' + phase1Num(stats.generated_today),
+      cls: 'text-white',
+      glow: 'rgba(96,165,250,.18)',
+    },
+    {
+      title: 'Chờ duyệt',
+      value: phase1Num(byStatus.pending),
+      meta: 'Approved ' + phase1Num(byStatus.approved) + ' · skipped ' + phase1Num(byStatus.skipped),
+      cls: 'text-amber-300',
+      glow: 'rgba(251,191,36,.16)',
+    },
+    {
+      title: 'Đã xếp hàng',
+      value: phase1Num(byStatus.queued),
+      meta: 'Queued hôm nay ' + phase1Num(stats.queued_today) + ' · sent hôm nay ' + phase1Num(stats.sent_today),
+      cls: 'text-indigo-300',
+      glow: 'rgba(129,140,248,.16)',
+    },
+    {
+      title: 'Nguồn / đích',
+      value: phase1Num(sourceActive) + ' / ' + phase1Num(targetReady),
+      meta: 'Top cụm ' + (topCluster ? (topCluster[0] + ' ' + phase1Num(topCluster[1])) : '—'),
+      cls: 'text-emerald-300',
+      glow: 'rgba(52,211,153,.16)',
+    },
+  ];
+  el.innerHTML = cards.map((card) =>
+    '<div class="rounded-lg border border-gray-800 bg-gray-950/70 p-4 shadow-sm" style="box-shadow:0 16px 40px ' + escHtml(card.glow) + '">' +
+      '<div class="campaign-kpi-label">' + escHtml(card.title) + '</div>' +
+      '<div class="campaign-kpi-value ' + card.cls + '">' + escHtml(card.value) + '</div>' +
+      '<div class="campaign-kpi-meta">' + escHtml(card.meta) + '</div>' +
+    '</div>'
+  ).join('');
 }
 
 function buildPhase1MessageBatchBody(run) {
