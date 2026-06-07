@@ -46,7 +46,7 @@ Additional variables needed before enabling the worker/database write path:
   (`prj_jtYNbGt6G9JxQRo3UGtPyrFQYltO`).
 - GitHub auto-connect to `Tan-Long/zca-js` failed due repository access, but local Vercel builds work.
 - A private deployment repository was created at `https://github.com/kirin017/zca-js-production-2` to unblock Git-based
-  deploy setup without changing the original upstream remote. Commit `a88143a` was pushed to `main`.
+  deploy setup without changing the original upstream remote. Commit `8bb07a8` was pushed to `main`.
 - `vercel git connect https://github.com/kirin017/zca-js-production-2.git --scope huy-nguyens-projects-c152ed35 --yes`
   still fails because the authenticated Vercel account does not have access to that private GitHub repository through
   the Vercel GitHub integration. Authorize the Vercel GitHub App for `kirin017/zca-js-production-2`, then rerun the
@@ -61,11 +61,13 @@ Additional variables needed before enabling the worker/database write path:
 - Vercel preview env could not be set because the Vercel project has no connected Git repository.
 - `SUPABASE_SERVICE_ROLE_KEY` and `DATABASE_URL` were not set because the available Supabase connector does not expose
   those secrets.
-- Production alias `https://zca-js.vercel.app` currently points to the first prebuilt deployment. That deployment is
-  `READY`, but runtime logs showed `sharp` native-module load errors because it was built locally on Windows.
-- The source was fixed by lazy-loading `sharp` only when image metadata is actually needed. Local serverless smoke now
-  passes, but subsequent Vercel deployments were left in `BLOCKED` state by Vercel and were not promoted to the
-  production alias. The latest deployment status must be resolved in Vercel before considering the public URL live.
+- Production alias `https://zca-js.vercel.app` points to direct prebuilt deployment
+  `dpl_F7yyrP7mAeTkcmhoRhrmVbPQaxma` (`https://zca-39x54fpdo-huy-nguyens-projects-c152ed35.vercel.app`), which is
+  `READY`.
+- Verified production endpoints: `/healthz`, `/readyz`, `/`, and `/ui` returned `200`. Runtime logs for the new
+  deployment showed no error or warning entries after verification.
+- The source was fixed by lazy-loading `sharp` only when image metadata is actually needed, and the Vercel entrypoint
+  now exports a Web `fetch` handler object for the Hono app.
 
 ## Remote Setup Commands
 

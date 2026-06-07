@@ -148,7 +148,7 @@ Added on 2026-06-06:
 - payOS and OpenRouter keys are optional and not required for this setup pass.
 - Vercel is linked locally to project `huy-nguyens-projects-c152ed35/zca-js`
   (`prj_jtYNbGt6G9JxQRo3UGtPyrFQYltO`).
-- A private deployment repository is available at `https://github.com/kirin017/zca-js-production-2`; commit `a88143a`
+- A private deployment repository is available at `https://github.com/kirin017/zca-js-production-2`; commit `8bb07a8`
   is pushed to `main`.
 - Vercel Git connection still needs repository authorization for `kirin017/zca-js-production-2` in the Vercel GitHub
   integration.
@@ -157,9 +157,9 @@ Added on 2026-06-06:
 - Vercel production env has `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `ENCRYPTION_KEY`, and `WORKER_SHARED_SECRET`.
 - `SUPABASE_SERVICE_ROLE_KEY` and `DATABASE_URL` still need to be copied from the Supabase dashboard before enabling
   worker/database write paths.
-- The public alias `https://zca-js.vercel.app` is not yet a verified-good app URL. It still points to the first
-  deployment, which hit a `sharp` native-module runtime error. Code now lazy-loads `sharp`, and local serverless smoke
-  passes, but new Vercel deployments were marked `BLOCKED` and not promoted.
+- The public alias `https://zca-js.vercel.app` points to verified direct prebuilt deployment
+  `dpl_F7yyrP7mAeTkcmhoRhrmVbPQaxma`. `/healthz`, `/readyz`, `/`, and `/ui` returned `200`; runtime logs showed no
+  error or warning entries after verification.
 
 The Vercel runtime intentionally blocks stateful QR/listener/bot/mutation routes until a separate ZCA worker is deployed
 or those routes are rewritten to call a worker API/queue.
