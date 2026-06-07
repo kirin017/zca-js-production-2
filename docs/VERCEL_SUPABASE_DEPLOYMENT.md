@@ -46,7 +46,11 @@ Additional variables needed before enabling the worker/database write path:
   (`prj_jtYNbGt6G9JxQRo3UGtPyrFQYltO`).
 - GitHub auto-connect to `Tan-Long/zca-js` failed due repository access, but local Vercel builds work.
 - A private deployment repository was created at `https://github.com/kirin017/zca-js-production-2` to unblock Git-based
-  deploy setup without changing the original upstream remote.
+  deploy setup without changing the original upstream remote. Commit `a88143a` was pushed to `main`.
+- `vercel git connect https://github.com/kirin017/zca-js-production-2.git --scope huy-nguyens-projects-c152ed35 --yes`
+  still fails because the authenticated Vercel account does not have access to that private GitHub repository through
+  the Vercel GitHub integration. Authorize the Vercel GitHub App for `kirin017/zca-js-production-2`, then rerun the
+  same command or connect the repository from the Vercel dashboard.
 - Supabase project `zca-js` was created in `kirin017's Org` (`ucyysfijfeyrzovvgtjo`), region `ap-southeast-1`.
 - Supabase project ref: `pmveigqwlzcelonlzsgg`.
 - Supabase URL: `https://pmveigqwlzcelonlzsgg.supabase.co`.

@@ -148,7 +148,10 @@ Added on 2026-06-06:
 - payOS and OpenRouter keys are optional and not required for this setup pass.
 - Vercel is linked locally to project `huy-nguyens-projects-c152ed35/zca-js`
   (`prj_jtYNbGt6G9JxQRo3UGtPyrFQYltO`).
-- A private deployment repository is available at `https://github.com/kirin017/zca-js-production-2`.
+- A private deployment repository is available at `https://github.com/kirin017/zca-js-production-2`; commit `a88143a`
+  is pushed to `main`.
+- Vercel Git connection still needs repository authorization for `kirin017/zca-js-production-2` in the Vercel GitHub
+  integration.
 - Supabase project `zca-js` is created in `ap-southeast-1` with ref `pmveigqwlzcelonlzsgg`.
 - Remote migrations `initial_zca_production` and `harden_rls_helpers_and_indexes` are applied.
 - Vercel production env has `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `ENCRYPTION_KEY`, and `WORKER_SHARED_SECRET`.
