@@ -6,37 +6,97 @@ artifacts.
 
 Date: 2026-06-07
 
-## Checkpoint 4 - Invite Workflow MCP Tools
+## Controlled Zalo Invite Workflow
 
 ## Request Summary
 
-Add a controlled Zalo invite/kéo nhóm workflow to the main Phase 1 console, with server-backed MCP tools for import,
-candidate generation, review approval/skipping, and enqueueing approved invite candidates.
+Add a controlled Zalo invite/kéo nhóm workflow to the main Phase 1 console, with source/target group import, candidate
+generation, operator review, skip/approve actions, and guarded enqueueing of approved invite messages. The app startup
+and QA target is the main operations console, not the standalone QR console.
 
-## Files Changed So Far
+## Implementation Summary
+
+- Added invite target/source group storage, candidate storage, invite event logging, and pure mapping/message helpers.
+- Added Phase 1 invite routes for importing target/source groups, generating/listing candidates, approving, skipping,
+  editing messages, enqueueing approved candidates, stats, and event history.
+- Added the `Chiến dịch` -> `Kéo nhóm` operator UI with import panels, generation controls, review table, bulk
+  approve/skip, enqueue controls, empty/error states, and mobile/tablet stacking.
+- Added seven MCP tools for the server-backed invite workflow and updated both `mcp/src/index.ts` and the tracked
+  runtime `mcp/dist/index.js`.
+- Hardened the static workflow check so it now fails if MCP source or runtime dist is missing the invite tools.
+
+## Files Changed
 
 - `server/src/ui.ts`
 - `server/src/routes/zalo-phase1.ts`
 - `server/src/store.ts`
 - `server/src/phase1-invite-workflow.ts`
 - `mcp/src/index.ts`
+- `mcp/dist/index.js`
 - `scripts/check-zalo-invite-workflow.ts`
+- `docs/FRONTEND_FINAL_REPORT.md`
 
-## Validation So Far
+## Routes And States Checked
 
-- `node --experimental-strip-types scripts/check-zalo-invite-workflow.ts`: passes after the MCP tools were added. The
-  script already covered the UI workflow markers and failed before this checkpoint on the missing MCP tool entries.
-- `bun run build:esm`: passed in this checkpoint.
-- `bun run lint`: passed in this checkpoint.
+- Existing server on `http://localhost:3324/ui`: returned 200, but it was a stale process and did not contain the new
+  `Kéo nhóm` UI.
+- Worktree verification server: `http://localhost:3334/ui`.
+- `GET http://localhost:3334/`: 200.
+- `GET http://localhost:3334/ui`: 200.
+- `GET http://localhost:3334/accounts`: 200.
+- Main navigation: `Chiến dịch`.
+- Campaign subtab: `Kéo nhóm`.
+- Empty invite dashboard/stats state.
+- Empty candidates table state.
+- Client-side error state from `Xem thử ứng viên` without a campaign id.
+
+## Viewport Coverage
+
+- Desktop: 1440x900.
+- Tablet: 768x1024.
+- Mobile: 390x844.
 
 ## Browser QA Status
 
-Pending final checkpoint. A prior attempt was blocked by a stale existing server and missing `@hono/node-server` in
-`server/`; startup and browser verification need to be resolved and rerun in the final checkpoint.
+- Playwright MCP opened the main app at `http://localhost:3334/ui`, activated `Chiến dịch` -> `Kéo nhóm`, and captured
+  screenshots at all required viewports.
+- Console result: 0 errors. The only warning is the pre-existing Tailwind CDN production warning.
+- Desktop invite view: forms, stats, actions, and table empty state rendered without visible overlap.
+- Tablet invite view: forms stack correctly; the wide candidate table scrolls inside `.campaign-table-wrap`.
+- Mobile invite view: nav, subtabs, stats, forms, CTA rows, enqueue controls, and error state remain usable; the wide
+  candidate table scrolls inside its table wrapper.
+- Screenshot references from Playwright MCP:
+  - `zalo-invite-desktop-1440x900.png`
+  - `zalo-invite-tablet-768x1024.png`
+  - `zalo-invite-mobile-390x844.png`
+
+## Commands Run And Results
+
+- `npm ci` in `server/`: passed; installed runtime dependencies needed to start the main server.
+- `node --experimental-strip-types scripts/check-zalo-invite-workflow.ts`: passed.
+- `bun run lint`: passed.
+- `bun run build:esm`: passed.
+- `bun run build`: passed.
+- `bun run build` in `mcp/`: passed and regenerated MCP runtime dist.
+
+## Accessibility And Production Checks
+
+- Invite workflow uses semantic buttons, inputs, selects, checkboxes, textareas, links, and table markup.
+- Visible focus treatment is inherited from the existing operations design system.
+- Target group links are rendered only when safe and use `rel="noopener noreferrer"`.
+- Candidate selection is only rendered for actionable candidates.
+- Empty/error states are visible and do not crash the UI.
 
 ## Known Limitations
 
 - Google Sheet direct OAuth sync is not included. Import uses pasted/exported JSON rows.
+- Real Zalo login, member scanning, message sending, listener streaming, and queue execution require credentials and
+  were not exercised.
+- The existing Tailwind CDN production warning remains until the frontend gets a build-time CSS pipeline.
+- `server/src/ui.ts` remains a large inline HTML/CSS/JS file; splitting frontend assets is still needed for stronger
+  production maintainability.
+- `npm ci` reported two moderate dependency vulnerabilities in `server/`; `npm audit fix` was not run because it may
+  change dependencies outside this feature scope.
 
 Date: 2026-05-21
 
