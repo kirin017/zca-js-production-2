@@ -2886,10 +2886,12 @@ app.post("/invite-candidates/:candidateId/approve", async (c) => {
     const candidateId = c.req.param("candidateId");
     const candidate = getInviteCandidate(candidateId);
     if (!candidate) return c.json({ ok: false, error: `Invite candidate "${candidateId}" not found` }, 404);
-    if (!candidate.target_link?.trim()) return c.json({ ok: false, error: "Invite candidate is missing target link" }, 400);
 
     const overrideRisk = getBoolean(body, "override_risk", getBoolean(body, "overrideRisk", false));
     const blockingRiskFlags = candidate.risk_flags.filter((flag) => INVITE_APPROVAL_BLOCKING_RISK_FLAGS.has(flag));
+    if (!candidate.target_link?.trim() && !blockingRiskFlags.includes("missing_target_link")) {
+        blockingRiskFlags.push("missing_target_link");
+    }
     if (blockingRiskFlags.length && !overrideRisk) {
         return c.json({
             ok: false,
