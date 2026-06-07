@@ -58,7 +58,7 @@ Minimum done:
 | `pain_or_trigger` |  |
 | `business_goal` | buyer / repeat / membership / ambassador / CTV / leader / referral / POS / point_of_experience / brand_alliance / community |
 | `byt_growth_loop` | product_trial / membership / referral / open_point / build_team / brand_alliance |
-| `brand_concept_ref` | `brand-concept-and-business-model-alignment.md` hoặc override đã duyệt |
+| `brand_concept_ref` | [`brand-concept-and-business-model-alignment.md`](brand-concept-and-business-model-alignment.md) hoặc override đã duyệt |
 | `recommended_group_name` |  |
 | `name_score` | clarity / conversion / trust / segment fit / content fit |
 | `avatar_text_cue` | 1-4 từ |

@@ -2,10 +2,10 @@ import type { API } from "../../dist/apis.js";
 import type { ImageMetadataGetter } from "../../dist/context.js";
 import { saveSession as storeSave, removeAccountSnapshot, removeStoredSession, loadSessions, type StoredSession } from "./store.ts";
 import fs from "node:fs/promises";
-import sharp from "sharp";
 
 const imageMetadataGetter: ImageMetadataGetter = async (filePath) => {
     const data = await fs.readFile(filePath);
+    const sharp = (await import("sharp")).default;
     const metadata = await sharp(data).metadata();
     return {
         height: metadata.height!,

@@ -8,10 +8,10 @@ Hệ thống nhóm Zalo không nên được tạo chỉ để có nhiều nhóm
 Kéo người -> Nuôi tin -> Trải nghiệm -> Mở thẻ/mua lại -> Đại sứ/referral -> CTV/leader/điểm bán/liên minh
 ```
 
-File này dùng kết quả từ `target-customer-research-and-segmentation.md`. Nếu segment chưa có pain/trigger, trust bar,
+File này dùng kết quả từ [`target-customer-research-and-segmentation.md`](target-customer-research-and-segmentation.md). Nếu segment chưa có pain/trigger, trust bar,
 brand fit và source reachability rõ, chưa nên biến nó thành Target Group Blueprint.
 
-Brand concept canonical lấy từ `brand-concept-and-business-model-alignment.md`: BYT là hệ F&B healthy, dinh dưỡng chủ
+Brand concept canonical lấy từ [`brand-concept-and-business-model-alignment.md`](brand-concept-and-business-model-alignment.md): BYT là hệ F&B healthy, dinh dưỡng chủ
 động và cộng đồng B2B2C với slogan "Ăn lành - Uống sạch - Sống yêu thương". Vì vậy group architecture phải phục vụ các
 vòng lặp `product_trial`, `membership`, `referral/ambassador`, `open_point` và `build_team`, không chỉ phục vụ kéo member.
 

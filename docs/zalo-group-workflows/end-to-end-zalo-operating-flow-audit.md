@@ -69,30 +69,30 @@ Owned Group Care Program
 
 | Flow stage | Source docs | Current status | Gap / grill point |
 | --- | --- | --- | --- |
-| Market intelligence | `zalo-community-comprehensive-research-distill.md`, `source-group-discovery-playbook.md` | Good | Cần tách rõ discovery để nghiên cứu thị trường và discovery để tạo invite audience |
-| Brand strategy | `CONTEXT.md`, `brand-concept-and-business-model-alignment.md`, `group-architecture-by-goal-and-customer-segment.md` | Good | Brand concept BYT đã có file riêng; cần giữ file này là gate cho agent/content/sale kit |
-| Group strategy | `group-architecture-by-goal-and-customer-segment.md` | Good | Nhóm lõi đã có membership/trạm chạm/liên minh; cần lưu thành blueprint records khi triển khai thật |
-| Target Group Blueprint | `general-group-setup-and-connection-workflow.md`, `zalo-operating-data-model.md` | Good | Logical schema đã có; cần quyết định lưu Markdown/CSV/JSON hay Phase 1 store |
-| Operating libraries | `zalo-operating-library-registry.md`, `zalo-operating-data-model.md` | Good in docs, not persisted | Cần lưu Account/Group/Customer/Data Library để lookup recovery, owner, role, context và provenance |
-| Business inventory | `business-inventory-and-kb-registry.md`, `zalo-operating-data-model.md` | Good in docs, not persisted | Cần chuẩn hóa Product/SKU, Offer/Pricing, Policy/Guardrail, Program/Campaign, Partner/Leader, Asset/Rights, Fulfillment trước khi scale bot/sale/content |
-| Group identity/naming/avatar | `optimized-zalo-group-naming-strategy.md` | Good | Có score, output pack, avatar cue; cần asset workflow thật nếu gen ảnh hàng loạt |
-| Account readiness/profile | `zalo-account-readiness-and-profile-blueprint.md`, `zalo-operating-data-model.md` | Good in docs, not persisted | Có SIM/profile/health/readiness, primary mobile session và QR recovery model; cần quyết định inventory lưu ở đâu |
-| Group setup | `general-group-setup-and-connection-workflow.md` | Good in docs, partial in queue | Phase 1 queue chưa có action type cho create group, avatar, settings, role, owner transfer |
-| Source discovery | `source-group-discovery-playbook.md` | Good | Browser adapter output contract đã có trong agent runner; cần link rõ sang candidate DB import |
-| Approved invite audience | `CONTEXT.md`, `invite-conversion-pack-playbook.md`, `zalo-operating-data-model.md` | Good | Logical schema đã có; cần quyết định storage |
-| Invite conversion | `invite-conversion-pack-playbook.md` | Good | Metrics và templates đủ; cần enforce opt-out/negative feedback ở queue layer khi chạy thật |
-| New member onboarding | `owned-group-care-and-moderation-playbook.md` | Good | Silent onboarding/private drip/public batch đã rõ |
-| Group care content | `owned-group-care-and-moderation-playbook.md`, `zalo-community-comprehensive-research-distill.md`, `zalo-operating-data-model.md` | Medium | `Content Memory` schema đã có; `Content Quality Gate` score formula còn thiếu |
-| Unified private bot | `CONTEXT.md`, `invite-conversion-pack-playbook.md`, `owned-group-care-and-moderation-playbook.md` | Good in docs, partial in code | Code Phase 1 role vẫn là `inbox_sale`/`cskh`; cần map sang unified private bot mode hoặc đổi model |
-| Sales/CTV/CSKH handoff | `invite-conversion-pack-playbook.md`, `owned-group-care-and-moderation-playbook.md` | Good | `Sales Handoff Task` có field; CTV/CSKH task chưa tách schema riêng |
-| Sale kit conversion/follow-up | `sale-kit-conversion-and-follow-up-playbook.md`, `zalo-operating-data-model.md` | Good in docs, not persisted | Có `Sale Kit Pack`, eligibility, follow-up và usage log; cần quyết định lưu JSON/CSV hay Phase 1 store |
-| Quote follow-up | `quote-follow-up-playbook.md`, `zalo-operating-data-model.md` | Good in docs, not persisted | Có state/policy/logical schema; cần quyết định lưu chung care log hay record riêng |
-| Customer state/level | `customer-state-and-level-model.md`, `zalo-operating-data-model.md` | Good in docs, not persisted | Có multi-axis state và level model; cần quyết định lưu trong profile hay bảng/state riêng |
-| Customer profile/memory | `owned-group-care-and-moderation-playbook.md`, `zalo-operating-data-model.md` | Good in docs, partial in code | Logical schema đã có; server hiện có memory đơn giản, chưa persist đủ consent/expiry/sensitivity |
-| Open community/moderation | `owned-group-care-and-moderation-playbook.md` | Good in docs, partial in queue | SDK có delete/remove/block nhưng Phase 1 queue chưa có moderation action types |
-| Operating snapshot/reporting | `general-group-setup-and-connection-workflow.md`, `zalo-operating-data-model.md` | Good | Logical schema đã có; chưa có persisted dashboard cho `Group Operating Snapshot` |
-| Agent runner | `agent-runner-operating-model.md` | Good | Agent job types khớp docs; moderation/setup/private bot implementation jobs chưa tách |
-| Cross-channel engagement | `owned-group-care-and-moderation-playbook.md` | Paused but documented | Không tiếp tục boost metrics khi chưa mở lại nhánh này |
+| Market intelligence | [`zalo-community-comprehensive-research-distill.md`](zalo-community-comprehensive-research-distill.md), [`source-group-discovery-playbook.md`](source-group-discovery-playbook.md) | Good | Cần tách rõ discovery để nghiên cứu thị trường và discovery để tạo invite audience |
+| Brand strategy | [`CONTEXT.md`](CONTEXT.md), [`brand-concept-and-business-model-alignment.md`](brand-concept-and-business-model-alignment.md), [`group-architecture-by-goal-and-customer-segment.md`](group-architecture-by-goal-and-customer-segment.md) | Good | Brand concept BYT đã có file riêng; cần giữ file này là gate cho agent/content/sale kit |
+| Group strategy | [`group-architecture-by-goal-and-customer-segment.md`](group-architecture-by-goal-and-customer-segment.md) | Good | Nhóm lõi đã có membership/trạm chạm/liên minh; cần lưu thành blueprint records khi triển khai thật |
+| Target Group Blueprint | [`general-group-setup-and-connection-workflow.md`](general-group-setup-and-connection-workflow.md), [`zalo-operating-data-model.md`](zalo-operating-data-model.md) | Good | Logical schema đã có; cần quyết định lưu Markdown/CSV/JSON hay Phase 1 store |
+| Operating libraries | [`zalo-operating-library-registry.md`](zalo-operating-library-registry.md), [`zalo-operating-data-model.md`](zalo-operating-data-model.md) | Good in docs, not persisted | Cần lưu Account/Group/Customer/Data Library để lookup recovery, owner, role, context và provenance |
+| Business inventory | [`business-inventory-and-kb-registry.md`](business-inventory-and-kb-registry.md), [`zalo-operating-data-model.md`](zalo-operating-data-model.md) | Good in docs, not persisted | Cần chuẩn hóa Product/SKU, Offer/Pricing, Policy/Guardrail, Program/Campaign, Partner/Leader, Asset/Rights, Fulfillment trước khi scale bot/sale/content |
+| Group identity/naming/avatar | [`optimized-zalo-group-naming-strategy.md`](optimized-zalo-group-naming-strategy.md) | Good | Có score, output pack, avatar cue; cần asset workflow thật nếu gen ảnh hàng loạt |
+| Account readiness/profile | [`zalo-account-readiness-and-profile-blueprint.md`](zalo-account-readiness-and-profile-blueprint.md), [`zalo-operating-data-model.md`](zalo-operating-data-model.md) | Good in docs, not persisted | Có SIM/profile/health/readiness, primary mobile session và QR recovery model; cần quyết định inventory lưu ở đâu |
+| Group setup | [`general-group-setup-and-connection-workflow.md`](general-group-setup-and-connection-workflow.md) | Good in docs, partial in queue | Phase 1 queue chưa có action type cho create group, avatar, settings, role, owner transfer |
+| Source discovery | [`source-group-discovery-playbook.md`](source-group-discovery-playbook.md) | Good | Browser adapter output contract đã có trong agent runner; cần link rõ sang candidate DB import |
+| Approved invite audience | [`CONTEXT.md`](CONTEXT.md), [`invite-conversion-pack-playbook.md`](invite-conversion-pack-playbook.md), [`zalo-operating-data-model.md`](zalo-operating-data-model.md) | Good | Logical schema đã có; cần quyết định storage |
+| Invite conversion | [`invite-conversion-pack-playbook.md`](invite-conversion-pack-playbook.md) | Good | Metrics và templates đủ; cần enforce opt-out/negative feedback ở queue layer khi chạy thật |
+| New member onboarding | [`owned-group-care-and-moderation-playbook.md`](owned-group-care-and-moderation-playbook.md) | Good | Silent onboarding/private drip/public batch đã rõ |
+| Group care content | [`owned-group-care-and-moderation-playbook.md`](owned-group-care-and-moderation-playbook.md), [`zalo-community-comprehensive-research-distill.md`](zalo-community-comprehensive-research-distill.md), [`zalo-operating-data-model.md`](zalo-operating-data-model.md) | Medium | `Content Memory` schema đã có; `Content Quality Gate` score formula còn thiếu |
+| Unified private bot | [`CONTEXT.md`](CONTEXT.md), [`invite-conversion-pack-playbook.md`](invite-conversion-pack-playbook.md), [`owned-group-care-and-moderation-playbook.md`](owned-group-care-and-moderation-playbook.md) | Good in docs, partial in code | Code Phase 1 role vẫn là `inbox_sale`/`cskh`; cần map sang unified private bot mode hoặc đổi model |
+| Sales/CTV/CSKH handoff | [`invite-conversion-pack-playbook.md`](invite-conversion-pack-playbook.md), [`owned-group-care-and-moderation-playbook.md`](owned-group-care-and-moderation-playbook.md) | Good | `Sales Handoff Task` có field; CTV/CSKH task chưa tách schema riêng |
+| Sale kit conversion/follow-up | [`sale-kit-conversion-and-follow-up-playbook.md`](sale-kit-conversion-and-follow-up-playbook.md), [`zalo-operating-data-model.md`](zalo-operating-data-model.md) | Good in docs, not persisted | Có `Sale Kit Pack`, eligibility, follow-up và usage log; cần quyết định lưu JSON/CSV hay Phase 1 store |
+| Quote follow-up | [`quote-follow-up-playbook.md`](quote-follow-up-playbook.md), [`zalo-operating-data-model.md`](zalo-operating-data-model.md) | Good in docs, not persisted | Có state/policy/logical schema; cần quyết định lưu chung care log hay record riêng |
+| Customer state/level | [`customer-state-and-level-model.md`](customer-state-and-level-model.md), [`zalo-operating-data-model.md`](zalo-operating-data-model.md) | Good in docs, not persisted | Có multi-axis state và level model; cần quyết định lưu trong profile hay bảng/state riêng |
+| Customer profile/memory | [`owned-group-care-and-moderation-playbook.md`](owned-group-care-and-moderation-playbook.md), [`zalo-operating-data-model.md`](zalo-operating-data-model.md) | Good in docs, partial in code | Logical schema đã có; server hiện có memory đơn giản, chưa persist đủ consent/expiry/sensitivity |
+| Open community/moderation | [`owned-group-care-and-moderation-playbook.md`](owned-group-care-and-moderation-playbook.md) | Good in docs, partial in queue | SDK có delete/remove/block nhưng Phase 1 queue chưa có moderation action types |
+| Operating snapshot/reporting | [`general-group-setup-and-connection-workflow.md`](general-group-setup-and-connection-workflow.md), [`zalo-operating-data-model.md`](zalo-operating-data-model.md) | Good | Logical schema đã có; chưa có persisted dashboard cho `Group Operating Snapshot` |
+| Agent runner | [`agent-runner-operating-model.md`](agent-runner-operating-model.md) | Good | Agent job types khớp docs; moderation/setup/private bot implementation jobs chưa tách |
+| Cross-channel engagement | [`owned-group-care-and-moderation-playbook.md`](owned-group-care-and-moderation-playbook.md) | Paused but documented | Không tiếp tục boost metrics khi chưa mở lại nhánh này |
 
 ## 4. Implementation Reality Check
 
@@ -156,7 +156,7 @@ nhất thiết là người bấm tay từng action.
 
 ### Gap 1: Master Data Schema
 
-Initial logical schema đã được tạo ở `zalo-operating-data-model.md` cho:
+Initial logical schema đã được tạo ở [`zalo-operating-data-model.md`](zalo-operating-data-model.md) cho:
 
 - `Zalo Operating Library Registry`
 - `Account Library`

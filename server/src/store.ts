@@ -1,12 +1,16 @@
 import "./env.ts";
-import { readFileSync, writeFileSync, existsSync, mkdirSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
+import { readJsonFile, writeJsonFileAtomic } from "./json-file.ts";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const DATA_DIR = process.env.DATA_DIR ?? join(__dirname, "..", "data");
 const FILE = join(DATA_DIR, "store.json");
 const METHOD_STATUS_FILE = join(DATA_DIR, "method-status.json");
+
+export function getDataDir(): string {
+    return DATA_DIR;
+}
 
 export type StoredSession = {
     accountId: string;
@@ -610,12 +614,7 @@ function normalizeStoreData(raw: unknown): StoreData {
 }
 
 function read(): StoreData {
-    if (!existsSync(FILE)) return emptyStoreData();
-    try {
-        return normalizeStoreData(JSON.parse(readFileSync(FILE, "utf-8")));
-    } catch {
-        return emptyStoreData();
-    }
+    return normalizeStoreData(readJsonFile(FILE, emptyStoreData()));
 }
 
 let cache: StoreData | null = null;
@@ -626,11 +625,7 @@ function get(): StoreData {
 }
 
 function flush(): void {
-    const dir = dirname(FILE);
-    if (!existsSync(dir)) {
-        mkdirSync(dir, { recursive: true });
-    }
-    writeFileSync(FILE, JSON.stringify(get(), null, 2), "utf-8");
+    writeJsonFileAtomic(FILE, get());
 }
 
 export function loadSessions(): StoredSession[] {
@@ -1638,16 +1633,9 @@ export function saveAgentJob(job: StoredAgentJob): StoredAgentJob {
 export type MethodStatusMap = Record<string, { status: string; error?: string }>;
 
 export function loadMethodStatus(): MethodStatusMap {
-    if (!existsSync(METHOD_STATUS_FILE)) return {};
-    try {
-        return JSON.parse(readFileSync(METHOD_STATUS_FILE, "utf-8"));
-    } catch {
-        return {};
-    }
+    return readJsonFile(METHOD_STATUS_FILE, {});
 }
 
 export function saveMethodStatus(data: MethodStatusMap): void {
-    const dir = dirname(METHOD_STATUS_FILE);
-    if (!existsSync(dir)) mkdirSync(dir, { recursive: true });
-    writeFileSync(METHOD_STATUS_FILE, JSON.stringify(data, null, 2), "utf-8");
+    writeJsonFileAtomic(METHOD_STATUS_FILE, data);
 }

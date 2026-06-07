@@ -33,7 +33,7 @@ Mỗi nhóm đích nên có blueprint tối thiểu:
 | `entry_promise` | Lời hứa chính khiến đúng tệp muốn vào nhóm |
 | `target_segment` | Chân dung/tệp khách phù hợp |
 | `byt_growth_loop` | Nhóm phục vụ vòng lặp BYT nào: product_trial, membership, referral, open_point, build_team, brand_alliance |
-| `brand_concept_ref` | Link/ref tới `brand-concept-and-business-model-alignment.md` hoặc override đã duyệt |
+| `brand_concept_ref` | Link/ref tới [`brand-concept-and-business-model-alignment.md`](brand-concept-and-business-model-alignment.md) hoặc override đã duyệt |
 | `group_name` | Tên nhóm đã tối ưu theo Entry Promise |
 | `group_identity_direction` | Hướng avatar/visual/text cue |
 | `group_mode` | `closed_broadcast` hoặc `interactive_community` |

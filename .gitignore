@@ -139,6 +139,34 @@ data/store.json
 server/data/*
 !server/data/method-status.json
 server/bun.lock
+server/build/
+
+# Local cleanup artifacts and ad hoc root files
+artifacts/local/
+.playwright-mcp/
+.vercel/
+.codex/skills/brand-content-recreator/
+.codex/skills/meta-harness/
+/plans/
+docs/archive/**
+!docs/archive/
+!docs/archive/README.md
+outputs/*
+!outputs/README.md
+server/src/**/*.js
+server/src/**/*.d.ts
+api/*.d.ts
+/*.png
+/*.jpg
+/*.jpeg
+/*.webp
+/*.xlsx
+/*.csv
+/*.bak
+/*.create-groups-results.json
+/*.create-groups.log
 
 # macOS Finder files
 .DS_Store
+
+.vercel

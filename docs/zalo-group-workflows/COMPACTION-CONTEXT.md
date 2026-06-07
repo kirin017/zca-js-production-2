@@ -45,64 +45,64 @@ market intelligence
 
 Khi cần tiếp tục nhanh sau compaction:
 
-1. `docs/zalo-group-workflows/CONTEXT.md`
-2. `docs/zalo-group-workflows/COMPACTION-CONTEXT.md`
-3. `docs/zalo-group-workflows/README.md`
-4. `docs/zalo-group-workflows/reader-guide-and-implementation-plan.md`
-5. `docs/zalo-group-workflows/implementation-status-matrix.md`
-6. `docs/zalo-group-workflows/operator-template-pack.md`
-7. `docs/zalo-group-workflows/brand-concept-and-business-model-alignment.md`
-8. `docs/zalo-group-workflows/first-7-days-operating-sop.md`
-9. `docs/zalo-group-workflows/end-to-end-zalo-operating-flow-audit.md`
-10. `docs/zalo-group-workflows/zalo-operating-data-model.md`
-11. `docs/zalo-group-workflows/zalo-operating-library-registry.md`
-12. `docs/zalo-group-workflows/business-inventory-and-kb-registry.md`
+1. [`docs/zalo-group-workflows/CONTEXT.md`](CONTEXT.md)
+2. [`docs/zalo-group-workflows/COMPACTION-CONTEXT.md`](COMPACTION-CONTEXT.md)
+3. [`docs/zalo-group-workflows/README.md`](README.md)
+4. [`docs/zalo-group-workflows/reader-guide-and-implementation-plan.md`](reader-guide-and-implementation-plan.md)
+5. [`docs/zalo-group-workflows/implementation-status-matrix.md`](implementation-status-matrix.md)
+6. [`docs/zalo-group-workflows/operator-template-pack.md`](operator-template-pack.md)
+7. [`docs/zalo-group-workflows/brand-concept-and-business-model-alignment.md`](brand-concept-and-business-model-alignment.md)
+8. [`docs/zalo-group-workflows/first-7-days-operating-sop.md`](first-7-days-operating-sop.md)
+9. [`docs/zalo-group-workflows/end-to-end-zalo-operating-flow-audit.md`](end-to-end-zalo-operating-flow-audit.md)
+10. [`docs/zalo-group-workflows/zalo-operating-data-model.md`](zalo-operating-data-model.md)
+11. [`docs/zalo-group-workflows/zalo-operating-library-registry.md`](zalo-operating-library-registry.md)
+12. [`docs/zalo-group-workflows/business-inventory-and-kb-registry.md`](business-inventory-and-kb-registry.md)
 13. File playbook liên quan trực tiếp đến yêu cầu hiện tại.
 
 ### Full Zalo Group Planning
 
 Khi cần lập plan tổng thể:
 
-1. `docs/zalo-group-workflows/CONTEXT.md`
-2. `docs/zalo-group-workflows/reader-guide-and-implementation-plan.md`
-3. `docs/zalo-group-workflows/operator-template-pack.md`
-4. `docs/zalo-group-workflows/first-7-days-operating-sop.md`
-5. `docs/zalo-group-workflows/end-to-end-zalo-operating-flow-audit.md`
-6. `docs/zalo-group-workflows/zalo-operating-data-model.md`
-7. `docs/zalo-group-workflows/zalo-operating-library-registry.md`
-8. `docs/zalo-group-workflows/business-inventory-and-kb-registry.md`
-9. `docs/zalo-group-workflows/brand-concept-and-business-model-alignment.md`
-10. `docs/zalo-group-workflows/zalo-community-comprehensive-research-distill.md`
-11. `docs/zalo-group-workflows/target-customer-research-and-segmentation.md`
-12. `docs/zalo-group-workflows/leader-pos-profile-and-group-development-playbook.md`
-13. `docs/zalo-group-workflows/group-architecture-by-goal-and-customer-segment.md`
-14. `docs/zalo-group-workflows/optimized-zalo-group-naming-strategy.md`
-15. `docs/zalo-group-workflows/zalo-account-readiness-and-profile-blueprint.md`
-16. `docs/zalo-group-workflows/invite-conversion-pack-playbook.md`
-17. `docs/zalo-group-workflows/owned-group-care-and-moderation-playbook.md`
-18. `docs/zalo-group-workflows/customer-state-and-level-model.md`
-19. `docs/zalo-group-workflows/sale-kit-conversion-and-follow-up-playbook.md`
-20. `docs/zalo-group-workflows/quote-follow-up-playbook.md`
-21. `docs/zalo-group-workflows/agent-runner-operating-model.md`
+1. [`docs/zalo-group-workflows/CONTEXT.md`](CONTEXT.md)
+2. [`docs/zalo-group-workflows/reader-guide-and-implementation-plan.md`](reader-guide-and-implementation-plan.md)
+3. [`docs/zalo-group-workflows/operator-template-pack.md`](operator-template-pack.md)
+4. [`docs/zalo-group-workflows/first-7-days-operating-sop.md`](first-7-days-operating-sop.md)
+5. [`docs/zalo-group-workflows/end-to-end-zalo-operating-flow-audit.md`](end-to-end-zalo-operating-flow-audit.md)
+6. [`docs/zalo-group-workflows/zalo-operating-data-model.md`](zalo-operating-data-model.md)
+7. [`docs/zalo-group-workflows/zalo-operating-library-registry.md`](zalo-operating-library-registry.md)
+8. [`docs/zalo-group-workflows/business-inventory-and-kb-registry.md`](business-inventory-and-kb-registry.md)
+9. [`docs/zalo-group-workflows/brand-concept-and-business-model-alignment.md`](brand-concept-and-business-model-alignment.md)
+10. [`docs/zalo-group-workflows/zalo-community-comprehensive-research-distill.md`](zalo-community-comprehensive-research-distill.md)
+11. [`docs/zalo-group-workflows/target-customer-research-and-segmentation.md`](target-customer-research-and-segmentation.md)
+12. [`docs/zalo-group-workflows/leader-pos-profile-and-group-development-playbook.md`](leader-pos-profile-and-group-development-playbook.md)
+13. [`docs/zalo-group-workflows/group-architecture-by-goal-and-customer-segment.md`](group-architecture-by-goal-and-customer-segment.md)
+14. [`docs/zalo-group-workflows/optimized-zalo-group-naming-strategy.md`](optimized-zalo-group-naming-strategy.md)
+15. [`docs/zalo-group-workflows/zalo-account-readiness-and-profile-blueprint.md`](zalo-account-readiness-and-profile-blueprint.md)
+16. [`docs/zalo-group-workflows/invite-conversion-pack-playbook.md`](invite-conversion-pack-playbook.md)
+17. [`docs/zalo-group-workflows/owned-group-care-and-moderation-playbook.md`](owned-group-care-and-moderation-playbook.md)
+18. [`docs/zalo-group-workflows/customer-state-and-level-model.md`](customer-state-and-level-model.md)
+19. [`docs/zalo-group-workflows/sale-kit-conversion-and-follow-up-playbook.md`](sale-kit-conversion-and-follow-up-playbook.md)
+20. [`docs/zalo-group-workflows/quote-follow-up-playbook.md`](quote-follow-up-playbook.md)
+21. [`docs/zalo-group-workflows/agent-runner-operating-model.md`](agent-runner-operating-model.md)
 
 ### Implementation Planning
 
 Khi cần biến plan thành hệ thống agent/API/MCP:
 
-1. `CONTEXT-MAP.md`
-2. `src/CONTEXT.md`
-3. `server/CONTEXT.md`
-4. `mcp/CONTEXT.md`
-5. `docs/community-commerce-os/technical-zalo-zca-js-community-growth.md`
-6. `docs/community-commerce-os/technical-ai-chatbot-agent-omnichannel.md`
-7. `docs/community-commerce-os/technical-ai-media-factory-content-flows.md`
-8. `docs/community-commerce-os/people-kanban-zalo-operating-model.md`
-9. `docs/zalo-group-workflows/reader-guide-and-implementation-plan.md`
-10. `docs/zalo-group-workflows/implementation-status-matrix.md`
-11. `docs/zalo-group-workflows/zalo-operating-data-model.md`
-12. `docs/zalo-group-workflows/zalo-operating-library-registry.md`
-13. `docs/zalo-group-workflows/business-inventory-and-kb-registry.md`
-14. `docs/zalo-group-workflows/agent-runner-operating-model.md`
+1. [`CONTEXT-MAP.md`](../../CONTEXT-MAP.md)
+2. [`src/CONTEXT.md`](../../src/CONTEXT.md)
+3. [`server/CONTEXT.md`](../../server/CONTEXT.md)
+4. [`mcp/CONTEXT.md`](../../mcp/CONTEXT.md)
+5. [`docs/community-commerce-os/technical-zalo-zca-js-community-growth.md`](../community-commerce-os/technical-zalo-zca-js-community-growth.md)
+6. [`docs/community-commerce-os/technical-ai-chatbot-agent-omnichannel.md`](../community-commerce-os/technical-ai-chatbot-agent-omnichannel.md)
+7. [`docs/community-commerce-os/technical-ai-media-factory-content-flows.md`](../community-commerce-os/technical-ai-media-factory-content-flows.md)
+8. [`docs/community-commerce-os/people-kanban-zalo-operating-model.md`](../community-commerce-os/people-kanban-zalo-operating-model.md)
+9. [`docs/zalo-group-workflows/reader-guide-and-implementation-plan.md`](reader-guide-and-implementation-plan.md)
+10. [`docs/zalo-group-workflows/implementation-status-matrix.md`](implementation-status-matrix.md)
+11. [`docs/zalo-group-workflows/zalo-operating-data-model.md`](zalo-operating-data-model.md)
+12. [`docs/zalo-group-workflows/zalo-operating-library-registry.md`](zalo-operating-library-registry.md)
+13. [`docs/zalo-group-workflows/business-inventory-and-kb-registry.md`](business-inventory-and-kb-registry.md)
+14. [`docs/zalo-group-workflows/agent-runner-operating-model.md`](agent-runner-operating-model.md)
 
 ### Source Pattern Lookup
 
@@ -128,7 +128,7 @@ Các quyết định đang chốt:
 | Membership cards | Các thẻ Giọt Lành Yêu Thương, Ban Mai Thức Giấc, Bình Minh Rực Rỡ, Mặt Trời Bé Con là brand anchors từ DOCX nhưng giá/quyền lợi chỉ được bot/sale dùng khi đã approved trong Business Inventory |
 | Brand alliance and point of experience | `Trạm chạm` và `Liên Minh Thương Hiệu` là nhánh B2B2C chính: phải có QR/source tracking, policy, data rights, dispute handling và partner responsibility; không coi là điểm bán sỉ đơn giản |
 | Zalo operating | `Zalo Operating` là lớp vận hành kiểm soát bên trong `Zalo Community OS`, không phải tên mới cho toàn bộ strategy và không thay thế playbook riêng; dùng để nối spine, data model, role, queue, care, bot mode, metrics và audit |
-| Zalo operating data model | Initial logical schema đã được lưu ở `zalo-operating-data-model.md`; dùng lại term canonical, không tạo alias snapshot mới mà dùng `Group Operating Snapshot` |
+| Zalo operating data model | Initial logical schema đã được lưu ở [`zalo-operating-data-model.md`](zalo-operating-data-model.md); dùng lại term canonical, không tạo alias snapshot mới mà dùng `Group Operating Snapshot` |
 | Zalo operating libraries | Dùng `Zalo Operating Library Registry` gồm Account Library, Group Library, Customer Library và Data Library để tra cứu account/group/customer/data; không vận hành bằng Excel rời hoặc tên nick/group rời |
 | Business inventory | Dùng `Business Inventory Registry` cho sản phẩm/SKU, offer/giá, policy/guardrail, chương trình, đối tác/leader, asset/quyền dùng và fulfillment; bot/sale/content không tự bịa giá/chính sách/claim/quyền lợi |
 | Target customer research | Dùng `Target Customer Research Pack` trước Group Strategy để chốt segment, pain/trigger, trust bar, objection, brand fit, source reachability, allowed promises và avoid claims; không coi demographic label hoặc Excel group list là đủ |

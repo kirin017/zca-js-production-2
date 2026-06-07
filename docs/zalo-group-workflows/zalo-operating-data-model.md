@@ -6,7 +6,7 @@ nguồn sự thật thay vì dựa vào Excel rời, prompt history hoặc chat 
 
 ## 1. Boundary
 
-Không tạo khái niệm mới nếu đã có term chuẩn trong `CONTEXT.md`.
+Không tạo khái niệm mới nếu đã có term chuẩn trong [`CONTEXT.md`](CONTEXT.md).
 
 | Dữ liệu | Term canonical | Không dùng |
 | --- | --- | --- |
@@ -201,7 +201,7 @@ MVP invariant:
 ### Business Inventory Registry Records
 
 Business Inventory Registry là logical schema tổng quát. Chi tiết vận hành nằm ở
-`business-inventory-and-kb-registry.md`.
+[`business-inventory-and-kb-registry.md`](business-inventory-and-kb-registry.md).
 
 | Record | Required fields tối thiểu | Dùng cho |
 | --- | --- | --- |

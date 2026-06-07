@@ -7,7 +7,7 @@ Zalo mà không bỏ qua kiểm soát chất lượng, quyền riêng tư, quota
 
 Agent được phép làm việc nặng:
 
-- đọc `brand-concept-and-business-model-alignment.md` để giữ output đúng BYT concept;
+- đọc [`brand-concept-and-business-model-alignment.md`](brand-concept-and-business-model-alignment.md) để giữ output đúng BYT concept;
 - mở rộng nguồn nhóm;
 - nhập link/candidate;
 - dedupe;

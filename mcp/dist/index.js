@@ -154,8 +154,52 @@ async function main() {
                         campaign_id: { type: "string" },
                         template_id: { type: "string" },
                         payload: { type: "object" },
+                        authorization_status: {
+                            type: "string",
+                            enum: [
+                                "draft",
+                                "queued",
+                                "auto_approved_by_policy",
+                                "human_approval_required",
+                                "human_approved",
+                                "rejected",
+                                "blocked",
+                            ],
+                        },
+                        authorization_policy_id: { type: "string" },
+                        authorization_reason: { type: "string" },
+                        risk_level: { type: "string", enum: ["low", "medium", "high", "asset_critical"] },
+                        requires_human_approval: { type: "boolean" },
+                        approved_by: { type: "string" },
                     },
                     required: ["type", "account_id", "target_type", "target_id"],
+                },
+            },
+            {
+                name: "phase1_approve_action",
+                description: "[Phase1] Grant human Run Authorization for a queued action",
+                inputSchema: {
+                    type: "object",
+                    properties: {
+                        action_id: { type: "string" },
+                        approved_by: { type: "string" },
+                        authorization_reason: { type: "string" },
+                    },
+                    required: ["action_id"],
+                },
+            },
+            {
+                name: "phase1_block_action",
+                description: "[Phase1] Block an action by Run Authorization with a reason",
+                inputSchema: {
+                    type: "object",
+                    properties: {
+                        action_id: { type: "string" },
+                        operator: { type: "string" },
+                        reason: { type: "string" },
+                        authorization_reason: { type: "string" },
+                    },
+                    required: ["action_id"],
                 },
             },
             {
@@ -173,6 +217,54 @@ async function main() {
                 name: "phase1_get_dashboard",
                 description: "[Phase1] Get the account, queue, phone, group, inbox, notification, and funnel dashboard",
                 inputSchema: { type: "object", properties: {} },
+            },
+            {
+                name: "phase1_list_operating_registry",
+                description: "[Phase1] List/search Zalo Operating Registry records",
+                inputSchema: {
+                    type: "object",
+                    properties: {
+                        library: { type: "string", enum: ["account", "group", "customer", "data", "business_inventory"] },
+                        status: { type: "string" },
+                        q: { type: "string" },
+                        related_account_id: { type: "string" },
+                        related_group_id: { type: "string" },
+                        related_customer_id: { type: "string" },
+                        limit: { type: "number" },
+                    },
+                },
+            },
+            {
+                name: "phase1_upsert_operating_registry",
+                description: "[Phase1] Create or update a Zalo Operating Registry record",
+                inputSchema: {
+                    type: "object",
+                    properties: {
+                        record_id: { type: "string" },
+                        library: { type: "string", enum: ["account", "group", "customer", "data", "business_inventory"] },
+                        name: { type: "string" },
+                        status: { type: "string" },
+                        owner: { type: "string" },
+                        source_ref: { type: "string" },
+                        version: { type: "string" },
+                        related_account_ids: { oneOf: [{ type: "string" }, { type: "array", items: { type: "string" } }] },
+                        related_group_ids: { oneOf: [{ type: "string" }, { type: "array", items: { type: "string" } }] },
+                        related_customer_ids: { oneOf: [{ type: "string" }, { type: "array", items: { type: "string" } }] },
+                        tags: { oneOf: [{ type: "string" }, { type: "array", items: { type: "string" } }] },
+                        payload: { type: "object" },
+                    },
+                    required: ["library"],
+                },
+            },
+            {
+                name: "phase1_get_operating_context",
+                description: "[Phase1] Get compact operating context for agents",
+                inputSchema: {
+                    type: "object",
+                    properties: {
+                        limit: { type: "number" },
+                    },
+                },
             },
             {
                 name: "phase1_create_agent_job",
@@ -1051,11 +1143,39 @@ async function main() {
             method: "POST",
             body: JSON.stringify(a),
         }),
+        phase1_approve_action: (a) => phase1Request(`/phase1/action-queue/${encodeURIComponent(String(a.action_id))}/approve`, {
+            method: "POST",
+            body: JSON.stringify(a),
+        }),
+        phase1_block_action: (a) => phase1Request(`/phase1/action-queue/${encodeURIComponent(String(a.action_id))}/block`, {
+            method: "POST",
+            body: JSON.stringify(a),
+        }),
         phase1_run_next_action: (a) => phase1Request("/phase1/action-queue/run-next", {
             method: "POST",
             body: JSON.stringify(a),
         }),
         phase1_get_dashboard: () => phase1Request("/phase1/dashboard"),
+        phase1_list_operating_registry: (a) => {
+            const params = new URLSearchParams();
+            for (const key of ["library", "status", "q", "related_account_id", "related_group_id", "related_customer_id", "limit"]) {
+                if (a[key] !== undefined)
+                    params.set(key, String(a[key]));
+            }
+            const query = params.toString();
+            return phase1Request(`/phase1/operating-registry${query ? `?${query}` : ""}`);
+        },
+        phase1_upsert_operating_registry: (a) => phase1Request("/phase1/operating-registry", {
+            method: "POST",
+            body: JSON.stringify(a),
+        }),
+        phase1_get_operating_context: (a) => {
+            const params = new URLSearchParams();
+            if (a.limit !== undefined)
+                params.set("limit", String(a.limit));
+            const query = params.toString();
+            return phase1Request(`/phase1/operating-context${query ? `?${query}` : ""}`);
+        },
         phase1_create_agent_job: (a) => phase1Request("/phase1/agent-jobs", {
             method: "POST",
             body: JSON.stringify(a),

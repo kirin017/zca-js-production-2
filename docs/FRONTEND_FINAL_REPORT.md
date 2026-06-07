@@ -1,5 +1,9 @@
 # Frontend Final Report
 
+Current source of truth: use the latest dated section first. Older sections are retained as historical notes, and old
+browser evidence has been moved to `docs/archive/frontend-qa-legacy/` so `docs/frontend-qa/` can hold only current QA
+artifacts.
+
 Date: 2026-05-21
 
 ## Request Summary
@@ -1160,3 +1164,264 @@ Known limitations:
   and browser QA verifies the relogin UI path.
 - Zalo can still decide how it classifies refreshed web sessions, but this app now reuses the saved local IMEI/client
   and protects relogin with the stored UID when available.
+
+## Unified Dark Operations Redesign Pass
+
+Date: 2026-06-01
+
+Request summary:
+
+- Audit and redesign the frontend UI.
+- Keep dark theme while making the interface more professional, consistent, and production-oriented.
+- Remove or replace unrelated/random imagery with abstract gradient, technical pattern, icon illustration, and visuals related to teamwork, coding, learning, and analytics.
+- Standardize cards, buttons, filters, badges, icons, spacing, typography, empty/loading/error states, and responsive behavior.
+- Preserve business logic.
+
+Implementation summary:
+
+- Added an audit addendum to `docs/FRONTEND_AUDIT.md`.
+- Updated `docs/DESIGN_SYSTEM_NOTES.md` with the unified dark operations design system.
+- Added a final CSS design-system layer to `server/src/ui.ts` for the main `/ui` app.
+- Added a matching compact override layer to `ui/public/index.html`.
+- Kept all existing DOM IDs, routes, inline handlers, request bodies, and backend behavior intact.
+- Kept functional media such as QR codes, account/contact avatars, and message attachments. No unrelated/random decorative photos or landscape imagery were introduced.
+- Fixed mobile page-level horizontal overflow caused by closed offscreen drawers and tool panels.
+- Prevented the AI tab from calling OpenRouter key usage when no OpenRouter key is configured, replacing the network error with a normal empty state.
+
+Files changed:
+
+- `server/src/ui.ts`
+- `ui/public/index.html`
+- `docs/FRONTEND_AUDIT.md`
+- `docs/DESIGN_SYSTEM_NOTES.md`
+- `docs/FRONTEND_FINAL_REPORT.md`
+- `docs/frontend-qa/ui-redesign-final-*.png`
+- `docs/frontend-qa/ui-redesign-*.md`
+- `docs/frontend-qa/ui-redesign-*.json`
+
+Routes and states checked:
+
+- `http://localhost:3324/ui`
+- Main tabs: `Tài khoản`, `AI`, `Tin nhắn`, `Chiến dịch`, `Sự kiện`.
+- Static compact UI via temporary static server at `http://localhost:3331/`.
+
+Viewport coverage:
+
+- Desktop: 1440x900.
+- Tablet: 768x1024.
+- Mobile: 390x844.
+
+Playwright/browser QA status:
+
+- Main `/ui`: passed visual QA on desktop, tablet, and mobile.
+- Main `/ui`: mobile overflow checks passed across `manage`, `ai`, `messages`, `phase1`, and `listener`; document/body scroll width matched viewport width.
+- Compact UI: visually checked through a temporary static server on desktop and mobile; mobile overflow passed.
+- Console: main `/ui` had 0 errors and 1 known Tailwind CDN production warning.
+- Compact static server showed an expected `/api/qr` 404 because only static files were served, not the Bun QR backend.
+- Screenshots captured:
+  - `docs/frontend-qa/ui-redesign-final-manage-desktop.png`
+  - `docs/frontend-qa/ui-redesign-final-ai-desktop.png`
+  - `docs/frontend-qa/ui-redesign-final-messages-desktop.png`
+  - `docs/frontend-qa/ui-redesign-final-campaign-desktop.png`
+  - `docs/frontend-qa/ui-redesign-final-campaign-tablet.png`
+  - `docs/frontend-qa/ui-redesign-final-campaign-mobile.png`
+  - `docs/frontend-qa/ui-redesign-final-compact-desktop.png`
+  - `docs/frontend-qa/ui-redesign-final-compact-mobile.png`
+
+Commands run and results:
+
+- `node --experimental-strip-types --check server/src/ui.ts`: passed.
+- `npx eslint server/src/ui.ts`: passed.
+- `npm run lint`: passed.
+- `npm run build:esm`: passed.
+- `git diff --check -- server/src/ui.ts ui/public/index.html docs/FRONTEND_AUDIT.md docs/DESIGN_SYSTEM_NOTES.md`: passed.
+- `npm run build`: blocked because `bun` is not installed and the root prebuild calls `bun run scripts/buildAPI.js`.
+- `npx tsc -p server/tsconfig.json --noEmit`: fails on pre-existing server TypeScript configuration and legacy typing issues, mainly `.ts` import extension handling.
+
+Accessibility and production checks:
+
+- Buttons, tabs, form inputs, selects, drawers, and modal surfaces retain visible focus states.
+- Functional images retain alt handling where meaningful; decorative visuals are CSS-only.
+- Empty states now use a consistent technical pattern treatment.
+- Error and loading states use shared status color and panel styling.
+- Mobile primary navigation and primary workflow controls remain reachable without page-level horizontal overflow.
+
+Known limitations:
+
+- The Tailwind CDN production warning remains until the frontend gets a build-time CSS pipeline.
+- The standalone compact UI backend requires Bun; only static rendering was checked in this environment.
+- Real Zalo login, listener streaming, campaign mutations, message sending, and QR flows require credentials and were not exercised.
+
+## Campaign Friendly Redesign Pass
+
+Date: 2026-06-01
+
+Request summary:
+
+- Run `$meta-harness`.
+- Redesign the `Chiến dịch` area to be friendlier and easier to use.
+- Keep dark theme and preserve business logic.
+
+Implementation summary:
+
+- Added meta-harness artifacts now archived under
+  `docs/archive/meta-harness-runs/campaign-friendly-redesign-2026-06-01/`.
+- Added a Campaign audit addendum to `docs/FRONTEND_AUDIT.md`.
+- Updated `docs/DESIGN_SYSTEM_NOTES.md` with Campaign workbench patterns.
+- Redesigned Campaign in `server/src/ui.ts` with a clearer header flow, dashboard workflow guide, numbered action tiles, Leads intro, Queue intro, queue sequence strip, better result placeholder state, and responsive refinements.
+- Preserved existing DOM IDs, inline handlers, API calls, request bodies, and backend behavior.
+
+Files changed:
+
+- `server/src/ui.ts`
+- `docs/FRONTEND_AUDIT.md`
+- `docs/DESIGN_SYSTEM_NOTES.md`
+- `docs/FRONTEND_FINAL_REPORT.md`
+- `docs/archive/meta-harness-runs/campaign-friendly-redesign-2026-06-01/`
+- `docs/frontend-qa/campaign-friendly-*.png`
+- `docs/frontend-qa/campaign-friendly-*.md`
+- `docs/frontend-qa/campaign-friendly-*.json`
+
+Routes and states checked:
+
+- `http://localhost:3324/ui`
+- Campaign subtabs: `Tổng quan`, `Khách tiềm năng`, `Nhóm`, `Hàng đợi`.
+
+Viewport coverage:
+
+- Desktop: 1440x900.
+- Tablet: 768x1024.
+- Mobile: 390x844.
+
+Playwright/browser QA status:
+
+- Campaign desktop screenshots captured for Dashboard, Leads, Groups, and Queue.
+- Campaign tablet screenshot captured for Dashboard.
+- Campaign mobile screenshots captured for Dashboard and Queue.
+- Mobile overflow check passed across Dashboard, Leads, Groups, and Queue; page-level overflow was false.
+- Console: 0 errors, 1 known Tailwind CDN production warning.
+- Screenshots and QA files:
+  - `docs/frontend-qa/campaign-friendly-dashboard-desktop.png`
+  - `docs/frontend-qa/campaign-friendly-leads-desktop.png`
+  - `docs/frontend-qa/campaign-friendly-groups-desktop.png`
+  - `docs/frontend-qa/campaign-friendly-queue-desktop.png`
+  - `docs/frontend-qa/campaign-friendly-dashboard-tablet.png`
+  - `docs/frontend-qa/campaign-friendly-dashboard-mobile.png`
+  - `docs/frontend-qa/campaign-friendly-queue-mobile.png`
+  - `docs/frontend-qa/campaign-friendly-console.md`
+  - `docs/frontend-qa/campaign-friendly-mobile-overflow.json`
+  - `docs/frontend-qa/campaign-friendly-snapshot.md`
+
+Commands run and results:
+
+- `node --experimental-strip-types --check server/src/ui.ts`: passed.
+- `npx eslint server/src/ui.ts`: passed.
+- `npm run lint`: passed.
+- `npm run build:esm`: passed.
+- `git diff --check -- server/src/ui.ts docs/FRONTEND_AUDIT.md docs/DESIGN_SYSTEM_NOTES.md docs/FRONTEND_FINAL_REPORT.md docs/archive/meta-harness-runs/campaign-friendly-redesign-2026-06-01`: passed with line-ending warnings only.
+- `npm run build`: blocked because `bun` is not installed and the root prebuild calls `bun run scripts/buildAPI.js`.
+
+Known limitations:
+
+- Tailwind CDN production warning remains from the existing frontend setup.
+- Real Zalo campaign mutations and message sending require credentials and were not exercised.
+
+## Operator UI Completion Pass
+
+Date: 2026-06-06
+
+Request summary:
+
+- Execute the approved UI/UX improvement order for the main operations console.
+- Use `http://localhost:3324/ui` as the app, not the standalone QR console.
+- Standardize the operator UI first, optimize `Tin nhắn` and `Chiến dịch`, then tune desktop/tablet workflow.
+- Since mobile is not the primary operating surface yet, keep it usable and non-overflowing instead of doing a full
+  mobile-first redesign.
+
+Implementation summary:
+
+- Added an Operator UI Completion audit addendum to `docs/FRONTEND_AUDIT.md`.
+- Updated `docs/DESIGN_SYSTEM_NOTES.md` with the command-bar, inbox, Campaign, and mobile fallback contract.
+- Added `docs/superpowers/plans/2026-06-06-operator-ui-completion.md`.
+- Added `scripts/qa-operator-ui-readiness.js` for repeatable route, tab, console, overflow, screenshot, and mobile
+  message compactness checks.
+- Added a final CSS completion layer to `server/src/ui.ts`:
+  - normalized Account Manager command toolbar density
+  - tightened primary/secondary action hierarchy
+  - refined `Tin nhắn` desktop grid, segmented controls, listener cards, and active conversation states
+  - compacted mobile `Tin nhắn` by hiding heavy sync/listener controls from the first viewport
+  - clarified `Chiến dịch` header/nav/control layout on desktop/tablet/mobile
+  - preserved DOM IDs, inline handlers, routes, request payloads, and backend logic
+
+Files changed:
+
+- `server/src/ui.ts`
+- `scripts/qa-operator-ui-readiness.js`
+- `docs/FRONTEND_AUDIT.md`
+- `docs/DESIGN_SYSTEM_NOTES.md`
+- `docs/FRONTEND_FINAL_REPORT.md`
+- `docs/superpowers/plans/2026-06-06-operator-ui-completion.md`
+- `docs/frontend-qa/operator-ui-readiness-report.json`
+- `docs/frontend-qa/operator-ui-completion-desktop-manage.png`
+- `docs/frontend-qa/operator-ui-completion-desktop-messages.png`
+- `docs/frontend-qa/operator-ui-completion-desktop-phase1.png`
+- `docs/frontend-qa/operator-ui-completion-tablet-phase1.png`
+- `docs/frontend-qa/operator-ui-completion-mobile-messages.png`
+- `docs/frontend-qa/operator-ui-completion-mobile-phase1.png`
+
+Routes and states checked:
+
+- `GET http://127.0.0.1:3324/`: 200.
+- `GET http://127.0.0.1:3324/ui`: 200.
+- `GET http://127.0.0.1:3324/accounts`: 200.
+- Main tabs checked by QA script: `Tài khoản`, `AI`, `Tin nhắn`, `Chiến dịch`, `Sự kiện`.
+
+Viewport coverage:
+
+- Desktop: 1440x900.
+- Tablet: 768x1024.
+- Mobile: 390x844.
+
+Browser QA status:
+
+- Initial readiness run failed as expected on mobile `Tin nhắn`: filter rail 492px, conversation list top 801px, first
+  row top 862px.
+- Final readiness run passed with 0 failures and 0 console errors.
+- Final mobile `Tin nhắn`: filter rail 233px, conversation list top 542px, first row top 593px.
+- Page-level horizontal overflow passed across checked tabs and viewports.
+- Screenshots were captured under `docs/frontend-qa/operator-ui-completion-*.png`.
+- The Codex in-app Browser surface was unavailable in this session (`iab` unavailable), so visual QA used equivalent
+  headless Chrome/CDP automation plus saved screenshots.
+
+Commands run and results:
+
+- `node --experimental-strip-types --check server/src/ui.ts`: passed.
+- `node --check scripts/qa-operator-ui-readiness.js`: passed.
+- `node scripts/qa-operator-ui-readiness.js`: failed before the fix on the intended mobile message compactness checks,
+  then passed after the fix.
+- `npx eslint server/src/ui.ts scripts/qa-operator-ui-readiness.js`: passed.
+- `bun run lint`: passed.
+- `bun run build:esm`: passed.
+- `bun run build`: passed.
+- `git diff --check -- server/src/ui.ts scripts/qa-operator-ui-readiness.js docs/FRONTEND_AUDIT.md docs/DESIGN_SYSTEM_NOTES.md docs/FRONTEND_FINAL_REPORT.md docs/superpowers/plans/2026-06-06-operator-ui-completion.md docs/frontend-qa/operator-ui-readiness-report.json docs/frontend-qa/operator-ui-completion-*.png`: passed with line-ending warnings only.
+
+Accessibility and production checks:
+
+- Buttons, selects, segmented filters, details menus, tabs, and modal/drawer surfaces retain visible focus treatment
+  through the existing design-system tokens.
+- Mobile tap targets remain at practical control heights for tabs, filters, and command buttons.
+- Text uses fixed responsive constraints and normal wrapping; no viewport-scaled font sizing was introduced.
+- Meaningful business images such as avatars and QR content remain functional content; no decorative image assets were
+  added.
+- Empty, loading, and error states continue using the shared operations-panel treatments from the prior design-system
+  pass.
+
+Known limitations:
+
+- The existing Tailwind CDN production warning remains until the app adopts a build-time CSS pipeline.
+- On mobile, heavy `Tin nhắn` sync and listener controls are intentionally hidden from the first viewport. Operators
+  should use desktop/tablet for full message sync and realtime listener management.
+- Real Zalo QR login, message sending, listener streaming effects, and Campaign mutations require credentials and were
+  not exercised.
+- `server/src/ui.ts` is still a large inline HTML/CSS/JS file; future maintainability work should split static assets
+  or component templates.

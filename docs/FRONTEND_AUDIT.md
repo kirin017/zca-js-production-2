@@ -1,6 +1,7 @@
 # Frontend Audit
 
-This file satisfies the local frontend audit skill requirement. The detailed redesign audit is in `docs/FRONTEND_REDESIGN_AUDIT.md`.
+This file satisfies the local frontend audit skill requirement. Current guidance is kept in this file and
+`docs/DESIGN_SYSTEM_NOTES.md`; superseded frontend reports were moved to `docs/archive/legacy-reports/`.
 
 ## Requested Scope
 
@@ -253,3 +254,160 @@ Implementation direction:
   visibility.
 - Move the QR relogin action into prominent sidebar and Account Manager controls.
 - Disable live-only actions for offline accounts while keeping historical data and QR relogin reachable.
+
+## Unified Dark Operations Redesign Addendum
+
+Date: 2026-06-01
+
+Requested scope:
+
+- Audit and redesign the frontend UI while preserving business logic.
+- Keep the dark theme but make the interface more professional and consistent.
+- Remove or replace unrelated/random imagery; use abstract gradient, technical pattern, icon illustration, or visuals tied to teamwork, coding, learning, and analytics.
+- Standardize cards, buttons, filters, badges, icons, spacing, typography, empty/loading/error states, and responsive behavior.
+
+Files inspected:
+
+- `server/src/ui.ts`
+- `server/src/index.ts`
+- `ui/public/index.html`
+- `ui/server.ts`
+- `docs/FRONTEND_AUDIT.md`
+- `docs/DESIGN_SYSTEM_NOTES.md`
+- Required local frontend skills in `.codex/skills/`
+
+Current UI problems:
+
+- Severity high: `server/src/ui.ts` has multiple accumulated polish layers. Tokens are redefined several times, causing inconsistent radius, elevation, button treatment, and active states across Account, AI, Inbox, Campaign, Listener, MCP, Data, and modal surfaces.
+- Severity high: components use a mix of pill buttons, rounded cards, old Tailwind utility strings, and custom classes without a single visual contract. The result feels less deliberate than the product workflow deserves.
+- Severity medium: empty states are mostly plain text blocks. They do not communicate a consistent product state, and loading/error states do not share a common panel style.
+- Severity medium: visual background treatment depends mostly on broad radial gradients. It needs a more intentional abstract/technical pattern while avoiding unrelated images or random photos.
+- Severity medium: the UI uses real avatars/attachments/QR images where they are business data, but no decorative image audit path distinguishes operational media from decoration.
+- Severity medium: mobile layout is usable, but primary controls can feel large and stacked unevenly; spacing and touch targets need a tighter shared rhythm.
+
+Design direction:
+
+- Aesthetic: industrial-utilitarian operations console.
+- Purpose: operators manage Zalo accounts, conversations, AI, and campaign queues with dense but readable information.
+- Constraints: no framework rewrite, no business-logic change, preserve DOM IDs and inline handlers, keep dark theme, avoid unrelated photos/random imagery.
+- Memorable detail: a subtle `signal grid` visual language: abstract grid/circuit patterns, analytics glows, and compact status rails on cards and empty states.
+
+Proposed fix:
+
+- Add a final unified design-system CSS layer in `server/src/ui.ts` that normalizes tokens, shell surfaces, cards, buttons, fields, filters, badges, tables, drawers, modals, empty/loading/error states, and responsive spacing.
+- Keep business media intact: QR image, contact avatars, profile avatars, and message attachments remain because they are user/account content, not decorative stock imagery.
+- Replace decorative treatment with CSS-only abstract gradients and technical grid/pattern overlays.
+- Tighten radius to a more professional product system and make cards/buttons/filters share the same spacing and typography scale.
+- Update `docs/DESIGN_SYSTEM_NOTES.md` and `docs/FRONTEND_FINAL_REPORT.md`.
+
+Implementation order:
+
+1. Append this audit addendum before code changes.
+2. Update design-system notes with the unified token/component contract.
+3. Add the final CSS system layer to `server/src/ui.ts` without changing route calls, IDs, or handlers.
+4. Restart the server and run browser visual QA at 390x844, 768x1024, and 1440x900.
+5. Run lint/type/build checks that are available in the current environment.
+
+## Campaign Friendly Redesign Addendum
+
+Date: 2026-06-01
+
+Requested scope: redesign the `Chiến dịch` area so it is friendlier and easier to use while preserving existing
+Phase 1 business logic.
+
+Files inspected before coding:
+
+- `server/src/ui.ts`
+- `docs/FRONTEND_AUDIT.md`
+- `docs/DESIGN_SYSTEM_NOTES.md`
+- `docs/FRONTEND_FINAL_REPORT.md`
+- Required local frontend skills in `.codex/skills/`
+- Meta-harness artifacts archived in `docs/archive/meta-harness-runs/campaign-friendly-redesign-2026-06-01/`
+
+Current Campaign UX findings:
+
+- Severity high: the Campaign dashboard exposes useful actions, but the first screen reads as metrics plus buttons
+  rather than an operator workflow. New users have to infer whether they should import leads, find groups, create a
+  queue, or inspect errors.
+- Severity high: `Chiến dịch` contains high-risk operations such as queue creation, approval, and run-next controls.
+  The UI needs clearer sequencing and safer visual grouping without changing the underlying handlers.
+- Severity medium: Dashboard quick actions, KPI cards, queue/funnel buttons, result panels, and empty states still
+  vary in density and affordance even after the unified dark pass.
+- Severity medium: mobile Campaign navigation is functional, but the hierarchy can feel compressed because header,
+  status, filters, and cards compete for attention.
+- Severity low: the section has abstract gradients, but the Campaign-specific visual language can better communicate
+  teamwork, pipeline, and analytics without introducing image assets.
+
+Design direction:
+
+- Treat Campaign as an operations workbench with a clear path: prepare sources, qualify audience, build queue, then
+  monitor results.
+- Add a friendly workflow guide and more descriptive action tiles on the dashboard.
+- Keep dense operational data, but separate "what to do next" from "what is happening now".
+- Use CSS-only technical patterning, numbered steps, compact icons, and consistent state panels.
+
+Implementation direction:
+
+- Update Campaign markup/CSS in `server/src/ui.ts`, keeping existing IDs and inline handlers intact.
+- Improve Campaign dashboard guidance, action card labels, KPI/status hierarchy, empty states, form affordances, and
+  mobile wrapping.
+- Keep all backend/API behavior unchanged.
+- Validate with Playwright/browser screenshots at desktop, tablet, and mobile, then run available lint/type/build
+  checks.
+
+## Operator UI Completion Addendum
+
+Date: 2026-06-06
+
+Requested scope:
+
+- Execute the recommended UI/UX improvement order: standardize the main operations console, optimize `Tin nhắn` and
+  `Chiến dịch`, then polish desktop/tablet workflow density.
+- Treat `http://localhost:3324/ui` as the main app. Do not touch the standalone QR console unless explicitly requested.
+- Mobile is not a primary operating surface yet, but the app must remain usable for emergency checks without
+  horizontal overflow or hidden primary navigation.
+
+Files inspected before coding:
+
+- `server/src/ui.ts`
+- `docs/FRONTEND_AUDIT.md`
+- `docs/DESIGN_SYSTEM_NOTES.md`
+- `docs/FRONTEND_FINAL_REPORT.md`
+- Required local frontend skills in `.codex/skills/`
+
+Current UI findings:
+
+- Severity high: `Tin nhắn` has the right three-region inbox model on desktop, but on mobile the filter rail, sync
+  controls, and listener cards consume too much vertical space before the conversation list appears.
+- Severity high: the app has several accumulated CSS polish layers. Visual quality is much better than the baseline,
+  but operator controls still need one final contract for toolbar density, surface rhythm, selected states, and compact
+  responsive behavior.
+- Severity medium: `Chiến dịch` already exposes the correct workflow, but the header/nav/control area can still be more
+  scannable as an operations command band, especially on tablet and smaller desktop widths.
+- Severity medium: mobile is not a target workflow today, so the correct product decision is not to redesign every
+  screen for mobile-first use. It should instead provide a compact, non-overflow fallback where key panels remain
+  reachable.
+- Severity low: Tailwind CDN warning remains from the existing no-build frontend approach and should be recorded as a
+  known production limitation unless the project adopts a build-time CSS pipeline.
+
+Proposed fix:
+
+- Add a focused readiness QA script that checks main `/ui`, primary tabs, console errors, horizontal overflow, and the
+  mobile `Tin nhắn` compactness threshold.
+- Add a final "operator completion" CSS layer in `server/src/ui.ts` that normalizes command bars, cards, buttons,
+  segmented filters, `Tin nhắn`, `Chiến dịch`, and responsive fallbacks without changing DOM IDs, handlers, routes, or
+  business logic.
+- Make `Tin nhắn` mobile compact by turning the filter rail into a short command block and moving heavy realtime/sync
+  details out of the first viewport on small screens.
+- Tighten Campaign and Account Manager command areas so primary actions remain obvious on desktop/tablet while still
+  wrapping cleanly on mobile.
+
+Implementation order:
+
+1. Append this audit addendum and design-system notes before changing frontend code.
+2. Add a QA script and run it once against the current app as the red check.
+3. Implement the final CSS/markup polish in `server/src/ui.ts`.
+4. Restart only the main server on port `3324`, then rerun the QA script.
+5. Run browser visual QA at 390x844, 768x1024, and 1440x900.
+6. Run lint/type/build checks that are available without credentialed Zalo integration tests.
+7. Update `docs/FRONTEND_FINAL_REPORT.md` with changed files, validation commands, screenshots, and limitations.

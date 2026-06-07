@@ -9,7 +9,7 @@ Playbook này là bước nghiên cứu khách hàng mục tiêu trước khi l�
 - Thương hiệu Bếp Yêu Thương nên xuất hiện như thế nào để vừa chuyển đổi vừa không mất trust?
 
 Kết luận hiện tại: trong folder đã có `Customer Segment Matrix` ở
-`group-architecture-by-goal-and-customer-segment.md`, nhưng đó là bản dùng để thiết kế nhóm. Còn file này là playbook
+[`group-architecture-by-goal-and-customer-segment.md`](group-architecture-by-goal-and-customer-segment.md), nhưng đó là bản dùng để thiết kế nhóm. Còn file này là playbook
 nghiên cứu đầu vào để tạo, kiểm chứng và cập nhật các segment đó.
 
 ## 1. Boundary
@@ -209,7 +209,7 @@ join rate, retention, opt-out, intent và order/CTV/POS conversion.
 | `2026-05-11-kịch-bản-bán-hàng-bếp.md` | Ngôn ngữ bán hàng nên nhẹ, không ép giảm cân; tập trung trải nghiệm, văn phòng, gia đình, cùng nhau sống healthy, rủ nhóm mua chung |
 | `2026-05-19-chiến-dịch-tiếp-cận-chung-cư.md` | Khu dân cư/chung cư phù hợp gom đơn, leader khu vực và trạm giao nhận nếu có đầu mối |
 | `2026-05-23-auto-ma-trận-nội-dung-chuyển-đổi.md` | Content cần map theo funnel, trigger, sale kit và phản hồi thật, không đăng ngẫu nhiên |
-| `group-architecture-by-goal-and-customer-segment.md` | Segment matrix và nhóm lõi hiện có để map research sang blueprint |
+| [`group-architecture-by-goal-and-customer-segment.md`](group-architecture-by-goal-and-customer-segment.md) | Segment matrix và nhóm lõi hiện có để map research sang blueprint |
 | `TỔNG QUAN BẾP YÊU THƯƠNG.docx` | Brand concept canonical: BYT là F&B healthy + dinh dưỡng chủ động + cộng đồng B2B2C; có membership cards, đại sứ, mở điểm/trạm chạm, leader/team và liên minh thương hiệu |
 
 ### 8.2. Priority Matrix

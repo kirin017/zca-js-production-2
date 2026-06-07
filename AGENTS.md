@@ -30,6 +30,37 @@ bun run prettier        # Format all files
 There is no automated test suite. Integration tests in `test/feat.ts` and `test/test.ts` require real Zalo
 credentials; do not run them.
 
+## App Startup Defaults
+
+When the user says "khởi động app", "start app", "mở app", or asks to check the UI without specifying a sub-app,
+default to the **main operations console**, not the standalone QR console.
+
+Main app:
+
+- Source: `server/src/index.ts`
+- URL: `http://localhost:3324/ui`
+- Start command from `server/`: `node --experimental-strip-types src/index.ts`
+- Existing package command from `server/`: `npm run start`
+- Expected startup log: `ZCA-JS server running at http://localhost:3324` and `UI: http://localhost:3324/ui`
+
+Fast startup checklist:
+
+1. First check whether port `3324` is already listening and whether `GET http://localhost:3324/ui` returns `200`.
+2. If the main app is already running, do not restart it. Report the URL and active process/port.
+3. If it is not running, start only the main server from `server/`, then poll `/`, `/ui`, and `/accounts`.
+4. Open or verify `http://localhost:3324/ui` in the browser. Do not open QR login routes just to verify startup.
+5. Do not wait for QR scan or trigger QR login unless the user explicitly asks to log in or refresh a QR session.
+
+Important distinction:
+
+- `server/src/ui.ts` is the main multi-account operations console at `/ui`.
+- `ui/` is a standalone compact QR AI console served by `ui/server.ts`; use it only when the user explicitly asks for
+  the standalone QR console or names the `ui/` folder.
+- If the wording is ambiguous but the user says "app chính", "CRM", "dashboard", "console", or just "app", use the
+  main app at `http://localhost:3324/ui`.
+- Avoid starting `ui/server.ts` on port `3000` during ordinary app startup; it can trigger QR flows and slow down
+  verification.
+
 ## Build Order
 
 `bun run build` runs `build:clean -> build:esm -> build:cjs`. The CJS build reads from `dist/`, so ESM must

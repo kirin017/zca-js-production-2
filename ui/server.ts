@@ -36,11 +36,38 @@ const qrClients = new Set<ReadableStreamDefaultController>();
 const eventClients = new Set<ReadableStreamDefaultController>();
 
 const enc = new TextEncoder();
+const SSE_HEARTBEAT_MS = 5000;
 
 // ── SSE helpers ───────────────────────────────────────────────────────────────
 
 function send(ctrl: ReadableStreamDefaultController, data: unknown) {
     try { ctrl.enqueue(enc.encode(`data: ${JSON.stringify(data)}\n\n`)); } catch { /* client disconnected */ }
+}
+
+function sendHeartbeat(ctrl: ReadableStreamDefaultController) {
+    try { ctrl.enqueue(enc.encode(`: ping ${Date.now()}\n\n`)); } catch { /* client disconnected */ }
+}
+
+function createSSEStream(
+    clients: Set<ReadableStreamDefaultController>,
+    onStart?: (ctrl: ReadableStreamDefaultController) => void,
+) {
+    let streamCtrl: ReadableStreamDefaultController | null = null;
+    let heartbeat: ReturnType<typeof setInterval> | null = null;
+
+    return new ReadableStream({
+        start(ctrl) {
+            streamCtrl = ctrl;
+            clients.add(ctrl);
+            sendHeartbeat(ctrl);
+            heartbeat = setInterval(() => sendHeartbeat(ctrl), SSE_HEARTBEAT_MS);
+            onStart?.(ctrl);
+        },
+        cancel() {
+            if (heartbeat) clearInterval(heartbeat);
+            if (streamCtrl) clients.delete(streamCtrl);
+        },
+    });
 }
 
 function broadcastQR(data: unknown) {
@@ -356,19 +383,15 @@ Bun.serve({
 
         // QR login SSE — client subscribes here, QR starts automatically
         if (pathname === "/api/qr" && req.method === "GET") {
-            const stream = new ReadableStream({
-                start(ctrl) {
-                    qrClients.add(ctrl);
-                    if (appState === "logged_in") {
-                        send(ctrl, { type: "ready" });
-                    } else if (appState === "qr_pending" && cachedQRImage) {
-                        // Send cached QR to late joiners
-                        send(ctrl, { type: "qr", image: cachedQRImage });
-                    } else {
-                        startQRLogin();
-                    }
-                },
-                cancel(ctrl) { qrClients.delete(ctrl); },
+            const stream = createSSEStream(qrClients, (ctrl) => {
+                if (appState === "logged_in") {
+                    send(ctrl, { type: "ready" });
+                } else if (appState === "qr_pending" && cachedQRImage) {
+                    // Send cached QR to late joiners
+                    send(ctrl, { type: "qr", image: cachedQRImage });
+                } else {
+                    startQRLogin();
+                }
             });
             return new Response(stream, {
                 headers: { "Content-Type": "text/event-stream", "Cache-Control": "no-cache", Connection: "keep-alive" },
@@ -377,10 +400,7 @@ Bun.serve({
 
         // Listener events SSE
         if (pathname === "/api/events" && req.method === "GET") {
-            const stream = new ReadableStream({
-                start(ctrl) { eventClients.add(ctrl); },
-                cancel(ctrl) { eventClients.delete(ctrl); },
-            });
+            const stream = createSSEStream(eventClients);
             return new Response(stream, {
                 headers: { "Content-Type": "text/event-stream", "Cache-Control": "no-cache", Connection: "keep-alive" },
             });
@@ -391,6 +411,7 @@ Bun.serve({
             const { messages } = (await req.json()) as { messages: ChatMessage[] };
             const stream = new ReadableStream({
                 async start(ctrl) {
+                    const heartbeat = setInterval(() => sendHeartbeat(ctrl), SSE_HEARTBEAT_MS);
                     const emit = (d: unknown) => {
                         try { ctrl.enqueue(enc.encode(`data: ${JSON.stringify(d)}\n\n`)); } catch { /* stream closed */ }
                     };
@@ -398,8 +419,10 @@ Bun.serve({
                         for await (const ev of agentLoop(messages)) emit(ev);
                     } catch (e) {
                         emit({ type: "error", error: String(e) });
+                    } finally {
+                        clearInterval(heartbeat);
+                        ctrl.close();
                     }
-                    ctrl.close();
                 },
             });
             return new Response(stream, {

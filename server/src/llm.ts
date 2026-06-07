@@ -1,8 +1,8 @@
 import "./env.ts";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { randomUUID } from "node:crypto";
+import { readJsonFile as readJsonFileAtomic, writeJsonFileAtomic } from "./json-file.ts";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const DATA_DIR = process.env.DATA_DIR ?? join(__dirname, "..", "data");
@@ -171,22 +171,12 @@ type OllamaResponse = {
     prompt_eval_count?: number;
 };
 
-function ensureDataDir(): void {
-    if (!existsSync(DATA_DIR)) mkdirSync(DATA_DIR, { recursive: true });
-}
-
 function readJsonFile<T>(file: string, fallback: T): T {
-    if (!existsSync(file)) return fallback;
-    try {
-        return JSON.parse(readFileSync(file, "utf-8")) as T;
-    } catch {
-        return fallback;
-    }
+    return readJsonFileAtomic(file, fallback);
 }
 
 function writeJsonFile<T>(file: string, value: T): void {
-    ensureDataDir();
-    writeFileSync(file, JSON.stringify(value, null, 2), "utf-8");
+    writeJsonFileAtomic(file, value);
 }
 
 function normalizeProvider(value: unknown): LlmProvider | undefined {

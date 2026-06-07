@@ -1,0 +1,23 @@
+{
+    "$schema": "https://openapi.vercel.sh/vercel.json",
+    "framework": null,
+    "installCommand": "bun install --frozen-lockfile && cd server && bun install",
+    "buildCommand": "bun run build && bun run vercel:build-server",
+    "functions": {
+        "api/index.js": {
+            "maxDuration": 60,
+            "includeFiles": "{server/build/**,server/node_modules/**,dist/**}",
+            "excludeFiles": "{server/src/**,mcp/src/**,mcp/dist/**,**/*.map}"
+        }
+    },
+    "rewrites": [
+        {
+            "source": "/(.*)",
+            "destination": "/api"
+        }
+    ],
+    "env": {
+        "ZCA_RUNTIME_MODE": "serverless",
+        "ZCA_DISABLE_SESSION_RESTORE": "1"
+    }
+}

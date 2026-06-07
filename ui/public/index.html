@@ -743,6 +743,148 @@ textarea,
     min-height: 38px;
   }
 }
+
+/* 2026-06-01 unified dark operations compact layer */
+:root {
+  --bg: #070807;
+  --surface: rgba(18, 22, 25, .94);
+  --surface2: rgba(24, 29, 33, .92);
+  --surface3: rgba(30, 36, 41, .88);
+  --border: rgba(166, 176, 187, .16);
+  --border-strong: rgba(210, 219, 230, .26);
+  --text: #f7fafc;
+  --dim: #a0abb7;
+  --muted: #6f7b88;
+  --primary: #4d9cff;
+  --primary2: #2dd4bf;
+  --green: #22c55e;
+  --red: #fb7185;
+  --yellow: #f59e0b;
+  --cyan: #2dd4bf;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 8px;
+  --shadow-card: 0 14px 34px rgba(0,0,0,.28);
+  --focus-ring: 0 0 0 3px rgba(45, 212, 191, .22);
+}
+body {
+  font-family: "Aptos", "Segoe UI Variable", "Segoe UI", sans-serif;
+  letter-spacing: 0;
+  background:
+    linear-gradient(rgba(166,176,187,.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(166,176,187,.035) 1px, transparent 1px),
+    radial-gradient(circle at 14% 0%, rgba(45,212,191,.13), transparent 25rem),
+    radial-gradient(circle at 86% 0%, rgba(77,156,255,.11), transparent 30rem),
+    var(--bg);
+  background-size: 38px 38px, 38px 38px, auto, auto, auto;
+}
+.qr-logo span {
+  background: linear-gradient(135deg, var(--primary), var(--primary2));
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+.qr-box {
+  border-radius: 12px;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.65), 0 28px 76px rgba(0,0,0,.34), 0 0 54px rgba(45,212,191,.16);
+}
+header,
+.tab-bar,
+.input-bar,
+.event-controls,
+.agent-status {
+  background:
+    linear-gradient(180deg, rgba(255,255,255,.05), rgba(255,255,255,.014)),
+    rgba(11,14,16,.92);
+  border-color: var(--border);
+}
+.tab,
+button,
+textarea,
+.ai-input,
+.ai-select,
+.filter-btn,
+.hbadge,
+.btn-g,
+.btn-p,
+.btn-retry,
+.tools-search input {
+  border-radius: var(--radius-md);
+  letter-spacing: 0;
+}
+.tab.active,
+.btn-p,
+.btn-retry,
+.msg.user .bubble {
+  background: linear-gradient(135deg, var(--primary), #1aa6d9 58%, var(--primary2));
+  color: #fff;
+  border-color: rgba(89,193,255,.45);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.22), 0 12px 28px rgba(77,156,255,.22);
+}
+.bubble,
+.typing,
+.ev-card,
+.tp-card,
+.ai-card,
+.ai-kpi,
+.tool-block,
+.chat-total,
+.qr-scanned-card {
+  border-radius: var(--radius-md);
+  border-color: var(--border);
+  background:
+    linear-gradient(180deg, rgba(255,255,255,.052), rgba(255,255,255,.014)),
+    var(--surface);
+  box-shadow: var(--shadow-card);
+}
+.msg.user .bubble,
+.msg.assistant .bubble {
+  border-bottom-left-radius: var(--radius-md);
+  border-bottom-right-radius: var(--radius-md);
+}
+textarea,
+.ai-input,
+.ai-select,
+.tools-search input {
+  background: rgba(255,255,255,.045);
+  border-color: var(--border);
+}
+textarea:focus,
+.ai-input:focus,
+.ai-select:focus,
+.tools-search input:focus {
+  border-color: rgba(45,212,191,.62);
+  box-shadow: var(--focus-ring);
+}
+.ev-empty,
+.tp-empty,
+.chat-empty,
+.sync-empty {
+  border-radius: var(--radius-md);
+  border-color: var(--border-strong);
+  background:
+    linear-gradient(rgba(166,176,187,.045) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(166,176,187,.035) 1px, transparent 1px),
+    rgba(255,255,255,.026);
+  background-size: 22px 22px;
+}
+.tools-panel {
+  background:
+    linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.018)),
+    rgba(11,14,16,.98);
+}
+.tp-card,
+.ai-kpi {
+  position: relative;
+}
+.tp-card::before,
+.ai-kpi::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 2px;
+  border-radius: var(--radius-md) 0 0 var(--radius-md);
+  background: linear-gradient(180deg, rgba(77,156,255,.68), rgba(45,212,191,.50), rgba(245,158,11,.34));
+}
 </style>
 </head>
 <body>

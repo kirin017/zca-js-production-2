@@ -17,10 +17,14 @@
         "build:esm": "tsc",
         "build:cjs": "rollup -c rollup.config.js",
         "build": "bun run build:clean && bun run build:esm && bun run build:cjs",
+        "vercel:build-server": "rimraf server/build && bun build server/src/app.ts --outdir server/build --target node --format esm --packages external",
         "test:feat": "bun run test/feat.ts",
         "prettier": "prettier --write .",
         "lint": "eslint .",
         "lint:fix": "eslint . --fix",
+        "production:check": "bun run scripts/check-json-file-atomic.ts && bun run scripts/check-production-observability.ts && bun run scripts/check-production-runtime-config.ts && bun run scripts/check-vercel-supabase-config.ts && bun run scripts/check-staging-integrations.ts",
+        "staging:check": "bun run scripts/check-staging-integrations.ts",
+        "vercel:supabase:check": "bun run scripts/check-vercel-supabase-config.ts",
         "prepare": "husky",
         "ui": "bun ui/server.ts"
     },
@@ -45,6 +49,7 @@
     "dependencies": {
         "crypto-js": "^4.2.0",
         "form-data": "^4.0.4",
+        "hono": "^4.6.0",
         "https-proxy-agent": "^9.0.0",
         "json-bigint": "^1.0.0",
         "pako": "^2.1.0",

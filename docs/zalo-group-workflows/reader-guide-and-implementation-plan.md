@@ -14,13 +14,13 @@ Mục tiêu là để một người mới hiểu được nên đọc gì trư�
 
 Đọc theo thứ tự:
 
-1. `README.md` để biết folder có gì.
+1. [`README.md`](README.md) để biết folder có gì.
 2. File này để biết đường đọc và kế hoạch triển khai.
-3. `implementation-status-matrix.md` để biết code hiện có gì và issue nào build phần thiếu.
-4. `operator-template-pack.md` để biết record/log nào cần điền.
-5. `first-7-days-operating-sop.md` để biết tuần đầu chạy theo thứ tự nào.
-6. `end-to-end-zalo-operating-flow-audit.md` để hiểu spine tổng.
-7. `general-group-setup-and-connection-workflow.md` để hiểu setup nhóm thật.
+3. [`implementation-status-matrix.md`](implementation-status-matrix.md) để biết code hiện có gì và issue nào build phần thiếu.
+4. [`operator-template-pack.md`](operator-template-pack.md) để biết record/log nào cần điền.
+5. [`first-7-days-operating-sop.md`](first-7-days-operating-sop.md) để biết tuần đầu chạy theo thứ tự nào.
+6. [`end-to-end-zalo-operating-flow-audit.md`](end-to-end-zalo-operating-flow-audit.md) để hiểu spine tổng.
+7. [`general-group-setup-and-connection-workflow.md`](general-group-setup-and-connection-workflow.md) để hiểu setup nhóm thật.
 
 Kết quả cần nắm:
 
@@ -34,37 +34,37 @@ Kết quả cần nắm:
 
 Đọc các phần:
 
-1. `zalo-community-comprehensive-research-distill.md`
-2. `brand-concept-and-business-model-alignment.md`
-3. `first-7-days-operating-sop.md`
-4. `operator-template-pack.md`
-5. `target-customer-research-and-segmentation.md`
-6. `leader-pos-profile-and-group-development-playbook.md`
-7. `group-architecture-by-goal-and-customer-segment.md`
-8. `optimized-zalo-group-naming-strategy.md`
-9. `zalo-account-readiness-and-profile-blueprint.md`
-10. `general-group-setup-and-connection-workflow.md`
-11. `source-group-discovery-playbook.md`
-12. `invite-conversion-pack-playbook.md`
-13. `owned-group-care-and-moderation-playbook.md`
-14. `sale-kit-conversion-and-follow-up-playbook.md`
-15. `quote-follow-up-playbook.md`
+1. [`zalo-community-comprehensive-research-distill.md`](zalo-community-comprehensive-research-distill.md)
+2. [`brand-concept-and-business-model-alignment.md`](brand-concept-and-business-model-alignment.md)
+3. [`first-7-days-operating-sop.md`](first-7-days-operating-sop.md)
+4. [`operator-template-pack.md`](operator-template-pack.md)
+5. [`target-customer-research-and-segmentation.md`](target-customer-research-and-segmentation.md)
+6. [`leader-pos-profile-and-group-development-playbook.md`](leader-pos-profile-and-group-development-playbook.md)
+7. [`group-architecture-by-goal-and-customer-segment.md`](group-architecture-by-goal-and-customer-segment.md)
+8. [`optimized-zalo-group-naming-strategy.md`](optimized-zalo-group-naming-strategy.md)
+9. [`zalo-account-readiness-and-profile-blueprint.md`](zalo-account-readiness-and-profile-blueprint.md)
+10. [`general-group-setup-and-connection-workflow.md`](general-group-setup-and-connection-workflow.md)
+11. [`source-group-discovery-playbook.md`](source-group-discovery-playbook.md)
+12. [`invite-conversion-pack-playbook.md`](invite-conversion-pack-playbook.md)
+13. [`owned-group-care-and-moderation-playbook.md`](owned-group-care-and-moderation-playbook.md)
+14. [`sale-kit-conversion-and-follow-up-playbook.md`](sale-kit-conversion-and-follow-up-playbook.md)
+15. [`quote-follow-up-playbook.md`](quote-follow-up-playbook.md)
 
-Không cần đọc full `zalo-operating-data-model.md` ngay từ đầu. Chỉ cần biết mỗi workflow phải để lại record/log nào cho
+Không cần đọc full [`zalo-operating-data-model.md`](zalo-operating-data-model.md) ngay từ đầu. Chỉ cần biết mỗi workflow phải để lại record/log nào cho
 tech và agent dùng lại.
 
 ### Nếu là tech/agent implementer
 
 Đọc các phần:
 
-1. `end-to-end-zalo-operating-flow-audit.md`
-2. `implementation-status-matrix.md`
-3. `zalo-operating-data-model.md`
-4. `zalo-operating-library-registry.md`
-5. `business-inventory-and-kb-registry.md`
-6. `zalo-account-readiness-and-profile-blueprint.md`
-7. `general-group-setup-and-connection-workflow.md`
-8. `agent-runner-operating-model.md`
+1. [`end-to-end-zalo-operating-flow-audit.md`](end-to-end-zalo-operating-flow-audit.md)
+2. [`implementation-status-matrix.md`](implementation-status-matrix.md)
+3. [`zalo-operating-data-model.md`](zalo-operating-data-model.md)
+4. [`zalo-operating-library-registry.md`](zalo-operating-library-registry.md)
+5. [`business-inventory-and-kb-registry.md`](business-inventory-and-kb-registry.md)
+6. [`zalo-account-readiness-and-profile-blueprint.md`](zalo-account-readiness-and-profile-blueprint.md)
+7. [`general-group-setup-and-connection-workflow.md`](general-group-setup-and-connection-workflow.md)
+8. [`agent-runner-operating-model.md`](agent-runner-operating-model.md)
 9. Các playbook liên quan trực tiếp đến issue đang làm.
 
 Tech phải đối chiếu với code hiện có trước khi build. Repo đã có Phase 1 action queue, account/profile set, group
@@ -75,29 +75,29 @@ Vì vậy phần lớn việc là **extend existing Phase 1**, không build lạ
 
 | Nhóm tài liệu | Đọc khi nào | Output chính |
 | --- | --- | --- |
-| `CONTEXT.md` | Khi cần thuật ngữ chuẩn hoặc compact context cho agent | Glossary và quyết định canonical |
-| `COMPACTION-CONTEXT.md` | Khi agent bị compact hoặc cần resume nhanh | Read order, decisions, implementation surface |
-| `implementation-status-matrix.md` | Khi dev/agent cần biết đã có gì trong code và còn thiếu gì | Status, gap, issue map, readiness |
-| `operator-template-pack.md` | Khi vận hành cần tạo dữ liệu chuẩn để giao tech/agent | Blueprint, roster, account, audience, batch, snapshot, customer templates |
-| `first-7-days-operating-sop.md` | Khi onboarding team hoặc mở cụm nhóm mới | SOP tuần đầu, roles, stop conditions, daily report |
-| `end-to-end-zalo-operating-flow-audit.md` | Khi cần hiểu toàn hệ | Operating spine, gap, boundary |
-| `zalo-operating-data-model.md` | Khi thiết kế storage/API/MCP | Record schema logic |
-| `zalo-operating-library-registry.md` | Khi cần account/group/customer/data lookup | Library registry |
-| `business-inventory-and-kb-registry.md` | Khi bot/content/sale cần sản phẩm, giá, chính sách | Business inventory |
-| `brand-concept-and-business-model-alignment.md` | Khi cần giữ đúng concept BYT trước khi tạo nhóm/content/sale kit | Brand definition, B2B2C model, growth loops, membership anchors, guardrails |
-| `target-customer-research-and-segmentation.md` | Khi quyết định đánh tệp khách nào trước khi lập nhóm | Segment hypothesis, pain, trigger, trust bar, brand fit |
-| `leader-pos-profile-and-group-development-playbook.md` | Khi phát triển leader/điểm bán/profile/group riêng | Leader/POS ladder, profile kit, group kit, activation plan |
-| `group-architecture-by-goal-and-customer-segment.md` | Khi quyết định tạo nhóm nào | Segment matrix, funnel map, launch priority |
-| `optimized-zalo-group-naming-strategy.md` | Khi đặt tên và gen avatar nhóm | Naming score, identity pack |
-| `zalo-account-readiness-and-profile-blueprint.md` | Khi chuẩn bị nick Zalo | Account role, SIM, QR recovery, warm-up |
-| `general-group-setup-and-connection-workflow.md` | Khi tạo/cài nhóm thật | Blueprint, setup state, role roster, reports |
-| `source-group-discovery-playbook.md` | Khi mở rộng nhóm nguồn | Group Candidate DB, scoring, buckets |
-| `invite-conversion-pack-playbook.md` | Khi kéo người vào nhóm | Invite pack, sender persona, message/image variants |
-| `owned-group-care-and-moderation-playbook.md` | Khi chăm nhóm, mở nhóm, kiểm duyệt | Care rhythm, moderation ladder, onboarding |
-| `customer-state-and-level-model.md` | Khi bot/sale cần nhớ khách | Customer state, level, role path |
-| `sale-kit-conversion-and-follow-up-playbook.md` | Khi chuyển đổi mua/CTV/partner | Sale kit pack, eligibility, follow-up |
-| `quote-follow-up-playbook.md` | Khi đã báo giá và khách im/đắn đo | Quote state, follow-up policy |
-| `agent-runner-operating-model.md` | Khi để agent chạy việc | Tool boundary, jobs, runner, audit |
+| [`CONTEXT.md`](CONTEXT.md) | Khi cần thuật ngữ chuẩn hoặc compact context cho agent | Glossary và quyết định canonical |
+| [`COMPACTION-CONTEXT.md`](COMPACTION-CONTEXT.md) | Khi agent bị compact hoặc cần resume nhanh | Read order, decisions, implementation surface |
+| [`implementation-status-matrix.md`](implementation-status-matrix.md) | Khi dev/agent cần biết đã có gì trong code và còn thiếu gì | Status, gap, issue map, readiness |
+| [`operator-template-pack.md`](operator-template-pack.md) | Khi vận hành cần tạo dữ liệu chuẩn để giao tech/agent | Blueprint, roster, account, audience, batch, snapshot, customer templates |
+| [`first-7-days-operating-sop.md`](first-7-days-operating-sop.md) | Khi onboarding team hoặc mở cụm nhóm mới | SOP tuần đầu, roles, stop conditions, daily report |
+| [`end-to-end-zalo-operating-flow-audit.md`](end-to-end-zalo-operating-flow-audit.md) | Khi cần hiểu toàn hệ | Operating spine, gap, boundary |
+| [`zalo-operating-data-model.md`](zalo-operating-data-model.md) | Khi thiết kế storage/API/MCP | Record schema logic |
+| [`zalo-operating-library-registry.md`](zalo-operating-library-registry.md) | Khi cần account/group/customer/data lookup | Library registry |
+| [`business-inventory-and-kb-registry.md`](business-inventory-and-kb-registry.md) | Khi bot/content/sale cần sản phẩm, giá, chính sách | Business inventory |
+| [`brand-concept-and-business-model-alignment.md`](brand-concept-and-business-model-alignment.md) | Khi cần giữ đúng concept BYT trước khi tạo nhóm/content/sale kit | Brand definition, B2B2C model, growth loops, membership anchors, guardrails |
+| [`target-customer-research-and-segmentation.md`](target-customer-research-and-segmentation.md) | Khi quyết định đánh tệp khách nào trước khi lập nhóm | Segment hypothesis, pain, trigger, trust bar, brand fit |
+| [`leader-pos-profile-and-group-development-playbook.md`](leader-pos-profile-and-group-development-playbook.md) | Khi phát triển leader/điểm bán/profile/group riêng | Leader/POS ladder, profile kit, group kit, activation plan |
+| [`group-architecture-by-goal-and-customer-segment.md`](group-architecture-by-goal-and-customer-segment.md) | Khi quyết định tạo nhóm nào | Segment matrix, funnel map, launch priority |
+| [`optimized-zalo-group-naming-strategy.md`](optimized-zalo-group-naming-strategy.md) | Khi đặt tên và gen avatar nhóm | Naming score, identity pack |
+| [`zalo-account-readiness-and-profile-blueprint.md`](zalo-account-readiness-and-profile-blueprint.md) | Khi chuẩn bị nick Zalo | Account role, SIM, QR recovery, warm-up |
+| [`general-group-setup-and-connection-workflow.md`](general-group-setup-and-connection-workflow.md) | Khi tạo/cài nhóm thật | Blueprint, setup state, role roster, reports |
+| [`source-group-discovery-playbook.md`](source-group-discovery-playbook.md) | Khi mở rộng nhóm nguồn | Group Candidate DB, scoring, buckets |
+| [`invite-conversion-pack-playbook.md`](invite-conversion-pack-playbook.md) | Khi kéo người vào nhóm | Invite pack, sender persona, message/image variants |
+| [`owned-group-care-and-moderation-playbook.md`](owned-group-care-and-moderation-playbook.md) | Khi chăm nhóm, mở nhóm, kiểm duyệt | Care rhythm, moderation ladder, onboarding |
+| [`customer-state-and-level-model.md`](customer-state-and-level-model.md) | Khi bot/sale cần nhớ khách | Customer state, level, role path |
+| [`sale-kit-conversion-and-follow-up-playbook.md`](sale-kit-conversion-and-follow-up-playbook.md) | Khi chuyển đổi mua/CTV/partner | Sale kit pack, eligibility, follow-up |
+| [`quote-follow-up-playbook.md`](quote-follow-up-playbook.md) | Khi đã báo giá và khách im/đắn đo | Quote state, follow-up policy |
+| [`agent-runner-operating-model.md`](agent-runner-operating-model.md) | Khi để agent chạy việc | Tool boundary, jobs, runner, audit |
 
 ## 3. Main Flow Chung
 
@@ -133,7 +133,7 @@ Quy tắc:
 - Tech chỉ nên automate bước đã có dữ liệu, gate và owner rõ.
 - Agent chỉ được chạy mutation qua queue/authorization; direct SDK/MCP mutation chỉ dùng cho thao tác operator có chủ đích.
 - Nếu group/content/sale kit làm BYT bị lệch thành "săn sale", "healthy chung chung" hoặc "tuyển tuyến", phải quay lại
-  `brand-concept-and-business-model-alignment.md` trước khi chạy tiếp.
+  [`brand-concept-and-business-model-alignment.md`](brand-concept-and-business-model-alignment.md) trước khi chạy tiếp.
 
 ## 4. Kế Hoạch Triển Khai Cho Vận Hành
 
@@ -143,13 +143,13 @@ Mục tiêu: biết đánh ai, bằng lời hứa gì, và không tạo nhóm sa
 
 Đọc:
 
-- `first-7-days-operating-sop.md` ngày 1
-- `zalo-community-comprehensive-research-distill.md`
-- `brand-concept-and-business-model-alignment.md`
-- `target-customer-research-and-segmentation.md`
-- `group-architecture-by-goal-and-customer-segment.md`
-- `source-group-discovery-playbook.md`
-- `operator-template-pack.md` phần Group Candidate
+- [`first-7-days-operating-sop.md`](first-7-days-operating-sop.md) ngày 1
+- [`zalo-community-comprehensive-research-distill.md`](zalo-community-comprehensive-research-distill.md)
+- [`brand-concept-and-business-model-alignment.md`](brand-concept-and-business-model-alignment.md)
+- [`target-customer-research-and-segmentation.md`](target-customer-research-and-segmentation.md)
+- [`group-architecture-by-goal-and-customer-segment.md`](group-architecture-by-goal-and-customer-segment.md)
+- [`source-group-discovery-playbook.md`](source-group-discovery-playbook.md)
+- [`operator-template-pack.md`](operator-template-pack.md) phần Group Candidate
 
 Output:
 
@@ -177,11 +177,11 @@ Mục tiêu: mỗi nhóm có lý do tồn tại và có hình ảnh đủ tin tr
 
 Đọc:
 
-- `first-7-days-operating-sop.md` ngày 2
-- `group-architecture-by-goal-and-customer-segment.md`
-- `optimized-zalo-group-naming-strategy.md`
-- `general-group-setup-and-connection-workflow.md`
-- `operator-template-pack.md` phần Target Group Blueprint
+- [`first-7-days-operating-sop.md`](first-7-days-operating-sop.md) ngày 2
+- [`group-architecture-by-goal-and-customer-segment.md`](group-architecture-by-goal-and-customer-segment.md)
+- [`optimized-zalo-group-naming-strategy.md`](optimized-zalo-group-naming-strategy.md)
+- [`general-group-setup-and-connection-workflow.md`](general-group-setup-and-connection-workflow.md)
+- [`operator-template-pack.md`](operator-template-pack.md) phần Target Group Blueprint
 
 Output:
 
@@ -204,10 +204,10 @@ Mục tiêu: không dùng nhầm nick và có thể recover khi logout.
 
 Đọc:
 
-- `first-7-days-operating-sop.md` ngày 3
-- `zalo-account-readiness-and-profile-blueprint.md`
-- `invite-conversion-pack-playbook.md` phần sender profile/account separation.
-- `operator-template-pack.md` phần Account Library và Business Inventory
+- [`first-7-days-operating-sop.md`](first-7-days-operating-sop.md) ngày 3
+- [`zalo-account-readiness-and-profile-blueprint.md`](zalo-account-readiness-and-profile-blueprint.md)
+- [`invite-conversion-pack-playbook.md`](invite-conversion-pack-playbook.md) phần sender profile/account separation.
+- [`operator-template-pack.md`](operator-template-pack.md) phần Account Library và Business Inventory
 
 Output:
 
@@ -230,10 +230,10 @@ Mục tiêu: tạo/cài nhóm đúng blueprint và verify trước khi kéo ngư
 
 Đọc:
 
-- `first-7-days-operating-sop.md` ngày 4
-- `general-group-setup-and-connection-workflow.md`
-- `owned-group-care-and-moderation-playbook.md`
-- `operator-template-pack.md` phần Role Roster và Group Operating Snapshot
+- [`first-7-days-operating-sop.md`](first-7-days-operating-sop.md) ngày 4
+- [`general-group-setup-and-connection-workflow.md`](general-group-setup-and-connection-workflow.md)
+- [`owned-group-care-and-moderation-playbook.md`](owned-group-care-and-moderation-playbook.md)
+- [`operator-template-pack.md`](operator-template-pack.md) phần Role Roster và Group Operating Snapshot
 
 Output:
 
@@ -256,11 +256,11 @@ Mục tiêu: kéo đúng người, không kéo rác.
 
 Đọc:
 
-- `first-7-days-operating-sop.md` ngày 5
-- `source-group-discovery-playbook.md`
-- `invite-conversion-pack-playbook.md`
-- `general-group-setup-and-connection-workflow.md` phần lọc thành viên.
-- `operator-template-pack.md` phần Approved Invite Audience và Mini Event Activation Plan
+- [`first-7-days-operating-sop.md`](first-7-days-operating-sop.md) ngày 5
+- [`source-group-discovery-playbook.md`](source-group-discovery-playbook.md)
+- [`invite-conversion-pack-playbook.md`](invite-conversion-pack-playbook.md)
+- [`general-group-setup-and-connection-workflow.md`](general-group-setup-and-connection-workflow.md) phần lọc thành viên.
+- [`operator-template-pack.md`](operator-template-pack.md) phần Approved Invite Audience và Mini Event Activation Plan
 
 Output:
 
@@ -282,10 +282,10 @@ Mục tiêu: tăng join rate bằng message + image + sender persona đúng trac
 
 Đọc:
 
-- `first-7-days-operating-sop.md` ngày 6
-- `invite-conversion-pack-playbook.md`
-- `optimized-zalo-group-naming-strategy.md`
-- `operator-template-pack.md` phần Invite Conversion Pack và Invite Batch Log
+- [`first-7-days-operating-sop.md`](first-7-days-operating-sop.md) ngày 6
+- [`invite-conversion-pack-playbook.md`](invite-conversion-pack-playbook.md)
+- [`optimized-zalo-group-naming-strategy.md`](optimized-zalo-group-naming-strategy.md)
+- [`operator-template-pack.md`](operator-template-pack.md) phần Invite Conversion Pack và Invite Batch Log
 
 Output:
 
@@ -308,12 +308,12 @@ Mục tiêu: người vào nhóm có giá trị ngay và có đường chuyển 
 
 Đọc:
 
-- `first-7-days-operating-sop.md` ngày 7
-- `owned-group-care-and-moderation-playbook.md`
-- `customer-state-and-level-model.md`
-- `sale-kit-conversion-and-follow-up-playbook.md`
-- `quote-follow-up-playbook.md`
-- `operator-template-pack.md` phần Customer Care Profile, Sale Kit, Quote Follow-Up
+- [`first-7-days-operating-sop.md`](first-7-days-operating-sop.md) ngày 7
+- [`owned-group-care-and-moderation-playbook.md`](owned-group-care-and-moderation-playbook.md)
+- [`customer-state-and-level-model.md`](customer-state-and-level-model.md)
+- [`sale-kit-conversion-and-follow-up-playbook.md`](sale-kit-conversion-and-follow-up-playbook.md)
+- [`quote-follow-up-playbook.md`](quote-follow-up-playbook.md)
+- [`operator-template-pack.md`](operator-template-pack.md) phần Customer Care Profile, Sale Kit, Quote Follow-Up
 
 Output:
 
@@ -337,9 +337,9 @@ Mục tiêu: nhóm sống được lâu, không rác, biết nhóm nào scale/fi
 
 Đọc:
 
-- `owned-group-care-and-moderation-playbook.md`
-- `general-group-setup-and-connection-workflow.md`
-- `operator-template-pack.md` phần Content Care Program, Moderation Task, Group Operating Snapshot
+- [`owned-group-care-and-moderation-playbook.md`](owned-group-care-and-moderation-playbook.md)
+- [`general-group-setup-and-connection-workflow.md`](general-group-setup-and-connection-workflow.md)
+- [`operator-template-pack.md`](operator-template-pack.md) phần Content Care Program, Moderation Task, Group Operating Snapshot
 
 Output:
 
@@ -373,10 +373,10 @@ Mục tiêu:
 
 Inputs:
 
-- `implementation-status-matrix.md`
-- `zalo-operating-data-model.md`
-- `zalo-operating-library-registry.md`
-- `CONTEXT.md`
+- [`implementation-status-matrix.md`](implementation-status-matrix.md)
+- [`zalo-operating-data-model.md`](zalo-operating-data-model.md)
+- [`zalo-operating-library-registry.md`](zalo-operating-library-registry.md)
+- [`CONTEXT.md`](CONTEXT.md)
 
 Outputs:
 
@@ -401,9 +401,9 @@ Mục tiêu:
 
 Inputs:
 
-- `implementation-status-matrix.md`
-- `zalo-operating-data-model.md` phần Run Authorization.
-- `agent-runner-operating-model.md`
+- [`implementation-status-matrix.md`](implementation-status-matrix.md)
+- [`zalo-operating-data-model.md`](zalo-operating-data-model.md) phần Run Authorization.
+- [`agent-runner-operating-model.md`](agent-runner-operating-model.md)
 
 Outputs:
 
@@ -430,11 +430,11 @@ Mục tiêu:
 
 Inputs:
 
-- `implementation-status-matrix.md`
-- `zalo-account-readiness-and-profile-blueprint.md`
-- `business-inventory-and-kb-registry.md`
-- `general-group-setup-and-connection-workflow.md`
-- `optimized-zalo-group-naming-strategy.md`
+- [`implementation-status-matrix.md`](implementation-status-matrix.md)
+- [`zalo-account-readiness-and-profile-blueprint.md`](zalo-account-readiness-and-profile-blueprint.md)
+- [`business-inventory-and-kb-registry.md`](business-inventory-and-kb-registry.md)
+- [`general-group-setup-and-connection-workflow.md`](general-group-setup-and-connection-workflow.md)
+- [`optimized-zalo-group-naming-strategy.md`](optimized-zalo-group-naming-strategy.md)
 
 Outputs:
 
@@ -462,10 +462,10 @@ Mục tiêu:
 
 Inputs:
 
-- `implementation-status-matrix.md`
-- `source-group-discovery-playbook.md`
-- `invite-conversion-pack-playbook.md`
-- `owned-group-care-and-moderation-playbook.md` phần onboarding.
+- [`implementation-status-matrix.md`](implementation-status-matrix.md)
+- [`source-group-discovery-playbook.md`](source-group-discovery-playbook.md)
+- [`invite-conversion-pack-playbook.md`](invite-conversion-pack-playbook.md)
+- [`owned-group-care-and-moderation-playbook.md`](owned-group-care-and-moderation-playbook.md) phần onboarding.
 
 Outputs:
 
@@ -493,11 +493,11 @@ Mục tiêu:
 
 Inputs:
 
-- `implementation-status-matrix.md`
-- `customer-state-and-level-model.md`
-- `sale-kit-conversion-and-follow-up-playbook.md`
-- `quote-follow-up-playbook.md`
-- `business-inventory-and-kb-registry.md`
+- [`implementation-status-matrix.md`](implementation-status-matrix.md)
+- [`customer-state-and-level-model.md`](customer-state-and-level-model.md)
+- [`sale-kit-conversion-and-follow-up-playbook.md`](sale-kit-conversion-and-follow-up-playbook.md)
+- [`quote-follow-up-playbook.md`](quote-follow-up-playbook.md)
+- [`business-inventory-and-kb-registry.md`](business-inventory-and-kb-registry.md)
 
 Outputs:
 
@@ -526,10 +526,10 @@ Mục tiêu:
 
 Inputs:
 
-- `implementation-status-matrix.md`
-- `owned-group-care-and-moderation-playbook.md`
-- `general-group-setup-and-connection-workflow.md`
-- `zalo-operating-data-model.md` phần Content Memory/Moderation/Snapshot.
+- [`implementation-status-matrix.md`](implementation-status-matrix.md)
+- [`owned-group-care-and-moderation-playbook.md`](owned-group-care-and-moderation-playbook.md)
+- [`general-group-setup-and-connection-workflow.md`](general-group-setup-and-connection-workflow.md)
+- [`zalo-operating-data-model.md`](zalo-operating-data-model.md) phần Content Memory/Moderation/Snapshot.
 
 Outputs:
 
@@ -555,8 +555,8 @@ Mục tiêu:
 
 Inputs:
 
-- `implementation-status-matrix.md`
-- `agent-runner-operating-model.md`
+- [`implementation-status-matrix.md`](implementation-status-matrix.md)
+- [`agent-runner-operating-model.md`](agent-runner-operating-model.md)
 - Tất cả output phase T1-T6.
 
 Outputs:
@@ -574,8 +574,8 @@ Done khi:
 
 ## 6. Handoff Giữa Vận Hành Và Tech
 
-Vận hành nên dùng `operator-template-pack.md` để tạo các record dưới đây. Tech nên dùng
-`implementation-status-matrix.md` để biết record nào đã có surface trong code và record nào còn phải build.
+Vận hành nên dùng [`operator-template-pack.md`](operator-template-pack.md) để tạo các record dưới đây. Tech nên dùng
+[`implementation-status-matrix.md`](implementation-status-matrix.md) để biết record nào đã có surface trong code và record nào còn phải build.
 
 | Vận hành tạo | Tech cần để làm gì |
 | --- | --- |

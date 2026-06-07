@@ -5,11 +5,11 @@ sang nhóm cộng đồng mở cho thành viên tương tác.
 
 Tài liệu này dùng chung với:
 
-- `brand-concept-and-business-model-alignment.md`
-- `optimized-zalo-group-naming-strategy.md`
-- `invite-conversion-pack-playbook.md`
-- `agent-runner-operating-model.md`
-- `zalo-community-comprehensive-research-distill.md`
+- [`brand-concept-and-business-model-alignment.md`](brand-concept-and-business-model-alignment.md)
+- [`optimized-zalo-group-naming-strategy.md`](optimized-zalo-group-naming-strategy.md)
+- [`invite-conversion-pack-playbook.md`](invite-conversion-pack-playbook.md)
+- [`agent-runner-operating-model.md`](agent-runner-operating-model.md)
+- [`zalo-community-comprehensive-research-distill.md`](zalo-community-comprehensive-research-distill.md)
 
 Nguồn tri thức bổ sung nằm trong knowledge map:
 

@@ -1,0 +1,183 @@
+{
+  "checkedAt": "2026-06-06T14:36:12.412Z",
+  "url": "http://127.0.0.1:3324/ui",
+  "viewports": {
+    "desktop": {
+      "manage": {
+        "tab": "manage",
+        "innerWidth": 1440,
+        "innerHeight": 900,
+        "maxScrollWidth": 1440,
+        "bodyScrollWidth": 1440,
+        "documentScrollWidth": 1440,
+        "hasHorizontalOverflow": false,
+        "activePanel": "panel-manage"
+      },
+      "ai": {
+        "tab": "ai",
+        "innerWidth": 1440,
+        "innerHeight": 900,
+        "maxScrollWidth": 1440,
+        "bodyScrollWidth": 1440,
+        "documentScrollWidth": 1440,
+        "hasHorizontalOverflow": false,
+        "activePanel": "panel-ai"
+      },
+      "messages": {
+        "tab": "messages",
+        "innerWidth": 1440,
+        "innerHeight": 900,
+        "maxScrollWidth": 1440,
+        "bodyScrollWidth": 1440,
+        "documentScrollWidth": 1440,
+        "hasHorizontalOverflow": false,
+        "activePanel": "panel-messages"
+      },
+      "phase1": {
+        "tab": "phase1",
+        "innerWidth": 1440,
+        "innerHeight": 900,
+        "maxScrollWidth": 1440,
+        "bodyScrollWidth": 1440,
+        "documentScrollWidth": 1440,
+        "hasHorizontalOverflow": false,
+        "activePanel": "panel-phase1"
+      },
+      "listener": {
+        "tab": "listener",
+        "innerWidth": 1440,
+        "innerHeight": 900,
+        "maxScrollWidth": 1440,
+        "bodyScrollWidth": 1440,
+        "documentScrollWidth": 1440,
+        "hasHorizontalOverflow": false,
+        "activePanel": "panel-listener"
+      }
+    },
+    "tablet": {
+      "manage": {
+        "tab": "manage",
+        "innerWidth": 768,
+        "innerHeight": 1024,
+        "maxScrollWidth": 753,
+        "bodyScrollWidth": 753,
+        "documentScrollWidth": 753,
+        "hasHorizontalOverflow": false,
+        "activePanel": "panel-manage"
+      },
+      "ai": {
+        "tab": "ai",
+        "innerWidth": 768,
+        "innerHeight": 1024,
+        "maxScrollWidth": 753,
+        "bodyScrollWidth": 753,
+        "documentScrollWidth": 753,
+        "hasHorizontalOverflow": false,
+        "activePanel": "panel-ai"
+      },
+      "messages": {
+        "tab": "messages",
+        "innerWidth": 768,
+        "innerHeight": 1024,
+        "maxScrollWidth": 753,
+        "bodyScrollWidth": 753,
+        "documentScrollWidth": 753,
+        "hasHorizontalOverflow": false,
+        "activePanel": "panel-messages"
+      },
+      "phase1": {
+        "tab": "phase1",
+        "innerWidth": 768,
+        "innerHeight": 1024,
+        "maxScrollWidth": 753,
+        "bodyScrollWidth": 753,
+        "documentScrollWidth": 753,
+        "hasHorizontalOverflow": false,
+        "activePanel": "panel-phase1"
+      },
+      "listener": {
+        "tab": "listener",
+        "innerWidth": 768,
+        "innerHeight": 1024,
+        "maxScrollWidth": 768,
+        "bodyScrollWidth": 768,
+        "documentScrollWidth": 768,
+        "hasHorizontalOverflow": false,
+        "activePanel": "panel-listener"
+      }
+    },
+    "mobile": {
+      "manage": {
+        "tab": "manage",
+        "innerWidth": 390,
+        "innerHeight": 844,
+        "maxScrollWidth": 390,
+        "bodyScrollWidth": 390,
+        "documentScrollWidth": 390,
+        "hasHorizontalOverflow": false,
+        "activePanel": "panel-manage"
+      },
+      "ai": {
+        "tab": "ai",
+        "innerWidth": 390,
+        "innerHeight": 844,
+        "maxScrollWidth": 390,
+        "bodyScrollWidth": 390,
+        "documentScrollWidth": 390,
+        "hasHorizontalOverflow": false,
+        "activePanel": "panel-ai"
+      },
+      "messages": {
+        "tab": "messages",
+        "innerWidth": 390,
+        "innerHeight": 844,
+        "maxScrollWidth": 390,
+        "bodyScrollWidth": 390,
+        "documentScrollWidth": 390,
+        "hasHorizontalOverflow": false,
+        "activePanel": "panel-messages",
+        "messageCompactness": {
+          "railHeight": 233,
+          "listTop": 542,
+          "listHeight": 2782,
+          "listenerHeight": 0,
+          "disclosureHeight": 0,
+          "firstRowTop": 593,
+          "conversationRows": 30,
+          "listenerDisplay": "none",
+          "disclosureDisplay": "none"
+        }
+      },
+      "phase1": {
+        "tab": "phase1",
+        "innerWidth": 390,
+        "innerHeight": 844,
+        "maxScrollWidth": 390,
+        "bodyScrollWidth": 390,
+        "documentScrollWidth": 390,
+        "hasHorizontalOverflow": false,
+        "activePanel": "panel-phase1"
+      },
+      "listener": {
+        "tab": "listener",
+        "innerWidth": 390,
+        "innerHeight": 844,
+        "maxScrollWidth": 390,
+        "bodyScrollWidth": 390,
+        "documentScrollWidth": 390,
+        "hasHorizontalOverflow": false,
+        "activePanel": "panel-listener"
+      }
+    }
+  },
+  "consoleErrors": [],
+  "screenshots": [
+    "D:\\Tool-Automation\\zalo-zca\\zca-js\\docs\\frontend-qa\\operator-ui-completion-desktop-manage.png",
+    "D:\\Tool-Automation\\zalo-zca\\zca-js\\docs\\frontend-qa\\operator-ui-completion-desktop-messages.png",
+    "D:\\Tool-Automation\\zalo-zca\\zca-js\\docs\\frontend-qa\\operator-ui-completion-desktop-phase1.png",
+    "D:\\Tool-Automation\\zalo-zca\\zca-js\\docs\\frontend-qa\\operator-ui-completion-tablet-phase1.png",
+    "D:\\Tool-Automation\\zalo-zca\\zca-js\\docs\\frontend-qa\\operator-ui-completion-mobile-messages.png",
+    "D:\\Tool-Automation\\zalo-zca\\zca-js\\docs\\frontend-qa\\operator-ui-completion-mobile-phase1.png"
+  ],
+  "failures": []
+}

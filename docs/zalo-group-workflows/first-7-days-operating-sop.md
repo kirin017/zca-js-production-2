@@ -36,11 +36,11 @@ Mục tiêu: biết kéo ai và kéo từ đâu.
 
 Đọc:
 
-- `reader-guide-and-implementation-plan.md`
-- `zalo-community-comprehensive-research-distill.md`
-- `brand-concept-and-business-model-alignment.md`
-- `target-customer-research-and-segmentation.md`
-- `source-group-discovery-playbook.md`
+- [`reader-guide-and-implementation-plan.md`](reader-guide-and-implementation-plan.md)
+- [`zalo-community-comprehensive-research-distill.md`](zalo-community-comprehensive-research-distill.md)
+- [`brand-concept-and-business-model-alignment.md`](brand-concept-and-business-model-alignment.md)
+- [`target-customer-research-and-segmentation.md`](target-customer-research-and-segmentation.md)
+- [`source-group-discovery-playbook.md`](source-group-discovery-playbook.md)
 
 Việc cần làm:
 
@@ -76,9 +76,9 @@ Mục tiêu: group đích có lý do tồn tại, tên hấp dẫn và hình ả
 
 Đọc:
 
-- `group-architecture-by-goal-and-customer-segment.md`
-- `optimized-zalo-group-naming-strategy.md`
-- `operator-template-pack.md` phần Target Group Blueprint.
+- [`group-architecture-by-goal-and-customer-segment.md`](group-architecture-by-goal-and-customer-segment.md)
+- [`optimized-zalo-group-naming-strategy.md`](optimized-zalo-group-naming-strategy.md)
+- [`operator-template-pack.md`](operator-template-pack.md) phần Target Group Blueprint.
 
 Việc cần làm:
 
@@ -108,10 +108,10 @@ Mục tiêu: có account dùng đúng role và có kho thông tin approved cho b
 
 Đọc:
 
-- `zalo-account-readiness-and-profile-blueprint.md`
-- `business-inventory-and-kb-registry.md`
-- `brand-concept-and-business-model-alignment.md` phần Product And Membership Anchors.
-- `operator-template-pack.md` phần Account Library và Business Inventory.
+- [`zalo-account-readiness-and-profile-blueprint.md`](zalo-account-readiness-and-profile-blueprint.md)
+- [`business-inventory-and-kb-registry.md`](business-inventory-and-kb-registry.md)
+- [`brand-concept-and-business-model-alignment.md`](brand-concept-and-business-model-alignment.md) phần Product And Membership Anchors.
+- [`operator-template-pack.md`](operator-template-pack.md) phần Account Library và Business Inventory.
 
 Việc cần làm:
 
@@ -140,9 +140,9 @@ Mục tiêu: tạo/cài nhóm thật đúng blueprint trước khi kéo người
 
 Đọc:
 
-- `general-group-setup-and-connection-workflow.md`
-- `owned-group-care-and-moderation-playbook.md`
-- `operator-template-pack.md` phần Role Roster và Snapshot.
+- [`general-group-setup-and-connection-workflow.md`](general-group-setup-and-connection-workflow.md)
+- [`owned-group-care-and-moderation-playbook.md`](owned-group-care-and-moderation-playbook.md)
+- [`operator-template-pack.md`](operator-template-pack.md) phần Role Roster và Snapshot.
 
 Việc cần làm:
 
@@ -171,9 +171,9 @@ Mục tiêu: biến source thành audience được duyệt, không kéo rác.
 
 Đọc:
 
-- `source-group-discovery-playbook.md`
-- `invite-conversion-pack-playbook.md`
-- `operator-template-pack.md` phần Group Candidate và Approved Invite Audience.
+- [`source-group-discovery-playbook.md`](source-group-discovery-playbook.md)
+- [`invite-conversion-pack-playbook.md`](invite-conversion-pack-playbook.md)
+- [`operator-template-pack.md`](operator-template-pack.md) phần Group Candidate và Approved Invite Audience.
 
 Việc cần làm:
 
@@ -201,9 +201,9 @@ Mục tiêu: chạy batch nhỏ để kiểm tra join rate, phản ứng và han
 
 Đọc:
 
-- `invite-conversion-pack-playbook.md`
-- `owned-group-care-and-moderation-playbook.md` phần onboarding.
-- `operator-template-pack.md` phần Invite Conversion Pack và Invite Batch Log.
+- [`invite-conversion-pack-playbook.md`](invite-conversion-pack-playbook.md)
+- [`owned-group-care-and-moderation-playbook.md`](owned-group-care-and-moderation-playbook.md) phần onboarding.
+- [`operator-template-pack.md`](operator-template-pack.md) phần Invite Conversion Pack và Invite Batch Log.
 
 Việc cần làm:
 
@@ -233,10 +233,10 @@ Mục tiêu: quyết định scale, fix, pause hoặc đổi source/message/grou
 
 Đọc:
 
-- `owned-group-care-and-moderation-playbook.md`
-- `sale-kit-conversion-and-follow-up-playbook.md`
-- `quote-follow-up-playbook.md`
-- `operator-template-pack.md` phần Snapshot, Customer Care Profile, Sale Kit, Quote.
+- [`owned-group-care-and-moderation-playbook.md`](owned-group-care-and-moderation-playbook.md)
+- [`sale-kit-conversion-and-follow-up-playbook.md`](sale-kit-conversion-and-follow-up-playbook.md)
+- [`quote-follow-up-playbook.md`](quote-follow-up-playbook.md)
+- [`operator-template-pack.md`](operator-template-pack.md) phần Snapshot, Customer Care Profile, Sale Kit, Quote.
 
 Việc cần làm:
 

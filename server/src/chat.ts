@@ -10,7 +10,6 @@ import { callLlmChat, parseToolArguments, type LlmChatMessage, type LlmTool } fr
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ZALO_MCP_DIST = join(__dirname, "../../mcp/dist/index.js");
-const PAYOS_MCP_SOURCE = join(__dirname, "../../mcp/src/payos.ts");
 
 interface McpSession {
     client: Client;
@@ -116,6 +115,8 @@ async function connectZaloMcp(accountId: string): Promise<number> {
 
 export async function connectPayosMcp(): Promise<number> {
     if (payosMcpSession) return payosMcpSession.tools.length;
+    const payosMcpSource = process.env.PAYOS_MCP_SOURCE;
+    if (!payosMcpSource) throw new Error("PAYOS_MCP_SOURCE is not configured");
 
     const env: Record<string, string> = {};
     for (const [k, v] of Object.entries(process.env)) {
@@ -124,7 +125,7 @@ export async function connectPayosMcp(): Promise<number> {
 
     const transport = new StdioClientTransport({
         command: "node",
-        args: ["--experimental-strip-types", PAYOS_MCP_SOURCE],
+        args: ["--experimental-strip-types", payosMcpSource],
         env,
     });
     const client = new Client({ name: "zca-server-payos-ui", version: "1.0.0" }, { capabilities: {} });
