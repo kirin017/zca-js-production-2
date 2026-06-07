@@ -7,6 +7,7 @@ import {
     getAgentJob,
     getActionQueueItem,
     getGroupCandidate,
+    getInviteCandidate,
     getPhoneLead,
     getProfileSet,
     getZaloAccount,
@@ -16,6 +17,10 @@ import {
     loadCustomerStageHistory,
     loadGroupCandidates,
     loadGroupMembers,
+    loadInviteCandidates,
+    loadInviteEvents,
+    loadInviteSourceGroups,
+    loadInviteTargetGroups,
     loadNotifications,
     loadPhoneLeads,
     loadProfileSets,
@@ -28,6 +33,10 @@ import {
     saveGroupCandidate,
     saveGroupCandidates,
     saveGroupMembers,
+    saveInviteCandidates,
+    saveInviteEvent,
+    saveInviteSourceGroups,
+    saveInviteTargetGroups,
     saveLeadSource,
     saveNotification,
     savePhoneLead,
@@ -47,10 +56,21 @@ import {
     type StoredConversationEvent,
     type StoredGroupCandidate,
     type StoredGroupMember,
+    type StoredInviteCandidate,
+    type StoredInviteEvent,
+    type StoredInviteSourceGroup,
+    type StoredInviteTargetGroup,
     type StoredNotification,
     type StoredProfileSet,
     type StoredZaloAccount,
 } from "../store.ts";
+import {
+    buildInviteCandidates,
+    classifyInviteCluster,
+    mapSourceToTarget,
+    normalizeInviteCluster,
+    normalizeInviteName,
+} from "../phase1-invite-workflow.ts";
 
 type JsonRecord = Record<string, unknown>;
 type SessionApi = API & Record<string, (...args: unknown[]) => Promise<unknown> | unknown>;
@@ -1505,6 +1525,288 @@ function buildMessageCampaignStats(campaignId?: string) {
         };
 }
 
+const INVITE_APPROVAL_BLOCKING_RISK_FLAGS = new Set([
+    "target_not_ready",
+    "missing_target_link",
+    "mapping_needs_review",
+]);
+
+function sha256Prefix(value: string, length = 12): string {
+    return createHash("sha256").update(value).digest("hex").slice(0, length);
+}
+
+function textValue(value: unknown): string | undefined {
+    if (typeof value === "string") {
+        const trimmed = value.trim();
+        return trimmed ? trimmed : undefined;
+    }
+    if (typeof value === "number" && Number.isFinite(value)) return String(value);
+    if (typeof value === "boolean") return value ? "true" : "false";
+    return undefined;
+}
+
+function inviteStringArray(value: unknown): string[] {
+    if (Array.isArray(value)) return value.map(textValue).filter((item): item is string => !!item);
+    if (typeof value === "string") return value.split(/\r?\n|,|\|/).map((item) => item.trim()).filter(Boolean);
+    const single = textValue(value);
+    return single ? [single] : [];
+}
+
+function getInviteString(row: JsonRecord, keys: string[]): string | undefined {
+    for (const key of keys) {
+        const value = textValue(row[key]);
+        if (value) return value;
+    }
+    return undefined;
+}
+
+function parseInviteBoolean(value: unknown, fallback = false): boolean {
+    if (typeof value === "boolean") return value;
+    if (typeof value === "number" && Number.isFinite(value)) return value !== 0;
+    if (typeof value === "string") {
+        const normalized = normalizeInviteName(value);
+        if (["true", "1", "yes", "y", "on", "co", "x", "ready", "done", "hoan thanh"].includes(normalized)) {
+            return true;
+        }
+        if (["false", "0", "no", "n", "off", "khong", "chua", "not ready"].includes(normalized)) return false;
+    }
+    return fallback;
+}
+
+function getInviteBoolean(row: JsonRecord, keys: string[], fallback = false): boolean {
+    for (const key of keys) {
+        if (row[key] !== undefined && row[key] !== null && row[key] !== "") {
+            return parseInviteBoolean(row[key], fallback);
+        }
+    }
+    return fallback;
+}
+
+function getInviteNumber(row: JsonRecord, keys: string[]): number | undefined {
+    for (const key of keys) {
+        const value = row[key];
+        if (typeof value === "number" && Number.isFinite(value)) return value;
+        if (typeof value === "string" && value.trim()) {
+            const match = value.trim().replace(/,/g, ".").match(/-?\d+(?:\.\d+)?/);
+            if (match) {
+                const parsed = Number(match[0]);
+                if (Number.isFinite(parsed)) return parsed;
+            }
+        }
+    }
+    return undefined;
+}
+
+function inviteRows(body: JsonRecord): JsonRecord[] {
+    return Array.isArray(body.rows) ? body.rows.filter(isRecord) : [];
+}
+
+function resolveInviteTargetId(row: JsonRecord, targetGroupName: string): string {
+    const explicitId = getInviteString(row, ["target_group_id", "targetGroupId", "group_id", "groupId", "id"]);
+    if (explicitId) return explicitId;
+    return `tg_${sha256Prefix(normalizeInviteName(targetGroupName))}`;
+}
+
+function resolveInviteTargetTrafficStatus(
+    row: JsonRecord,
+    targetLink: string,
+    isLinkEnabled: boolean,
+): StoredInviteTargetGroup["traffic_status"] {
+    const status = getInviteString(row, ["Trạng thái kéo nhóm", "traffic_status", "trafficStatus", "status"]);
+    const normalized = normalizeInviteName(status);
+    if (normalized === "paused" || normalized.includes("tam dung")) return "paused";
+    return targetLink && isLinkEnabled ? "ready" : "not_ready";
+}
+
+function buildInviteTargetGroupFromRow(
+    row: JsonRecord,
+    existingById: Map<string, StoredInviteTargetGroup>,
+    timestamp: string,
+): StoredInviteTargetGroup {
+    const explicitId = getInviteString(row, ["target_group_id", "targetGroupId", "group_id", "groupId", "id"]);
+    const existingForId = explicitId ? existingById.get(explicitId) : undefined;
+    const targetGroupName = getInviteString(row, ["Tên nhóm", "target_group_name", "targetGroupName", "name"])
+        ?? existingForId?.target_group_name
+        ?? explicitId
+        ?? "";
+    const targetGroupId = explicitId ?? resolveInviteTargetId(row, targetGroupName);
+    const existing = existingById.get(targetGroupId);
+    const targetLink = getInviteString(row, ["Link nhóm", "target_link", "targetLink", "link"])
+        ?? existing?.target_link
+        ?? "";
+    const isLinkEnabled = getInviteBoolean(
+        row,
+        ["Bật link nhóm", "is_link_enabled", "isLinkEnabled", "link_enabled", "linkEnabled"],
+        existing?.is_link_enabled ?? false,
+    );
+    const explicitCluster = getInviteString(row, [
+        "canonical_cluster",
+        "canonicalCluster",
+        "cluster",
+        "target_cluster",
+        "targetCluster",
+    ]);
+
+    return {
+        target_group_id: targetGroupId,
+        target_group_name: targetGroupName,
+        target_link: targetLink,
+        canonical_cluster: explicitCluster ? normalizeInviteCluster(explicitCluster) : classifyInviteCluster(targetGroupName),
+        owner_account: getInviteString(row, ["Nick cầm trưởng nhóm", "owner_account", "ownerAccount"])
+            ?? existing?.owner_account,
+        is_permission_ready: getInviteBoolean(
+            row,
+            ["Phân quyền", "is_permission_ready", "isPermissionReady", "permission_ready", "permissionReady"],
+            existing?.is_permission_ready ?? false,
+        ),
+        is_setting_ready: getInviteBoolean(
+            row,
+            ["Setting nhóm", "is_setting_ready", "isSettingReady", "setting_ready", "settingReady"],
+            existing?.is_setting_ready ?? false,
+        ),
+        is_description_ready: getInviteBoolean(
+            row,
+            ["Mô tả nhóm", "is_description_ready", "isDescriptionReady", "description_ready", "descriptionReady"],
+            existing?.is_description_ready ?? false,
+        ),
+        is_link_enabled: isLinkEnabled,
+        is_avatar_ready: getInviteBoolean(
+            row,
+            ["Avatar chuẩn SEO", "is_avatar_ready", "isAvatarReady", "avatar_ready", "avatarReady"],
+            existing?.is_avatar_ready ?? false,
+        ),
+        is_content_ready: getInviteBoolean(
+            row,
+            ["Content nuôi nhóm", "is_content_ready", "isContentReady", "content_ready", "contentReady"],
+            existing?.is_content_ready ?? false,
+        ),
+        is_pull_content_ready: getInviteBoolean(
+            row,
+            [
+                "Content kéo nhóm",
+                "is_pull_content_ready",
+                "isPullContentReady",
+                "pull_content_ready",
+                "pullContentReady",
+            ],
+            existing?.is_pull_content_ready ?? false,
+        ),
+        traffic_status: resolveInviteTargetTrafficStatus(row, targetLink, isLinkEnabled),
+        raw: row,
+        created_at: existing?.created_at ?? timestamp,
+        updated_at: timestamp,
+    };
+}
+
+function resolveInviteSourceId(row: JsonRecord, sourceGroupName: string, sourceLink: string): string {
+    const explicitId = getInviteString(row, ["group_id", "groupId", "source_group_id", "sourceGroupId", "id"]);
+    if (explicitId) return explicitId;
+    return `sg_${sha256Prefix(sourceLink || sourceGroupName)}`;
+}
+
+function explicitInviteSourceStatus(row: JsonRecord): StoredInviteSourceGroup["status"] | undefined {
+    const status = getInviteString(row, ["status", "source_status", "sourceStatus"]);
+    const normalized = normalizeInviteName(status);
+    if (normalized === "paused" || normalized.includes("tam dung")) return "paused";
+    if (normalized === "rejected" || normalized.includes("tu choi") || normalized.includes("reject")) return "rejected";
+    return undefined;
+}
+
+function buildInviteSourceGroupFromRow(
+    row: JsonRecord,
+    targetGroups: StoredInviteTargetGroup[],
+    existingById: Map<string, StoredInviteSourceGroup>,
+    timestamp: string,
+): StoredInviteSourceGroup {
+    const sourceGroupName = getInviteString(row, ["name", "source_group_name", "sourceGroupName"]);
+    const sourceLink = getInviteString(row, ["link", "source_link", "sourceLink"]) ?? "";
+    const sourceGroupId = resolveInviteSourceId(row, sourceGroupName ?? "", sourceLink);
+    const existing = existingById.get(sourceGroupId);
+    const accountValue = row.accounts ?? row.source_account ?? row.sourceAccount;
+    const sourceAccount = inviteStringArray(accountValue).join(",") || existing?.source_account;
+    const classification = getInviteString(row, ["classification", "class"]);
+    const targetCluster = getInviteString(row, ["target_cluster", "targetCluster", "canonical_cluster", "cluster"]);
+    const recommendedTargetGroup = getInviteString(row, [
+        "recommended_target_group",
+        "recommendedTargetGroup",
+        "recommended_target",
+        "recommendedTarget",
+    ]);
+    const explicitMatchedTargetId = getInviteString(row, [
+        "matched_target_group_id",
+        "matchedTargetGroupId",
+        "target_group_id",
+        "targetGroupId",
+    ]);
+    const baseSource: StoredInviteSourceGroup = {
+        source_group_id: sourceGroupId,
+        source_group_name: sourceGroupName ?? existing?.source_group_name,
+        source_link: sourceLink || existing?.source_link,
+        source_account: sourceAccount,
+        classification: classification ?? existing?.classification,
+        priority: getInviteString(row, ["priority"]) ?? existing?.priority,
+        canonical_cluster: normalizeInviteCluster(targetCluster ?? classification ?? existing?.canonical_cluster),
+        recommended_target_group: recommendedTargetGroup ?? existing?.recommended_target_group,
+        matched_target_group_id: explicitMatchedTargetId ?? existing?.matched_target_group_id,
+        conversion_score: getInviteNumber(row, ["conversion_score", "conversionScore"]) ?? existing?.conversion_score,
+        member_count: getInviteNumber(row, ["member_count", "memberCount"]) ?? existing?.member_count,
+        access_status: getInviteString(row, ["access_status", "accessStatus"]) ?? existing?.access_status,
+        matched_keywords: inviteStringArray(row.matched_keywords ?? row.matchedKeywords ?? existing?.matched_keywords),
+        status: existing?.status ?? "needs_review",
+        pause_reason: existing?.pause_reason,
+        raw: row,
+        created_at: existing?.created_at ?? timestamp,
+        updated_at: timestamp,
+    };
+    const mapping = mapSourceToTarget(baseSource, targetGroups);
+    const preservedStatus = explicitInviteSourceStatus(row);
+
+    return {
+        ...baseSource,
+        matched_target_group_id: mapping.target?.target_group_id,
+        status: preservedStatus ?? (mapping.target && !mapping.needsReview ? "active" : "needs_review"),
+    };
+}
+
+function saveInviteCandidate(candidate: StoredInviteCandidate): StoredInviteCandidate {
+    saveInviteCandidates([candidate]);
+    return getInviteCandidate(candidate.candidate_id) ?? candidate;
+}
+
+function saveInviteWorkflowEvent(input: {
+    candidate_id: string;
+    event_type: StoredInviteEvent["event_type"];
+    operator?: string;
+    event_payload?: Record<string, unknown>;
+}): StoredInviteEvent {
+    return saveInviteEvent({
+        event_id: makePhase1Id("ive"),
+        candidate_id: input.candidate_id,
+        event_type: input.event_type,
+        operator: input.operator,
+        event_payload: input.event_payload,
+        created_at: nowIso(),
+    });
+}
+
+function buildInviteCandidateStats() {
+    const candidates = loadInviteCandidates();
+    const today = todayPrefix();
+
+    return {
+        total: candidates.length,
+        by_status: countBy(candidates.map((candidate) => candidate.approval_status)),
+        by_cluster: countBy(candidates.map((candidate) => candidate.template_key)),
+        by_target_group: countBy(candidates.map((candidate) => candidate.target_group_id)),
+        by_source_group: countBy(candidates.map((candidate) => candidate.source_group_id)),
+        by_account: countBy(candidates.map((candidate) => candidate.sending_account_id ?? "unassigned")),
+        generated_today: candidates.filter((candidate) => candidate.created_at.startsWith(today)).length,
+        queued_today: candidates.filter((candidate) => candidate.queued_at?.startsWith(today)).length,
+        sent_today: candidates.filter((candidate) => candidate.sent_at?.startsWith(today)).length,
+        failed_today: candidates.filter((candidate) => candidate.failed_at?.startsWith(today)).length,
+    };
+}
+
 function buildDashboard() {
     refreshSlaNotifications();
     const accounts = listMergedAccounts();
@@ -2307,6 +2609,370 @@ app.get("/group-invites/stats", (c) => {
     const accountId = c.req.query("account_id") ?? c.req.query("accountId");
     const limit = Math.floor(positiveNumber(c.req.query("limit"), 50));
     return c.json({ ok: true, data: buildGroupInviteStats(accountId, limit) });
+});
+
+app.post("/invite-target-groups/import", async (c) => {
+    const body = await readJson(c);
+    const rows = inviteRows(body);
+    if (!rows.length) return c.json({ ok: false, error: "rows must contain at least one invite target group" }, 400);
+
+    const timestamp = nowIso();
+    const existingById = new Map(loadInviteTargetGroups().map((group) => [group.target_group_id, group]));
+    const groups = rows.map((row) => buildInviteTargetGroupFromRow(row, existingById, timestamp));
+    saveInviteTargetGroups(groups);
+
+    return c.json({
+        ok: true,
+        data: {
+            imported: groups.length,
+            ready: groups.filter((group) => group.traffic_status === "ready").length,
+            not_ready: groups.filter((group) => group.traffic_status === "not_ready").length,
+            groups,
+        },
+    });
+});
+
+app.get("/invite-target-groups", (c) => c.json({ ok: true, data: loadInviteTargetGroups() }));
+
+app.post("/invite-source-groups/import", async (c) => {
+    const body = await readJson(c);
+    const rows = inviteRows(body);
+    if (!rows.length) return c.json({ ok: false, error: "rows must contain at least one invite source group" }, 400);
+
+    const timestamp = nowIso();
+    const targetGroups = loadInviteTargetGroups();
+    const existingById = new Map(loadInviteSourceGroups().map((group) => [group.source_group_id, group]));
+    const groups = rows.map((row) => buildInviteSourceGroupFromRow(row, targetGroups, existingById, timestamp));
+    saveInviteSourceGroups(groups);
+
+    return c.json({
+        ok: true,
+        data: {
+            imported: groups.length,
+            matched: groups.filter((group) => !!group.matched_target_group_id).length,
+            needs_review: groups.filter((group) => group.status === "needs_review").length,
+            groups,
+        },
+    });
+});
+
+app.get("/invite-source-groups", (c) => c.json({ ok: true, data: loadInviteSourceGroups() }));
+
+app.post("/invite-candidates/generate", async (c) => {
+    const body = await readJson(c);
+    const campaignId = getAnyString(body, ["campaign_id", "campaignId"]);
+    if (!campaignId) return c.json({ ok: false, error: "campaign_id required" }, 400);
+
+    const { accounts, rejected } = resolveMessageCampaignAccounts(body);
+    if (!accounts.length) {
+        return c.json({ ok: false, error: "No active sending accounts available", data: { rejected_accounts: rejected } }, 400);
+    }
+
+    const sourceGroupIds = new Set(inviteStringArray(body.source_group_ids ?? body.sourceGroupIds));
+    const targetGroupIds = new Set(inviteStringArray(body.target_group_ids ?? body.targetGroupIds));
+    const sourceGroups = loadInviteSourceGroups()
+        .filter((group) => !sourceGroupIds.size || sourceGroupIds.has(group.source_group_id));
+    const targetGroups = loadInviteTargetGroups()
+        .filter((group) => !targetGroupIds.size || targetGroupIds.has(group.target_group_id));
+    const perSourceLimit = Math.min(
+        Math.floor(positiveNumber(body.per_source_limit ?? body.perSourceLimit, 10)),
+        30,
+    );
+    const dryRun = getBoolean(body, "dry_run", getBoolean(body, "dryRun", false));
+    const result = buildInviteCandidates({
+        campaignId,
+        sourceGroups,
+        targetGroups,
+        groupMembers: loadGroupMembers(),
+        existingCandidates: loadInviteCandidates(),
+        accountIds: accounts.map((account) => account.account_id),
+        perSourceLimit,
+        nowIso: nowIso(),
+        makeId: makePhase1Id,
+    });
+
+    if (dryRun) {
+        return c.json({
+            ok: true,
+            data: {
+                mode: "dry_run",
+                campaign_id: campaignId,
+                generated: result.candidates.length,
+                skipped: result.skipped,
+                candidates: result.candidates,
+            },
+        });
+    }
+
+    saveInviteCandidates(result.candidates);
+    for (const candidate of result.candidates) {
+        saveInviteWorkflowEvent({
+            candidate_id: candidate.candidate_id,
+            event_type: "generated",
+            event_payload: {
+                campaign_id: candidate.campaign_id,
+                source_group_id: candidate.source_group_id,
+                target_group_id: candidate.target_group_id,
+            },
+        });
+    }
+
+    return c.json({
+        ok: true,
+        data: {
+            campaign_id: campaignId,
+            generated: result.candidates.length,
+            skipped: result.skipped,
+            candidates: result.candidates,
+        },
+    });
+});
+
+app.post("/invite-candidates/enqueue-approved", async (c) => {
+    const body = await readJson(c);
+    const campaignId = getAnyString(body, ["campaign_id", "campaignId"]);
+    const accountId = getAnyString(body, ["account_id", "accountId"]);
+    const limit = Math.min(Math.floor(positiveNumber(body.limit, 10)), 30);
+    const delayMs = resolveDirectMessageDelayMs(body.delay_ms ?? body.delayMs);
+    const jitterMs = resolveDirectMessageJitterMs(body.jitter_ms ?? body.jitterMs);
+    const approvedCandidates = loadInviteCandidates()
+        .filter((candidate) =>
+            candidate.approval_status === "approved"
+            && !candidate.action_id
+            && (!campaignId || candidate.campaign_id === campaignId)
+            && (!accountId || !candidate.sending_account_id || candidate.sending_account_id === accountId)
+        )
+        .sort((left, right) => {
+            const approvedSort = String(left.approved_at ?? left.updated_at)
+                .localeCompare(String(right.approved_at ?? right.updated_at));
+            return approvedSort || left.updated_at.localeCompare(right.updated_at);
+        });
+    const selectedCandidates = approvedCandidates.slice(0, limit);
+    const needsFallbackAccount = selectedCandidates.some((candidate) => !candidate.sending_account_id);
+    const resolved = needsFallbackAccount ? resolveMessageCampaignAccounts(body) : { accounts: [], rejected: [] };
+
+    if (needsFallbackAccount && !resolved.accounts.length) {
+        return c.json({
+            ok: false,
+            error: "No active sending accounts available for unassigned invite candidates",
+            data: { rejected_accounts: resolved.rejected },
+        }, 400);
+    }
+
+    const timestamp = nowIso();
+    const actions: StoredActionQueueItem[] = [];
+    const queuedCandidates: StoredInviteCandidate[] = [];
+    let accountIndex = 0;
+
+    for (const candidate of selectedCandidates) {
+        const resolvedAccountId = resolved.accounts[accountIndex % Math.max(resolved.accounts.length, 1)]?.account_id;
+        const actionAccountId = candidate.sending_account_id ?? resolvedAccountId;
+        if (!actionAccountId) continue;
+        if (!candidate.sending_account_id) accountIndex += 1;
+
+        const action = createAction({
+            type: "send_message",
+            account_id: actionAccountId,
+            target_type: "user",
+            target_id: candidate.recipient_id,
+            campaign_id: candidate.campaign_id,
+            template_id: candidate.template_key,
+            payload: {
+                message: candidate.message_text,
+                source_group_id: candidate.source_group_id,
+                target_group_id: candidate.target_group_id,
+                target_group_link: candidate.target_link,
+                invite_candidate_id: candidate.candidate_id,
+                queue_source: "invite_workflow",
+                batch_delay_ms: delayMs,
+                batch_jitter_ms: jitterMs,
+                max_same_content_per_day: 20,
+            },
+        });
+        const approvedAction = saveActionQueueItem({
+            ...action,
+            status: "approved",
+            approved_at: timestamp,
+            updated_at: timestamp,
+        });
+        const queuedCandidate = saveInviteCandidate({
+            ...candidate,
+            approval_status: "queued",
+            sending_account_id: candidate.sending_account_id ?? actionAccountId,
+            action_id: approvedAction.action_id,
+            queued_at: timestamp,
+            updated_at: timestamp,
+        });
+
+        saveInviteWorkflowEvent({
+            candidate_id: queuedCandidate.candidate_id,
+            event_type: "queued",
+            event_payload: { action_id: approvedAction.action_id, account_id: actionAccountId },
+        });
+        actions.push(approvedAction);
+        queuedCandidates.push(queuedCandidate);
+    }
+
+    const run = getBoolean(body, "run", false);
+    const executed = run ? await executeActionsSequentialWithDelay(actions, delayMs, jitterMs) : [];
+    const latestCandidates = new Map(queuedCandidates.map((candidate) => [candidate.candidate_id, candidate]));
+
+    for (const action of executed) {
+        const candidate = queuedCandidates.find((item) => item.action_id === action.action_id);
+        if (!candidate) continue;
+
+        const isSent = action.status === "success";
+        const updated = saveInviteCandidate({
+            ...candidate,
+            approval_status: isSent ? "sent" : "failed",
+            sent_at: isSent ? nowIso() : candidate.sent_at,
+            failed_at: isSent ? candidate.failed_at : nowIso(),
+            updated_at: nowIso(),
+        });
+        saveInviteWorkflowEvent({
+            candidate_id: updated.candidate_id,
+            event_type: isSent ? "sent" : "failed",
+            event_payload: {
+                action_id: action.action_id,
+                action_status: action.status,
+                reason: action.reason,
+                error: action.error,
+            },
+        });
+        latestCandidates.set(updated.candidate_id, updated);
+    }
+
+    return c.json({
+        ok: true,
+        data: {
+            requested: selectedCandidates.length,
+            enqueued: actions.length,
+            actions,
+            executed,
+            candidates: queuedCandidates.map((candidate) => latestCandidates.get(candidate.candidate_id) ?? candidate),
+            rate_limit: {
+                delay_ms: delayMs,
+                jitter_ms: jitterMs,
+                min_delay_ms: MIN_DIRECT_MESSAGE_DELAY_MS,
+            },
+        },
+    });
+});
+
+app.get("/invite-candidates/stats", (c) => c.json({ ok: true, data: buildInviteCandidateStats() }));
+
+app.get("/invite-candidates", (c) => {
+    const status = c.req.query("status");
+    const campaignId = c.req.query("campaign_id") ?? c.req.query("campaignId");
+    const sourceGroupId = c.req.query("source_group_id") ?? c.req.query("sourceGroupId");
+    const targetGroupId = c.req.query("target_group_id") ?? c.req.query("targetGroupId");
+    const cluster = c.req.query("cluster");
+    const limit = Math.floor(positiveNumber(c.req.query("limit"), Number.MAX_SAFE_INTEGER));
+    const normalizedCluster = cluster ? normalizeInviteCluster(cluster) : undefined;
+    const candidates = loadInviteCandidates()
+        .filter((candidate) => !status || candidate.approval_status === status)
+        .filter((candidate) => !campaignId || candidate.campaign_id === campaignId)
+        .filter((candidate) => !sourceGroupId || candidate.source_group_id === sourceGroupId)
+        .filter((candidate) => !targetGroupId || candidate.target_group_id === targetGroupId)
+        .filter((candidate) => !normalizedCluster || candidate.template_key === normalizedCluster)
+        .sort((left, right) => right.updated_at.localeCompare(left.updated_at))
+        .slice(0, limit);
+
+    return c.json({ ok: true, data: candidates });
+});
+
+app.post("/invite-candidates/:candidateId/approve", async (c) => {
+    const body = await readJson(c);
+    const candidateId = c.req.param("candidateId");
+    const candidate = getInviteCandidate(candidateId);
+    if (!candidate) return c.json({ ok: false, error: `Invite candidate "${candidateId}" not found` }, 404);
+    if (!candidate.target_link?.trim()) return c.json({ ok: false, error: "Invite candidate is missing target link" }, 400);
+
+    const overrideRisk = getBoolean(body, "override_risk", getBoolean(body, "overrideRisk", false));
+    const blockingRiskFlags = candidate.risk_flags.filter((flag) => INVITE_APPROVAL_BLOCKING_RISK_FLAGS.has(flag));
+    if (blockingRiskFlags.length && !overrideRisk) {
+        return c.json({
+            ok: false,
+            error: "Invite candidate has blocking risk flags",
+            data: { risk_flags: blockingRiskFlags },
+        }, 400);
+    }
+
+    const timestamp = nowIso();
+    const sendingAccountId = getAnyString(body, ["sending_account_id", "sendingAccountId", "account_id", "accountId"]);
+    const updated = saveInviteCandidate({
+        ...candidate,
+        approval_status: "approved",
+        sending_account_id: sendingAccountId ?? candidate.sending_account_id,
+        approved_at: timestamp,
+        updated_at: timestamp,
+    });
+    saveInviteWorkflowEvent({
+        candidate_id: updated.candidate_id,
+        event_type: "approved",
+        operator: getAnyString(body, ["operator"]),
+        event_payload: { sending_account_id: updated.sending_account_id, override_risk: overrideRisk },
+    });
+
+    return c.json({ ok: true, data: updated });
+});
+
+app.post("/invite-candidates/:candidateId/skip", async (c) => {
+    const body = await readJson(c);
+    const candidateId = c.req.param("candidateId");
+    const candidate = getInviteCandidate(candidateId);
+    if (!candidate) return c.json({ ok: false, error: `Invite candidate "${candidateId}" not found` }, 404);
+
+    const timestamp = nowIso();
+    const reason = getAnyString(body, ["reason", "skip_reason", "skipReason"]);
+    const updated = saveInviteCandidate({
+        ...candidate,
+        approval_status: "skipped",
+        skipped_at: timestamp,
+        reason: reason ?? candidate.reason,
+        updated_at: timestamp,
+    });
+    saveInviteWorkflowEvent({
+        candidate_id: updated.candidate_id,
+        event_type: "skipped",
+        operator: getAnyString(body, ["operator"]),
+        event_payload: { reason },
+    });
+
+    return c.json({ ok: true, data: updated });
+});
+
+app.post("/invite-candidates/:candidateId/message", async (c) => {
+    const body = await readJson(c);
+    const candidateId = c.req.param("candidateId");
+    const candidate = getInviteCandidate(candidateId);
+    if (!candidate) return c.json({ ok: false, error: `Invite candidate "${candidateId}" not found` }, 404);
+
+    const message = getAnyString(body, ["message", "message_text", "messageText"]);
+    if (!message) return c.json({ ok: false, error: "message required" }, 400);
+
+    const updated = saveInviteCandidate({
+        ...candidate,
+        message_text: message,
+        updated_at: nowIso(),
+    });
+    saveInviteWorkflowEvent({
+        candidate_id: updated.candidate_id,
+        event_type: "message_edited",
+        operator: getAnyString(body, ["operator"]),
+    });
+
+    return c.json({ ok: true, data: updated });
+});
+
+app.get("/invite-events", (c) => {
+    const candidateId = c.req.query("candidate_id") ?? c.req.query("candidateId");
+    const limit = Math.floor(positiveNumber(c.req.query("limit"), Number.MAX_SAFE_INTEGER));
+    const events = loadInviteEvents(candidateId)
+        .sort((left, right) => right.created_at.localeCompare(left.created_at))
+        .slice(0, limit);
+
+    return c.json({ ok: true, data: events });
 });
 
 app.get("/message-campaigns", (c) => c.json({ ok: true, data: buildMessageCampaignStats() }));
