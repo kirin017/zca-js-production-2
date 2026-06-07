@@ -8829,7 +8829,7 @@ function phase1InviteCanApprove(candidate) {
 }
 
 function phase1InviteCanSkip(candidate) {
-  return !!candidate && candidate.approval_status !== 'sent' && candidate.approval_status !== 'skipped';
+  return !!candidate && ['pending','approved','queued','paused'].includes(candidate.approval_status);
 }
 
 function phase1InviteCanSelect(candidate) {

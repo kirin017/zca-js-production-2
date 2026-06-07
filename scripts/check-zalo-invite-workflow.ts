@@ -603,6 +603,14 @@ for (const routePath of [
 ]) {
     assertSourceIncludes(routeSource, routePath, `server/src/routes/zalo-phase1.ts is missing route path ${routePath}`);
 }
+for (const routeGuard of [
+    "inviteCandidateTargetLinkProblem(candidate)",
+    "activeInviteActionForCandidate(candidate.candidate_id)",
+    "Cannot skip a candidate because its linked action is missing",
+    "action.status === \"failed\" || action.status === \"blocked\"",
+]) {
+    assertSourceIncludes(routeSource, routeGuard, `server/src/routes/zalo-phase1.ts is missing invite guard ${routeGuard}`);
+}
 
 const uiSource = readRepoFile("server", "src", "ui.ts");
 for (const uiId of [
@@ -643,17 +651,20 @@ for (const functionName of [
 
 const mcpSource = readRepoFile("mcp", "src", "index.ts");
 const mcpRuntime = readRepoFile("mcp", "dist", "index.js");
-for (const toolName of [
-    "phase1_import_invite_target_groups",
-    "phase1_import_invite_source_groups",
-    "phase1_generate_invite_candidates",
-    "phase1_list_invite_candidates",
-    "phase1_approve_invite_candidate",
-    "phase1_skip_invite_candidate",
-    "phase1_enqueue_approved_invite_candidates",
-]) {
+const mcpInviteTools = [
+    ["phase1_import_invite_target_groups", "/phase1/invite-target-groups/import"],
+    ["phase1_import_invite_source_groups", "/phase1/invite-source-groups/import"],
+    ["phase1_generate_invite_candidates", "/phase1/invite-candidates/generate"],
+    ["phase1_list_invite_candidates", "/phase1/invite-candidates"],
+    ["phase1_approve_invite_candidate", "/phase1/invite-candidates/"],
+    ["phase1_skip_invite_candidate", "/phase1/invite-candidates/"],
+    ["phase1_enqueue_approved_invite_candidates", "/phase1/invite-candidates/enqueue-approved"],
+] as const;
+for (const [toolName, dispatchPath] of mcpInviteTools) {
     assertSourceIncludes(mcpSource, toolName, `mcp/src/index.ts is missing MCP tool ${toolName}`);
     assertSourceIncludes(mcpRuntime, toolName, `mcp/dist/index.js is missing MCP tool ${toolName}`);
+    assertSourceIncludes(mcpSource, dispatchPath, `mcp/src/index.ts is missing MCP dispatch ${dispatchPath}`);
+    assertSourceIncludes(mcpRuntime, dispatchPath, `mcp/dist/index.js is missing MCP dispatch ${dispatchPath}`);
 }
 
 console.log("zalo invite workflow checks passed");

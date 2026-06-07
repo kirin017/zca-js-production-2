@@ -67,6 +67,7 @@ import {
 import {
     buildInviteCandidates,
     classifyInviteCluster,
+    isSafeZaloGroupLink,
     mapSourceToTarget,
     normalizeInviteCluster,
     normalizeInviteName,
@@ -130,6 +131,7 @@ const OUTBOUND_ACTIONS = new Set<Phase1ActionType>([
 ]);
 const ACTIVE_SEND_STATUSES = new Set<Phase1ActionStatus>(["approved", "running", "success"]);
 const CAMPAIGN_RESERVED_STATUSES = new Set<Phase1ActionStatus>(["queued", "approved", "running", "success"]);
+const ACTIVE_INVITE_ACTION_STATUSES = new Set<Phase1ActionStatus>(["queued", "approved", "running", "success"]);
 const DEFAULT_DAILY_LIMITS: Record<Phase1ActionType, number> = {
     resolve_phone: 300,
     inspect_group: 200,
@@ -697,6 +699,47 @@ function canRunAction(action: StoredActionQueueItem): { ok: true } | { ok: false
 function inviteCandidateIdFromAction(action: StoredActionQueueItem): string | undefined {
     const value = action.payload?.invite_candidate_id;
     return typeof value === "string" && value.trim() ? value.trim() : undefined;
+}
+
+function inviteCandidateTargetLinkProblem(candidate: StoredInviteCandidate): string | undefined {
+    if (!candidate.target_link?.trim()) return "missing_target_link";
+    if (!isSafeZaloGroupLink(candidate.target_link)) return "unsafe_target_link";
+    return undefined;
+}
+
+function activeInviteActionForCandidate(candidateId: string): StoredActionQueueItem | undefined {
+    return loadActionQueue().find(
+        (action) =>
+            inviteCandidateIdFromAction(action) === candidateId
+            && ACTIVE_INVITE_ACTION_STATUSES.has(action.status),
+    );
+}
+
+function relinkInviteCandidateToExistingAction(
+    candidate: StoredInviteCandidate,
+    action: StoredActionQueueItem,
+    timestamp: string,
+): StoredInviteCandidate {
+    const actionTimestamp = action.executed_at ?? action.started_at ?? action.approved_at ?? action.updated_at ?? timestamp;
+    const status = action.status === "success" ? "sent" : "queued";
+    const updated = saveInviteCandidate({
+        ...candidate,
+        approval_status: status,
+        action_id: action.action_id,
+        queued_at: candidate.queued_at ?? action.approved_at ?? action.created_at,
+        sent_at: status === "sent" ? candidate.sent_at ?? actionTimestamp : candidate.sent_at,
+        updated_at: timestamp,
+    });
+    saveInviteWorkflowEvent({
+        candidate_id: updated.candidate_id,
+        event_type: status === "sent" ? "sent" : "queued",
+        event_payload: {
+            action_id: action.action_id,
+            action_status: action.status,
+            relinked_existing_action: true,
+        },
+    });
+    return updated;
 }
 
 function syncInviteCandidateForAction(action: StoredActionQueueItem): StoredInviteCandidate | undefined {
@@ -2928,6 +2971,28 @@ app.post("/invite-candidates/enqueue-approved", async (c) => {
     let accountIndex = 0;
 
     for (const candidate of selectedCandidates) {
+        const targetLinkProblem = inviteCandidateTargetLinkProblem(candidate);
+        if (targetLinkProblem) {
+            skippedCandidates.push({
+                candidate_id: candidate.candidate_id,
+                target_group_id: candidate.target_group_id,
+                reason: targetLinkProblem,
+            });
+            continue;
+        }
+
+        const existingAction = activeInviteActionForCandidate(candidate.candidate_id);
+        if (existingAction) {
+            relinkInviteCandidateToExistingAction(candidate, existingAction, timestamp);
+            skippedCandidates.push({
+                candidate_id: candidate.candidate_id,
+                action_id: existingAction.action_id,
+                action_status: existingAction.status,
+                reason: "active_invite_action_exists",
+            });
+            continue;
+        }
+
         let actionAccountId: string | undefined;
         if (candidate.sending_account_id) {
             const validation = validateActiveInviteSendingAccount(candidate.sending_account_id);
@@ -3056,10 +3121,34 @@ app.post("/invite-candidates/:candidateId/approve", async (c) => {
     }
 
     const overrideRisk = getBoolean(body, "override_risk", getBoolean(body, "overrideRisk", false));
-    const blockingRiskFlags = candidate.risk_flags.filter((flag) => INVITE_APPROVAL_BLOCKING_RISK_FLAGS.has(flag));
-    if (!candidate.target_link?.trim() && !blockingRiskFlags.includes("missing_target_link")) {
-        blockingRiskFlags.push("missing_target_link");
+    const targetLinkProblem = inviteCandidateTargetLinkProblem(candidate);
+    if (targetLinkProblem) {
+        return c.json({
+            ok: false,
+            error: "Invite candidate target link is missing or unsafe",
+            data: {
+                candidate_id: candidate.candidate_id,
+                target_group_id: candidate.target_group_id,
+                reason: targetLinkProblem,
+            },
+        }, 400);
     }
+
+    const existingAction = activeInviteActionForCandidate(candidate.candidate_id);
+    if (existingAction) {
+        const updated = relinkInviteCandidateToExistingAction(candidate, existingAction, nowIso());
+        return c.json({
+            ok: false,
+            error: "Invite candidate already has an active queued action",
+            data: {
+                candidate: updated,
+                action_id: existingAction.action_id,
+                action_status: existingAction.status,
+            },
+        }, 409);
+    }
+
+    const blockingRiskFlags = candidate.risk_flags.filter((flag) => INVITE_APPROVAL_BLOCKING_RISK_FLAGS.has(flag));
     if (blockingRiskFlags.length && !overrideRisk) {
         return c.json({
             ok: false,
@@ -3109,21 +3198,32 @@ app.post("/invite-candidates/:candidateId/skip", async (c) => {
 
     if (candidate.action_id) {
         const action = getActionQueueItem(candidate.action_id);
-        if (action?.status === "running" || action?.status === "success") {
+        if (!action) {
             return c.json({
                 ok: false,
-                error: "Cannot skip a candidate after its queued action has started or succeeded",
+                error: "Cannot skip a candidate because its linked action is missing",
+                data: { action_id: candidate.action_id },
+            }, 409);
+        }
+
+        if (action.status === "running" || action.status === "success" || action.status === "failed" || action.status === "blocked") {
+            return c.json({
+                ok: false,
+                error: "Cannot skip a candidate after its linked action has started, succeeded, failed, or blocked",
                 data: { action_id: action.action_id, action_status: action.status },
             }, 400);
         }
 
-        if (action?.status === "queued" || action?.status === "approved") {
+        if (action.status === "queued" || action.status === "approved") {
             saveActionQueueItemAndSyncInvite({
                 ...action,
                 status: "skipped",
                 reason: skipReason,
                 updated_at: timestamp,
             });
+            actionSyncedCandidate = true;
+        } else if (action.status === "skipped") {
+            syncInviteCandidateForAction(action);
             actionSyncedCandidate = true;
         }
     }
