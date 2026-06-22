@@ -1,0 +1,294 @@
+import { render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { AccountProvider } from "../accounts/AccountContext";
+import { MessagesPage } from "./MessagesPage";
+
+const accounts = [
+    { accountId: "bot1", displayName: "Bot One", active: true },
+    { accountId: "bot2", displayName: "Bot Two", active: true },
+];
+
+const latestMessage = {
+    message_id: "m2",
+    account_id: "bot1",
+    thread_id: "u1",
+    thread_type: "user",
+    direction: "inbound",
+    sender_name: "Khach A",
+    message_text: "Can tu van them",
+    sent_at: "2026-06-22T09:00:00.000Z",
+    synced_at: "2026-06-22T09:00:01.000Z",
+    updated_at: "2026-06-22T09:00:01.000Z",
+};
+
+const conversation = {
+    account_id: "bot1",
+    thread_id: "u1",
+    thread_type: "user",
+    thread_key: "bot1:user:u1",
+    handled: false,
+    message_count: 2,
+    inbound_count: 2,
+    outbound_count: 0,
+    unhandled_count: 2,
+    thread_label: "Khach A",
+    latest_message: latestMessage,
+    latest_message_at: "2026-06-22T09:00:00.000Z",
+};
+
+const threadMessages = [
+    {
+        message_id: "m1",
+        account_id: "bot1",
+        thread_id: "u1",
+        thread_type: "user",
+        direction: "inbound",
+        sender_name: "Khach A",
+        message_text: "Xin chao",
+        sent_at: "2026-06-22T08:58:00.000Z",
+        synced_at: "2026-06-22T08:58:01.000Z",
+        updated_at: "2026-06-22T08:58:01.000Z",
+    },
+    latestMessage,
+];
+
+function ok(data: unknown) {
+    return new Response(JSON.stringify({ ok: true, data }));
+}
+
+function error(message: string, status = 500) {
+    return new Response(JSON.stringify({ ok: false, error: message }), { status });
+}
+
+function renderMessagesPage() {
+    render(
+        <AccountProvider>
+            <MessagesPage />
+        </AccountProvider>,
+    );
+}
+
+function createFetchMock(overrides: Record<string, () => Response | Promise<Response>> = {}) {
+    return vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = String(input);
+        const routeOverride = overrides[url];
+        if (routeOverride) return routeOverride();
+
+        if (url === "/accounts") return ok(accounts);
+        if (url.startsWith("/messages/inbox/conversations")) {
+            return ok({ items: [conversation], total: 1, limit: 50, offset: 0 });
+        }
+        if (url === "/messages/bot1/thread/user/u1") {
+            if (init?.method === "PATCH") {
+                return ok({
+                    account_id: "bot1",
+                    thread_id: "u1",
+                    thread_type: "user",
+                    handled: true,
+                    updated_at: "2026-06-22T09:05:00.000Z",
+                });
+            }
+
+            return ok({
+                items: threadMessages,
+                total: threadMessages.length,
+                state: {
+                    account_id: "bot1",
+                    thread_id: "u1",
+                    thread_type: "user",
+                    handled: false,
+                    updated_at: "2026-06-22T09:01:00.000Z",
+                },
+                limit: 50,
+                offset: 0,
+            });
+        }
+        if (url === "/messages/bot1/sync/recent") {
+            return ok({ queued: true });
+        }
+
+        return error(`Unhandled ${url}`, 404);
+    });
+}
+
+afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+});
+
+describe("MessagesPage", () => {
+    it("defaults to selected account scope, then switches to all-account scope", async () => {
+        const fetchMock = createFetchMock();
+        vi.stubGlobal("fetch", fetchMock);
+        const user = userEvent.setup();
+
+        renderMessagesPage();
+
+        await screen.findByRole("heading", { name: "Tin nhắn" });
+        await waitFor(() =>
+            expect(fetchMock).toHaveBeenCalledWith(
+                "/messages/inbox/conversations?accountId=bot1&status=unhandled&limit=50&offset=0",
+                expect.objectContaining({ method: "GET" }),
+            ),
+        );
+
+        await user.click(screen.getByRole("button", { name: "Tất cả tài khoản" }));
+
+        await waitFor(() =>
+            expect(fetchMock).toHaveBeenCalledWith(
+                "/messages/inbox/conversations?status=unhandled&limit=50&offset=0",
+                expect.objectContaining({ method: "GET" }),
+            ),
+        );
+    });
+
+    it("loads the selected conversation thread and displays messages", async () => {
+        const fetchMock = createFetchMock();
+        vi.stubGlobal("fetch", fetchMock);
+        const user = userEvent.setup();
+
+        renderMessagesPage();
+
+        await user.click(await screen.findByRole("button", { name: /Khach A/i }));
+
+        await waitFor(() =>
+            expect(fetchMock).toHaveBeenCalledWith(
+                "/messages/bot1/thread/user/u1",
+                expect.objectContaining({ method: "GET" }),
+            ),
+        );
+        expect(screen.getByRole("heading", { name: "Khach A" })).toBeInTheDocument();
+        expect(screen.getByText("Xin chao")).toBeInTheDocument();
+        expect(screen.getByText("Can tu van them")).toBeInTheDocument();
+    });
+
+    it("preserves local draft text for each thread", async () => {
+        const fetchMock = createFetchMock();
+        vi.stubGlobal("fetch", fetchMock);
+        const user = userEvent.setup();
+
+        renderMessagesPage();
+
+        await user.click(await screen.findByRole("button", { name: /Khach A/i }));
+        const draft = await screen.findByLabelText("Nháp trả lời");
+
+        await user.type(draft, "Gui bang gia sau");
+
+        expect(draft).toHaveValue("Gui bang gia sau");
+    });
+
+    it("clears the active workspace on scope changes without clearing drafts", async () => {
+        const fetchMock = createFetchMock();
+        vi.stubGlobal("fetch", fetchMock);
+        const user = userEvent.setup();
+
+        renderMessagesPage();
+
+        await user.click(await screen.findByRole("button", { name: /Khach A/i }));
+        const workspace = screen.getByRole("region", { name: "Không gian xử lý hội thoại" });
+        expect(within(workspace).getByRole("heading", { name: "Khach A" })).toBeInTheDocument();
+
+        await user.type(await within(workspace).findByLabelText("Nháp trả lời"), "Noi dung nhap rieng");
+        await user.click(screen.getByRole("button", { name: "Tất cả tài khoản" }));
+
+        await waitFor(() =>
+            expect(fetchMock).toHaveBeenCalledWith(
+                "/messages/inbox/conversations?status=unhandled&limit=50&offset=0",
+                expect.objectContaining({ method: "GET" }),
+            ),
+        );
+        expect(within(workspace).getByRole("heading", { name: "Chưa chọn hội thoại" })).toBeInTheDocument();
+        expect(within(workspace).queryByRole("button", { name: "Đánh dấu đã xử lý" })).not.toBeInTheDocument();
+        expect(
+            fetchMock.mock.calls.some(
+                ([url, init]) => String(url) === "/messages/bot1/thread/user/u1" && init?.method === "PATCH",
+            ),
+        ).toBe(false);
+
+        await user.click(await screen.findByRole("button", { name: /Khach A/i }));
+
+        expect(await within(workspace).findByLabelText("Nháp trả lời")).toHaveValue("Noi dung nhap rieng");
+    });
+
+    it("marks the selected thread handled and refreshes conversations", async () => {
+        const fetchMock = createFetchMock();
+        vi.stubGlobal("fetch", fetchMock);
+        const user = userEvent.setup();
+
+        renderMessagesPage();
+
+        await user.click(await screen.findByRole("button", { name: /Khach A/i }));
+        await user.click(await screen.findByRole("button", { name: "Đánh dấu đã xử lý" }));
+
+        await waitFor(() =>
+            expect(fetchMock).toHaveBeenCalledWith(
+                "/messages/bot1/thread/user/u1",
+                expect.objectContaining({
+                    method: "PATCH",
+                    body: JSON.stringify({ handled: true }),
+                }),
+            ),
+        );
+        await waitFor(() =>
+            expect(fetchMock.mock.calls.filter(([url]) => String(url).startsWith("/messages/inbox/conversations")))
+                .toHaveLength(2),
+        );
+        expect(screen.getByText("Đã xử lý hội thoại.")).toBeInTheDocument();
+    });
+
+    it("syncs recent messages for the selected account and shows queue success", async () => {
+        const fetchMock = createFetchMock();
+        vi.stubGlobal("fetch", fetchMock);
+        const user = userEvent.setup();
+
+        renderMessagesPage();
+
+        await screen.findByRole("button", { name: /Khach A/i });
+        await user.click(screen.getByRole("button", { name: "Đồng bộ gần đây" }));
+
+        await waitFor(() =>
+            expect(fetchMock).toHaveBeenCalledWith(
+                "/messages/bot1/sync/recent",
+                expect.objectContaining({
+                    method: "POST",
+                    body: JSON.stringify({ background: true, maxBatches: 5 }),
+                }),
+            ),
+        );
+        expect(screen.getByText(/Đã đưa vào hàng đợi/i)).toBeInTheDocument();
+    });
+
+    it("shows an empty conversation state", async () => {
+        const fetchMock = createFetchMock({
+            "/messages/inbox/conversations?accountId=bot1&status=unhandled&limit=50&offset=0": () =>
+                ok({ items: [], total: 0, limit: 50, offset: 0 }),
+            "/messages/inbox/conversations?accountId=bot1&status=all&limit=50&offset=0": () =>
+                ok({ items: [], total: 0, limit: 50, offset: 0 }),
+        });
+        vi.stubGlobal("fetch", fetchMock);
+
+        renderMessagesPage();
+
+        const inbox = await screen.findByRole("region", { name: "Danh sách hội thoại" });
+        expect(await within(inbox).findByText(/Chưa có hội thoại/i)).toBeInTheDocument();
+        await waitFor(() =>
+            expect(fetchMock).toHaveBeenCalledWith(
+                "/messages/inbox/conversations?accountId=bot1&status=all&limit=50&offset=0",
+                expect.objectContaining({ method: "GET" }),
+            ),
+        );
+    });
+
+    it("shows conversation load errors", async () => {
+        const fetchMock = createFetchMock({
+            "/messages/inbox/conversations?accountId=bot1&status=unhandled&limit=50&offset=0": () =>
+                error("inbox unavailable", 503),
+        });
+        vi.stubGlobal("fetch", fetchMock);
+
+        renderMessagesPage();
+
+        expect(await screen.findByText("Không tải được hội thoại: inbox unavailable")).toBeInTheDocument();
+    });
+});

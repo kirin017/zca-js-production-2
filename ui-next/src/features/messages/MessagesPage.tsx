@@ -1,0 +1,588 @@
+import { CheckCircle2, RefreshCcw, RotateCcw } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { ApiError } from "../../shared/api/client";
+import { Badge, Button, Panel } from "../../shared/ui";
+import { useAccountContext } from "../accounts/AccountContext";
+import {
+    getMessageConversations,
+    getMessageThread,
+    syncRecentMessages,
+    updateMessageThreadState,
+} from "./messagesApi";
+import type {
+    MessageConversationFilters,
+    MessageConversationSummary,
+    MessageThreadResponse,
+    MessageThreadState,
+    MessageThreadType,
+    SyncedMessage,
+    ThreadStatusFilter,
+} from "./messageTypes";
+
+const DEFAULT_LIMIT = 50;
+const DEFAULT_OFFSET = 0;
+
+type ConversationScope = "selected" | "all";
+type LoadStatus = "idle" | "loading" | "success" | "error";
+type ThreadTypeFilter = "all" | MessageThreadType;
+
+function errorMessage(error: unknown) {
+    return error instanceof ApiError ? error.message : String(error);
+}
+
+function conversationKey(conversation: Pick<MessageConversationSummary, "account_id" | "thread_id" | "thread_type">) {
+    return `${conversation.account_id}:${conversation.thread_type}:${conversation.thread_id}`;
+}
+
+function threadStateKey(state: Pick<MessageThreadState, "account_id" | "thread_id" | "thread_type">) {
+    return `${state.account_id}:${state.thread_type}:${state.thread_id}`;
+}
+
+function fallbackKey(filters: MessageConversationFilters) {
+    return [
+        filters.accountId ?? "all-accounts",
+        filters.threadType ?? "all-types",
+        filters.q ?? "no-search",
+        filters.pinned ? "pinned" : "all-pins",
+    ].join(":");
+}
+
+function formatTime(value?: string) {
+    if (!value) return "Chưa có thời gian";
+
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return value;
+
+    return new Intl.DateTimeFormat("vi-VN", {
+        dateStyle: "short",
+        timeStyle: "short",
+    }).format(date);
+}
+
+function threadTypeLabel(threadType: MessageThreadType) {
+    return threadType === "group" ? "Nhóm" : "Cá nhân";
+}
+
+function directionLabel(direction?: SyncedMessage["direction"]) {
+    if (direction === "outbound") return "Đã gửi";
+    return "Tin đến";
+}
+
+function senderLabel(message?: SyncedMessage) {
+    return message?.sender_name || directionLabel(message?.direction);
+}
+
+function messageText(message?: SyncedMessage) {
+    return message?.message_text?.trim() || "Không có nội dung văn bản";
+}
+
+function conversationTitle(conversation: MessageConversationSummary) {
+    return conversation.thread_label || conversation.latest_message?.sender_name || conversation.thread_id;
+}
+
+function buildConversationFilters({
+    scope,
+    selectedAccountId,
+    status,
+    threadType,
+    pinnedOnly,
+    searchText,
+}: {
+    scope: ConversationScope;
+    selectedAccountId?: string;
+    status: ThreadStatusFilter;
+    threadType: ThreadTypeFilter;
+    pinnedOnly: boolean;
+    searchText: string;
+}): MessageConversationFilters {
+    const q = searchText.trim();
+
+    return {
+        accountId: scope === "selected" ? selectedAccountId : undefined,
+        threadType: threadType === "all" ? undefined : threadType,
+        status,
+        q: q || undefined,
+        pinned: pinnedOnly ? true : undefined,
+        limit: DEFAULT_LIMIT,
+        offset: DEFAULT_OFFSET,
+    };
+}
+
+function matchesConversation(
+    conversation: Pick<MessageConversationSummary, "account_id" | "thread_id" | "thread_type">,
+    state: MessageThreadState,
+) {
+    return conversationKey(conversation) === threadStateKey(state);
+}
+
+export function MessagesPage() {
+    const { selectedAccount, status: accountStatus, error: accountError } = useAccountContext();
+    const selectedAccountId = selectedAccount?.accountId;
+
+    const [scope, setScope] = useState<ConversationScope>("selected");
+    const [statusFilter, setStatusFilter] = useState<ThreadStatusFilter>("unhandled");
+    const [threadTypeFilter, setThreadTypeFilter] = useState<ThreadTypeFilter>("all");
+    const [pinnedOnly, setPinnedOnly] = useState(false);
+    const [searchText, setSearchText] = useState("");
+
+    const [conversations, setConversations] = useState<MessageConversationSummary[]>([]);
+    const [conversationTotal, setConversationTotal] = useState(0);
+    const [conversationStatus, setConversationStatus] = useState<LoadStatus>("idle");
+    const [conversationError, setConversationError] = useState<string | undefined>();
+    const [conversationNotice, setConversationNotice] = useState<string | undefined>();
+
+    const [activeConversation, setActiveConversation] = useState<MessageConversationSummary | undefined>();
+    const [threadResponse, setThreadResponse] = useState<MessageThreadResponse | undefined>();
+    const [threadStatus, setThreadStatus] = useState<LoadStatus>("idle");
+    const [threadError, setThreadError] = useState<string | undefined>();
+
+    const [drafts, setDrafts] = useState<Record<string, string>>({});
+    const [stateStatus, setStateStatus] = useState<LoadStatus>("idle");
+    const [stateMessage, setStateMessage] = useState<string | undefined>();
+    const [syncStatus, setSyncStatus] = useState<LoadStatus>("idle");
+    const [syncMessage, setSyncMessage] = useState<string | undefined>();
+
+    const conversationRequestId = useRef(0);
+    const threadRequestId = useRef(0);
+    const fallbackAttemptedKey = useRef<string | undefined>(undefined);
+    const conversationQueryKeyRef = useRef<string | undefined>(undefined);
+
+    const conversationQueryKey = [
+        selectedAccountId ?? "no-account",
+        scope,
+        statusFilter,
+        threadTypeFilter,
+        pinnedOnly ? "pinned" : "all-pins",
+        searchText,
+    ].join(":");
+
+    const clearWorkspace = useCallback(() => {
+        threadRequestId.current += 1;
+        setActiveConversation(undefined);
+        setThreadResponse(undefined);
+        setThreadStatus("idle");
+        setThreadError(undefined);
+        setStateStatus("idle");
+        setStateMessage(undefined);
+    }, []);
+
+    const loadConversations = useCallback(async () => {
+        if (accountStatus !== "success") {
+            setConversations([]);
+            setConversationTotal(0);
+            setConversationStatus("idle");
+            setConversationNotice(undefined);
+            return;
+        }
+
+        if (scope === "selected" && !selectedAccountId) {
+            setConversations([]);
+            setConversationTotal(0);
+            setConversationStatus("success");
+            setConversationNotice("Chọn một tài khoản để xem hội thoại.");
+            return;
+        }
+
+        const requestId = conversationRequestId.current + 1;
+        conversationRequestId.current = requestId;
+        const filters = buildConversationFilters({
+            scope,
+            selectedAccountId,
+            status: statusFilter,
+            threadType: threadTypeFilter,
+            pinnedOnly,
+            searchText,
+        });
+
+        setConversationStatus("loading");
+        setConversationError(undefined);
+        setConversationNotice(undefined);
+
+        try {
+            let response = await getMessageConversations(filters);
+            let notice: string | undefined;
+            const key = fallbackKey(filters);
+
+            if (statusFilter === "unhandled" && response.total === 0 && fallbackAttemptedKey.current !== key) {
+                fallbackAttemptedKey.current = key;
+                response = await getMessageConversations({ ...filters, status: "all" });
+                notice = "Không có hội thoại chưa xử lý; đang hiển thị tất cả hội thoại đã lưu.";
+            }
+
+            if (conversationRequestId.current !== requestId) return;
+
+            setConversations(response.items);
+            setConversationTotal(response.total);
+            setConversationStatus("success");
+            setConversationNotice(notice);
+        } catch (error) {
+            if (conversationRequestId.current !== requestId) return;
+
+            setConversations([]);
+            setConversationTotal(0);
+            setConversationStatus("error");
+            setConversationError(errorMessage(error));
+        }
+    }, [
+        accountStatus,
+        pinnedOnly,
+        scope,
+        searchText,
+        selectedAccountId,
+        statusFilter,
+        threadTypeFilter,
+    ]);
+
+    useEffect(() => {
+        const previousQueryKey = conversationQueryKeyRef.current;
+        conversationQueryKeyRef.current = conversationQueryKey;
+
+        if (previousQueryKey !== undefined && previousQueryKey !== conversationQueryKey) {
+            clearWorkspace();
+        }
+
+        void loadConversations();
+    }, [clearWorkspace, conversationQueryKey, loadConversations]);
+
+    const loadThread = useCallback(async (conversation: MessageConversationSummary) => {
+        const requestId = threadRequestId.current + 1;
+        threadRequestId.current = requestId;
+
+        setActiveConversation(conversation);
+        setThreadResponse(undefined);
+        setThreadStatus("loading");
+        setThreadError(undefined);
+        setStateMessage(undefined);
+
+        try {
+            const response = await getMessageThread({
+                accountId: conversation.account_id,
+                threadType: conversation.thread_type,
+                threadId: conversation.thread_id,
+            });
+
+            if (threadRequestId.current !== requestId) return;
+
+            setThreadResponse(response);
+            setThreadStatus("success");
+        } catch (error) {
+            if (threadRequestId.current !== requestId) return;
+
+            setThreadStatus("error");
+            setThreadError(errorMessage(error));
+        }
+    }, []);
+
+    const applyThreadState = useCallback((state: MessageThreadState) => {
+        setActiveConversation((current) => {
+            if (!current || !matchesConversation(current, state)) return current;
+            return { ...current, handled: state.handled };
+        });
+        setConversations((current) =>
+            current.map((conversation) =>
+                matchesConversation(conversation, state) ? { ...conversation, handled: state.handled } : conversation,
+            ),
+        );
+        setThreadResponse((current) => (current ? { ...current, state } : current));
+    }, []);
+
+    async function updateHandledState(handled: boolean) {
+        if (!activeConversation) return;
+
+        setStateStatus("loading");
+        setStateMessage(undefined);
+
+        try {
+            const state = await updateMessageThreadState({
+                accountId: activeConversation.account_id,
+                threadType: activeConversation.thread_type,
+                threadId: activeConversation.thread_id,
+                handled,
+            });
+
+            applyThreadState(state);
+            setStateStatus("success");
+            setStateMessage(handled ? "Đã xử lý hội thoại." : "Đã chuyển hội thoại về chưa xử lý.");
+            await loadConversations();
+            applyThreadState(state);
+        } catch (error) {
+            setStateStatus("error");
+            setStateMessage(errorMessage(error));
+        }
+    }
+
+    async function handleSyncRecent() {
+        if (!selectedAccount) {
+            setSyncStatus("error");
+            setSyncMessage("Chọn một tài khoản trước khi đồng bộ gần đây.");
+            return;
+        }
+
+        setSyncStatus("loading");
+        setSyncMessage(undefined);
+
+        try {
+            await syncRecentMessages({ accountId: selectedAccount.accountId, maxBatches: 5 });
+            setSyncStatus("success");
+            setSyncMessage(`Đã đưa vào hàng đợi đồng bộ gần đây cho ${selectedAccount.accountId}.`);
+            await loadConversations();
+        } catch (error) {
+            setSyncStatus("error");
+            setSyncMessage(errorMessage(error));
+        }
+    }
+
+    const activeKey = activeConversation ? conversationKey(activeConversation) : undefined;
+    const draftValue = activeKey ? drafts[activeKey] ?? "" : "";
+    const activeHandled = threadResponse?.state?.handled ?? activeConversation?.handled ?? false;
+    const syncUnavailable = accountStatus !== "success" || !selectedAccount;
+
+    return (
+        <div className="messages-page">
+            <header className="campaign-hero messages-hero">
+                <p className="eyebrow">Hộp thư vận hành</p>
+                <h1>Tin nhắn</h1>
+                <p>Theo dõi hội thoại đã đồng bộ, xử lý thread và chuẩn bị nháp trả lời cục bộ.</p>
+            </header>
+
+            <section className="messages-layout" aria-label="Hộp thư tin nhắn">
+                <section className="messages-column messages-conversation-column" aria-label="Danh sách hội thoại">
+                    <Panel title="Danh sách hội thoại" description={`${conversationTotal} hội thoại trong bộ lọc hiện tại.`}>
+                        <div className="form-stack">
+                            {accountStatus === "loading" || accountStatus === "idle" ? (
+                                <div className="account-state">Đang tải tài khoản...</div>
+                            ) : null}
+                            {accountStatus === "error" ? (
+                                <div className="validation-danger">
+                                    Không tải được tài khoản: {accountError ?? "lỗi không xác định"}
+                                </div>
+                            ) : null}
+                            {conversationStatus === "loading" ? (
+                                <div className="account-state">Đang tải hội thoại...</div>
+                            ) : null}
+                            {conversationStatus === "error" ? (
+                                <div className="validation-danger">
+                                    Không tải được hội thoại: {conversationError ?? "lỗi không xác định"}
+                                </div>
+                            ) : null}
+                            {conversationNotice ? <div className="account-state">{conversationNotice}</div> : null}
+                            {conversationStatus === "success" && conversations.length === 0 ? (
+                                <div className="account-state">Chưa có hội thoại trong bộ lọc này.</div>
+                            ) : null}
+                            <div role="list" aria-label="Hội thoại">
+                                {conversations.map((conversation) => {
+                                    const isActive = activeKey === conversationKey(conversation);
+                                    const latest = conversation.latest_message;
+
+                                    return (
+                                        <div key={conversation.thread_key} role="listitem">
+                                            <button
+                                                className={isActive ? "account-button active" : "account-button"}
+                                                type="button"
+                                                onClick={() => void loadThread(conversation)}
+                                            >
+                                                <span className="account-button-main">
+                                                    <strong>{conversationTitle(conversation)}</strong>
+                                                    <span>
+                                                        {senderLabel(latest)}: {messageText(latest)}
+                                                    </span>
+                                                    <span>
+                                                        {conversation.account_id} · {threadTypeLabel(conversation.thread_type)} ·{" "}
+                                                        {formatTime(conversation.latest_message_at ?? latest?.sent_at)}
+                                                    </span>
+                                                </span>
+                                                <Badge tone={conversation.handled ? "success" : "warning"}>
+                                                    {conversation.handled ? "Đã xử lý" : "Chưa xử lý"}
+                                                </Badge>
+                                            </button>
+                                        </div>
+                                    );
+                                })}
+                            </div>
+                        </div>
+                    </Panel>
+                </section>
+
+                <section className="messages-column messages-workspace-column" aria-label="Không gian xử lý hội thoại">
+                    <Panel
+                        title={activeConversation ? conversationTitle(activeConversation) : "Chưa chọn hội thoại"}
+                        description={
+                            activeConversation
+                                ? `${activeConversation.account_id} · ${threadTypeLabel(activeConversation.thread_type)} · ${
+                                      activeConversation.thread_id
+                                  }`
+                                : "Chọn một hội thoại từ danh sách để xem timeline."
+                        }
+                    >
+                        {activeConversation ? (
+                            <div className="form-stack">
+                                <div className="button-row" aria-label="Trạng thái xử lý">
+                                    <Button
+                                        type="button"
+                                        variant="primary"
+                                        icon={<CheckCircle2 size={16} aria-hidden="true" />}
+                                        disabled={stateStatus === "loading"}
+                                        onClick={() => void updateHandledState(true)}
+                                    >
+                                        Đánh dấu đã xử lý
+                                    </Button>
+                                    <Button
+                                        type="button"
+                                        icon={<RotateCcw size={16} aria-hidden="true" />}
+                                        disabled={stateStatus === "loading"}
+                                        onClick={() => void updateHandledState(false)}
+                                    >
+                                        Chưa xử lý
+                                    </Button>
+                                </div>
+                                <div className="account-state">
+                                    Trạng thái: {activeHandled ? "Đã xử lý" : "Chưa xử lý"} · Tin nhắn:{" "}
+                                    {threadResponse?.total ?? activeConversation.message_count}
+                                </div>
+                                {stateMessage ? (
+                                    <div className={stateStatus === "error" ? "validation-danger" : "validation-success"}>
+                                        {stateMessage}
+                                    </div>
+                                ) : null}
+                                {threadStatus === "loading" ? (
+                                    <div className="account-state">Đang tải thread...</div>
+                                ) : null}
+                                {threadStatus === "error" ? (
+                                    <div className="validation-danger">
+                                        Không tải được thread: {threadError ?? "lỗi không xác định"}
+                                    </div>
+                                ) : null}
+                                {threadStatus === "success" && !threadResponse?.items.length ? (
+                                    <div className="account-state">Thread này chưa có tin nhắn đã lưu.</div>
+                                ) : null}
+                                {threadResponse?.items.length ? (
+                                    <ol className="message-timeline" aria-label="Dòng thời gian tin nhắn">
+                                        {threadResponse.items.map((message) => (
+                                            <li key={message.message_id}>
+                                                <article className="message-event">
+                                                    <strong>
+                                                        {senderLabel(message)} · {directionLabel(message.direction)}
+                                                    </strong>
+                                                    <p>{messageText(message)}</p>
+                                                    <time dateTime={message.sent_at ?? message.synced_at}>
+                                                        {formatTime(message.sent_at ?? message.synced_at)}
+                                                    </time>
+                                                </article>
+                                            </li>
+                                        ))}
+                                    </ol>
+                                ) : null}
+                                <label>
+                                    Nháp trả lời
+                                    <textarea
+                                        value={draftValue}
+                                        rows={5}
+                                        placeholder="Nháp chỉ lưu trong phiên trình duyệt này."
+                                        onChange={(event) => {
+                                            if (!activeKey) return;
+                                            const nextValue = event.target.value;
+                                            setDrafts((current) => ({ ...current, [activeKey]: nextValue }));
+                                        }}
+                                    />
+                                </label>
+                            </div>
+                        ) : (
+                            <div className="account-state">Chọn hội thoại để xem tin nhắn và ghi nháp trả lời.</div>
+                        )}
+                    </Panel>
+                </section>
+
+                <section className="messages-column messages-ops-column" aria-label="Điều khiển hộp thư">
+                    <Panel title="Bộ lọc & đồng bộ" description="Đồng bộ thủ công chỉ chạy cho tài khoản đang chọn.">
+                        <div className="form-stack">
+                            <div className="button-row" role="group" aria-label="Phạm vi hội thoại">
+                                <Button
+                                    type="button"
+                                    className={scope === "selected" ? "active" : ""}
+                                    aria-pressed={scope === "selected"}
+                                    onClick={() => setScope("selected")}
+                                >
+                                    Tài khoản đang chọn
+                                </Button>
+                                <Button
+                                    type="button"
+                                    className={scope === "all" ? "active" : ""}
+                                    aria-pressed={scope === "all"}
+                                    onClick={() => setScope("all")}
+                                >
+                                    Tất cả tài khoản
+                                </Button>
+                            </div>
+                            <label>
+                                Trạng thái
+                                <select
+                                    value={statusFilter}
+                                    onChange={(event) => setStatusFilter(event.target.value as ThreadStatusFilter)}
+                                >
+                                    <option value="unhandled">Chưa xử lý</option>
+                                    <option value="handled">Đã xử lý</option>
+                                    <option value="all">Tất cả</option>
+                                </select>
+                            </label>
+                            <label>
+                                Loại thread
+                                <select
+                                    value={threadTypeFilter}
+                                    onChange={(event) => setThreadTypeFilter(event.target.value as ThreadTypeFilter)}
+                                >
+                                    <option value="all">Tất cả</option>
+                                    <option value="user">Cá nhân</option>
+                                    <option value="group">Nhóm</option>
+                                </select>
+                            </label>
+                            <label>
+                                Tìm kiếm
+                                <input
+                                    value={searchText}
+                                    placeholder="Tên hoặc nội dung gần nhất"
+                                    onChange={(event) => setSearchText(event.target.value)}
+                                />
+                            </label>
+                            <label>
+                                Chỉ hội thoại ghim
+                                <input
+                                    type="checkbox"
+                                    checked={pinnedOnly}
+                                    onChange={(event) => setPinnedOnly(event.target.checked)}
+                                />
+                            </label>
+                            <div className="button-row">
+                                <Button
+                                    type="button"
+                                    icon={<RefreshCcw size={16} aria-hidden="true" />}
+                                    onClick={() => void loadConversations()}
+                                >
+                                    Tải lại danh sách
+                                </Button>
+                                <Button
+                                    type="button"
+                                    variant="primary"
+                                    disabled={syncUnavailable || syncStatus === "loading"}
+                                    onClick={() => void handleSyncRecent()}
+                                >
+                                    Đồng bộ gần đây
+                                </Button>
+                            </div>
+                            {syncUnavailable ? (
+                                <div className="account-state">
+                                    Chọn một tài khoản đang hoạt động để đồng bộ gần đây. Nút này không chạy tất cả tài khoản.
+                                </div>
+                            ) : null}
+                            {syncStatus === "loading" ? <div className="account-state">Đang đưa vào hàng đợi...</div> : null}
+                            {syncMessage ? (
+                                <div className={syncStatus === "error" ? "validation-danger" : "validation-success"}>
+                                    {syncMessage}
+                                </div>
+                            ) : null}
+                        </div>
+                    </Panel>
+                </section>
+            </section>
+        </div>
+    );
+}
