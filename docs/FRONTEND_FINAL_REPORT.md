@@ -56,7 +56,7 @@ drafts.
 
 ## Commands Run And Results
 
-- `npm --prefix ui-next run test`: passed, 9 files and 33 tests.
+- `npm --prefix ui-next run test`: passed, 9 files and 35 tests.
 - `npm --prefix ui-next run typecheck`: passed.
 - `npm --prefix ui-next run build`: passed.
 - `node --experimental-strip-types --check server/src/app.ts`: passed.
@@ -73,6 +73,8 @@ drafts.
 - Tablet 768x1024: passed; layout collapsed to usable two-column flow with workspace spanning below.
 - Mobile 390x844: passed; layout stacked into one column without page-level horizontal overflow.
 - Breakpoint overflow checks at widths 1200, 1220, 1221, and 1280: passed.
+- Disabled sync button state in the no-account browser state: passed; button is disabled with muted styling and
+  `cursor: not-allowed`.
 - Console result: 0 errors and 0 warnings.
 - Screenshot evidence:
   - `docs/frontend-qa/ui-next-messages-desktop-1440.png`
@@ -84,6 +86,8 @@ drafts.
 - Top navigation, scope controls, conversation rows, handled actions, refresh, and sync are semantic buttons.
 - Filters and draft composer use visible labels.
 - Empty, loading, error, disabled sync, and success states are represented in tests or browser QA.
+- Fallback from `unhandled` to `all` repeats on manual reload when no unhandled conversations are present.
+- Offline stored accounts cannot enqueue recent sync from `/ui-next`.
 - Icons are decorative with `aria-hidden` where used.
 - Text uses fixed sizing and wrapping constraints; no viewport-scaled font sizing was added.
 
