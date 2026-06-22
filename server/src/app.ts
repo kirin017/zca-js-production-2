@@ -1,7 +1,9 @@
 import "./env.ts";
 import { Hono } from "hono";
 import { swaggerUI } from "@hono/swagger-ui";
+import { serveStatic } from "@hono/node-server/serve-static";
 import { randomUUID } from "node:crypto";
+import { existsSync } from "node:fs";
 import accountsRouter from "./routes/accounts.ts";
 import proxyRouter, { API_METHODS } from "./routes/proxy.ts";
 import listenRouter from "./routes/listen.ts";
@@ -150,6 +152,23 @@ app.post("/method-status", async (c) => {
     try { body = await c.req.json(); } catch { return c.json({ ok: false, error: "Invalid JSON" }, 400); }
     saveMethodStatus(body as MethodStatusMap);
     return c.json({ ok: true });
+});
+
+const uiNextDistRoot = existsSync("ui-next/dist/index.html") ? "ui-next/dist" : "../ui-next/dist";
+const uiNextIndex = serveStatic({ root: uiNextDistRoot, path: "index.html" });
+const uiNextAssets = serveStatic({
+    root: uiNextDistRoot,
+    rewriteRequestPath: (path) => path.replace(/^\/ui-next\/?/, "") || "index.html",
+});
+
+app.use("/ui-next/assets/*", uiNextAssets);
+app.get("/ui-next", uiNextIndex);
+app.get("/ui-next/*", async (c, next) => {
+    if (c.req.path.startsWith("/ui-next/assets/")) {
+        await next();
+        return;
+    }
+    return uiNextIndex(c, next);
 });
 
 // ─── Shared helpers ─────────────────────────────────────────────────────────
@@ -943,6 +962,7 @@ app.get("/", (c) =>
         ok: true,
         message: "ZCA-JS REST API Server",
         ui: "/ui",
+        uiNext: "/ui-next",
         docs: "/docs",
         accounts: "/accounts",
         messages: "/messages/{accountId}",
