@@ -1,11 +1,17 @@
+import { useState } from "react";
+import type { AppRouteId } from "./routes";
+import { AppShell } from "./shell/AppShell";
+
 export function App() {
+    const [activeRoute, setActiveRoute] = useState<AppRouteId>("campaigns");
+
     return (
-        <main className="app-shell-placeholder">
-            <section>
-                <p className="eyebrow">UI Next</p>
-                <h1>ZCA Operations Console</h1>
-                <p>React shell is ready. Campaign workbench will mount here.</p>
+        <AppShell activeRoute={activeRoute} onRouteChange={setActiveRoute}>
+            <section className="placeholder-module">
+                <p className="eyebrow">{activeRoute}</p>
+                <h1>Module đang được chuẩn bị</h1>
+                <p>Chiến dịch sẽ được thay bằng goal-first workbench trong các task tiếp theo.</p>
             </section>
-        </main>
+        </AppShell>
     );
 }
