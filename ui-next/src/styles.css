@@ -366,6 +366,130 @@ textarea {
     color: var(--muted);
 }
 
+.messages-page {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.messages-hero {
+    min-width: 0;
+}
+
+.messages-layout {
+    display: grid;
+    min-width: 0;
+    grid-template-areas: "conversations workspace ops";
+    grid-template-columns: minmax(260px, 0.9fr) minmax(360px, 1.35fr) minmax(240px, 0.75fr);
+    align-items: start;
+    gap: 16px;
+}
+
+.messages-column,
+.messages-column > .ui-panel,
+.messages-column .ui-panel-header > div,
+.messages-column .ui-panel-body,
+.messages-column .form-stack {
+    min-width: 0;
+}
+
+.messages-conversation-column {
+    grid-area: conversations;
+}
+
+.messages-workspace-column {
+    grid-area: workspace;
+}
+
+.messages-ops-column {
+    grid-area: ops;
+}
+
+.messages-page .ui-panel-header {
+    align-items: flex-start;
+}
+
+.messages-page .ui-panel-header p,
+.messages-page .account-state,
+.messages-page .validation-danger,
+.messages-page .validation-success {
+    overflow-wrap: anywhere;
+}
+
+.messages-page .button-row {
+    flex-wrap: wrap;
+}
+
+.messages-page .button-row .ui-button {
+    flex: 1 1 auto;
+}
+
+.messages-conversation-column .account-button {
+    min-width: 0;
+}
+
+.messages-conversation-column .account-button-main strong,
+.messages-conversation-column .account-button-main span {
+    overflow: visible;
+    text-overflow: clip;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+.messages-conversation-column .ui-badge {
+    flex: 0 0 auto;
+    white-space: nowrap;
+}
+
+.messages-ops-column input[type="checkbox"] {
+    width: auto;
+    min-height: 18px;
+    align-self: flex-start;
+}
+
+.message-timeline {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 10px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.message-timeline li {
+    min-width: 0;
+}
+
+.message-event {
+    display: grid;
+    min-width: 0;
+    gap: 6px;
+    border-left: 3px solid rgba(56, 189, 248, 0.65);
+    border-radius: 8px;
+    background: rgba(22, 32, 51, 0.72);
+    padding: 10px 12px;
+}
+
+.message-event strong,
+.message-event p,
+.message-event time {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.message-event p {
+    margin: 0;
+    color: var(--text);
+    line-height: 1.5;
+}
+
+.message-event time {
+    color: var(--muted);
+    font-size: 12px;
+}
+
 .goal-grid {
     display: grid;
     grid-template-columns: repeat(5, minmax(0, 1fr));
@@ -516,10 +640,31 @@ textarea {
     }
 }
 
+@media (max-width: 1220px) {
+    .messages-layout {
+        grid-template-areas:
+            "conversations ops"
+            "workspace workspace";
+        grid-template-columns: minmax(260px, 1fr) minmax(240px, 0.8fr);
+    }
+}
+
 @media (max-width: 760px) {
     .goal-grid,
-    .workbench-grid {
+    .workbench-grid,
+    .messages-layout {
         grid-template-columns: 1fr;
+    }
+
+    .messages-layout {
+        grid-template-areas:
+            "conversations"
+            "workspace"
+            "ops";
+    }
+
+    .messages-page .button-row .ui-button {
+        width: 100%;
     }
 }
 

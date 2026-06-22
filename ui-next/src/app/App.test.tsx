@@ -3,8 +3,15 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { App } from "./App";
 
+const accounts = [{ accountId: "bot1", displayName: "Bot One", active: true, ownId: "111" }];
+
+function ok(data: unknown) {
+    return new Response(JSON.stringify({ ok: true, data }));
+}
+
 afterEach(() => {
     vi.restoreAllMocks();
+    vi.unstubAllGlobals();
 });
 
 describe("App account shell", () => {
@@ -40,13 +47,42 @@ describe("App account shell", () => {
     });
 
     it("shows a legacy fallback link for unmigrated modules", async () => {
-        vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ ok: true, data: [] }))));
+        vi.stubGlobal("fetch", vi.fn(async () => ok([])));
+
+        const user = userEvent.setup();
+        render(<App />);
+
+        await user.click(screen.getByRole("button", { name: "AI" }));
+
+        expect(screen.getByRole("link", { name: /Mở trong UI cũ/i })).toHaveAttribute("href", "/ui");
+    });
+
+    it("opens the messages module instead of the legacy placeholder", async () => {
+        const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+            const url = String(input);
+
+            if (url === "/accounts") return ok(accounts);
+            if (url.startsWith("/messages/inbox/conversations")) {
+                return ok({ items: [], total: 0, limit: 50, offset: 0 });
+            }
+
+            return ok([]);
+        });
+        vi.stubGlobal("fetch", fetchMock);
 
         const user = userEvent.setup();
         render(<App />);
 
         await user.click(screen.getByRole("button", { name: "Tin nhắn" }));
 
-        expect(screen.getByRole("link", { name: /Mở trong UI cũ/i })).toHaveAttribute("href", "/ui");
+        expect(await screen.findByRole("heading", { name: "Tin nhắn" })).toBeInTheDocument();
+        await waitFor(() =>
+            expect(fetchMock).toHaveBeenCalledWith(
+                "/messages/inbox/conversations?accountId=bot1&status=unhandled&limit=50&offset=0",
+                expect.objectContaining({ method: "GET" }),
+            ),
+        );
+        expect(screen.queryByRole("link", { name: /Mở trong UI cũ/i })).not.toBeInTheDocument();
+        expect(screen.queryByText(/Không tải được hội thoại/i)).not.toBeInTheDocument();
     });
 });
