@@ -42,6 +42,9 @@ build/Release
 node_modules/
 jspm_packages/
 .worktrees/
+ui-next/node_modules/
+ui-next/dist/
+ui-next/coverage/
 
 # Snowpack dependency directory (https://snowpack.dev/)
 web_modules/

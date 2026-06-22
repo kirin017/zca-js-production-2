@@ -5,12 +5,16 @@ import { defineConfig, globalIgnores } from "eslint/config";
 
 export default defineConfig([
     {
-        files: ["**/*.{js,ts}"],
+        files: ["**/*.{js,ts,jsx,tsx}"],
         plugins: { js },
         extends: ["js/recommended"],
         languageOptions: { globals: globals.node },
     },
     tseslint.configs.recommended,
+    {
+        files: ["ui-next/**/*.{ts,tsx}"],
+        languageOptions: { globals: { ...globals.browser, ...globals.es2022 } },
+    },
     {
         rules: {
             "@typescript-eslint/consistent-type-imports": "error",
@@ -26,5 +30,7 @@ export default defineConfig([
         ".worktrees/**",
         ".vercel/**",
         "server/build/**",
+        "ui-next/dist/**",
+        "ui-next/coverage/**",
     ]),
 ]);
