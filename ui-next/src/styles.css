@@ -75,6 +75,7 @@ textarea {
 .account-rail-card,
 .placeholder-module,
 .ui-panel {
+    min-width: 0;
     border: 1px solid var(--border);
     border-radius: 8px;
     background: var(--surface);
@@ -286,6 +287,10 @@ textarea {
     display: grid;
     grid-template-columns: minmax(320px, 0.85fr) minmax(0, 1.15fr);
     gap: 16px;
+}
+
+.workbench-grid > * {
+    min-width: 0;
 }
 
 .form-stack,
