@@ -3,6 +3,36 @@
 This file satisfies the local frontend audit skill requirement. Current guidance is kept in this file and
 `docs/DESIGN_SYSTEM_NOTES.md`; superseded frontend reports were moved to `docs/archive/legacy-reports/`.
 
+## UI Next Foundation And Campaign Redesign
+
+Date: 2026-06-22
+
+Requested scope: create a new React/Vite `/ui-next` console that runs beside `/ui`, with full-parity direction and the
+first implementation increment focused on the goal-first Campaign module.
+
+Current UI problems:
+
+1. The legacy `/ui` console is implemented in a very large inline `server/src/ui.ts` file, making continued redesign
+   risky and difficult to validate in small units.
+   Severity: high.
+
+2. The Campaign area exposes too many peer-level tabs and forms, so daily operators must know implementation details
+   before choosing the next business action.
+   Severity: high.
+
+3. Invite, workbook posting, direct-message, and queue workflows share safety concerns but present preview, validation,
+   approval, and execution controls inconsistently.
+   Severity: high.
+
+Proposed fix:
+
+1. Add `/ui-next` as a React + Vite + TypeScript SPA served by Hono while keeping `/ui` unchanged.
+2. Build a reusable app shell, account rail, status strip, API client, and UI primitives.
+3. Rebuild Campaign as goal-first cards: `Nguồn nhóm`, `Kéo thành viên`, `Đăng bài`, `Nhắn tin`, and
+   `Hàng đợi/Kiểm lỗi`.
+4. Use split workbenches so setup stays on the left and preview/validation/approval stays on the right.
+5. Preserve existing Phase 1 guardrails and server routes.
+
 ## Requested Scope
 
 Redesign the existing frontend into a modern, responsive, production-ready product UI while preserving current Zalo account, API tester, listener, Chat AI, MCP, Phase 1, dataset, and history workflows.
