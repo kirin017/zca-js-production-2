@@ -4,6 +4,96 @@ Current source of truth: use the latest dated section first. Older sections are 
 browser evidence has been moved to `docs/archive/frontend-qa-legacy/` so `docs/frontend-qa/` can hold only current QA
 artifacts.
 
+Date: 2026-06-22
+
+## UI Next Foundation And Campaign Redesign
+
+## Request Summary
+
+Create a new React/Vite `/ui-next` operations console beside the existing `/ui`, prioritizing daily growth/CRM
+operators and redesigning Campaign around goal-first workbenches.
+
+## Implementation Summary
+
+- Added `ui-next/` as a React + Vite + TypeScript app with build, typecheck, and Vitest scripts.
+- Added shared API client and UI primitives for the new app.
+- Served built `/ui-next` assets from the Hono server while preserving `/ui`.
+- Added a goal-first Campaign module with `Nguồn nhóm`, `Kéo thành viên`, `Đăng bài`, `Nhắn tin`, and
+  `Hàng đợi/Kiểm lỗi`.
+- Added first-pass split workbenches wired to existing Phase 1 APIs and validation helpers.
+- Excluded `ui-next/` from the root SDK `tsconfig.json` so `bun run build:esm` does not compile the independent Vite
+  app package.
+- Fixed browser QA issues found during Playwright: missing favicon console error and mobile table overflow.
+
+## Files Changed
+
+- `ui-next/`
+- `server/src/app.ts`
+- `scripts/check-ui-next-route.ts`
+- `tsconfig.json`
+- `.gitignore`
+- `eslint.config.js`
+- `docs/FRONTEND_AUDIT.md`
+- `docs/FRONTEND_FINAL_REPORT.md`
+- `docs/frontend-qa/ui-next-campaign-desktop-1440.png`
+- `docs/frontend-qa/ui-next-campaign-tablet-768.png`
+- `docs/frontend-qa/ui-next-campaign-mobile-390.png`
+
+## Routes And States Checked
+
+- Main server: `http://localhost:3324`.
+- `GET http://localhost:3324/`: 200.
+- `GET http://localhost:3324/ui`: 200.
+- `GET http://localhost:3324/accounts`: 200.
+- `GET http://localhost:3324/ui-next`: 200.
+- Campaign goal order: `Nguồn nhóm`, `Kéo thành viên`, `Đăng bài`, `Nhắn tin`, `Hàng đợi/Kiểm lỗi`.
+- Goal switching: each goal card opened its corresponding workbench.
+- Source Groups empty state and table wrapper.
+- Post/Message unresolved placeholder validation states.
+- Queue empty state and account-required run-next controls.
+
+## Commands Run And Results
+
+- `npm --prefix ui-next install`: passed.
+- `npm --prefix ui-next install --save-dev @testing-library/user-event`: passed.
+- `npm --prefix ui-next run test`: passed, 4 files and 11 tests.
+- `npm --prefix ui-next run typecheck`: passed.
+- `npm --prefix ui-next run build`: passed.
+- `node --experimental-strip-types scripts/check-ui-next-route.ts`: passed.
+- `node --experimental-strip-types --check server/src/app.ts`: passed.
+- `bun run lint`: passed.
+- `bun run build:esm`: passed.
+- `bun run build`: passed.
+
+## Browser QA Status
+
+- Playwright opened `http://localhost:3324/ui-next`.
+- Desktop 1440x900: passed; five goal cards render in the approved order.
+- Tablet 768x1024: passed; navigation wraps cleanly and the split workbench remains usable.
+- Mobile 390x844: passed after fixing `min-width: 0` on panel/grid children; page-level horizontal overflow was removed
+  and the source table remains contained in its scroll wrapper.
+- Console result after fixes: 0 errors.
+- Screenshot evidence:
+  - `docs/frontend-qa/ui-next-campaign-desktop-1440.png`
+  - `docs/frontend-qa/ui-next-campaign-tablet-768.png`
+  - `docs/frontend-qa/ui-next-campaign-mobile-390.png`
+
+## Accessibility And Production Checks
+
+- Primary navigation and goal cards are semantic buttons.
+- Forms use visible labels for inputs, selects, and textareas.
+- Workbench tables use table markup and are wrapped for narrow viewports.
+- Empty, loading, API error, and validation states are represented in the first-pass workbenches.
+- Icons are decorative with `aria-hidden` where appropriate.
+
+## Known Limitations
+
+- `/ui-next` is not full parity yet. This increment covers the foundation and Campaign first pass.
+- `Tin nhắn`, `Tài khoản`, `Sự kiện`, and `AI/API/Công cụ` still need follow-up migration plans.
+- Credentialed Zalo actions, real QR login, message sending, member scanning, and queue execution were not exercised.
+- First-pass workbenches call existing APIs but do not yet implement every review/edit/approval affordance from the full
+  parity spec.
+
 Date: 2026-06-07
 
 ## Controlled Zalo Invite Workflow
