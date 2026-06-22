@@ -3,6 +3,30 @@
 This file satisfies the local frontend audit skill requirement. Current guidance is kept in this file and
 `docs/DESIGN_SYSTEM_NOTES.md`; superseded frontend reports were moved to `docs/archive/legacy-reports/`.
 
+## UI Next Account Context Foundation
+
+Date: 2026-06-22
+
+Requested scope: continue `/ui-next` by wiring real account context into the shared shell before migrating more modules.
+
+Current UI problems:
+
+1. The account rail is hardcoded to `Chưa chọn`, so operators cannot see whether `/ui-next` has usable account context.
+   Severity: high.
+
+2. The global status strip always shows a static message instead of loading, empty, error, or selected-account state.
+   Severity: medium.
+
+3. Unmigrated modules show placeholder copy without a direct fallback to the legacy `/ui` workflow.
+   Severity: medium.
+
+Proposed fix:
+
+1. Add an account API service and context provider around `GET /accounts`.
+2. Render active/offline account buttons in the account rail and preserve selected account across refresh.
+3. Update the status strip from account context state.
+4. Add clear legacy `/ui` fallback links for modules that are not migrated yet.
+
 ## UI Next Foundation And Campaign Redesign
 
 Date: 2026-06-22
