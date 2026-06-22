@@ -11,8 +11,7 @@ Date: 2026-06-22
 ## Request Summary
 
 Migrate the first `Tin nhắn` module into `/ui-next` as a stored-message operations inbox with selected-account default,
-all-account scope, manual recent-sync enqueue, handled-state actions, responsive three-column layout, and local reply
-drafts.
+all-account scope, manual recent sync, handled-state actions, responsive three-column layout, and local reply drafts.
 
 ## Implementation Summary
 
@@ -56,7 +55,7 @@ drafts.
 
 ## Commands Run And Results
 
-- `npm --prefix ui-next run test`: passed, 9 files and 35 tests.
+- `npm --prefix ui-next run test`: passed, 9 files and 36 tests.
 - `npm --prefix ui-next run typecheck`: passed.
 - `npm --prefix ui-next run build`: passed.
 - `node --experimental-strip-types --check server/src/app.ts`: passed.
@@ -75,6 +74,7 @@ drafts.
 - Breakpoint overflow checks at widths 1200, 1220, 1221, and 1280: passed.
 - Disabled sync button state in the no-account browser state: passed; button is disabled with muted styling and
   `cursor: not-allowed`.
+- Active scope buttons have persistent selected styling via `aria-pressed` and `.ui-button.active`.
 - Console result: 0 errors and 0 warnings.
 - Screenshot evidence:
   - `docs/frontend-qa/ui-next-messages-desktop-1440.png`
@@ -88,6 +88,8 @@ drafts.
 - Empty, loading, error, disabled sync, and success states are represented in tests or browser QA.
 - Fallback from `unhandled` to `all` repeats on manual reload when no unhandled conversations are present.
 - Offline stored accounts cannot enqueue recent sync from `/ui-next`.
+- Stale async refreshes from sync or handled-state actions do not overwrite the inbox after the operator changes
+  account/filter context.
 - Icons are decorative with `aria-hidden` where used.
 - Text uses fixed sizing and wrapping constraints; no viewport-scaled font sizing was added.
 
