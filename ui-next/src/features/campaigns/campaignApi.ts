@@ -1,0 +1,66 @@
+import { apiRequest } from "../../shared/api/client";
+import type {
+    ActionQueueItem,
+    InviteCandidate,
+    InviteSourceGroup,
+    InviteTargetGroup,
+    Phase1Dashboard,
+} from "./campaignTypes";
+
+export const campaignApi = {
+    dashboard: () => apiRequest<Phase1Dashboard>("/phase1/dashboard"),
+
+    sourceGroups: () => apiRequest<InviteSourceGroup[]>("/phase1/invite-source-groups"),
+
+    targetGroups: () => apiRequest<InviteTargetGroup[]>("/phase1/invite-target-groups"),
+
+    createSourceGroup: (body: Partial<InviteSourceGroup>) =>
+        apiRequest<{ group: InviteSourceGroup; groups: InviteSourceGroup[] }>("/phase1/invite-source-groups", {
+            method: "POST",
+            body,
+        }),
+
+    updateSourceGroup: (sourceGroupId: string, body: Partial<InviteSourceGroup>) =>
+        apiRequest<{ group: InviteSourceGroup; groups: InviteSourceGroup[] }>(
+            `/phase1/invite-source-groups/${encodeURIComponent(sourceGroupId)}`,
+            { method: "PATCH", body },
+        ),
+
+    deleteSourceGroup: (sourceGroupId: string) =>
+        apiRequest<{ deleted: true; source_group_id: string; groups: InviteSourceGroup[] }>(
+            `/phase1/invite-source-groups/${encodeURIComponent(sourceGroupId)}`,
+            { method: "DELETE" },
+        ),
+
+    inviteCandidates: (query: URLSearchParams = new URLSearchParams()) =>
+        apiRequest<InviteCandidate[]>(`/phase1/invite-candidates${query.size ? `?${query.toString()}` : ""}`),
+
+    generateInviteCandidates: (body: Record<string, unknown>) =>
+        apiRequest<Record<string, unknown>>("/phase1/invite-candidates/generate", { method: "POST", body }),
+
+    approveInviteCandidate: (candidateId: string, body: Record<string, unknown>) =>
+        apiRequest<Record<string, unknown>>(`/phase1/invite-candidates/${encodeURIComponent(candidateId)}/approve`, {
+            method: "POST",
+            body,
+        }),
+
+    skipInviteCandidate: (candidateId: string, reason: string) =>
+        apiRequest<Record<string, unknown>>(`/phase1/invite-candidates/${encodeURIComponent(candidateId)}/skip`, {
+            method: "POST",
+            body: { reason },
+        }),
+
+    enqueueApprovedInvites: (body: Record<string, unknown>) =>
+        apiRequest<Record<string, unknown>>("/phase1/invite-candidates/enqueue-approved", { method: "POST", body }),
+
+    actionQueue: () => apiRequest<ActionQueueItem[]>("/phase1/action-queue"),
+
+    runNextAction: (accountId: string) =>
+        apiRequest<Record<string, unknown>>("/phase1/action-queue/run-next", {
+            method: "POST",
+            body: { account_id: accountId },
+        }),
+
+    templateWorkbookPlan: (body: Record<string, unknown>) =>
+        apiRequest<Record<string, unknown>>("/phase1/template-workbook/plan", { method: "POST", body }),
+};
