@@ -1,16 +1,19 @@
 import { useState } from "react";
-import { Panel } from "../../shared/ui";
 import type { CampaignGoalId } from "./campaignTypes";
 import { GoalCards } from "./GoalCards";
+import { InviteWorkbench } from "./workbenches/InviteWorkbench";
+import { MessageWorkbench } from "./workbenches/MessageWorkbench";
+import { PostWorkbench } from "./workbenches/PostWorkbench";
+import { QueueWorkbench } from "./workbenches/QueueWorkbench";
 import { SourceGroupsWorkbench } from "./workbenches/SourceGroupsWorkbench";
 
-const GOAL_TITLES: Record<CampaignGoalId, string> = {
-    "source-groups": "Nguồn nhóm",
-    invites: "Kéo thành viên",
-    post: "Đăng bài",
-    messages: "Nhắn tin",
-    queue: "Hàng đợi/Kiểm lỗi",
-};
+function renderWorkbench(goal: CampaignGoalId) {
+    if (goal === "source-groups") return <SourceGroupsWorkbench />;
+    if (goal === "invites") return <InviteWorkbench />;
+    if (goal === "post") return <PostWorkbench />;
+    if (goal === "messages") return <MessageWorkbench />;
+    return <QueueWorkbench />;
+}
 
 export function CampaignPage() {
     const [activeGoal, setActiveGoal] = useState<CampaignGoalId>("source-groups");
@@ -23,18 +26,7 @@ export function CampaignPage() {
                 <p>Chọn mục tiêu trước, sau đó làm việc trong setup và preview/validation rõ ràng.</p>
             </header>
             <GoalCards activeGoal={activeGoal} onSelect={setActiveGoal} />
-            {activeGoal === "source-groups" ? (
-                <SourceGroupsWorkbench />
-            ) : (
-                <section className="workbench-grid">
-                    <Panel title={GOAL_TITLES[activeGoal]} description="Setup panel">
-                        <p>Chọn tài khoản, nguồn, target, quota, workbook hoặc template tùy mục tiêu.</p>
-                    </Panel>
-                    <Panel title="Preview & validation" description="Kiểm lỗi trước khi duyệt hoặc xếp hàng">
-                        <p>Dry-run, duplicate audit, unresolved placeholders, unsafe links và bảng duyệt hiển thị tại đây.</p>
-                    </Panel>
-                </section>
-            )}
+            {renderWorkbench(activeGoal)}
         </div>
     );
 }

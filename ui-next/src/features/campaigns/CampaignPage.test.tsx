@@ -24,6 +24,7 @@ describe("CampaignPage", () => {
         await user.click(screen.getByRole("button", { name: /Kéo thành viên/i }));
 
         expect(screen.getByRole("heading", { name: "Kéo thành viên" })).toBeInTheDocument();
-        expect(screen.getByText(/Setup panel/i)).toBeInTheDocument();
+        expect(screen.getByLabelText(/Campaign ID/i)).toBeInTheDocument();
+        expect(screen.getByRole("button", { name: /Xem thử ứng viên/i })).toBeInTheDocument();
     });
 });
