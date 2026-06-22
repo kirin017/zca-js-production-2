@@ -38,15 +38,6 @@ function threadStateKey(state: Pick<MessageThreadState, "account_id" | "thread_i
     return `${state.account_id}:${state.thread_type}:${state.thread_id}`;
 }
 
-function fallbackKey(filters: MessageConversationFilters) {
-    return [
-        filters.accountId ?? "all-accounts",
-        filters.threadType ?? "all-types",
-        filters.q ?? "no-search",
-        filters.pinned ? "pinned" : "all-pins",
-    ].join(":");
-}
-
 function formatTime(value?: string) {
     if (!value) return "Chưa có thời gian";
 
@@ -144,7 +135,6 @@ export function MessagesPage() {
 
     const conversationRequestId = useRef(0);
     const threadRequestId = useRef(0);
-    const fallbackAttemptedKey = useRef<string | undefined>(undefined);
     const conversationQueryKeyRef = useRef<string | undefined>(undefined);
 
     const conversationQueryKey = [
@@ -201,10 +191,8 @@ export function MessagesPage() {
         try {
             let response = await getMessageConversations(filters);
             let notice: string | undefined;
-            const key = fallbackKey(filters);
 
-            if (statusFilter === "unhandled" && response.total === 0 && fallbackAttemptedKey.current !== key) {
-                fallbackAttemptedKey.current = key;
+            if (statusFilter === "unhandled" && response.total === 0) {
                 response = await getMessageConversations({ ...filters, status: "all" });
                 notice = "Không có hội thoại chưa xử lý; đang hiển thị tất cả hội thoại đã lưu.";
             }
@@ -312,9 +300,9 @@ export function MessagesPage() {
     }
 
     async function handleSyncRecent() {
-        if (!selectedAccount) {
+        if (!selectedAccount || selectedAccount.active !== true) {
             setSyncStatus("error");
-            setSyncMessage("Chọn một tài khoản trước khi đồng bộ gần đây.");
+            setSyncMessage("Chọn một tài khoản đang hoạt động để đồng bộ gần đây.");
             return;
         }
 
@@ -335,7 +323,7 @@ export function MessagesPage() {
     const activeKey = activeConversation ? conversationKey(activeConversation) : undefined;
     const draftValue = activeKey ? drafts[activeKey] ?? "" : "";
     const activeHandled = threadResponse?.state?.handled ?? activeConversation?.handled ?? false;
-    const syncUnavailable = accountStatus !== "success" || !selectedAccount;
+    const syncUnavailable = accountStatus !== "success" || !selectedAccount || selectedAccount.active !== true;
 
     return (
         <div className="messages-page">
