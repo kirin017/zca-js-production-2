@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Panel } from "../../shared/ui";
 import type { CampaignGoalId } from "./campaignTypes";
 import { GoalCards } from "./GoalCards";
+import { SourceGroupsWorkbench } from "./workbenches/SourceGroupsWorkbench";
 
 const GOAL_TITLES: Record<CampaignGoalId, string> = {
     "source-groups": "Nguồn nhóm",
@@ -22,14 +23,18 @@ export function CampaignPage() {
                 <p>Chọn mục tiêu trước, sau đó làm việc trong setup và preview/validation rõ ràng.</p>
             </header>
             <GoalCards activeGoal={activeGoal} onSelect={setActiveGoal} />
-            <section className="workbench-grid">
-                <Panel title={GOAL_TITLES[activeGoal]} description="Setup panel">
-                    <p>Chọn tài khoản, nguồn, target, quota, workbook hoặc template tùy mục tiêu.</p>
-                </Panel>
-                <Panel title="Preview & validation" description="Kiểm lỗi trước khi duyệt hoặc xếp hàng">
-                    <p>Dry-run, duplicate audit, unresolved placeholders, unsafe links và bảng duyệt hiển thị tại đây.</p>
-                </Panel>
-            </section>
+            {activeGoal === "source-groups" ? (
+                <SourceGroupsWorkbench />
+            ) : (
+                <section className="workbench-grid">
+                    <Panel title={GOAL_TITLES[activeGoal]} description="Setup panel">
+                        <p>Chọn tài khoản, nguồn, target, quota, workbook hoặc template tùy mục tiêu.</p>
+                    </Panel>
+                    <Panel title="Preview & validation" description="Kiểm lỗi trước khi duyệt hoặc xếp hàng">
+                        <p>Dry-run, duplicate audit, unresolved placeholders, unsafe links và bảng duyệt hiển thị tại đây.</p>
+                    </Panel>
+                </section>
+            )}
         </div>
     );
 }

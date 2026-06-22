@@ -288,6 +288,62 @@ textarea {
     gap: 16px;
 }
 
+.form-stack,
+.filter-row,
+.button-row {
+    display: flex;
+    gap: 12px;
+}
+
+.form-stack {
+    flex-direction: column;
+}
+
+.filter-row {
+    margin-bottom: 12px;
+}
+
+label {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    color: var(--muted);
+    font-size: 13px;
+}
+
+input,
+select,
+textarea {
+    width: 100%;
+    min-height: 38px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: #0b1019;
+    color: var(--text);
+    padding: 8px 10px;
+}
+
+.data-table {
+    width: 100%;
+    min-width: 680px;
+    border-collapse: collapse;
+}
+
+.data-table th,
+.data-table td {
+    border-bottom: 1px solid var(--border);
+    padding: 10px;
+    text-align: left;
+    vertical-align: top;
+}
+
+.data-table td span {
+    display: block;
+    margin-top: 4px;
+    color: var(--muted);
+    font-size: 12px;
+}
+
 @media (max-width: 1180px) {
     .goal-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -313,6 +369,13 @@ textarea {
 
     .topbar {
         align-items: stretch;
+        flex-direction: column;
+    }
+}
+
+@media (max-width: 720px) {
+    .filter-row,
+    .button-row {
         flex-direction: column;
     }
 }
