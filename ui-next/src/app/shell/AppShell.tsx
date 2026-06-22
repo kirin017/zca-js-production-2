@@ -1,7 +1,9 @@
 import type { ReactNode } from "react";
-import { Activity, Settings } from "lucide-react";
+import { Activity, RefreshCcw, Settings } from "lucide-react";
 import { APP_ROUTES, type AppRouteId } from "../routes";
 import { StatusStrip } from "../../shared/ui";
+import { useAccountContext, type AccountLoadStatus } from "../../features/accounts/AccountContext";
+import type { AccountSummary } from "../../features/accounts/accountTypes";
 
 type AppShellProps = {
     activeRoute: AppRouteId;
@@ -9,7 +11,54 @@ type AppShellProps = {
     children: ReactNode;
 };
 
+function accountLabel(account?: AccountSummary) {
+    return account?.displayName || account?.accountId || "Chưa chọn";
+}
+
+function accountMeta(account: AccountSummary) {
+    return [account.accountId, account.ownId ? `UID ${account.ownId}` : undefined].filter(Boolean).join(" · ");
+}
+
+function accountStatusTone(status: AccountLoadStatus, accounts: AccountSummary[]) {
+    if (status === "error") {
+        return "danger";
+    }
+    if (status === "success" && accounts.length === 0) {
+        return "warning";
+    }
+    if (status === "success") {
+        return "success";
+    }
+    return "idle";
+}
+
+function accountStatusMessage(
+    status: AccountLoadStatus,
+    accounts: AccountSummary[],
+    selectedAccount?: AccountSummary,
+    error?: string,
+) {
+    if (status === "loading") {
+        return "Đang tải tài khoản...";
+    }
+    if (status === "error") {
+        return `Không tải được tài khoản: ${error ?? "lỗi không xác định"}`;
+    }
+    if (accounts.length === 0) {
+        return "Chưa có tài khoản. Dùng /ui cũ để đăng nhập hoặc khôi phục QR.";
+    }
+    if (selectedAccount) {
+        return `Đang chọn ${accountLabel(selectedAccount)} (${selectedAccount.accountId})`;
+    }
+    return "Chọn một tài khoản để chạy thao tác.";
+}
+
 export function AppShell({ activeRoute, onRouteChange, children }: AppShellProps) {
+    const { accounts, selectedAccount, selectedAccountId, status, error, selectAccount, refreshAccounts } =
+        useAccountContext();
+    const statusTone = accountStatusTone(status, accounts);
+    const statusMessage = accountStatusMessage(status, accounts, selectedAccount, error);
+
     return (
         <div className="app-shell">
             <aside className="account-rail" aria-label="Tài khoản">
@@ -22,8 +71,56 @@ export function AppShell({ activeRoute, onRouteChange, children }: AppShellProps
                 </div>
                 <div className="account-rail-card">
                     <span className="rail-label">Tài khoản đang chọn</span>
-                    <strong>Chưa chọn</strong>
-                    <span className="rail-muted">Đăng nhập hoặc chọn tài khoản để chạy thao tác.</span>
+                    <strong>{selectedAccount ? "Đã chọn" : "Chưa chọn"}</strong>
+                    <span className="rail-muted">
+                        {selectedAccount ? `${accountLabel(selectedAccount)} · ${selectedAccount.accountId}` : statusMessage}
+                    </span>
+                    {selectedAccount ? (
+                        <div className="account-selected-meta">
+                            <span>{selectedAccount.active ? "Đang hoạt động" : "Offline"}</span>
+                            {selectedAccount.ownId ? <span>UID {selectedAccount.ownId}</span> : null}
+                            {selectedAccount.ip ? <span>IP {selectedAccount.ip}</span> : null}
+                        </div>
+                    ) : null}
+                </div>
+                <div className="account-list">
+                    <div className="account-list-header">
+                        <h2>Tài khoản</h2>
+                        <button
+                            className="rail-action account-refresh"
+                            type="button"
+                            onClick={() => void refreshAccounts()}
+                            title="Tải lại tài khoản"
+                        >
+                            <RefreshCcw size={16} aria-hidden="true" />
+                        </button>
+                    </div>
+                    {status === "loading" ? <div className="account-state">Đang tải tài khoản...</div> : null}
+                    {status === "error" ? (
+                        <div className="account-state account-state-danger">
+                            <span>{error ?? "Không tải được tài khoản."}</span>
+                            <button className="rail-action" type="button" onClick={() => void refreshAccounts()}>
+                                Tải lại
+                            </button>
+                        </div>
+                    ) : null}
+                    {status === "success" && accounts.length === 0 ? (
+                        <div className="account-state">Chưa có tài khoản trong hệ thống.</div>
+                    ) : null}
+                    {accounts.map((account) => (
+                        <button
+                            key={account.accountId}
+                            className={account.accountId === selectedAccountId ? "account-button active" : "account-button"}
+                            type="button"
+                            onClick={() => selectAccount(account.accountId)}
+                        >
+                            <span className="account-button-main">
+                                <strong>{accountLabel(account)}</strong>
+                                <span>{accountMeta(account)}</span>
+                            </span>
+                            <span className={account.active ? "account-dot account-dot-active" : "account-dot"} />
+                        </button>
+                    ))}
                 </div>
                 <button className="rail-action" type="button">
                     <Settings size={16} aria-hidden="true" />
@@ -47,10 +144,10 @@ export function AppShell({ activeRoute, onRouteChange, children }: AppShellProps
                     </nav>
                     <div className="runtime-pill">
                         <Activity size={16} aria-hidden="true" />
-                        Online
+                        {accounts.filter((account) => account.active).length}/{accounts.length} online
                     </div>
                 </header>
-                <StatusStrip tone="idle" message="UI Next đang chạy song song với /ui cũ." />
+                <StatusStrip tone={statusTone} message={statusMessage} />
                 <main className="module-area">{children}</main>
             </div>
         </div>
