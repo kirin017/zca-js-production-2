@@ -9,12 +9,58 @@ import type {
     ConversationStatusFilter,
     MessageConversationSummary,
     MessageThreadState,
+    SyncRecentMessagesResponse,
     SyncedMessage,
 } from "./messageTypes";
 
 type ExpectFalse<T extends false> = T;
 type AllowsNull<T> = null extends T ? true : false;
 type HasKey<T, K extends PropertyKey> = K extends keyof T ? true : false;
+
+const syncRecentMessagesResponse = {
+    run: {
+        sync_id: "sync1",
+        account_id: "acc1",
+        mode: "recent",
+        status: "success",
+        requested_limit: 5,
+        scanned_threads: 1,
+        fetched: 2,
+        inserted: 1,
+        updated: 1,
+        duplicates: 0,
+        errors: [],
+        started_at: "2026-06-22T01:00:00.000Z",
+        finished_at: "2026-06-22T01:00:02.000Z",
+        recent_counts: {
+            msgs: 2,
+            groupMsgs: 0,
+            pageMsgs: 0,
+            clearUnreads: 0,
+        },
+    },
+    counts: {
+        msgs: 2,
+        groupMsgs: 0,
+        pageMsgs: 0,
+        clearUnreads: 0,
+    },
+    more: 0,
+    batches: 1,
+    stats: {
+        total: 2,
+        visible: 2,
+        hidden: 0,
+        pinned: 0,
+        threads: 1,
+        groups: 0,
+        users: 1,
+        inbound: 2,
+        outbound: 0,
+        lastMessageAt: "2026-06-22T01:00:01.000Z",
+        lastSyncedAt: "2026-06-22T01:00:02.000Z",
+    },
+} satisfies SyncRecentMessagesResponse;
 
 afterEach(() => {
     vi.restoreAllMocks();
@@ -242,25 +288,25 @@ describe("messagesApi", () => {
         );
     });
 
-    it("syncs recent messages with the default background body", async () => {
+    it("syncs recent messages with the default maxBatches body and returns the run response", async () => {
         const fetchMock = vi.fn(
             async () =>
                 new Response(
                     JSON.stringify({
                         ok: true,
-                        data: { queued: true },
+                        data: syncRecentMessagesResponse,
                     }),
                 ),
         );
         vi.stubGlobal("fetch", fetchMock);
 
-        await syncRecentMessages({ accountId: "acc/1" });
+        await expect(syncRecentMessages({ accountId: "acc/1" })).resolves.toEqual(syncRecentMessagesResponse);
 
         expect(fetchMock).toHaveBeenCalledWith(
             "/messages/acc%2F1/sync/recent",
             expect.objectContaining({
                 method: "POST",
-                body: JSON.stringify({ background: true, maxBatches: 5 }),
+                body: JSON.stringify({ maxBatches: 5 }),
             }),
         );
     });
@@ -271,19 +317,21 @@ describe("messagesApi", () => {
                 new Response(
                     JSON.stringify({
                         ok: true,
-                        data: { queued: true },
+                        data: syncRecentMessagesResponse,
                     }),
                 ),
         );
         vi.stubGlobal("fetch", fetchMock);
 
-        await syncRecentMessages({ accountId: "acc1", maxBatches: 2 });
+        await expect(syncRecentMessages({ accountId: "acc1", maxBatches: 2 })).resolves.toEqual(
+            syncRecentMessagesResponse,
+        );
 
         expect(fetchMock).toHaveBeenCalledWith(
             "/messages/acc1/sync/recent",
             expect.objectContaining({
                 method: "POST",
-                body: JSON.stringify({ background: true, maxBatches: 2 }),
+                body: JSON.stringify({ maxBatches: 2 }),
             }),
         );
     });

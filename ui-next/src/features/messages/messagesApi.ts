@@ -80,7 +80,6 @@ export function syncRecentMessages(params: SyncRecentMessagesParams): Promise<Sy
     return apiRequest<SyncRecentMessagesResponse>(`/messages/${encodeURIComponent(params.accountId)}/sync/recent`, {
         method: "POST",
         body: {
-            background: true,
             maxBatches: params.maxBatches ?? 5,
         },
     });

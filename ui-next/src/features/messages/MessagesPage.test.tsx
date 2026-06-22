@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { AccountProvider } from "../accounts/AccountContext";
 import { MessagesPage } from "./MessagesPage";
+import type { SyncRecentMessagesResponse } from "./messageTypes";
 
 const accounts = [
     { accountId: "bot1", displayName: "Bot One", active: true },
@@ -59,6 +60,51 @@ const threadMessages = [
     latestMessage,
 ];
 
+const syncRecentResponse = {
+    run: {
+        sync_id: "sync1",
+        account_id: "bot1",
+        mode: "recent",
+        status: "success",
+        requested_limit: 5,
+        scanned_threads: 1,
+        fetched: 2,
+        inserted: 1,
+        updated: 1,
+        duplicates: 0,
+        errors: [],
+        started_at: "2026-06-22T09:00:00.000Z",
+        finished_at: "2026-06-22T09:00:02.000Z",
+        recent_counts: {
+            msgs: 2,
+            groupMsgs: 0,
+            pageMsgs: 0,
+            clearUnreads: 0,
+        },
+    },
+    counts: {
+        msgs: 2,
+        groupMsgs: 0,
+        pageMsgs: 0,
+        clearUnreads: 0,
+    },
+    more: 0,
+    batches: 1,
+    stats: {
+        total: 2,
+        visible: 2,
+        hidden: 0,
+        pinned: 0,
+        threads: 1,
+        groups: 0,
+        users: 1,
+        inbound: 2,
+        outbound: 0,
+        lastMessageAt: "2026-06-22T09:00:01.000Z",
+        lastSyncedAt: "2026-06-22T09:00:02.000Z",
+    },
+} satisfies SyncRecentMessagesResponse;
+
 function ok(data: unknown) {
     return new Response(JSON.stringify({ ok: true, data }));
 }
@@ -111,7 +157,7 @@ function createFetchMock(overrides: Record<string, () => Response | Promise<Resp
             });
         }
         if (url === "/messages/bot1/sync/recent") {
-            return ok({ queued: true });
+            return ok(syncRecentResponse);
         }
 
         return error(`Unhandled ${url}`, 404);
@@ -243,7 +289,7 @@ describe("MessagesPage", () => {
         expect(screen.getByText("Đã xử lý hội thoại.")).toBeInTheDocument();
     });
 
-    it("syncs recent messages for the selected account and shows queue success", async () => {
+    it("syncs recent messages for the selected account and shows completion success", async () => {
         const fetchMock = createFetchMock();
         vi.stubGlobal("fetch", fetchMock);
         const user = userEvent.setup();
@@ -258,11 +304,43 @@ describe("MessagesPage", () => {
                 "/messages/bot1/sync/recent",
                 expect.objectContaining({
                     method: "POST",
-                    body: JSON.stringify({ background: true, maxBatches: 5 }),
+                    body: JSON.stringify({ maxBatches: 5 }),
                 }),
             ),
         );
-        expect(screen.getByText(/Đã đưa vào hàng đợi/i)).toBeInTheDocument();
+        expect(screen.getByText(/Đã đồng bộ gần đây/i)).toBeInTheDocument();
+    });
+
+    it("does not reload the stale selected-account scope after recent sync completes", async () => {
+        const selectedUrl = "/messages/inbox/conversations?accountId=bot1&status=unhandled&limit=50&offset=0";
+        const allAccountsUrl = "/messages/inbox/conversations?status=unhandled&limit=50&offset=0";
+        const syncUrl = "/messages/bot1/sync/recent";
+        let resolveSync: ((response: Response) => void) | undefined;
+        const syncPromise = new Promise<Response>((resolve) => {
+            resolveSync = resolve;
+        });
+        const fetchMock = createFetchMock({
+            [syncUrl]: () => syncPromise,
+        });
+        vi.stubGlobal("fetch", fetchMock);
+        const user = userEvent.setup();
+        const countCalls = (url: string) => fetchMock.mock.calls.filter(([input]) => String(input) === url).length;
+
+        renderMessagesPage();
+
+        await waitFor(() => expect(countCalls(selectedUrl)).toBe(1));
+
+        await user.click(screen.getByRole("button", { name: "Đồng bộ gần đây" }));
+        await waitFor(() => expect(countCalls(syncUrl)).toBe(1));
+
+        await user.click(screen.getByRole("button", { name: "Tất cả tài khoản" }));
+
+        await waitFor(() => expect(countCalls(allAccountsUrl)).toBe(1));
+        resolveSync?.(ok(syncRecentResponse));
+
+        await screen.findByText(/Đã (đưa vào hàng đợi|đồng bộ|hoàn tất)/i);
+        expect(countCalls(selectedUrl)).toBe(1);
+        expect(countCalls(allAccountsUrl)).toBe(1);
     });
 
     it("shows an empty conversation state", async () => {

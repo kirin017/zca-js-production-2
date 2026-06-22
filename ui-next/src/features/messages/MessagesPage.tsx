@@ -157,6 +157,14 @@ export function MessagesPage() {
     }, []);
 
     const loadConversations = useCallback(async () => {
+        const requestId = conversationRequestId.current + 1;
+        conversationRequestId.current = requestId;
+        const requestQueryKey = conversationQueryKey;
+        const isCurrentRequest = () =>
+            conversationRequestId.current === requestId && conversationQueryKeyRef.current === requestQueryKey;
+
+        if (!isCurrentRequest()) return;
+
         if (accountStatus !== "success") {
             setConversations([]);
             setConversationTotal(0);
@@ -173,8 +181,6 @@ export function MessagesPage() {
             return;
         }
 
-        const requestId = conversationRequestId.current + 1;
-        conversationRequestId.current = requestId;
         const filters = buildConversationFilters({
             scope,
             selectedAccountId,
@@ -192,19 +198,21 @@ export function MessagesPage() {
             let response = await getMessageConversations(filters);
             let notice: string | undefined;
 
+            if (!isCurrentRequest()) return;
+
             if (statusFilter === "unhandled" && response.total === 0) {
                 response = await getMessageConversations({ ...filters, status: "all" });
                 notice = "Không có hội thoại chưa xử lý; đang hiển thị tất cả hội thoại đã lưu.";
             }
 
-            if (conversationRequestId.current !== requestId) return;
+            if (!isCurrentRequest()) return;
 
             setConversations(response.items);
             setConversationTotal(response.total);
             setConversationStatus("success");
             setConversationNotice(notice);
         } catch (error) {
-            if (conversationRequestId.current !== requestId) return;
+            if (!isCurrentRequest()) return;
 
             setConversations([]);
             setConversationTotal(0);
@@ -213,6 +221,7 @@ export function MessagesPage() {
         }
     }, [
         accountStatus,
+        conversationQueryKey,
         pinnedOnly,
         scope,
         searchText,
@@ -312,7 +321,7 @@ export function MessagesPage() {
         try {
             await syncRecentMessages({ accountId: selectedAccount.accountId, maxBatches: 5 });
             setSyncStatus("success");
-            setSyncMessage(`Đã đưa vào hàng đợi đồng bộ gần đây cho ${selectedAccount.accountId}.`);
+            setSyncMessage(`Đã đồng bộ gần đây cho ${selectedAccount.accountId}.`);
             await loadConversations();
         } catch (error) {
             setSyncStatus("error");
@@ -561,7 +570,7 @@ export function MessagesPage() {
                                     Chọn một tài khoản đang hoạt động để đồng bộ gần đây. Nút này không chạy tất cả tài khoản.
                                 </div>
                             ) : null}
-                            {syncStatus === "loading" ? <div className="account-state">Đang đưa vào hàng đợi...</div> : null}
+                            {syncStatus === "loading" ? <div className="account-state">Đang đồng bộ gần đây...</div> : null}
                             {syncMessage ? (
                                 <div className={syncStatus === "error" ? "validation-danger" : "validation-success"}>
                                     {syncMessage}
