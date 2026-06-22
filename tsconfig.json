@@ -100,5 +100,5 @@
     "ts-node": {
         "esm": true
     },
-    "exclude": ["examples", "test", "dist", "server", "mcp", "ui", "tmp-work", "scripts/**/*.ts", "server.ts", "index.ts", "api"]
+    "exclude": ["examples", "test", "dist", "server", "mcp", "ui", "ui-next", "tmp-work", "scripts/**/*.ts", "server.ts", "index.ts", "api"]
 }
