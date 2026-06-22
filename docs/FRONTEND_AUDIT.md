@@ -3,6 +3,27 @@
 This file satisfies the local frontend audit skill requirement. Current guidance is kept in this file and
 `docs/DESIGN_SYSTEM_NOTES.md`; superseded frontend reports were moved to `docs/archive/legacy-reports/`.
 
+## UI Next Messages Inbox Addendum
+
+Date: 2026-06-22
+
+Requested scope: migrate the first `Tin nhắn` screen into `/ui-next` as a three-column operations inbox.
+
+Current state:
+
+- `/ui-next` has Campaign and account context foundation.
+- `Tin nhắn` was still a placeholder with a fallback link to `/ui`.
+- Backend message routes already expose stored conversation summaries, thread detail, thread state patching, and recent
+  sync endpoints.
+
+Implementation direction:
+
+- Add a focused `features/messages` module in `ui-next`.
+- Use existing backend routes without changing credentialed Zalo behavior.
+- Default to the selected account from `AccountContext`, with an explicit `Tất cả tài khoản` scope.
+- Support stored conversation review, handled state, manual sync enqueue, and local draft composer.
+- Keep real send, AI suggestion, realtime listener startup, and batch sync all accounts out of this increment.
+
 ## UI Next Account Context Foundation
 
 Date: 2026-06-22
