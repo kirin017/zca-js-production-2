@@ -1,0 +1,73 @@
+import { Database, MessageSquareText, Newspaper, Send, ShieldAlert } from "lucide-react";
+import type { CampaignGoalId } from "./campaignTypes";
+
+export const CAMPAIGN_GOALS: Array<{
+    id: CampaignGoalId;
+    label: string;
+    description: string;
+    accent: string;
+    Icon: typeof Database;
+}> = [
+    {
+        id: "source-groups",
+        label: "Nguồn nhóm",
+        description: "Kho nhóm nguồn, trạng thái, tag quan trọng và mapping nhóm đích.",
+        accent: "info",
+        Icon: Database,
+    },
+    {
+        id: "invites",
+        label: "Kéo thành viên",
+        description: "Ứng viên, lời mời, salutation, duplicate audit và queue mời.",
+        accent: "success",
+        Icon: Send,
+    },
+    {
+        id: "post",
+        label: "Đăng bài",
+        description: "Workbook, lịch đăng, preview placeholder và queue post nhóm.",
+        accent: "purple",
+        Icon: Newspaper,
+    },
+    {
+        id: "messages",
+        label: "Nhắn tin",
+        description: "Audience, template, dry-run, duyệt và chạy campaign tin nhắn.",
+        accent: "neutral",
+        Icon: MessageSquareText,
+    },
+    {
+        id: "queue",
+        label: "Hàng đợi/Kiểm lỗi",
+        description: "Queue, quota, failed, blocked, skipped và audit thao tác.",
+        accent: "warning",
+        Icon: ShieldAlert,
+    },
+];
+
+export function GoalCards({
+    activeGoal,
+    onSelect,
+}: {
+    activeGoal: CampaignGoalId;
+    onSelect: (goal: CampaignGoalId) => void;
+}) {
+    return (
+        <div className="goal-grid" aria-label="Mục tiêu chiến dịch">
+            {CAMPAIGN_GOALS.map(({ id, label, description, Icon, accent }) => (
+                <button
+                    key={id}
+                    type="button"
+                    className={id === activeGoal ? `goal-card goal-card-${accent} active` : `goal-card goal-card-${accent}`}
+                    onClick={() => onSelect(id)}
+                >
+                    <span className="goal-icon">
+                        <Icon size={18} aria-hidden="true" />
+                    </span>
+                    <strong>{label}</strong>
+                    <span>{description}</span>
+                </button>
+            ))}
+        </div>
+    );
+}
