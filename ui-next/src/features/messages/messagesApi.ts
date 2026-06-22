@@ -1,0 +1,87 @@
+import { apiRequest } from "../../shared/api/client";
+import type {
+    MessageConversationFilters,
+    MessageConversationsResponse,
+    MessageThreadParams,
+    MessageThreadResponse,
+    MessageThreadState,
+    MessageThreadType,
+    SyncRecentMessagesParams,
+    SyncRecentMessagesResponse,
+    UpdateMessageThreadStateParams,
+} from "./messageTypes";
+
+type QueryValue = string | number | boolean | null | undefined;
+
+function appendQueryParam(params: URLSearchParams, key: string, value: QueryValue): void {
+    if (value === undefined || value === null || value === "") return;
+    params.set(key, String(value));
+}
+
+function buildConversationQuery(filters: MessageConversationFilters = {}): string {
+    const params = new URLSearchParams();
+    appendQueryParam(params, "accountId", filters.accountId);
+    appendQueryParam(params, "threadType", filters.threadType);
+    appendQueryParam(params, "status", filters.status);
+    appendQueryParam(params, "q", filters.q);
+    appendQueryParam(params, "pinned", filters.pinned);
+    appendQueryParam(params, "limit", filters.limit);
+    appendQueryParam(params, "offset", filters.offset);
+
+    return params.size ? `?${params.toString()}` : "";
+}
+
+function buildThreadPath(accountId: string, threadType: MessageThreadType, threadId: string): string {
+    return [
+        "/messages",
+        encodeURIComponent(accountId),
+        "thread",
+        encodeURIComponent(threadType),
+        encodeURIComponent(threadId),
+    ].join("/");
+}
+
+function buildPaginationQuery(limit?: number | null, offset?: number | null): string {
+    const params = new URLSearchParams();
+    appendQueryParam(params, "limit", limit);
+    appendQueryParam(params, "offset", offset);
+
+    return params.size ? `?${params.toString()}` : "";
+}
+
+export function getMessageConversations(
+    filters?: MessageConversationFilters,
+): Promise<MessageConversationsResponse> {
+    const path = `/messages/inbox/conversations${buildConversationQuery(filters)}`;
+    return apiRequest<MessageConversationsResponse>(path);
+}
+
+export function getMessageThread(params: MessageThreadParams): Promise<MessageThreadResponse> {
+    const path = buildThreadPath(params.accountId, params.threadType, params.threadId);
+    return apiRequest<MessageThreadResponse>(`${path}${buildPaginationQuery(params.limit, params.offset)}`);
+}
+
+export function updateMessageThreadState(params: UpdateMessageThreadStateParams): Promise<MessageThreadState> {
+    const { accountId, threadType, threadId, handled, pinned, tags, note, handledBy } = params;
+
+    return apiRequest<MessageThreadState>(buildThreadPath(accountId, threadType, threadId), {
+        method: "PATCH",
+        body: {
+            handled,
+            pinned,
+            tags,
+            note,
+            handledBy,
+        },
+    });
+}
+
+export function syncRecentMessages(params: SyncRecentMessagesParams): Promise<SyncRecentMessagesResponse> {
+    return apiRequest<SyncRecentMessagesResponse>(`/messages/${encodeURIComponent(params.accountId)}/sync/recent`, {
+        method: "POST",
+        body: {
+            background: true,
+            maxBatches: params.maxBatches ?? 5,
+        },
+    });
+}

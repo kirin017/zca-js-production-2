@@ -1,0 +1,180 @@
+export type MessageThreadType = "user" | "group";
+
+export type MessageDirection = "inbound" | "outbound";
+
+export type ThreadStatusFilter = "all" | "handled" | "unhandled";
+
+export type ConversationStatusFilter = ThreadStatusFilter;
+
+export type MessageConversationSummary = {
+    account_id: string;
+    thread_id: string;
+    thread_type: MessageThreadType;
+    thread_key: string;
+    handled: boolean;
+    pinned?: boolean;
+    tags?: string[];
+    note?: string;
+    message_count: number;
+    inbound_count: number;
+    outbound_count: number;
+    unhandled_count: number;
+    latest_message?: SyncedMessage;
+    latest_message_at?: string;
+    latest_inbound_at?: string;
+    latest_outbound_at?: string;
+    thread_label?: string;
+    thread_avatar?: string;
+};
+
+export type SyncedMessage = {
+    message_id: string;
+    account_id: string;
+    thread_id: string;
+    thread_type: MessageThreadType;
+    direction: MessageDirection;
+    synced_at: string;
+    updated_at: string;
+    sender_id?: string;
+    sender_name?: string;
+    sender_avatar?: string;
+    message_text?: string;
+    message_type?: string;
+    status?: number;
+    timestamp?: number;
+    sent_at?: string;
+    action_id?: string;
+    msg_id?: string;
+    cli_msg_id?: string;
+    real_msg_id?: string;
+    content_kind?: string;
+    attachments?: unknown[];
+    quote?: unknown;
+    raw?: unknown;
+    hidden?: boolean;
+    pinned?: boolean;
+    tags?: string[];
+    note?: string;
+};
+
+export type MessageThreadState = {
+    account_id: string;
+    thread_id: string;
+    thread_type: MessageThreadType;
+    handled: boolean;
+    pinned?: boolean;
+    tags?: string[];
+    note?: string;
+    handled_at?: string;
+    handled_by?: string;
+    updated_at: string;
+};
+
+export type MessageConversationFilters = {
+    accountId?: string | null;
+    threadType?: MessageThreadType | null;
+    status?: ThreadStatusFilter | null;
+    q?: string | null;
+    pinned?: boolean | null;
+    limit?: number | null;
+    offset?: number | null;
+};
+
+export type MessageConversationsResponse = {
+    items: MessageConversationSummary[];
+    total: number;
+    limit: number;
+    offset: number;
+};
+
+export type MessageThreadParams = {
+    accountId: string;
+    threadType: MessageThreadType;
+    threadId: string;
+    limit?: number | null;
+    offset?: number | null;
+};
+
+export type MessageThreadResponse = {
+    items: SyncedMessage[];
+    total: number;
+    state?: MessageThreadState | null;
+    limit: number;
+    offset: number;
+};
+
+export type UpdateMessageThreadStateParams = {
+    accountId: string;
+    threadType: MessageThreadType;
+    threadId: string;
+    handled?: boolean;
+    pinned?: boolean;
+    tags?: string[];
+    note?: string;
+    handledBy?: string;
+};
+
+export type SyncRecentMessagesParams = {
+    accountId: string;
+    maxBatches?: number | null;
+};
+
+export type MessageSyncError = {
+    thread_id?: string;
+    thread_type?: MessageThreadType;
+    message: string;
+};
+
+export type MessageSyncRun = {
+    sync_id: string;
+    account_id: string;
+    thread_id?: string;
+    thread_type?: MessageThreadType;
+    mode: string;
+    status: "running" | "success" | "partial" | "failed";
+    requested_limit: number;
+    scanned_threads: number;
+    fetched: number;
+    inserted: number;
+    updated: number;
+    duplicates: number;
+    errors: MessageSyncError[];
+    started_at: string;
+    finished_at?: string;
+    recent_counts?: SyncRecentMessageCounts;
+    cursor?: {
+        lastActionId?: string;
+        lastActionIdOther?: string;
+    };
+};
+
+export type SyncRecentMessageCounts = {
+    msgs: number;
+    groupMsgs: number;
+    pageMsgs: number;
+    clearUnreads: number;
+};
+
+export type MessageStats = {
+    total: number;
+    visible: number;
+    hidden: number;
+    pinned: number;
+    threads: number;
+    groups: number;
+    users: number;
+    inbound: number;
+    outbound: number;
+    lastMessageAt?: string;
+    lastSyncedAt?: string;
+    lastRun?: MessageSyncRun;
+    lastError?: MessageSyncRun;
+};
+
+export type SyncRecentMessagesResponse = {
+    run: MessageSyncRun;
+    counts?: SyncRecentMessageCounts;
+    more: number;
+    batches: number;
+    stats: MessageStats;
+};

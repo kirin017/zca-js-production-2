@@ -1,0 +1,290 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import {
+    getMessageConversations,
+    getMessageThread,
+    syncRecentMessages,
+    updateMessageThreadState,
+} from "./messagesApi";
+import type {
+    ConversationStatusFilter,
+    MessageConversationSummary,
+    MessageThreadState,
+    SyncedMessage,
+} from "./messageTypes";
+
+type ExpectFalse<T extends false> = T;
+type AllowsNull<T> = null extends T ? true : false;
+type HasKey<T, K extends PropertyKey> = K extends keyof T ? true : false;
+
+afterEach(() => {
+    vi.restoreAllMocks();
+});
+
+describe("messagesApi", () => {
+    it("accepts backend-compatible message type shapes", () => {
+        const typeAssertions: [
+            ExpectFalse<AllowsNull<MessageConversationSummary["latest_message"]>>,
+            ExpectFalse<HasKey<SyncedMessage, "raw_type">>,
+            ExpectFalse<HasKey<SyncedMessage, "received_at">>,
+            ExpectFalse<HasKey<SyncedMessage, "metadata">>,
+        ] = [false, false, false, false];
+        const latestMessage: SyncedMessage = {
+            message_id: "msg1",
+            account_id: "acc1",
+            thread_id: "thread1",
+            thread_type: "user",
+            direction: "inbound",
+            synced_at: "2026-06-22T01:00:00.000Z",
+            updated_at: "2026-06-22T01:00:01.000Z",
+            sender_id: "sender1",
+            sender_name: "Sender One",
+            sender_avatar: "https://example.com/avatar.png",
+            message_text: "Hello",
+            message_type: "chat.text",
+            status: 1,
+            timestamp: 1782090000000,
+            sent_at: "2026-06-22T00:59:59.000Z",
+            action_id: "action1",
+            msg_id: "zalo-msg1",
+            cli_msg_id: "cli-msg1",
+            real_msg_id: "real-msg1",
+            content_kind: "text",
+            attachments: [{ url: "https://example.com/image.png" }],
+            quote: { message_id: "quoted" },
+            raw: { source: "zalo" },
+            hidden: false,
+            pinned: true,
+            tags: ["lead"],
+            note: "Follow up",
+        };
+        const summaryWithLatest: MessageConversationSummary = {
+            account_id: "acc1",
+            thread_id: "thread1",
+            thread_type: "user",
+            thread_key: "acc1:user:thread1",
+            handled: false,
+            message_count: 2,
+            inbound_count: 1,
+            outbound_count: 1,
+            unhandled_count: 1,
+            latest_message: latestMessage,
+            latest_message_at: "2026-06-22T01:00:00.000Z",
+            latest_inbound_at: "2026-06-22T01:00:00.000Z",
+            latest_outbound_at: "2026-06-22T00:58:00.000Z",
+            thread_label: "Sender One",
+            thread_avatar: "https://example.com/avatar.png",
+        };
+        const minimalSummary: MessageConversationSummary = {
+            account_id: "acc1",
+            thread_id: "thread2",
+            thread_type: "group",
+            thread_key: "acc1:group:thread2",
+            handled: true,
+            message_count: 1,
+            inbound_count: 0,
+            outbound_count: 1,
+            unhandled_count: 0,
+        };
+        const minimalState: MessageThreadState = {
+            account_id: "acc1",
+            thread_id: "thread2",
+            thread_type: "group",
+            handled: true,
+            updated_at: "2026-06-22T01:00:01.000Z",
+        };
+        const status: ConversationStatusFilter = "handled";
+
+        expect(summaryWithLatest.latest_message).toEqual(latestMessage);
+        expect(minimalSummary.thread_key).toBe("acc1:group:thread2");
+        expect(minimalState.handled).toBe(true);
+        expect(status).toBe("handled");
+        expect(typeAssertions).toEqual([false, false, false, false]);
+    });
+
+    it("builds conversation filters with stable encoded query order", async () => {
+        const fetchMock = vi.fn(
+            async () =>
+                new Response(
+                    JSON.stringify({
+                        ok: true,
+                        data: { items: [], total: 0, limit: 25, offset: 50 },
+                    }),
+                ),
+        );
+        vi.stubGlobal("fetch", fetchMock);
+
+        await getMessageConversations({
+            accountId: "acc/1",
+            threadType: "group",
+            status: "unhandled",
+            q: "lead & sale",
+            pinned: true,
+            limit: 25,
+            offset: 50,
+        });
+
+        const expectedUrl = [
+            "/messages/inbox/conversations?accountId=acc%2F1",
+            "threadType=group",
+            "status=unhandled",
+            "q=lead+%26+sale",
+            "pinned=true",
+            "limit=25",
+            "offset=50",
+        ].join("&");
+
+        expect(fetchMock).toHaveBeenCalledWith(expectedUrl, expect.objectContaining({ method: "GET" }));
+    });
+
+    it("omits undefined null and empty conversation filters", async () => {
+        const fetchMock = vi.fn(
+            async () =>
+                new Response(
+                    JSON.stringify({
+                        ok: true,
+                        data: { items: [], total: 0, limit: 10, offset: 0 },
+                    }),
+                ),
+        );
+        vi.stubGlobal("fetch", fetchMock);
+
+        await getMessageConversations({
+            accountId: undefined,
+            threadType: null,
+            status: "all",
+            q: "",
+            pinned: null,
+            limit: 10,
+            offset: undefined,
+        });
+
+        expect(fetchMock).toHaveBeenCalledWith(
+            "/messages/inbox/conversations?status=all&limit=10",
+            expect.objectContaining({ method: "GET" }),
+        );
+    });
+
+    it("encodes thread path segments and optional pagination", async () => {
+        const fetchMock = vi.fn(
+            async () =>
+                new Response(
+                    JSON.stringify({
+                        ok: true,
+                        data: { items: [], total: 0, limit: 40, offset: 5 },
+                    }),
+                ),
+        );
+        vi.stubGlobal("fetch", fetchMock);
+
+        await getMessageThread({
+            accountId: "acc/1",
+            threadType: "user",
+            threadId: "thread 1/2",
+            limit: 40,
+            offset: 5,
+        });
+
+        expect(fetchMock).toHaveBeenCalledWith(
+            "/messages/acc%2F1/thread/user/thread%201%2F2?limit=40&offset=5",
+            expect.objectContaining({ method: "GET" }),
+        );
+    });
+
+    it("patches thread state and returns the response data", async () => {
+        const threadState = {
+            account_id: "acc1",
+            thread_id: "thread1",
+            thread_type: "user",
+            handled: true,
+            pinned: false,
+            tags: ["lead"],
+            note: "Followed up",
+            handled_at: "2026-06-22T01:00:00.000Z",
+            handled_by: "operator",
+            updated_at: "2026-06-22T01:00:01.000Z",
+        };
+        const fetchMock = vi.fn(
+            async () =>
+                new Response(
+                    JSON.stringify({
+                        ok: true,
+                        data: threadState,
+                    }),
+                ),
+        );
+        vi.stubGlobal("fetch", fetchMock);
+
+        await expect(
+            updateMessageThreadState({
+                accountId: "acc1",
+                threadType: "user",
+                threadId: "thread1",
+                handled: true,
+                pinned: false,
+                tags: ["lead"],
+                note: "Followed up",
+                handledBy: "operator",
+            }),
+        ).resolves.toEqual(threadState);
+
+        expect(fetchMock).toHaveBeenCalledWith(
+            "/messages/acc1/thread/user/thread1",
+            expect.objectContaining({
+                method: "PATCH",
+                body: JSON.stringify({
+                    handled: true,
+                    pinned: false,
+                    tags: ["lead"],
+                    note: "Followed up",
+                    handledBy: "operator",
+                }),
+            }),
+        );
+    });
+
+    it("syncs recent messages with the default background body", async () => {
+        const fetchMock = vi.fn(
+            async () =>
+                new Response(
+                    JSON.stringify({
+                        ok: true,
+                        data: { queued: true },
+                    }),
+                ),
+        );
+        vi.stubGlobal("fetch", fetchMock);
+
+        await syncRecentMessages({ accountId: "acc/1" });
+
+        expect(fetchMock).toHaveBeenCalledWith(
+            "/messages/acc%2F1/sync/recent",
+            expect.objectContaining({
+                method: "POST",
+                body: JSON.stringify({ background: true, maxBatches: 5 }),
+            }),
+        );
+    });
+
+    it("honors recent sync maxBatches overrides", async () => {
+        const fetchMock = vi.fn(
+            async () =>
+                new Response(
+                    JSON.stringify({
+                        ok: true,
+                        data: { queued: true },
+                    }),
+                ),
+        );
+        vi.stubGlobal("fetch", fetchMock);
+
+        await syncRecentMessages({ accountId: "acc1", maxBatches: 2 });
+
+        expect(fetchMock).toHaveBeenCalledWith(
+            "/messages/acc1/sync/recent",
+            expect.objectContaining({
+                method: "POST",
+                body: JSON.stringify({ background: true, maxBatches: 2 }),
+            }),
+        );
+    });
+});
