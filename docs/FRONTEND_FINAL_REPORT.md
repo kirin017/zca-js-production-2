@@ -6,6 +6,97 @@ artifacts.
 
 Date: 2026-06-22
 
+## UI Next Account Context Foundation
+
+## Request Summary
+
+Continue the `/ui-next` redesign by adding the account context foundation before migrating more modules, so the new
+shell can load accounts from the real server, show selected-account state, and keep fallback access to `/ui` for
+unmigrated modules.
+
+## Implementation Summary
+
+- Added a typed `/accounts` API service for `ui-next`.
+- Added `AccountProvider` and `useAccountContext` with loading, success, empty, error, refresh, default selection, and
+  selection preservation behavior.
+- Wired `AccountProvider` into `App` and rendered account status, empty/error states, refresh, selected-account details,
+  and online counts in `AppShell`.
+- Added `/ui` fallback links to placeholder modules that are not migrated yet.
+- Added focused Vitest coverage for the account API, account context, and app shell behavior.
+
+## Files Changed
+
+- `ui-next/src/features/accounts/accountTypes.ts`
+- `ui-next/src/features/accounts/accountsApi.ts`
+- `ui-next/src/features/accounts/accountsApi.test.ts`
+- `ui-next/src/features/accounts/AccountContext.tsx`
+- `ui-next/src/features/accounts/AccountContext.test.tsx`
+- `ui-next/src/app/App.tsx`
+- `ui-next/src/app/App.test.tsx`
+- `ui-next/src/app/shell/AppShell.tsx`
+- `ui-next/src/styles.css`
+- `docs/FRONTEND_AUDIT.md`
+- `docs/FRONTEND_FINAL_REPORT.md`
+- `docs/superpowers/specs/2026-06-22-ui-next-account-context-design.md`
+- `docs/superpowers/plans/2026-06-22-ui-next-account-context.md`
+- `docs/frontend-qa/ui-next-account-context-*.png`
+- `docs/frontend-qa/ui-next-account-context-*.snapshot.md`
+
+## Routes And States Checked
+
+- Main server from the worktree: `http://localhost:3324`.
+- `GET http://localhost:3324/`: 200.
+- `GET http://localhost:3324/ui`: 200.
+- `GET http://localhost:3324/accounts`: 200.
+- `GET http://localhost:3324/ui-next`: 200.
+- `/ui-next` default Campaign route with account shell empty state.
+- `/ui-next` placeholder module via `Tin nhắn`, including `Mở trong UI cũ` fallback link to `/ui`.
+- Account context unit states: default account selection, manual selection, refresh preservation, and load error.
+
+## Commands Run And Results
+
+- `npm install`: passed; npm audit reported existing root vulnerabilities.
+- `npm --prefix server install`: passed; npm audit reported existing server vulnerabilities.
+- `npm --prefix ui-next install`: passed.
+- `npm --prefix ui-next run test`: passed, 7 files and 17 tests.
+- `npm --prefix ui-next run typecheck`: passed.
+- `npm --prefix ui-next run build`: passed.
+- `node --experimental-strip-types scripts/check-ui-next-route.ts`: passed.
+- `node --experimental-strip-types --check server/src/app.ts`: passed.
+- `bun run lint`: passed.
+- `bun run build:esm`: passed.
+- `bun run build`: passed.
+
+## Browser QA Status
+
+- Playwright MCP opened `http://localhost:3324/ui-next` from the worktree server.
+- Desktop 1440x900: passed; account rail empty state, status strip, top navigation, and Campaign workspace rendered
+  without overlap.
+- Desktop fallback state: passed; `Tin nhắn` placeholder exposed `Mở trong UI cũ` with `href="/ui"`.
+- Tablet 768x1024: passed; account rail stacked above content, nav wrapped cleanly, and no page-level horizontal
+  overflow was visible.
+- Mobile 390x844: passed; account rail, status strip, nav rows, goal cards, and workbench stacked within the viewport.
+- Console result: 0 errors and 0 warnings.
+- Screenshot evidence:
+  - `docs/frontend-qa/ui-next-account-context-desktop-1440.png`
+  - `docs/frontend-qa/ui-next-account-context-fallback-desktop-1440.png`
+  - `docs/frontend-qa/ui-next-account-context-tablet-768.png`
+  - `docs/frontend-qa/ui-next-account-context-mobile-390.png`
+
+## Accessibility And Production Checks
+
+- Account selector entries, refresh, navigation, goal cards, and fallback controls are semantic buttons or links.
+- Important loading, empty, error, selected, and fallback states are represented.
+- Keyboard tabbing reaches primary navigation and campaign controls.
+- Icons are decorative with `aria-hidden` where appropriate.
+
+## Known Limitations
+
+- The live QA environment had zero accounts, so selected-account visual QA was covered by component tests rather than a
+  real credentialed browser account.
+- Real Zalo login, QR refresh, account switching side effects, and credentialed campaign actions were not exercised.
+- `/ui-next` still intentionally falls back to `/ui` for non-Campaign modules until those modules are migrated.
+
 ## UI Next Foundation And Campaign Redesign
 
 ## Request Summary

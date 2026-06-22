@@ -1,0 +1,50 @@
+- generic [ref=e3] [box=0,0,1440,900]:
+  - complementary "Tài khoản" [ref=e4] [box=0,0,280,900]:
+    - generic [ref=e5] [box=16,16,247,38]:
+      - generic [ref=e6] [box=16,16,38,38]: Z
+      - generic [ref=e7] [box=66,16,157,38]:
+        - strong [ref=e8] [box=66,16,157,22]: Bảng điều khiển ZCA
+        - generic [ref=e9] [box=66,38,157,16]: UI Next
+    - generic [ref=e10] [box=16,70,247,103]:
+      - generic [ref=e11] [box=33,87,214,16]: Tài khoản đang chọn
+      - strong [ref=e12] [box=33,103,80,22]: Chưa chọn
+      - generic [ref=e13] [box=33,124,214,32]: Chưa có tài khoản. Dùng /ui cũ để đăng nhập hoặc khôi phục QR.
+    - generic [ref=e14] [box=16,189,247,85]:
+      - generic [ref=e15] [box=16,189,247,38]:
+        - heading "Tài khoản" [level=2] [ref=e16] [box=16,200,66,16]
+        - button "Tải lại tài khoản" [ref=e17] [cursor=pointer] [box=225,189,38,38]:
+          - img [ref=e18] [box=236,200,16,16]
+      - generic [ref=e23] [box=16,235,247,39]: Chưa có tài khoản trong hệ thống.
+    - button "Proxy & thiết lập" [ref=e24] [cursor=pointer] [box=16,290,247,38]:
+      - img [ref=e25] [box=68,301,16,16]
+      - text: Proxy & thiết lập
+  - generic [ref=e28] [box=280,0,1160,900]:
+    - banner [ref=e29] [box=280,0,1160,63]:
+      - navigation "Điều hướng chính" [ref=e30] [box=296,12,574,38]:
+        - button "Tài khoản" [ref=e31] [cursor=pointer] [box=296,12,96,38]
+        - button "AI" [ref=e32] [cursor=pointer] [box=400,12,44,38]
+        - button "Tin nhắn" [ref=e33] [cursor=pointer] [box=452,12,91,38]
+        - button "Chiến dịch" [ref=e34] [cursor=pointer] [box=551,12,104,38]
+        - button "Sự kiện" [ref=e35] [cursor=pointer] [box=663,12,81,38]
+        - button "API/Công cụ" [ref=e36] [cursor=pointer] [box=752,12,118,38]
+      - generic [ref=e37] [box=1303,12,121,37]:
+        - img [ref=e38] [box=1316,23,16,16]
+        - text: 0/0 online
+    - status [ref=e40] [box=296,75,1128,37]:
+      - img [ref=e41] [box=309,85,16,16]
+      - generic [ref=e43] [box=333,83,463,22]: Chưa có tài khoản. Dùng /ui cũ để đăng nhập hoặc khôi phục QR.
+    - main [ref=e44] [box=280,112,1160,788]:
+      - generic [ref=e45] [box=296,128,1128,594]:
+        - generic [ref=e46] [box=296,128,1128,115]:
+          - paragraph [ref=e47] [box=296,128,1128,16]: Vận hành tăng trưởng
+          - heading "Chiến dịch" [level=1] [ref=e48] [box=296,152,1128,38]
+          - paragraph [ref=e49] [box=296,206,760,22]: Chọn mục tiêu trước, sau đó làm việc trong setup và preview/validation rõ ràng.
+        - generic "Mục tiêu chiến dịch" [ref=e50] [box=296,259,1128,156]:
+          - button "Nguồn nhóm Kho nhóm nguồn, trạng thái, tag quan trọng và mapping nhóm đích." [ref=e51] [cursor=pointer] [box=296,259,216,156]
+          - button "Kéo thành viên Ứng viên, lời mời, salutation, duplicate audit và queue mời." [ref=e59] [cursor=pointer] [box=524,259,216,156]
+          - button "Đăng bài Workbook, lịch đăng, preview placeholder và queue post nhóm." [ref=e66] [cursor=pointer] [box=752,259,216,156]
+          - button "Nhắn tin Audience, template, dry-run, duyệt và chạy campaign tin nhắn." [ref=e73] [cursor=pointer] [box=980,259,216,156]
+          - button "Hàng đợi/Kiểm lỗi Queue, quota, failed, blocked, skipped và audit thao tác." [ref=e79] [cursor=pointer] [box=1208,259,216,156]
+        - generic [ref=e85] [box=296,431,1128,291]:
+          - generic [ref=e86] [box=296,431,473,291]
+          - generic [ref=e110] [box=785,431,639,291]
