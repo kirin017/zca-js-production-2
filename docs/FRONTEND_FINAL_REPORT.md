@@ -6,6 +6,73 @@ artifacts.
 
 Date: 2026-06-23
 
+## UI Next Messages AI Draft Suggestion
+
+Date: 2026-06-24
+
+## Request Summary
+
+Continue integrating remaining legacy message workflows into `/ui-next` by letting MKT generate an AI reply suggestion
+inside the saved-draft review flow.
+
+## Implementation Summary
+
+- Added `suggestMessageReply` for `POST /messages/:accountId/thread/:threadType/:threadId/ai-suggest`.
+- Added an explicit `Gợi ý AI` button to the draft composer.
+- The suggestion fills the draft textarea and shows a review reminder.
+- Suggestion does not save the draft, send a real message, or create any queue action.
+- Existing manual template, save draft, and delete draft controls remain unchanged.
+
+## Files Changed
+
+- `ui-next/src/features/messages/messageTypes.ts`
+- `ui-next/src/features/messages/messagesApi.ts`
+- `ui-next/src/features/messages/messagesApi.test.ts`
+- `ui-next/src/features/messages/DraftComposerPanel.tsx`
+- `ui-next/src/features/messages/MessagesPage.tsx`
+- `ui-next/src/features/messages/MessagesPage.test.tsx`
+- `docs/FRONTEND_AUDIT.md`
+- `docs/FRONTEND_FINAL_REPORT.md`
+- `docs/frontend-qa/ui-next-messages-ai-draft-desktop-1440.png`
+- `docs/frontend-qa/ui-next-messages-ai-draft-tablet-768.png`
+- `docs/frontend-qa/ui-next-messages-ai-draft-mobile-390.png`
+
+## Validation Status
+
+- TDD check failed first because `suggestMessageReply` and `Gợi ý AI` did not exist, then passed after implementation.
+- Focused AI tests passed with 2 tests.
+- Focused message/app tests passed with 6 files and 41 tests.
+- Full `ui-next` tests passed with 27 files and 147 tests.
+- UI-next build/typecheck passed.
+- Repo lint and full repo build passed.
+- Browser QA passed at 1440x900, 768x1024, and 390x844.
+- Browser QA verified zero AI suggestion calls before the explicit click, exactly one AI suggestion call after the
+  click, zero draft save calls, zero send/run calls, no horizontal overflow, and zero console warnings/errors.
+
+## Browser QA Evidence
+
+- Route checked: `http://localhost:3324/ui-next?qa=messages-ai-draft-2026-06-24` -> `Tin nhắn`.
+- Runtime mock intercepted:
+  - `GET /messages/inbox/conversations?...`
+  - `GET /messages/:accountId/thread/user/u1`
+  - `GET /messages/drafts/:accountId/user/u1`
+  - `POST /messages/:accountId/thread/user/u1/ai-suggest`
+- Verified states:
+  - `Gợi ý AI` appears only after selecting a conversation.
+  - textarea is filled with `Em chào chị, bên em còn hàng và có thể tư vấn thêm ạ.`
+  - success reminder says the operator should check before saving.
+  - request body used `Trả lời ngắn, lịch sự, không chốt đơn.`
+  - save and send counters stayed `0`.
+- Screenshot evidence:
+  - `docs/frontend-qa/ui-next-messages-ai-draft-desktop-1440.png`
+  - `docs/frontend-qa/ui-next-messages-ai-draft-tablet-768.png`
+  - `docs/frontend-qa/ui-next-messages-ai-draft-mobile-390.png`
+
+## Known Limitations
+
+- The default instruction is fixed in this slice. Operators can edit the generated text before saving, but there is no
+  custom prompt field yet.
+
 ## UI Next Account Snapshot Detail
 
 Date: 2026-06-24

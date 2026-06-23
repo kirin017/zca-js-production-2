@@ -3,6 +3,30 @@
 This file satisfies the local frontend audit skill requirement. Current guidance is kept in this file and
 `docs/DESIGN_SYSTEM_NOTES.md`; superseded frontend reports were moved to `docs/archive/legacy-reports/`.
 
+## UI Next Messages AI Draft Suggestion Addendum
+
+Date: 2026-06-24
+
+Requested scope: continue closing `/ui-next` message workflow parity by adding the legacy AI reply suggestion route to
+the draft composer.
+
+Current state:
+
+- Legacy `/ui` exposes `POST /messages/:accountId/thread/:threadType/:threadId/ai-suggest` for operator-assisted reply
+  drafting.
+- `/ui-next` can load conversations, inspect threads, save drafts, and delete drafts, but operators still have to write
+  reply drafts manually.
+- AI suggestions must remain review-only. The new UI must not send messages, save drafts, or call the suggestion route
+  when a thread is merely selected.
+
+Implementation direction:
+
+- Add a typed API wrapper for the AI suggestion route with encoded account/thread IDs.
+- Add an explicit `Gợi ý AI` action inside `DraftComposerPanel`.
+- Fill the textarea with the returned suggestion and show a reminder that the operator must review before saving.
+- Keep save/delete/send behavior unchanged; no queued action or real message should be created by suggestion alone.
+- Verify desktop, tablet, and mobile layouts keep the composer usable without horizontal overflow.
+
 ## UI Next Account Snapshot Detail Addendum
 
 Date: 2026-06-24

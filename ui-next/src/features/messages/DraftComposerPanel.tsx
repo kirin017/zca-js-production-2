@@ -1,3 +1,4 @@
+import { WandSparkles } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { Button, Panel } from "../../shared/ui";
 import { validateDraftContent } from "./draftValidation";
@@ -28,6 +29,7 @@ type DraftComposerPanelProps = {
     error?: string;
     onSave: (body: SaveMessageDraftBody) => Promise<void> | void;
     onDelete: () => Promise<void> | void;
+    onSuggestAi?: () => Promise<string> | string;
 };
 
 function formatDraftTime(value?: string) {
@@ -50,17 +52,22 @@ export function DraftComposerPanel({
     error,
     onSave,
     onDelete,
+    onSuggestAi,
 }: DraftComposerPanelProps) {
     const [selectedTemplateId, setSelectedTemplateId] = useState("");
     const [content, setContent] = useState("");
+    const [suggestStatus, setSuggestStatus] = useState<DraftActionStatus>("idle");
+    const [suggestMessage, setSuggestMessage] = useState<string | undefined>();
 
     useEffect(() => {
         setSelectedTemplateId(draft?.templateId ?? "");
         setContent(draft?.content ?? "");
+        setSuggestStatus("idle");
+        setSuggestMessage(undefined);
     }, [conversation?.accountId, conversation?.threadType, conversation?.threadId, draft]);
 
     const warnings = useMemo(() => validateDraftContent(content), [content]);
-    const isBusy = loadStatus === "loading" || actionStatus === "loading";
+    const isBusy = loadStatus === "loading" || actionStatus === "loading" || suggestStatus === "loading";
 
     if (!conversation) {
         return (
@@ -74,6 +81,23 @@ export function DraftComposerPanel({
         setSelectedTemplateId(templateId);
         const template = templateById(templateId);
         if (template) setContent(template.content);
+    }
+
+    async function handleSuggestAi() {
+        if (!onSuggestAi) return;
+
+        setSuggestStatus("loading");
+        setSuggestMessage(undefined);
+        try {
+            const text = await onSuggestAi();
+            setSelectedTemplateId("");
+            setContent(text);
+            setSuggestStatus("success");
+            setSuggestMessage("Đã tạo gợi ý AI. Kiểm tra lại rồi lưu draft nếu phù hợp.");
+        } catch (suggestError) {
+            setSuggestStatus("error");
+            setSuggestMessage(suggestError instanceof Error ? suggestError.message : String(suggestError));
+        }
     }
 
     return (
@@ -146,8 +170,21 @@ export function DraftComposerPanel({
                         {actionMessage}
                     </div>
                 ) : null}
+                {suggestMessage ? (
+                    <div className={suggestStatus === "error" ? "validation-danger" : "validation-success"}>
+                        {suggestMessage}
+                    </div>
+                ) : null}
 
                 <div className="button-row">
+                    <Button
+                        type="button"
+                        icon={<WandSparkles size={16} aria-hidden="true" />}
+                        disabled={isBusy || !onSuggestAi}
+                        onClick={() => void handleSuggestAi()}
+                    >
+                        {suggestStatus === "loading" ? "Đang gợi ý" : "Gợi ý AI"}
+                    </Button>
                     <Button
                         type="button"
                         variant="primary"

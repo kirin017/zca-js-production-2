@@ -103,6 +103,17 @@ export type MessageThreadResponse = {
     offset: number;
 };
 
+export type MessageReplySuggestionParams = {
+    accountId: string;
+    threadType: MessageThreadType;
+    threadId: string;
+    instruction?: string;
+};
+
+export type MessageReplySuggestionResponse = {
+    text: string;
+};
+
 export type UpdateMessageThreadStateParams = {
     accountId: string;
     threadType: MessageThreadType;

@@ -337,6 +337,34 @@ describe("MessagesPage", () => {
         expect(screen.getByText("Đã lưu draft.")).toBeInTheDocument();
     });
 
+    it("generates an AI reply suggestion into the draft without saving or sending it", async () => {
+        const fetchMock = createFetchMock({
+            "/messages/bot1/thread/user/u1/ai-suggest": (init?: RequestInit) => {
+                expect(init?.method).toBe("POST");
+                expect(JSON.parse(String(init?.body))).toEqual({ instruction: "Trả lời ngắn, lịch sự, không chốt đơn." });
+                return ok({ text: "Em chào chị, bên em còn hàng và có thể tư vấn thêm ạ." });
+            },
+        });
+        vi.stubGlobal("fetch", fetchMock);
+        const user = userEvent.setup();
+
+        renderMessagesPage();
+
+        await user.click(await screen.findByRole("button", { name: /Khach A/i }));
+        expect(fetchMock.mock.calls.some(([url]) => String(url).includes("/ai-suggest"))).toBe(false);
+
+        await user.click(await screen.findByRole("button", { name: "Gợi ý AI" }));
+
+        expect(await screen.findByLabelText("Nội dung draft")).toHaveValue(
+            "Em chào chị, bên em còn hàng và có thể tư vấn thêm ạ.",
+        );
+        expect(screen.getByText("Đã tạo gợi ý AI. Kiểm tra lại rồi lưu draft nếu phù hợp.")).toBeInTheDocument();
+        expect(fetchMock.mock.calls.some(([url]) => String(url).includes("/send"))).toBe(false);
+        expect(
+            fetchMock.mock.calls.some(([url, init]) => String(url) === "/messages/drafts/bot1/user/u1" && init?.method === "PUT"),
+        ).toBe(false);
+    });
+
     it("deletes a server draft for the selected conversation", async () => {
         const fetchMock = createFetchMock({
             "/messages/drafts/bot1/user/u1": (init?: RequestInit) => {

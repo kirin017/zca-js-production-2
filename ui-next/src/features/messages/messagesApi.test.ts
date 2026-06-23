@@ -4,6 +4,7 @@ import {
     getRecentSyncQueueStatus,
     getMessageConversations,
     getMessageThread,
+    suggestMessageReply,
     syncRecentMessages,
     updateMessageThreadState,
 } from "./messagesApi";
@@ -286,6 +287,36 @@ describe("messagesApi", () => {
                     note: "Followed up",
                     handledBy: "operator",
                 }),
+            }),
+        );
+    });
+
+    it("requests AI reply suggestions for a selected thread without sending a message", async () => {
+        const fetchMock = vi.fn(
+            async () =>
+                new Response(
+                    JSON.stringify({
+                        ok: true,
+                        data: { text: "Em chào chị, bên em còn hàng và có thể tư vấn thêm ạ." },
+                    }),
+                ),
+        );
+        vi.stubGlobal("fetch", fetchMock);
+
+        await expect(
+            suggestMessageReply({
+                accountId: "acc/1",
+                threadType: "user",
+                threadId: "thread 1/2",
+                instruction: "Trả lời ngắn, lịch sự",
+            }),
+        ).resolves.toEqual({ text: "Em chào chị, bên em còn hàng và có thể tư vấn thêm ạ." });
+
+        expect(fetchMock).toHaveBeenCalledWith(
+            "/messages/acc%2F1/thread/user/thread%201%2F2/ai-suggest",
+            expect.objectContaining({
+                method: "POST",
+                body: JSON.stringify({ instruction: "Trả lời ngắn, lịch sự" }),
             }),
         );
     });

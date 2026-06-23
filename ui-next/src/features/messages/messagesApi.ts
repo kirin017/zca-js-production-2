@@ -3,6 +3,8 @@ import type {
     EnqueueRecentMessagesResponse,
     MessageConversationFilters,
     MessageConversationsResponse,
+    MessageReplySuggestionParams,
+    MessageReplySuggestionResponse,
     RecentSyncQueueSnapshot,
     MessageThreadParams,
     MessageThreadResponse,
@@ -76,6 +78,18 @@ export function updateMessageThreadState(params: UpdateMessageThreadStateParams)
             handledBy,
         },
     });
+}
+
+export function suggestMessageReply(params: MessageReplySuggestionParams): Promise<MessageReplySuggestionResponse> {
+    return apiRequest<MessageReplySuggestionResponse>(
+        `${buildThreadPath(params.accountId, params.threadType, params.threadId)}/ai-suggest`,
+        {
+            method: "POST",
+            body: {
+                instruction: params.instruction,
+            },
+        },
+    );
 }
 
 export function syncRecentMessages(params: SyncRecentMessagesParams): Promise<SyncRecentMessagesResponse> {

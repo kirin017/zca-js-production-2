@@ -10,6 +10,7 @@ import {
     getMessageConversations,
     getMessageThread,
     getRecentSyncQueueStatus,
+    suggestMessageReply,
     updateMessageThreadState,
 } from "./messagesApi";
 import type {
@@ -26,6 +27,7 @@ import type { MessageDraft, SaveMessageDraftBody } from "./messageDraftTypes";
 
 const DEFAULT_LIMIT = 50;
 const DEFAULT_OFFSET = 0;
+const DEFAULT_AI_REPLY_INSTRUCTION = "Trả lời ngắn, lịch sự, không chốt đơn.";
 
 type ConversationScope = "selected" | "all";
 type LoadStatus = "idle" | "loading" | "success" | "error";
@@ -486,6 +488,19 @@ export function MessagesPage() {
         }
     }
 
+    async function handleSuggestDraftReply() {
+        if (!activeConversation) return "";
+
+        const suggestion = await suggestMessageReply({
+            accountId: activeConversation.account_id,
+            threadType: activeConversation.thread_type,
+            threadId: activeConversation.thread_id,
+            instruction: DEFAULT_AI_REPLY_INSTRUCTION,
+        });
+
+        return suggestion.text;
+    }
+
     const activeKey = activeConversation ? conversationKey(activeConversation) : undefined;
     const activeHandled = threadResponse?.state?.handled ?? activeConversation?.handled ?? false;
     const activeSyncAccountCount =
@@ -657,6 +672,7 @@ export function MessagesPage() {
                         error={draftError}
                         onSave={handleSaveDraft}
                         onDelete={handleDeleteDraft}
+                        onSuggestAi={activeConversation ? handleSuggestDraftReply : undefined}
                     />
                     <Panel
                         title="Bộ lọc & đồng bộ"
