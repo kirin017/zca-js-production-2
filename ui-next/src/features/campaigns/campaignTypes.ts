@@ -33,15 +33,25 @@ export type InviteTargetGroup = {
 
 export type InviteCandidate = {
     candidate_id: string;
+    recipient_id?: string;
     source_group_id?: string;
+    source_group_name?: string;
     target_group_id?: string;
+    target_group_name?: string;
+    target_link?: string;
     recipient_uid?: string;
     recipient_name?: string;
+    recipient_display_name?: string;
     recipient_gender?: string;
     sending_account_id?: string;
+    campaign_id?: string;
+    template_key?: string;
     approval_status?: string;
     message_text?: string;
     risk_flags?: string[];
+    reason?: string;
+    action_id?: string;
+    updated_at?: string;
 };
 
 export type ActionQueueItem = {

@@ -3,6 +3,29 @@
 This file satisfies the local frontend audit skill requirement. Current guidance is kept in this file and
 `docs/DESIGN_SYSTEM_NOTES.md`; superseded frontend reports were moved to `docs/archive/legacy-reports/`.
 
+## UI Next Invite Review Addendum
+
+Date: 2026-06-23
+
+Requested scope: continue integrating legacy/main-console campaign workflows into `/ui-next`, with the next gap focused
+on operator review for invite candidates before any queue execution.
+
+Current state:
+
+- `Chiến dịch -> Kéo thành viên` can load candidates and run generation in dry-run mode, but the UI cannot filter by
+  campaign/status or act on individual candidates.
+- The backend already exposes guarded routes to list candidates, approve, skip, edit message text, and enqueue approved
+  candidates without automatically running the queue unless `run` is explicitly sent.
+- Candidate type aliases in `/ui-next` do not fully match the server contract, so message preview and recipient fields
+  are weaker than the legacy workflow.
+
+Implementation direction:
+
+- Add campaign/status filters and reload candidates through `/phase1/invite-candidates` query params.
+- Show recipient, target group/link, sender account, message preview, risk flags, and action state in the review table.
+- Add explicit approve, override-risk approve, skip, and enqueue-approved controls; do not send `run: true`.
+- Keep the layout responsive with horizontal table scroll and compact action controls on mobile.
+
 ## UI Next Message Campaign Dry-Run Addendum
 
 Date: 2026-06-23

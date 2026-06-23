@@ -6,6 +6,82 @@ artifacts.
 
 Date: 2026-06-23
 
+## UI Next Invite Review Workflow
+
+## Request Summary
+
+Continue moving legacy `/ui` campaign functionality into `/ui-next` by upgrading `Chiến dịch -> Kéo thành viên` from a
+candidate list into a usable invite review workflow.
+
+## Implementation Summary
+
+- Expanded the UI Next invite candidate contract to match backend fields such as recipient display name, recipient UID,
+  target link, template key, message text, sending account, action ID, and timestamps.
+- Added campaign/status/limit filters for `/phase1/invite-candidates`.
+- Added generate controls for dry-run and saving pending candidates with account/source/target IDs and per-source limit.
+- Added review summary badges, message preview, target links, risk flags, per-row approve/override/skip actions, and
+  enqueue-approved controls.
+- Preserved safety: enqueue-approved omits `run: true`, so the workflow queues approved actions but does not execute
+  real sends from this UI state.
+
+## Files Changed
+
+- `ui-next/src/features/campaigns/campaignTypes.ts`
+- `ui-next/src/features/campaigns/workbenches/InviteWorkbench.tsx`
+- `ui-next/src/features/campaigns/workbenches/InviteWorkbench.test.tsx`
+- `ui-next/src/styles.css`
+- `docs/FRONTEND_AUDIT.md`
+- `docs/FRONTEND_FINAL_REPORT.md`
+- `docs/frontend-qa/ui-next-invite-review-desktop-1440.png`
+- `docs/frontend-qa/ui-next-invite-review-tablet-768.png`
+- `docs/frontend-qa/ui-next-invite-review-mobile-390.png`
+
+## Routes And States Checked
+
+- Main server: `http://localhost:3324`.
+- `GET http://localhost:3324/ui-next`: 200.
+- `GET http://localhost:3324/accounts`: 200.
+- `/ui-next` -> `Chiến dịch` -> `Kéo thành viên`.
+- Mocked `/phase1/invite-candidates`, approve, skip, and enqueue-approved calls in browser QA to avoid mutating live
+  invite data.
+- Verified enqueue-approved request body contains campaign/account/limit/delay/jitter and does not contain `run: true`.
+
+## Commands Run And Results
+
+- `npm --prefix ui-next run test -- src/features/campaigns/workbenches/InviteWorkbench.test.tsx`: failed first against
+  missing recipient/message/review UI, then passed with 1 test.
+- `npm --prefix ui-next run test`: passed, 25 files and 91 tests.
+- `npm --prefix ui-next run build`: passed; includes UI Next typecheck.
+
+## Browser QA Status
+
+- Playwright MCP opened `http://localhost:3324/ui-next`, selected `Kéo thành viên`, injected mock fetch handlers, loaded
+  candidates, approved, skipped, and enqueued approved actions.
+- Desktop 1440x900: passed; no console warnings/errors, no page-level overflow, no clipped buttons.
+- Tablet 768x1024: passed; no console warnings/errors, no page-level overflow, no clipped buttons.
+- Mobile 390x844: passed; no console warnings/errors, no page-level overflow, no clipped buttons; the wide candidate
+  table remains inside horizontal table scroll.
+- Screenshot evidence:
+  - `docs/frontend-qa/ui-next-invite-review-desktop-1440.png`
+  - `docs/frontend-qa/ui-next-invite-review-tablet-768.png`
+  - `docs/frontend-qa/ui-next-invite-review-mobile-390.png`
+
+## Accessibility And Production Checks
+
+- Campaign, status, limit, source IDs, target IDs, account IDs, enqueue controls, and skip reason all use visible labels.
+- Approve, override, skip, refresh, and enqueue are semantic buttons with disabled states while requests are busy.
+- Target group links open with `rel="noreferrer"` and only render for safe `https://zalo.me` links.
+- Empty, loading/error, and long-table states remain bounded by the existing table wrapper.
+
+## Known Limitations
+
+- Browser QA mocked invite write endpoints; real approve/skip/enqueue behavior is covered by the existing backend routes
+  but was not executed against live data in this pass.
+- Bulk checkbox actions and inline message editing from the legacy console are still not migrated into `/ui-next`.
+- Enqueued actions still require the existing queue execution workflow; this screen does not run them.
+
+Date: 2026-06-23
+
 ## UI Next Message Campaign Dry-Run
 
 ## Request Summary

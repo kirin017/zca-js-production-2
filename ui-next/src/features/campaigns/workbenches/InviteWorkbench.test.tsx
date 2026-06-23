@@ -1,0 +1,125 @@
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { InviteWorkbench } from "./InviteWorkbench";
+
+function ok(data: unknown) {
+    return new Response(JSON.stringify({ ok: true, data }));
+}
+
+const pendingCandidate = {
+    candidate_id: "inv_1",
+    recipient_id: "uid_1",
+    recipient_display_name: "Nguyen An",
+    source_group_id: "src_healthy",
+    source_group_name: "Nguon An Lanh",
+    target_group_id: "tg_healthy",
+    target_group_name: "Nhom An Lanh",
+    target_link: "https://zalo.me/g/healthy",
+    sending_account_id: "bot_1",
+    campaign_id: "invite_june",
+    template_key: "GR ĂN LÀNH - SỐNG KHỎE",
+    message_text: "Chao An, minh moi ban vao nhom.",
+    approval_status: "pending",
+    risk_flags: ["missing_gender"],
+    updated_at: "2026-06-23T08:00:00.000Z",
+};
+
+const approvedCandidate = {
+    ...pendingCandidate,
+    candidate_id: "inv_2",
+    recipient_id: "uid_2",
+    recipient_display_name: "Tran Binh",
+    approval_status: "approved",
+    risk_flags: [],
+};
+
+afterEach(() => {
+    vi.restoreAllMocks();
+});
+
+describe("InviteWorkbench", () => {
+    it("reviews invite candidates and keeps enqueue-approved as queue-only", async () => {
+        const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+            const url = String(input);
+            if (url === "/phase1/invite-candidates" || url === "/phase1/invite-candidates?limit=100") {
+                return ok([pendingCandidate, approvedCandidate]);
+            }
+            if (url.startsWith("/phase1/invite-candidates?")) {
+                expect(url).toContain("campaign_id=invite_june");
+                expect(url).toContain("status=pending");
+                expect(url).toContain("limit=50");
+                return ok([pendingCandidate]);
+            }
+            if (url === "/phase1/invite-candidates/inv_1/approve") {
+                expect(JSON.parse(String(init?.body))).toEqual({
+                    override_risk: false,
+                    sending_account_id: "bot_1",
+                });
+                return ok({ ...pendingCandidate, approval_status: "approved" });
+            }
+            if (url === "/phase1/invite-candidates/inv_1/skip") {
+                expect(JSON.parse(String(init?.body))).toEqual({ reason: "duplicate lead" });
+                return ok({ ...pendingCandidate, approval_status: "skipped" });
+            }
+            if (url === "/phase1/invite-candidates/enqueue-approved") {
+                const body = JSON.parse(String(init?.body));
+                expect(body).toEqual({
+                    campaign_id: "invite_june",
+                    account_id: "bot_1",
+                    limit: 10,
+                    delay_ms: 15000,
+                    jitter_ms: 5000,
+                });
+                expect(body.run).not.toBe(true);
+                return ok({
+                    requested: 1,
+                    enqueued: 1,
+                    actions: [{ action_id: "act_1" }],
+                    candidates: [{ ...approvedCandidate, action_id: "act_1", approval_status: "queued" }],
+                    skipped: [],
+                });
+            }
+            return ok([]);
+        });
+        vi.stubGlobal("fetch", fetchMock);
+
+        const user = userEvent.setup();
+        render(<InviteWorkbench />);
+
+        expect(await screen.findByText("Nguyen An")).toBeInTheDocument();
+        expect(screen.getAllByText("Chao An, minh moi ban vao nhom.").length).toBeGreaterThan(0);
+        expect(screen.getByText("missing_gender")).toBeInTheDocument();
+
+        fireEvent.change(screen.getByLabelText(/Campaign ID/i), { target: { value: "invite_june" } });
+        fireEvent.change(screen.getByLabelText(/Lọc trạng thái/i), { target: { value: "pending" } });
+        fireEvent.change(screen.getByLabelText(/Tải tối đa/i), { target: { value: "50" } });
+        await user.click(screen.getByRole("button", { name: /Tải ứng viên/i }));
+
+        await waitFor(() => {
+            expect(fetchMock).toHaveBeenCalledWith(
+                "/phase1/invite-candidates?campaign_id=invite_june&status=pending&limit=50",
+                expect.objectContaining({ method: "GET" }),
+            );
+        });
+
+        const row = screen.getByText("Nguyen An").closest("tr");
+        expect(row).toBeTruthy();
+        await user.click(within(row as HTMLElement).getByRole("button", { name: /^Duyệt$/i }));
+        await waitFor(() => {
+            expect(screen.getByText(/Đã duyệt inv_1/i)).toBeInTheDocument();
+        });
+
+        fireEvent.change(screen.getByLabelText(/Lý do bỏ qua/i), { target: { value: "duplicate lead" } });
+        await user.click(within(row as HTMLElement).getByRole("button", { name: /Bỏ qua/i }));
+        await waitFor(() => {
+            expect(screen.getByText(/Đã bỏ qua inv_1/i)).toBeInTheDocument();
+        });
+
+        fireEvent.change(screen.getByLabelText(/Tài khoản enqueue/i), { target: { value: "bot_1" } });
+        await user.click(screen.getByRole("button", { name: /Xếp hàng approved/i }));
+        await waitFor(() => {
+            expect(screen.getByText(/Đã xếp hàng 1 action/i)).toBeInTheDocument();
+        });
+    });
+});

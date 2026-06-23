@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
+import { Ban, CheckCircle2, Eye, ListPlus, RefreshCcw, Save } from "lucide-react";
 import { ApiError } from "../../../shared/api/client";
-import { Button, Panel, TableWrap } from "../../../shared/ui";
+import { Badge, Button, Panel, TableWrap } from "../../../shared/ui";
 import { campaignApi } from "../campaignApi";
 import type { InviteCandidate } from "../campaignTypes";
 
@@ -8,16 +9,68 @@ function errorMessage(error: unknown) {
     return error instanceof ApiError ? error.message : String(error);
 }
 
+function parseLines(value: string) {
+    return value.split(/\r?\n|,/).map((line) => line.trim()).filter(Boolean);
+}
+
+function positiveNumber(value: string, fallback: number) {
+    const parsed = Number(value);
+    return Number.isFinite(parsed) && parsed > 0 ? parsed : fallback;
+}
+
+function candidateRecipient(candidate: InviteCandidate) {
+    return candidate.recipient_display_name || candidate.recipient_name || candidate.candidate_id;
+}
+
+function candidateUid(candidate: InviteCandidate) {
+    return candidate.recipient_id || candidate.recipient_uid || "missing uid";
+}
+
+function canApprove(candidate: InviteCandidate) {
+    return candidate.approval_status === "pending" || candidate.approval_status === "paused";
+}
+
+function canSkip(candidate: InviteCandidate) {
+    return ["pending", "approved", "queued", "paused"].includes(candidate.approval_status || "");
+}
+
+function safeZaloLink(link?: string) {
+    if (!link?.trim()) return undefined;
+    try {
+        const url = new URL(link.trim());
+        if (url.protocol !== "https:" || !["zalo.me", "www.zalo.me"].includes(url.hostname)) return undefined;
+        return url.toString();
+    } catch {
+        return undefined;
+    }
+}
+
 export function InviteWorkbench() {
     const [campaignId, setCampaignId] = useState("");
+    const [statusFilter, setStatusFilter] = useState("");
+    const [limit, setLimit] = useState("100");
+    const [accountIdsText, setAccountIdsText] = useState("");
+    const [sourceGroupIdsText, setSourceGroupIdsText] = useState("");
+    const [targetGroupIdsText, setTargetGroupIdsText] = useState("");
+    const [perSourceLimit, setPerSourceLimit] = useState("10");
+    const [enqueueAccountId, setEnqueueAccountId] = useState("");
+    const [enqueueLimit, setEnqueueLimit] = useState("10");
+    const [enqueueDelayMs, setEnqueueDelayMs] = useState("15000");
+    const [enqueueJitterMs, setEnqueueJitterMs] = useState("5000");
+    const [skipReason, setSkipReason] = useState("Operator skipped invite candidate");
     const [candidates, setCandidates] = useState<InviteCandidate[]>([]);
     const [message, setMessage] = useState("Tạo hoặc tải ứng viên trước khi duyệt.");
+    const [busy, setBusy] = useState(false);
 
-    async function loadCandidates() {
+    async function loadCandidates(successMessage?: string) {
         try {
-            const data = await campaignApi.inviteCandidates();
+            const query = new URLSearchParams();
+            if (campaignId.trim()) query.set("campaign_id", campaignId.trim());
+            if (statusFilter) query.set("status", statusFilter);
+            query.set("limit", String(positiveNumber(limit, 100)));
+            const data = await campaignApi.inviteCandidates(query);
             setCandidates(data);
-            setMessage(`Đã tải ${data.length} ứng viên.`);
+            setMessage(successMessage ?? `Đã tải ${data.length} ứng viên.`);
         } catch (error) {
             setMessage(errorMessage(error));
         }
@@ -27,24 +80,84 @@ export function InviteWorkbench() {
         void loadCandidates();
     }, []);
 
-    async function generateCandidates() {
+    async function generateCandidates(dryRun: boolean) {
         if (!campaignId.trim()) {
             setMessage("Nhập campaign id trước khi tạo ứng viên.");
             return;
         }
+        setBusy(true);
         try {
-            const result = await campaignApi.generateInviteCandidates({ campaign_id: campaignId.trim(), dry_run: true });
-            setMessage(`Dry-run hoàn tất: ${JSON.stringify(result)}`);
+            const result = await campaignApi.generateInviteCandidates({
+                campaign_id: campaignId.trim(),
+                account_ids: parseLines(accountIdsText),
+                source_group_ids: parseLines(sourceGroupIdsText),
+                target_group_ids: parseLines(targetGroupIdsText),
+                per_source_limit: positiveNumber(perSourceLimit, 10),
+                dry_run: dryRun,
+            });
+            const generated = typeof result.generated === "number" ? result.generated : 0;
+            setMessage(dryRun ? `Dry-run hoàn tất: ${generated} ứng viên.` : `Đã lưu ${generated} ứng viên pending.`);
+            if (!dryRun) await loadCandidates(`Đã lưu ${generated} ứng viên pending.`);
         } catch (error) {
             setMessage(errorMessage(error));
+        } finally {
+            setBusy(false);
+        }
+    }
+
+    async function approveCandidate(candidate: InviteCandidate, overrideRisk = false) {
+        setBusy(true);
+        try {
+            await campaignApi.approveInviteCandidate(candidate.candidate_id, {
+                override_risk: overrideRisk,
+                sending_account_id: candidate.sending_account_id,
+            });
+            await loadCandidates(`Đã duyệt ${candidate.candidate_id}.`);
+        } catch (error) {
+            setMessage(errorMessage(error));
+        } finally {
+            setBusy(false);
+        }
+    }
+
+    async function skipCandidate(candidate: InviteCandidate) {
+        setBusy(true);
+        try {
+            await campaignApi.skipInviteCandidate(candidate.candidate_id, skipReason.trim() || "Operator skipped invite candidate");
+            await loadCandidates(`Đã bỏ qua ${candidate.candidate_id}.`);
+        } catch (error) {
+            setMessage(errorMessage(error));
+        } finally {
+            setBusy(false);
+        }
+    }
+
+    async function enqueueApproved() {
+        setBusy(true);
+        try {
+            const result = await campaignApi.enqueueApprovedInvites({
+                campaign_id: campaignId.trim() || undefined,
+                account_id: enqueueAccountId.trim() || undefined,
+                limit: positiveNumber(enqueueLimit, 10),
+                delay_ms: positiveNumber(enqueueDelayMs, 15000),
+                jitter_ms: Math.max(0, Number(enqueueJitterMs) || 0),
+            });
+            const enqueued = typeof result.enqueued === "number" ? result.enqueued : 0;
+            await loadCandidates(`Đã xếp hàng ${enqueued} action approved; chưa chạy gửi.`);
+        } catch (error) {
+            setMessage(errorMessage(error));
+        } finally {
+            setBusy(false);
         }
     }
 
     const riskyCount = candidates.filter((candidate) => candidate.risk_flags?.length).length;
+    const approvedCount = candidates.filter((candidate) => candidate.approval_status === "approved").length;
+    const pendingCount = candidates.filter((candidate) => candidate.approval_status === "pending").length;
 
     return (
         <section className="workbench-grid">
-            <Panel title="Kéo thành viên" description="Generate ứng viên bằng dry-run trước, sau đó duyệt và enqueue.">
+            <Panel title="Kéo thành viên" description="Generate, lọc và rà soát ứng viên trước khi xếp hàng gửi.">
                 <div className="form-stack">
                     <label>
                         Campaign ID
@@ -54,37 +167,206 @@ export function InviteWorkbench() {
                             placeholder="invite_pull_june"
                         />
                     </label>
+                    <div className="invite-filter-grid">
+                        <label>
+                            Lọc trạng thái
+                            <select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)}>
+                                <option value="">Tất cả</option>
+                                <option value="pending">pending</option>
+                                <option value="approved">approved</option>
+                                <option value="queued">queued</option>
+                                <option value="skipped">skipped</option>
+                                <option value="sent">sent</option>
+                                <option value="failed">failed</option>
+                                <option value="paused">paused</option>
+                            </select>
+                        </label>
+                        <label>
+                            Tải tối đa
+                            <input value={limit} onChange={(event) => setLimit(event.target.value)} inputMode="numeric" />
+                        </label>
+                    </div>
+                    <label>
+                        Source group IDs
+                        <textarea
+                            value={sourceGroupIdsText}
+                            onChange={(event) => setSourceGroupIdsText(event.target.value)}
+                            rows={3}
+                            placeholder="src_healthy"
+                        />
+                    </label>
+                    <label>
+                        Target group IDs
+                        <textarea
+                            value={targetGroupIdsText}
+                            onChange={(event) => setTargetGroupIdsText(event.target.value)}
+                            rows={3}
+                            placeholder="tg_healthy"
+                        />
+                    </label>
+                    <label>
+                        Account IDs
+                        <textarea
+                            value={accountIdsText}
+                            onChange={(event) => setAccountIdsText(event.target.value)}
+                            rows={3}
+                            placeholder="bot_1"
+                        />
+                    </label>
+                    <label>
+                        Per-source limit
+                        <input
+                            value={perSourceLimit}
+                            onChange={(event) => setPerSourceLimit(event.target.value)}
+                            inputMode="numeric"
+                        />
+                    </label>
                     <div className="button-row">
-                        <Button variant="primary" onClick={generateCandidates}>
+                        <Button icon={<Eye size={16} />} onClick={() => generateCandidates(true)} disabled={busy}>
                             Xem thử ứng viên
                         </Button>
-                        <Button onClick={loadCandidates}>Tải ứng viên</Button>
+                        <Button variant="primary" icon={<Save size={16} />} onClick={() => generateCandidates(false)} disabled={busy}>
+                            Lưu ứng viên pending
+                        </Button>
+                        <Button icon={<RefreshCcw size={16} />} onClick={() => loadCandidates()} disabled={busy}>
+                            Tải ứng viên
+                        </Button>
                     </div>
                 </div>
             </Panel>
-            <Panel title="Preview & validation" description={`${message} Risk flags: ${riskyCount}.`}>
+            <Panel title="Review & enqueue" description={message}>
+                <div className="invite-review-summary" aria-label="Invite candidate review summary">
+                    <Badge tone="warning">Pending {pendingCount}</Badge>
+                    <Badge tone="success">Approved {approvedCount}</Badge>
+                    <Badge tone={riskyCount ? "warning" : "success"}>Risk {riskyCount}</Badge>
+                </div>
+                <div className="invite-enqueue-grid">
+                    <label>
+                        Tài khoản enqueue
+                        <input
+                            value={enqueueAccountId}
+                            onChange={(event) => setEnqueueAccountId(event.target.value)}
+                            placeholder="bot_1"
+                        />
+                    </label>
+                    <label>
+                        Enqueue limit
+                        <input
+                            value={enqueueLimit}
+                            onChange={(event) => setEnqueueLimit(event.target.value)}
+                            inputMode="numeric"
+                        />
+                    </label>
+                    <label>
+                        Delay ms
+                        <input
+                            value={enqueueDelayMs}
+                            onChange={(event) => setEnqueueDelayMs(event.target.value)}
+                            inputMode="numeric"
+                        />
+                    </label>
+                    <label>
+                        Jitter ms
+                        <input
+                            value={enqueueJitterMs}
+                            onChange={(event) => setEnqueueJitterMs(event.target.value)}
+                            inputMode="numeric"
+                        />
+                    </label>
+                </div>
+                <label>
+                    Lý do bỏ qua
+                    <input value={skipReason} onChange={(event) => setSkipReason(event.target.value)} />
+                </label>
+                <div className="button-row invite-review-actions">
+                    <Button icon={<RefreshCcw size={16} />} onClick={() => loadCandidates()} disabled={busy}>
+                        Làm mới review
+                    </Button>
+                    <Button variant="primary" icon={<ListPlus size={16} />} onClick={enqueueApproved} disabled={busy}>
+                        Xếp hàng approved
+                    </Button>
+                </div>
                 <TableWrap>
-                    <table className="data-table">
+                    <table className="data-table invite-review-table">
                         <thead>
                             <tr>
-                                <th>Ứng viên</th>
-                                <th>Target</th>
                                 <th>Trạng thái</th>
+                                <th>Ứng viên</th>
+                                <th>Nhóm đích</th>
+                                <th>Account</th>
                                 <th>Risk</th>
+                                <th>Message</th>
+                                <th>Action</th>
                             </tr>
                         </thead>
                         <tbody>
                             {candidates.slice(0, 50).map((candidate) => (
                                 <tr key={candidate.candidate_id}>
-                                    <td>{candidate.recipient_name || candidate.recipient_uid || candidate.candidate_id}</td>
-                                    <td>{candidate.target_group_id || "Chưa có target"}</td>
                                     <td>{candidate.approval_status || "pending"}</td>
-                                    <td>{candidate.risk_flags?.join(", ") || "OK"}</td>
+                                    <td>
+                                        <strong>{candidateRecipient(candidate)}</strong>
+                                        <span>{candidateUid(candidate)}</span>
+                                    </td>
+                                    <td>
+                                        <strong>{candidate.target_group_name || candidate.target_group_id || "Chưa có target"}</strong>
+                                        <span>{candidate.target_group_id || candidate.target_link || "missing target"}</span>
+                                        {safeZaloLink(candidate.target_link) ? (
+                                            <a
+                                                className="inline-link"
+                                                href={safeZaloLink(candidate.target_link)}
+                                                target="_blank"
+                                                rel="noreferrer"
+                                            >
+                                                Mở link
+                                            </a>
+                                        ) : null}
+                                    </td>
+                                    <td>{candidate.sending_account_id || "unassigned"}</td>
+                                    <td>
+                                        <div className="invite-risk-list">
+                                            {candidate.risk_flags?.length
+                                                ? candidate.risk_flags.map((flag) => <Badge key={flag} tone="warning">{flag}</Badge>)
+                                                : <Badge tone="success">OK</Badge>}
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <p className="invite-message-preview">{candidate.message_text || "Chưa có message"}</p>
+                                        <span>{candidate.template_key || candidate.campaign_id || ""}</span>
+                                    </td>
+                                    <td>
+                                        <div className="table-action-row">
+                                            <Button
+                                                className="compact-button"
+                                                icon={<CheckCircle2 size={14} />}
+                                                onClick={() => approveCandidate(candidate)}
+                                                disabled={busy || !canApprove(candidate)}
+                                            >
+                                                Duyệt
+                                            </Button>
+                                            <Button
+                                                className="compact-button"
+                                                icon={<CheckCircle2 size={14} />}
+                                                onClick={() => approveCandidate(candidate, true)}
+                                                disabled={busy || !canApprove(candidate) || !candidate.risk_flags?.length}
+                                            >
+                                                Override
+                                            </Button>
+                                            <Button
+                                                className="compact-button"
+                                                variant="danger"
+                                                icon={<Ban size={14} />}
+                                                onClick={() => skipCandidate(candidate)}
+                                                disabled={busy || !canSkip(candidate)}
+                                            >
+                                                Bỏ qua
+                                            </Button>
+                                        </div>
+                                    </td>
                                 </tr>
                             ))}
                             {!candidates.length ? (
                                 <tr>
-                                    <td colSpan={4}>Chưa có ứng viên.</td>
+                                    <td colSpan={7}>Chưa có ứng viên phù hợp bộ lọc.</td>
                                 </tr>
                             ) : null}
                         </tbody>
