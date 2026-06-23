@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { CheckCircle2, RefreshCw } from "lucide-react";
+import { CheckCircle2, ListChecks, RefreshCw } from "lucide-react";
 import { ApiError } from "../../../shared/api/client";
 import { Badge, Button, Panel, TableWrap } from "../../../shared/ui";
 import { campaignApi } from "../campaignApi";
@@ -94,6 +94,8 @@ export function MessageWorkbench({ onOpenQueueReview }: MessageWorkbenchProps) {
     const selectedCampaignId = selectedCampaignStats?.campaign_id || campaignId.trim();
     const queuedActionCount =
         selectedCampaignStats?.by_status?.queued ?? selectedCampaignStats?.pending ?? 0;
+    const approvedActionCount = selectedCampaignStats?.by_status?.approved ?? 0;
+    const queueReviewStatus = queuedActionCount ? "queued" : approvedActionCount ? "approved" : undefined;
 
     function buildMessageCampaignRequest(): MessageCampaignDryRunRequest | undefined {
         const uids = parseLines(uidsText);
@@ -205,6 +207,15 @@ export function MessageWorkbench({ onOpenQueueReview }: MessageWorkbenchProps) {
         } finally {
             setApproveBusy(false);
         }
+    }
+
+    function openMessageCampaignQueueReview() {
+        if (!onOpenQueueReview || !selectedCampaignId) return;
+        onOpenQueueReview({
+            campaignId: selectedCampaignId,
+            type: "send_message",
+            ...(queueReviewStatus ? { status: queueReviewStatus } : {}),
+        });
     }
 
     return (
@@ -353,6 +364,15 @@ export function MessageWorkbench({ onOpenQueueReview }: MessageWorkbenchProps) {
                             >
                                 Duyệt campaign
                             </Button>
+                            {onOpenQueueReview ? (
+                                <Button
+                                    icon={<ListChecks size={16} aria-hidden="true" />}
+                                    onClick={openMessageCampaignQueueReview}
+                                    disabled={!selectedCampaignId}
+                                >
+                                    Mở hàng đợi campaign
+                                </Button>
+                            ) : null}
                         </div>
                         {selectedCampaignStats.by_account?.length ? (
                             <TableWrap>

@@ -339,4 +339,45 @@ describe("MessageWorkbench", () => {
             expect.anything(),
         );
     });
+
+    it("opens queue review from loaded message campaign stats", async () => {
+        const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+            const url = String(input);
+            if (url === "/phase1/message-campaigns/mkt_queue" && init?.method === "GET") {
+                return ok({
+                    campaign_id: "mkt_queue",
+                    total: 3,
+                    unique_targets: 3,
+                    pending: 3,
+                    sent: 0,
+                    failed: 0,
+                    skipped: 0,
+                    by_status: { queued: 0, approved: 3 },
+                    by_account: [{ account_id: "bot1", total: 3, pending: 3, sent: 0, failed: 0 }],
+                });
+            }
+            if (url.includes("/approve") || url.includes("/run-next") || init?.method === "POST") {
+                throw new Error(`Queue review handoff must not mutate actions: ${url}`);
+            }
+            return ok({});
+        });
+        vi.stubGlobal("fetch", fetchMock);
+
+        const user = userEvent.setup();
+        const openQueueReview = vi.fn();
+        render(<MessageWorkbench onOpenQueueReview={openQueueReview} />);
+
+        fireEvent.change(screen.getByLabelText(/Campaign ID/i), { target: { value: "mkt_queue" } });
+        await user.click(screen.getByRole("button", { name: /Làm mới số liệu/i }));
+        expect(await screen.findByText("0 queued / 3 approved")).toBeInTheDocument();
+
+        await user.click(screen.getByRole("button", { name: /Mở hàng đợi campaign/i }));
+
+        expect(openQueueReview).toHaveBeenCalledWith({
+            campaignId: "mkt_queue",
+            type: "send_message",
+            status: "approved",
+        });
+        expect(fetchMock).not.toHaveBeenCalledWith(expect.stringContaining("/run-next"), expect.anything());
+    });
 });

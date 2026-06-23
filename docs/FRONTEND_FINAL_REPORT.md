@@ -6,6 +6,80 @@ artifacts.
 
 Date: 2026-06-23
 
+## UI Next Message Campaign Queue Handoff Workflow
+
+Date: 2026-06-24
+
+## Request Summary
+
+Continue integrating the new message-campaign workflow by letting operators open the filtered queue review directly
+from loaded campaign stats.
+
+## Implementation Summary
+
+- Added `Mở hàng đợi campaign` to the `Chiến dịch -> Nhắn tin` stats panel when the page can open queue review.
+- The handoff passes `campaignId`, `type: send_message`, and a status filter derived from campaign stats.
+- If queued actions remain, the Queue workbench opens with `status=queued`; if queued is `0` and approved actions exist,
+  it opens with `status=approved`.
+- Reused the existing `QueueWorkbench` filters and did not add any backend route or mutation behavior.
+
+## Files Changed
+
+- `ui-next/src/features/campaigns/workbenches/MessageWorkbench.tsx`
+- `ui-next/src/features/campaigns/workbenches/MessageWorkbench.test.tsx`
+- `docs/FRONTEND_AUDIT.md`
+- `docs/FRONTEND_FINAL_REPORT.md`
+- `docs/frontend-qa/ui-next-message-campaign-queue-handoff-desktop-1440.png`
+- `docs/frontend-qa/ui-next-message-campaign-queue-handoff-tablet-768.png`
+- `docs/frontend-qa/ui-next-message-campaign-queue-handoff-mobile-390.png`
+
+## Validation Status
+
+- Targeted TDD check failed first because `Mở hàng đợi campaign` did not exist, then passed after implementation.
+- Full `ui-next` tests passed with 27 files and 128 tests.
+- Browser QA opened `http://localhost:3324/ui-next?qa=message-campaign-queue-handoff-20260624`, selected
+  `Chiến dịch -> Nhắn tin`, loaded `mkt_queue` stats with `0 queued / 3 approved`, clicked
+  `Mở hàng đợi campaign`, and verified Queue Workbench filters.
+- Browser QA verified only `GET /phase1/message-campaigns/mkt_queue` and `GET /phase1/action-queue` were called.
+- Browser QA verified no `/approve`, no `/run-next`, and no POST calls during the handoff.
+- Desktop 1440x900, tablet 768x1024, and mobile 390x844 passed with no page-level horizontal overflow.
+
+## Commands Run And Results
+
+- `npm --prefix ui-next run test -- MessageWorkbench.test.tsx -t "opens queue review from loaded message campaign stats"`:
+  failed first, then passed.
+- `npm --prefix ui-next run test -- MessageWorkbench.test.tsx`: passed, 6 tests.
+- `npm --prefix ui-next run test`: passed, 27 files and 128 tests.
+- `npm --prefix ui-next run build`: passed.
+- `bun run lint`: passed.
+- `bun run build`: passed; regenerated `src/apis.ts`.
+
+## Browser QA Evidence
+
+- Route checked: `http://localhost:3324/ui-next` -> `Chiến dịch` -> `Nhắn tin` -> `Mở hàng đợi campaign`.
+- Verified Queue filters:
+  - `Campaign ID`: `mkt_queue`.
+  - `Lọc loại`: `send_message`.
+  - `Lọc trạng thái`: `approved`.
+  - Visible table row: `act_approved`.
+  - Hidden rows: `act_queued`, `act_other`.
+- Screenshot evidence:
+  - `docs/frontend-qa/ui-next-message-campaign-queue-handoff-desktop-1440.png`
+  - `docs/frontend-qa/ui-next-message-campaign-queue-handoff-tablet-768.png`
+  - `docs/frontend-qa/ui-next-message-campaign-queue-handoff-mobile-390.png`
+
+## Accessibility And Production Checks
+
+- Handoff is a native button with visible label and lucide icon.
+- Queue filters remain labeled native inputs/selects.
+- The queue table stays inside the existing responsive table wrapper.
+- Existing Queue Workbench `Run next` control is still visible after handoff; this slice does not trigger it.
+
+## Known Limitations
+
+- Browser QA used mocked stats and queue data; no real Zalo action was executed.
+- The handoff does not add new approval or sending behavior. It only opens the existing queue review with filters.
+
 ## UI Next Message Campaign Approve Workflow
 
 Date: 2026-06-24

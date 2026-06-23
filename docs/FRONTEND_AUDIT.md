@@ -3,6 +3,30 @@
 This file satisfies the local frontend audit skill requirement. Current guidance is kept in this file and
 `docs/DESIGN_SYSTEM_NOTES.md`; superseded frontend reports were moved to `docs/archive/legacy-reports/`.
 
+## UI Next Message Campaign Queue Handoff Addendum
+
+Date: 2026-06-24
+
+Requested scope: continue making the new message-campaign workflow usable by letting operators open the filtered queue
+review directly from a loaded campaign stats panel.
+
+Current state:
+
+- `/ui-next` can create a queue and open `Hàng đợi/Kiểm lỗi` from the immediate queue result.
+- If an operator loads stats for an existing campaign later, the stats panel shows queued/approved counts but has no
+  direct handoff to the filtered queue table.
+- Queue review already has the safe filter surface and explicit approve/run controls, so this slice should reuse it
+  instead of adding new backend behavior.
+
+Implementation direction:
+
+- Add a `Mở hàng đợi campaign` button inside the message campaign stats actions when the parent page provides
+  `onOpenQueueReview`.
+- Pass `campaignId`, `type: send_message`, and a status filter based on the current stats: `queued` while queued actions
+  remain, otherwise `approved` when approved actions exist.
+- Keep the button as a local UI handoff only. It must not call `/approve`, `/run-next`, or any POST endpoint.
+- Verify the Queue workbench filters hide unrelated campaigns and unrelated action types.
+
 ## UI Next Message Campaign Approve Addendum
 
 Date: 2026-06-24
