@@ -6,6 +6,78 @@ artifacts.
 
 Date: 2026-06-23
 
+## UI Next Post Group Queue Workflow
+
+## Request Summary
+
+Continue closing parity gaps in `/ui-next` by adding a safe group-post queue composer to `Chiến dịch -> Đăng bài`.
+
+## Implementation Summary
+
+- Added typed UI-next support for creating action queue items through `POST /phase1/action-queue`.
+- Added a queue-only group post block in the Post workbench with account, campaign, group search, group selection,
+  message, and attachment controls.
+- Loaded existing source groups into the post composer so operators can choose real app group IDs.
+- Preserved safety: this workflow creates `post_group` actions in `queued` state only and does not approve or run them.
+- Kept MKT content review and saved schedule inspection intact in the same `Đăng bài` screen.
+
+## Files Changed
+
+- `ui-next/src/features/campaigns/campaignApi.ts`
+- `ui-next/src/features/campaigns/campaignApi.test.ts`
+- `ui-next/src/features/campaigns/campaignTypes.ts`
+- `ui-next/src/features/campaigns/workbenches/PostWorkbench.tsx`
+- `ui-next/src/features/campaigns/workbenches/PostWorkbench.test.tsx`
+- `ui-next/src/styles.css`
+- `docs/FRONTEND_AUDIT.md`
+- `docs/FRONTEND_FINAL_REPORT.md`
+- `docs/frontend-qa/ui-next-post-group-queue-desktop-1440.png`
+- `docs/frontend-qa/ui-next-post-group-queue-tablet-768.png`
+- `docs/frontend-qa/ui-next-post-group-queue-mobile-390.png`
+
+## Validation Status
+
+- Targeted TDD checks failed first against missing `createAction` and missing post queue UI, then passed with 14 tests.
+- Full UI test suite passed with 27 files and 107 tests.
+- Browser QA mocked accounts, source groups, and action queue creation, selected two groups, created two queued
+  `post_group` actions, and verified no approve/run-next requests were issued.
+- Desktop 1440x900, tablet 768x1024, and mobile 390x844 passed with no console warnings/errors, no page-level
+  horizontal overflow, no undersized controls, visible queue confirmation, and visible selected group state.
+
+## Commands Run And Results
+
+- `npm --prefix ui-next run test -- src/features/campaigns/campaignApi.test.ts src/features/campaigns/workbenches/PostWorkbench.test.tsx`: failed first, then passed with 14 tests.
+- `npm --prefix ui-next run test`: passed, 27 files and 107 tests.
+- `npm --prefix ui-next run build`: passed; includes UI Next typecheck.
+- `bun run lint`: passed.
+- `bun run build`: passed.
+
+## Browser QA Evidence
+
+- Route checked: `http://localhost:3324/ui-next` -> `Chiến dịch` -> `Đăng bài`.
+- Verified queue requests:
+  - `POST /phase1/action-queue` with `type: "post_group"`, `target_type: "group"`, `target_id: "src_1"`.
+  - `POST /phase1/action-queue` with `type: "post_group"`, `target_type: "group"`, `target_id: "src_2"`.
+- Screenshot evidence:
+  - `docs/frontend-qa/ui-next-post-group-queue-desktop-1440.png`
+  - `docs/frontend-qa/ui-next-post-group-queue-tablet-768.png`
+  - `docs/frontend-qa/ui-next-post-group-queue-mobile-390.png`
+
+## Accessibility And Production Checks
+
+- Queue controls use visible labels.
+- Group checkboxes use explicit labels such as `Chọn nhóm src_1`.
+- The queue action is a semantic button and remains separate from queue approval/execution controls.
+- The group picker is bounded with internal scroll, and the form stacks on mobile.
+
+## Known Limitations
+
+- Browser QA used mocked endpoints; no live Zalo post action was created or run.
+- This slice does not yet auto-fill post copy from saved content review rows or workbook schedule rows.
+- Queue approval/running remains in `Chiến dịch -> Hàng đợi/Kiểm lỗi`.
+
+Date: 2026-06-23
+
 ## UI Next Target Group Import Workflow
 
 ## Request Summary

@@ -293,4 +293,47 @@ describe("campaignApi", () => {
             }),
         );
     });
+
+    it("creates queued post group actions through the action queue route", async () => {
+        const fetchMock = vi.fn(
+            async () =>
+                new Response(
+                    JSON.stringify({
+                        ok: true,
+                        data: { action_id: "act_post_1", type: "post_group", status: "queued" },
+                    }),
+                ),
+        );
+        vi.stubGlobal("fetch", fetchMock);
+
+        await campaignApi.createAction({
+            type: "post_group",
+            account_id: "bot_1",
+            target_type: "group",
+            target_id: "src_1",
+            campaign_id: "post_june",
+            payload: {
+                message: "Bai dang cho nhom",
+                attachments: ["D:/assets/post.png"],
+            },
+        });
+
+        expect(fetchMock).toHaveBeenCalledWith(
+            "/phase1/action-queue",
+            expect.objectContaining({
+                method: "POST",
+                body: JSON.stringify({
+                    type: "post_group",
+                    account_id: "bot_1",
+                    target_type: "group",
+                    target_id: "src_1",
+                    campaign_id: "post_june",
+                    payload: {
+                        message: "Bai dang cho nhom",
+                        attachments: ["D:/assets/post.png"],
+                    },
+                }),
+            }),
+        );
+    });
 });

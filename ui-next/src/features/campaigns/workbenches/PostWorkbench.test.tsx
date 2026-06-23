@@ -121,4 +121,82 @@ describe("PostWorkbench", () => {
         const lateRow = screen.getByText("content_late").closest("tr");
         expect(earlyRow?.compareDocumentPosition(lateRow as Node)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
     });
+
+    it("creates queued post_group actions for selected groups without running them", async () => {
+        const createdBodies: unknown[] = [];
+        const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+            const url = String(input);
+            if (url === "/phase1/invite-source-groups") {
+                return ok([
+                    {
+                        source_group_id: "src_1",
+                        source_group_name: "Nhom An Lanh",
+                        canonical_cluster: "GR ĂN LÀNH - SỐNG KHỎE",
+                        source_account: "bot_1",
+                    },
+                    {
+                        source_group_id: "src_2",
+                        source_group_name: "Nhom Ban Si",
+                        canonical_cluster: "GR LIÊN MINH / ĐIỂM BÁN / CHỦ SHOP",
+                        source_account: "bot_1",
+                    },
+                ]);
+            }
+            if (url === "/phase1/action-queue" && init?.method === "POST") {
+                const body = JSON.parse(String(init.body));
+                createdBodies.push(body);
+                return ok({ action_id: `act_${body.target_id}`, type: "post_group", status: "queued" });
+            }
+            return ok({ rows: [], counts: { generated: 0, saved: 0, skipped: 0, errors: 0 }, updates: [] });
+        });
+        vi.stubGlobal("fetch", fetchMock);
+
+        const user = userEvent.setup();
+        render(<PostWorkbench />);
+
+        expect(await screen.findByText("Nhom An Lanh")).toBeInTheDocument();
+        fireEvent.change(screen.getByLabelText("Tài khoản đăng"), { target: { value: "bot_1" } });
+        fireEvent.change(screen.getByLabelText("Campaign đăng bài"), { target: { value: "post_june" } });
+        fireEvent.change(screen.getByLabelText("Nội dung đăng nhóm"), { target: { value: "Bai dang cho nhom" } });
+        fireEvent.change(screen.getByLabelText("Attachment paths"), { target: { value: "D:/assets/post.png" } });
+        await user.click(screen.getByLabelText("Chọn nhóm src_1"));
+        await user.click(screen.getByLabelText("Chọn nhóm src_2"));
+        await user.click(screen.getByRole("button", { name: "Tạo hàng đợi chờ duyệt" }));
+
+        await waitFor(() => {
+            expect(screen.getByText(/Đã tạo 2 job đăng bài chờ duyệt/i)).toBeInTheDocument();
+        });
+        expect(createdBodies).toEqual([
+            {
+                type: "post_group",
+                account_id: "bot_1",
+                target_type: "group",
+                target_id: "src_1",
+                campaign_id: "post_june",
+                payload: {
+                    message: "Bai dang cho nhom",
+                    attachments: ["D:/assets/post.png"],
+                },
+            },
+            {
+                type: "post_group",
+                account_id: "bot_1",
+                target_type: "group",
+                target_id: "src_2",
+                campaign_id: "post_june",
+                payload: {
+                    message: "Bai dang cho nhom",
+                    attachments: ["D:/assets/post.png"],
+                },
+            },
+        ]);
+        expect(fetchMock).not.toHaveBeenCalledWith(
+            expect.stringContaining("/phase1/action-queue/run-next"),
+            expect.anything(),
+        );
+        expect(fetchMock).not.toHaveBeenCalledWith(
+            expect.stringContaining("/phase1/action-queue/act_src_1/approve"),
+            expect.anything(),
+        );
+    });
 });

@@ -1,5 +1,6 @@
 import { apiRequest } from "../../shared/api/client";
 import type {
+    ActionQueueCreateRequest,
     ActionQueueItem,
     ContentReviewBatchResult,
     ContentReviewLibraryItem,
@@ -73,6 +74,12 @@ export const campaignApi = {
         apiRequest<Record<string, unknown>>("/phase1/invite-candidates/enqueue-approved", { method: "POST", body }),
 
     actionQueue: () => apiRequest<ActionQueueItem[]>("/phase1/action-queue"),
+
+    createAction: (body: ActionQueueCreateRequest) =>
+        apiRequest<ActionQueueItem>("/phase1/action-queue", {
+            method: "POST",
+            body,
+        }),
 
     approveAction: (actionId: string) =>
         apiRequest<ActionQueueItem>(`/phase1/action-queue/${encodeURIComponent(actionId)}/approve`, {

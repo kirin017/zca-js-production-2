@@ -1,15 +1,20 @@
-import { useMemo, useState } from "react";
-import { CalendarClock, Library, Save, WandSparkles } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { CalendarClock, Library, ListPlus, RefreshCcw, Save, WandSparkles } from "lucide-react";
 import { ApiError } from "../../../shared/api/client";
 import { Badge, Button, Panel } from "../../../shared/ui";
 import { campaignApi } from "../campaignApi";
-import type { ContentReviewBatchResult, ContentReviewCellUpdate, ContentReviewLibraryItem } from "../campaignTypes";
+import type {
+    ContentReviewBatchResult,
+    ContentReviewCellUpdate,
+    ContentReviewLibraryItem,
+    InviteSourceGroup,
+} from "../campaignTypes";
 import {
     CONTENT_REVIEW_REQUIRED_HEADERS,
     parseContentReviewRowsFromText,
     summarizeContentReviewRows,
 } from "./contentReviewModel";
-import { unresolvedTemplateTokens } from "./workbenchUtils";
+import { filterSourceGroups, unresolvedTemplateTokens } from "./workbenchUtils";
 
 function errorMessage(error: unknown) {
     return error instanceof ApiError ? error.message : String(error);
@@ -40,12 +45,29 @@ function formatSavedAt(value: string | undefined) {
     return value?.trim() || "-";
 }
 
+function parseLines(value: string) {
+    return value.split(/\r?\n|,/).map((line) => line.trim()).filter(Boolean);
+}
+
+function groupOwner(group: InviteSourceGroup) {
+    return group.source_account || group.owner_account || "Chưa có account";
+}
+
 const defaultContentReviewRows = `${CONTENT_REVIEW_REQUIRED_HEADERS.join("\t")}\n`;
 
 export function PostWorkbench() {
     const [sheetUrl, setSheetUrl] = useState("");
     const [message, setMessage] = useState("Load workbook trước khi queue bài đăng.");
     const [draft, setDraft] = useState("[DEAL HÔM NAY] {{tên sản phẩm}} - giá {{giá deal}}");
+    const [postGroups, setPostGroups] = useState<InviteSourceGroup[]>([]);
+    const [postGroupSearch, setPostGroupSearch] = useState("");
+    const [selectedPostGroupIds, setSelectedPostGroupIds] = useState<string[]>([]);
+    const [postAccountId, setPostAccountId] = useState("");
+    const [postCampaignId, setPostCampaignId] = useState("");
+    const [postMessage, setPostMessage] = useState("");
+    const [postAttachmentsText, setPostAttachmentsText] = useState("");
+    const [postQueueMessage, setPostQueueMessage] = useState("Tải nhóm trước khi tạo hàng đợi đăng bài.");
+    const [postQueueBusy, setPostQueueBusy] = useState(false);
     const [contentRowsText, setContentRowsText] = useState(defaultContentReviewRows);
     const [contentReviewMessage, setContentReviewMessage] = useState("Paste rows copied from Google Sheet.");
     const [contentReviewResult, setContentReviewResult] = useState<ContentReviewBatchResult | undefined>();
@@ -63,6 +85,81 @@ export function PostWorkbench() {
         () => [...contentLibrary].sort((left, right) => scheduleSortKey(left).localeCompare(scheduleSortKey(right))),
         [contentLibrary],
     );
+    const filteredPostGroups = useMemo(
+        () => filterSourceGroups(postGroups, { search: postGroupSearch }),
+        [postGroupSearch, postGroups],
+    );
+
+    async function loadPostGroups(successMessage?: string) {
+        try {
+            const groups = await campaignApi.sourceGroups();
+            const nextGroups = Array.isArray(groups) ? groups : [];
+            setPostGroups(nextGroups);
+            const groupIds = new Set(nextGroups.map((group) => group.source_group_id));
+            setSelectedPostGroupIds((current) => current.filter((groupId) => groupIds.has(groupId)));
+            setPostQueueMessage(successMessage ?? `Đã tải ${nextGroups.length} nhóm có thể queue đăng bài.`);
+        } catch (error) {
+            setPostQueueMessage(errorMessage(error));
+        }
+    }
+
+    useEffect(() => {
+        void loadPostGroups();
+    }, []);
+
+    function togglePostGroup(groupId: string, checked: boolean) {
+        setSelectedPostGroupIds((current) => {
+            if (!checked) return current.filter((item) => item !== groupId);
+            if (current.includes(groupId)) return current;
+            return [...current, groupId];
+        });
+    }
+
+    async function enqueuePostGroupActions() {
+        const accountId = postAccountId.trim();
+        const postText = postMessage.trim();
+        const attachments = parseLines(postAttachmentsText);
+        if (!accountId) {
+            setPostQueueMessage("Nhập tài khoản đăng trước khi tạo hàng đợi.");
+            return;
+        }
+        if (!selectedPostGroupIds.length) {
+            setPostQueueMessage("Chọn ít nhất một nhóm để tạo hàng đợi đăng bài.");
+            return;
+        }
+        if (!postText && !attachments.length) {
+            setPostQueueMessage("Nhập nội dung đăng hoặc attachment path.");
+            return;
+        }
+
+        setPostQueueBusy(true);
+        let created = 0;
+        const errors: string[] = [];
+        try {
+            for (const groupId of selectedPostGroupIds) {
+                try {
+                    await campaignApi.createAction({
+                        type: "post_group",
+                        account_id: accountId,
+                        target_type: "group",
+                        target_id: groupId,
+                        campaign_id: postCampaignId.trim() || undefined,
+                        payload: {
+                            message: postText,
+                            attachments,
+                        },
+                    });
+                    created += 1;
+                } catch (error) {
+                    if (errors.length < 3) errors.push(`${groupId}: ${errorMessage(error)}`);
+                }
+            }
+            const suffix = errors.length ? ` Lỗi ${errors.length}: ${errors.join(" | ")}` : "";
+            setPostQueueMessage(`Đã tạo ${created} job đăng bài chờ duyệt.${suffix}`);
+        } finally {
+            setPostQueueBusy(false);
+        }
+    }
 
     async function loadWorkbook() {
         if (!sheetUrl.trim()) {
@@ -171,6 +268,97 @@ export function PostWorkbench() {
                     <Button variant="primary" onClick={loadWorkbook}>
                         Load workbook
                     </Button>
+                    <div className="post-queue-block">
+                        <header>
+                            <h3>Queue đăng nhóm</h3>
+                            <Badge tone={selectedPostGroupIds.length ? "info" : "neutral"}>
+                                {selectedPostGroupIds.length} nhóm đã chọn
+                            </Badge>
+                        </header>
+                        <div className="post-queue-grid">
+                            <label>
+                                Tài khoản đăng
+                                <input
+                                    value={postAccountId}
+                                    onChange={(event) => setPostAccountId(event.target.value)}
+                                    placeholder="bot_1"
+                                />
+                            </label>
+                            <label>
+                                Campaign đăng bài
+                                <input
+                                    value={postCampaignId}
+                                    onChange={(event) => setPostCampaignId(event.target.value)}
+                                    placeholder="post_health_june"
+                                />
+                            </label>
+                        </div>
+                        <label>
+                            Tìm nhóm đăng
+                            <input
+                                value={postGroupSearch}
+                                onChange={(event) => setPostGroupSearch(event.target.value)}
+                                placeholder="Tìm tên nhóm, ID, account"
+                            />
+                        </label>
+                        <div className="post-group-picker" aria-label="Nhóm đăng bài">
+                            {filteredPostGroups.slice(0, 80).map((group) => (
+                                <label key={group.source_group_id} className="post-group-item">
+                                    <input
+                                        type="checkbox"
+                                        checked={selectedPostGroupIds.includes(group.source_group_id)}
+                                        onChange={(event) => togglePostGroup(group.source_group_id, event.target.checked)}
+                                        aria-label={`Chọn nhóm ${group.source_group_id}`}
+                                    />
+                                    <span className="post-group-item-body">
+                                        <strong>{group.source_group_name || group.source_group_id}</strong>
+                                        <span>
+                                            {group.source_group_id} · {groupOwner(group)}
+                                        </span>
+                                    </span>
+                                </label>
+                            ))}
+                            {!filteredPostGroups.length ? (
+                                <p className="muted-text">Chưa có nhóm phù hợp. Thêm nhóm ở mục Nguồn nhóm trước.</p>
+                            ) : null}
+                        </div>
+                        <label>
+                            Nội dung đăng nhóm
+                            <textarea
+                                value={postMessage}
+                                onChange={(event) => setPostMessage(event.target.value)}
+                                rows={5}
+                                placeholder="Nội dung sẽ được đưa vào action post_group."
+                            />
+                        </label>
+                        <label>
+                            Attachment paths
+                            <textarea
+                                value={postAttachmentsText}
+                                onChange={(event) => setPostAttachmentsText(event.target.value)}
+                                rows={3}
+                                placeholder="D:/assets/post.png"
+                            />
+                        </label>
+                        <div className="button-row post-queue-actions">
+                            <Button
+                                icon={<RefreshCcw size={16} />}
+                                onClick={() => void loadPostGroups()}
+                                disabled={postQueueBusy}
+                            >
+                                Tải nhóm
+                            </Button>
+                            <Button
+                                variant="primary"
+                                icon={<ListPlus size={16} />}
+                                onClick={() => void enqueuePostGroupActions()}
+                                disabled={postQueueBusy}
+                            >
+                                Tạo hàng đợi chờ duyệt
+                            </Button>
+                        </div>
+                        <p className="muted-text">{postQueueMessage}</p>
+                    </div>
                 </div>
             </Panel>
             <Panel

@@ -3,6 +3,29 @@
 This file satisfies the local frontend audit skill requirement. Current guidance is kept in this file and
 `docs/DESIGN_SYSTEM_NOTES.md`; superseded frontend reports were moved to `docs/archive/legacy-reports/`.
 
+## UI Next Post Group Queue Addendum
+
+Date: 2026-06-23
+
+Requested scope: continue integrating legacy Campaign posting into `/ui-next`, focused on creating group-post queue
+actions from the new `Đăng bài` workbench without triggering live posting.
+
+Current state:
+
+- `/ui-next` `Chiến dịch -> Đăng bài` supports workbook/content review and saved schedule inspection, but it cannot
+  select real app groups or create `post_group` queue actions.
+- Legacy `/ui` already loads source groups into the post composer and creates `post_group` actions through
+  `POST /phase1/action-queue`.
+- Operators still need the old console to move approved MKT copy into a reviewable Zalo posting queue.
+
+Implementation direction:
+
+- Add a typed API wrapper for creating action queue items.
+- Load invite/source groups into the Post workbench and provide search plus multi-select controls.
+- Add account, campaign, message, and attachment inputs for creating `post_group` actions.
+- Keep this slice queue-only: create queued actions for later review, do not approve or run them from the Post screen.
+- Keep the group picker bounded and responsive, with the final queue action visible on desktop, tablet, and mobile.
+
 ## UI Next Target Group Import Addendum
 
 Date: 2026-06-23

@@ -88,6 +88,16 @@ export type ActionQueueItem = {
     attempt_count?: number;
 };
 
+export type ActionQueueCreateRequest = {
+    type: string;
+    account_id: string;
+    target_type: string;
+    target_id: string;
+    campaign_id?: string;
+    template_id?: string;
+    payload?: Record<string, unknown>;
+};
+
 export type ContentReviewRawRow = {
     rowNumber: number;
     values: Record<string, unknown>;
