@@ -3,6 +3,30 @@
 This file satisfies the local frontend audit skill requirement. Current guidance is kept in this file and
 `docs/DESIGN_SYSTEM_NOTES.md`; superseded frontend reports were moved to `docs/archive/legacy-reports/`.
 
+## UI Next Invite Cluster Mapping Addendum
+
+Date: 2026-06-24
+
+Requested scope: continue closing legacy invite workflow parity by letting `/ui-next` generate invite candidates from a
+source/target cluster instead of requiring operators to paste exact source and target IDs.
+
+Current state:
+
+- Legacy `/ui` can choose an invite cluster and, when exact source/target IDs are blank, derive source group IDs and
+  target group IDs from existing mapped group data.
+- `/ui-next` already supports dry-run, save pending candidates, bulk review, message editing, and queue-only enqueue,
+  but source and target group IDs must be typed manually.
+- This makes the new workbench slower for daily MKT use when source/target mappings already exist in the app.
+
+Implementation direction:
+
+- Load source groups and target groups with safe GET requests when `Kéo thành viên` opens.
+- Add a `Cụm vận hành` select that lists available `canonical_cluster` values from both datasets.
+- If source/target ID textareas are blank, derive active source IDs and non-paused target IDs from the selected cluster.
+- Preserve manual source/target IDs as the explicit override when either textarea has values.
+- Keep the workflow safe: dry-run remains dry-run, save remains pending candidate creation, and no enqueue/run endpoint
+  should be called by cluster selection.
+
 ## UI Next Message Campaign Queue Handoff Addendum
 
 Date: 2026-06-24

@@ -6,6 +6,81 @@ artifacts.
 
 Date: 2026-06-23
 
+## UI Next Invite Cluster Mapping Workflow
+
+Date: 2026-06-24
+
+## Request Summary
+
+Continue integrating legacy invite workflow behavior into `/ui-next` by allowing candidate generation from a
+source/target cluster instead of requiring exact group IDs.
+
+## Implementation Summary
+
+- Added safe GET loading of invite source groups and target groups in `Chiến dịch -> Kéo thành viên`.
+- Added `Cụm vận hành` selection based on `canonical_cluster` values from source and target datasets.
+- When source/target ID textareas are blank, the workbench derives active source group IDs and non-paused target group
+  IDs from the selected cluster.
+- Manual source/target ID textareas remain the explicit override.
+- Cluster selection does not enqueue, approve, or run actions.
+
+## Files Changed
+
+- `ui-next/src/features/campaigns/workbenches/InviteWorkbench.tsx`
+- `ui-next/src/features/campaigns/workbenches/InviteWorkbench.test.tsx`
+- `docs/FRONTEND_AUDIT.md`
+- `docs/FRONTEND_FINAL_REPORT.md`
+- `docs/frontend-qa/ui-next-invite-cluster-mapping-desktop-1440.png`
+- `docs/frontend-qa/ui-next-invite-cluster-mapping-tablet-768.png`
+- `docs/frontend-qa/ui-next-invite-cluster-mapping-mobile-390.png`
+
+## Validation Status
+
+- Targeted TDD check failed first because the `Cụm vận hành` option did not exist, then passed after implementation.
+- Full `ui-next` tests passed with 27 files and 129 tests.
+- Browser QA opened `http://localhost:3324/ui-next?qa=invite-cluster-mapping-20260624`, selected
+  `Chiến dịch -> Kéo thành viên`, selected cluster `food`, and clicked `Xem thử ứng viên`.
+- Browser QA verified the dry-run body included `source_group_ids: ["src_food_1"]` and
+  `target_group_ids: ["tg_food_1", "tg_food_2"]`, excluding paused source/target groups.
+- Browser QA verified no `/enqueue-approved` calls and no `/run-next` calls.
+- Desktop 1440x900, tablet 768x1024, and mobile 390x844 passed with no page-level horizontal overflow.
+
+## Commands Run And Results
+
+- `npm --prefix ui-next run test -- InviteWorkbench.test.tsx -t "generates candidates from a selected source and target cluster"`:
+  failed first, then passed.
+- `npm --prefix ui-next run test -- InviteWorkbench.test.tsx`: passed, 3 tests.
+- `npm --prefix ui-next run test`: passed, 27 files and 129 tests.
+- `npm --prefix ui-next run build`: passed.
+- `bun run lint`: passed.
+- `bun run build`: passed; regenerated `src/apis.ts`.
+
+## Browser QA Evidence
+
+- Route checked: `http://localhost:3324/ui-next` -> `Chiến dịch` -> `Kéo thành viên`.
+- Verified cluster state:
+  - `Cụm vận hành`: `food`.
+  - Cluster count text: `Cụm food: 1 nguồn / 2 đích.`
+  - Dry-run message: `Dry-run hoàn tất: 3 ứng viên.`
+  - API body: `dry_run: true`, cluster-derived source/target IDs.
+- Screenshot evidence:
+  - `docs/frontend-qa/ui-next-invite-cluster-mapping-desktop-1440.png`
+  - `docs/frontend-qa/ui-next-invite-cluster-mapping-tablet-768.png`
+  - `docs/frontend-qa/ui-next-invite-cluster-mapping-mobile-390.png`
+
+## Accessibility And Production Checks
+
+- Cluster, campaign, status, limit, source IDs, target IDs, and account IDs remain labeled form controls.
+- The new cluster helper text is plain text and wraps naturally on mobile.
+- The workflow preserves the existing dry-run and pending-save buttons with visible labels and icons.
+- Empty candidate table state remains visible after dry-run when no candidates are returned by the mocked list.
+
+## Known Limitations
+
+- Browser QA used mocked source/target group data; no real Zalo scan, invite, or send action was executed.
+- Cluster mapping only applies when both source and target ID textareas are blank. Manual IDs intentionally override the
+  selected cluster.
+
 ## UI Next Message Campaign Queue Handoff Workflow
 
 Date: 2026-06-24

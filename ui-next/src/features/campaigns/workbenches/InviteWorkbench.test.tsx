@@ -186,4 +186,76 @@ describe("InviteWorkbench", () => {
             expect.objectContaining({ method: "POST" }),
         );
     });
+
+    it("generates candidates from a selected source and target cluster", async () => {
+        const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+            const url = String(input);
+            if (url === "/phase1/invite-candidates?limit=100") return ok([]);
+            if (url === "/phase1/invite-source-groups") {
+                return ok([
+                    {
+                        source_group_id: "src_food_1",
+                        source_group_name: "Nguon F&B 1",
+                        canonical_cluster: "food",
+                        status: "active",
+                    },
+                    {
+                        source_group_id: "src_trade_1",
+                        source_group_name: "Nguon Trade",
+                        canonical_cluster: "trade",
+                        status: "active",
+                    },
+                ]);
+            }
+            if (url === "/phase1/invite-target-groups") {
+                return ok([
+                    {
+                        target_group_id: "tg_food_1",
+                        target_group_name: "Dich F&B 1",
+                        canonical_cluster: "food",
+                    },
+                    {
+                        target_group_id: "tg_food_2",
+                        target_group_name: "Dich F&B 2",
+                        canonical_cluster: "food",
+                    },
+                ]);
+            }
+            if (url === "/phase1/invite-candidates/generate") {
+                expect(JSON.parse(String(init?.body))).toEqual({
+                    campaign_id: "invite_food",
+                    account_ids: [],
+                    source_group_ids: ["src_food_1"],
+                    target_group_ids: ["tg_food_1", "tg_food_2"],
+                    per_source_limit: 5,
+                    dry_run: true,
+                });
+                return ok({ generated: 3, dry_run: true });
+            }
+            if (url.includes("/enqueue-approved") || url.includes("/run-next")) {
+                throw new Error(`Cluster dry-run must not enqueue or run actions: ${url}`);
+            }
+            return ok([]);
+        });
+        vi.stubGlobal("fetch", fetchMock);
+
+        const user = userEvent.setup();
+        render(<InviteWorkbench />);
+
+        expect(await screen.findByRole("option", { name: /food/i })).toBeInTheDocument();
+        fireEvent.change(screen.getByLabelText(/Campaign ID/i), { target: { value: "invite_food" } });
+        fireEvent.change(screen.getByLabelText(/Cụm vận hành/i), { target: { value: "food" } });
+        fireEvent.change(screen.getByLabelText(/Per-source limit/i), { target: { value: "5" } });
+
+        await user.click(screen.getByRole("button", { name: /Xem thử ứng viên/i }));
+
+        await waitFor(() => {
+            expect(screen.getByText(/Dry-run hoàn tất: 3 ứng viên/i)).toBeInTheDocument();
+        });
+        expect(fetchMock).toHaveBeenCalledWith(
+            "/phase1/invite-candidates/generate",
+            expect.objectContaining({ method: "POST" }),
+        );
+        expect(fetchMock).not.toHaveBeenCalledWith(expect.stringContaining("/run-next"), expect.anything());
+    });
 });

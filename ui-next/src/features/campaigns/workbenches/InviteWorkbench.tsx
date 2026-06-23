@@ -3,7 +3,7 @@ import { Ban, CheckCircle2, Edit3, Eye, ListPlus, RefreshCcw, Save } from "lucid
 import { ApiError } from "../../../shared/api/client";
 import { Badge, Button, Panel, TableWrap } from "../../../shared/ui";
 import { campaignApi } from "../campaignApi";
-import type { InviteCandidate } from "../campaignTypes";
+import type { InviteCandidate, InviteSourceGroup, InviteTargetGroup } from "../campaignTypes";
 
 function errorMessage(error: unknown) {
     return error instanceof ApiError ? error.message : String(error);
@@ -45,10 +45,21 @@ function safeZaloLink(link?: string) {
     }
 }
 
+function uniqueClusters(sourceGroups: InviteSourceGroup[], targetGroups: InviteTargetGroup[]) {
+    return Array.from(
+        new Set(
+            [...sourceGroups, ...targetGroups]
+                .map((group) => group.canonical_cluster?.trim())
+                .filter((cluster): cluster is string => Boolean(cluster)),
+        ),
+    ).sort((left, right) => left.localeCompare(right));
+}
+
 export function InviteWorkbench() {
     const [campaignId, setCampaignId] = useState("");
     const [statusFilter, setStatusFilter] = useState("");
     const [limit, setLimit] = useState("100");
+    const [clusterFilter, setClusterFilter] = useState("");
     const [accountIdsText, setAccountIdsText] = useState("");
     const [sourceGroupIdsText, setSourceGroupIdsText] = useState("");
     const [targetGroupIdsText, setTargetGroupIdsText] = useState("");
@@ -64,6 +75,8 @@ export function InviteWorkbench() {
     const [messageDraft, setMessageDraft] = useState("");
     const [message, setMessage] = useState("Tạo hoặc tải ứng viên trước khi duyệt.");
     const [busy, setBusy] = useState(false);
+    const [sourceGroups, setSourceGroups] = useState<InviteSourceGroup[]>([]);
+    const [targetGroups, setTargetGroups] = useState<InviteTargetGroup[]>([]);
 
     async function loadCandidates(successMessage?: string) {
         try {
@@ -87,6 +100,15 @@ export function InviteWorkbench() {
 
     useEffect(() => {
         void loadCandidates();
+        void Promise.all([campaignApi.sourceGroups(), campaignApi.targetGroups()])
+            .then(([nextSourceGroups, nextTargetGroups]) => {
+                setSourceGroups(nextSourceGroups);
+                setTargetGroups(nextTargetGroups);
+            })
+            .catch(() => {
+                setSourceGroups([]);
+                setTargetGroups([]);
+            });
     }, []);
 
     function selectCandidate(candidate: InviteCandidate, checked: boolean) {
@@ -120,9 +142,32 @@ export function InviteWorkbench() {
         setMessageDraft(candidate?.message_text || "");
     }
 
+    function sourceGroupIdsForCluster(cluster: string) {
+        return sourceGroups
+            .filter((group) => group.canonical_cluster === cluster && group.status !== "paused" && group.status !== "rejected")
+            .map((group) => group.source_group_id)
+            .filter(Boolean);
+    }
+
+    function targetGroupIdsForCluster(cluster: string) {
+        return targetGroups
+            .filter((group) => group.canonical_cluster === cluster && group.traffic_status !== "paused")
+            .map((group) => group.target_group_id)
+            .filter(Boolean);
+    }
+
     async function generateCandidates(dryRun: boolean) {
         if (!campaignId.trim()) {
             setMessage("Nhập campaign id trước khi tạo ứng viên.");
+            return;
+        }
+        const manualSourceGroupIds = parseLines(sourceGroupIdsText);
+        const manualTargetGroupIds = parseLines(targetGroupIdsText);
+        const useClusterMapping = clusterFilter && !manualSourceGroupIds.length && !manualTargetGroupIds.length;
+        const sourceGroupIds = useClusterMapping ? sourceGroupIdsForCluster(clusterFilter) : manualSourceGroupIds;
+        const targetGroupIds = useClusterMapping ? targetGroupIdsForCluster(clusterFilter) : manualTargetGroupIds;
+        if (useClusterMapping && (!sourceGroupIds.length || !targetGroupIds.length)) {
+            setMessage(`Không có đủ nhóm nguồn/đích khớp cụm ${clusterFilter}.`);
             return;
         }
         setBusy(true);
@@ -130,8 +175,8 @@ export function InviteWorkbench() {
             const result = await campaignApi.generateInviteCandidates({
                 campaign_id: campaignId.trim(),
                 account_ids: parseLines(accountIdsText),
-                source_group_ids: parseLines(sourceGroupIdsText),
-                target_group_ids: parseLines(targetGroupIdsText),
+                source_group_ids: sourceGroupIds,
+                target_group_ids: targetGroupIds,
                 per_source_limit: positiveNumber(perSourceLimit, 10),
                 dry_run: dryRun,
             });
@@ -278,6 +323,9 @@ export function InviteWorkbench() {
     const riskyCount = candidates.filter((candidate) => candidate.risk_flags?.length).length;
     const approvedCount = candidates.filter((candidate) => candidate.approval_status === "approved").length;
     const pendingCount = candidates.filter((candidate) => candidate.approval_status === "pending").length;
+    const clusterOptions = uniqueClusters(sourceGroups, targetGroups);
+    const selectedClusterSourceCount = clusterFilter ? sourceGroupIdsForCluster(clusterFilter).length : 0;
+    const selectedClusterTargetCount = clusterFilter ? targetGroupIdsForCluster(clusterFilter).length : 0;
     const visibleCandidates = candidates.slice(0, 50);
     const selectedCount = selectedIds.length;
     const allVisibleSelected = visibleCandidates.length > 0
@@ -300,6 +348,17 @@ export function InviteWorkbench() {
                     </label>
                     <div className="invite-filter-grid">
                         <label>
+                            Cụm vận hành
+                            <select value={clusterFilter} onChange={(event) => setClusterFilter(event.target.value)}>
+                                <option value="">Nhập source/target thủ công</option>
+                                {clusterOptions.map((cluster) => (
+                                    <option key={cluster} value={cluster}>
+                                        {cluster}
+                                    </option>
+                                ))}
+                            </select>
+                        </label>
+                        <label>
                             Lọc trạng thái
                             <select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)}>
                                 <option value="">Tất cả</option>
@@ -312,9 +371,24 @@ export function InviteWorkbench() {
                                 <option value="paused">paused</option>
                             </select>
                         </label>
+                    </div>
+                    {clusterFilter ? (
+                        <p className="muted-text">
+                            Cụm {clusterFilter}: {selectedClusterSourceCount} nguồn / {selectedClusterTargetCount} đích.
+                        </p>
+                    ) : null}
+                    <div className="invite-filter-grid">
                         <label>
                             Tải tối đa
                             <input value={limit} onChange={(event) => setLimit(event.target.value)} inputMode="numeric" />
+                        </label>
+                        <label>
+                            Per-source limit
+                            <input
+                                value={perSourceLimit}
+                                onChange={(event) => setPerSourceLimit(event.target.value)}
+                                inputMode="numeric"
+                            />
                         </label>
                     </div>
                     <label>
@@ -342,14 +416,6 @@ export function InviteWorkbench() {
                             onChange={(event) => setAccountIdsText(event.target.value)}
                             rows={3}
                             placeholder="bot_1"
-                        />
-                    </label>
-                    <label>
-                        Per-source limit
-                        <input
-                            value={perSourceLimit}
-                            onChange={(event) => setPerSourceLimit(event.target.value)}
-                            inputMode="numeric"
                         />
                     </label>
                     <div className="button-row">
