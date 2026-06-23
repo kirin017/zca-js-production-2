@@ -1,0 +1,172 @@
+import { useEffect, useMemo, useState } from "react";
+import { Button, Panel } from "../../shared/ui";
+import { validateDraftContent } from "./draftValidation";
+import {
+    MOCK_MESSAGE_DRAFT_TEMPLATES,
+    type MessageDraft,
+    type MessageDraftTemplate,
+    type SaveMessageDraftBody,
+} from "./messageDraftTypes";
+import type { MessageThreadType } from "./messageTypes";
+
+type DraftLoadStatus = "idle" | "loading" | "success" | "error";
+type DraftActionStatus = "idle" | "loading" | "success" | "error";
+
+type DraftConversation = {
+    accountId: string;
+    threadType: MessageThreadType;
+    threadId: string;
+    title: string;
+};
+
+type DraftComposerPanelProps = {
+    conversation?: DraftConversation;
+    draft: MessageDraft | null;
+    loadStatus: DraftLoadStatus;
+    actionStatus: DraftActionStatus;
+    actionMessage?: string;
+    error?: string;
+    onSave: (body: SaveMessageDraftBody) => Promise<void> | void;
+    onDelete: () => Promise<void> | void;
+};
+
+function formatDraftTime(value?: string) {
+    if (!value) return "";
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return value;
+    return new Intl.DateTimeFormat("vi-VN", { dateStyle: "short", timeStyle: "short" }).format(date);
+}
+
+function templateById(templateId: string): MessageDraftTemplate | undefined {
+    return MOCK_MESSAGE_DRAFT_TEMPLATES.find((template) => template.id === templateId);
+}
+
+export function DraftComposerPanel({
+    conversation,
+    draft,
+    loadStatus,
+    actionStatus,
+    actionMessage,
+    error,
+    onSave,
+    onDelete,
+}: DraftComposerPanelProps) {
+    const [selectedTemplateId, setSelectedTemplateId] = useState("");
+    const [content, setContent] = useState("");
+
+    useEffect(() => {
+        setSelectedTemplateId(draft?.templateId ?? "");
+        setContent(draft?.content ?? "");
+    }, [conversation?.accountId, conversation?.threadType, conversation?.threadId, draft]);
+
+    const warnings = useMemo(() => validateDraftContent(content), [content]);
+    const isBusy = loadStatus === "loading" || actionStatus === "loading";
+
+    if (!conversation) {
+        return (
+            <Panel title="Draft hiện tại" description="Draft không lẫn với timeline tin nhắn thật.">
+                <div className="account-state">Chọn hội thoại để tạo draft.</div>
+            </Panel>
+        );
+    }
+
+    function handleTemplateChange(templateId: string) {
+        setSelectedTemplateId(templateId);
+        const template = templateById(templateId);
+        if (template) setContent(template.content);
+    }
+
+    return (
+        <Panel title="Draft hiện tại" description={`${conversation.title} · ${conversation.threadType}`}>
+            <div className="form-stack message-draft-panel">
+                <ol className="message-draft-steps" aria-label="Các bước tạo draft">
+                    <li>Chọn mẫu</li>
+                    <li>Sửa nội dung</li>
+                    <li>Kiểm tra preview</li>
+                    <li>Lưu draft</li>
+                </ol>
+
+                {loadStatus === "loading" ? <div className="account-state">Đang tải draft...</div> : null}
+                {loadStatus === "error" ? (
+                    <div className="validation-danger">Không tải được draft: {error ?? "lỗi không xác định"}</div>
+                ) : null}
+                {draft?.updatedAt ? (
+                    <div className="account-state">Đã lưu draft lúc {formatDraftTime(draft.updatedAt)}.</div>
+                ) : (
+                    <div className="account-state">Chưa có draft đã lưu cho hội thoại này.</div>
+                )}
+
+                <label>
+                    Chọn mẫu
+                    <select
+                        value={selectedTemplateId}
+                        disabled={isBusy}
+                        onChange={(event) => handleTemplateChange(event.target.value)}
+                    >
+                        <option value="">Tự nhập nội dung</option>
+                        {MOCK_MESSAGE_DRAFT_TEMPLATES.map((template) => (
+                            <option key={template.id} value={template.id}>
+                                {template.name}
+                            </option>
+                        ))}
+                    </select>
+                </label>
+
+                <label>
+                    Nội dung draft
+                    <textarea
+                        rows={7}
+                        value={content}
+                        disabled={isBusy}
+                        placeholder="Nhập nội dung để preview và lưu draft. Chưa gửi thật ở bước này."
+                        onChange={(event) => setContent(event.target.value)}
+                    />
+                </label>
+
+                <div className="message-draft-preview" aria-label="Bản xem trước draft">
+                    <strong>Bản xem trước</strong>
+                    <p>{content.trim() || "Chưa có nội dung để preview."}</p>
+                </div>
+
+                <div className="message-draft-checklist" aria-label="Checklist cảnh báo">
+                    <strong>Checklist</strong>
+                    {warnings.length ? (
+                        <ul>
+                            {warnings.map((warning) => (
+                                <li key={warning.code}>{warning.message}</li>
+                            ))}
+                        </ul>
+                    ) : (
+                        <p>Chưa phát hiện cảnh báo trong draft.</p>
+                    )}
+                </div>
+
+                {actionMessage ? (
+                    <div className={actionStatus === "error" ? "validation-danger" : "validation-success"}>
+                        {actionMessage}
+                    </div>
+                ) : null}
+
+                <div className="button-row">
+                    <Button
+                        type="button"
+                        variant="primary"
+                        disabled={isBusy}
+                        onClick={() =>
+                            void onSave({
+                                content,
+                                templateId: selectedTemplateId || undefined,
+                                warnings,
+                            })
+                        }
+                    >
+                        Lưu draft
+                    </Button>
+                    <Button type="button" variant="danger" disabled={isBusy || !draft} onClick={() => void onDelete()}>
+                        Xóa draft
+                    </Button>
+                </div>
+            </div>
+        </Panel>
+    );
+}
