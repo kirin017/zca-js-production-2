@@ -6,6 +6,98 @@ artifacts.
 
 Date: 2026-06-23
 
+## UI Next Workbook Template Variables Workflow
+
+Date: 2026-06-24
+
+## Request Summary
+
+Continue integrating legacy workbook posting into `/ui-next` by carrying workbook placeholder variables through preview
+and queued `post_group` actions.
+
+## Implementation Summary
+
+- Added legacy-compatible template variable normalization in `workbenchUtils`.
+- Applying a workbook schedule row now stores per-group template variables from workbook group metadata, overview,
+  detailed plan, schedule row fields, and matched app-group IDs.
+- Queue creation merges source-group base variables with workbook variables and sends them as
+  `payload.template_variables` when the post message contains `{{placeholder}}` tokens.
+- Queue creation is blocked when selected groups still have unresolved placeholders, with the missing tokens shown in
+  the queue status and validation panel.
+- Added a rendered `Preview đăng nhóm` block in `Preview & validation` so MKT can check the actual resolved copy before
+  creating queue jobs.
+
+## Files Changed
+
+- `ui-next/src/features/campaigns/workbenches/PostWorkbench.tsx`
+- `ui-next/src/features/campaigns/workbenches/PostWorkbench.test.tsx`
+- `ui-next/src/features/campaigns/workbenches/workbenchUtils.ts`
+- `ui-next/src/features/campaigns/workbenches/workbenchUtils.test.ts`
+- `ui-next/src/styles.css`
+- `docs/FRONTEND_AUDIT.md`
+- `docs/FRONTEND_FINAL_REPORT.md`
+- `docs/frontend-qa/ui-next-post-workbook-template-preview-desktop-1440.png`
+- `docs/frontend-qa/ui-next-post-workbook-template-preview-tablet-768.png`
+- `docs/frontend-qa/ui-next-post-workbook-template-preview-mobile-390.png`
+
+## Validation Status
+
+- Targeted TDD checks failed first for missing `template_variables`, unresolved-placeholder queue blocking, normalized
+  variable lookup, and rendered post preview; each passed after implementation.
+- Full UI test suite passed with 27 files and 114 tests.
+- Browser QA mocked accounts, source groups, workbook plan loading, and action queue creation. The flow applied a
+  workbook template with `{{workbook_group_name}}`, `{{poster_prompt}}`, and normalized `{{CTA/chuyen doi}}`, verified
+  the rendered preview, and created one queued `post_group` action with `payload.template_variables`.
+- Desktop 1440x900, tablet 768x1024, and mobile 390x844 passed with no console errors/warnings, no page-level
+  horizontal overflow, visible preview, visible placeholder OK state, and visible queue confirmation.
+
+## Commands Run And Results
+
+- `npm --prefix ui-next run test -- workbenchUtils.test.ts -t "ignores resolved placeholders"`: failed first, then
+  passed.
+- `npm --prefix ui-next run test -- PostWorkbench.test.tsx -t "queues workbook posts with template variables"`: failed
+  first, then passed.
+- `npm --prefix ui-next run test -- PostWorkbench.test.tsx -t "blocks queued workbook posts"`: failed first, then
+  passed.
+- `npm --prefix ui-next run test -- PostWorkbench.test.tsx -t "shows rendered workbook post preview"`: failed first,
+  then passed.
+- `npm --prefix ui-next run test -- PostWorkbench.test.tsx`: passed, 10 tests.
+- `npm --prefix ui-next run test -- workbenchUtils.test.ts`: passed, 5 tests.
+- `npm --prefix ui-next run test`: passed, 27 files and 114 tests.
+- `npm --prefix ui-next run build`: passed; includes UI Next typecheck.
+- `bun run lint`: passed.
+- `bun run build`: passed.
+
+## Browser QA Evidence
+
+- Route checked: `http://localhost:3324/ui-next` -> `Chiến dịch` -> `Đăng bài`.
+- Verified preview text: `Xin Nhom An Lanh - Prompt anh workbook - Dat deal hom nay`.
+- Verified queue request payload:
+  - `POST /phase1/action-queue` with `type: "post_group"`, `target_type: "group"`, `target_id: "src_match"`,
+    `campaign_id: "wb_1"`, raw template `payload.message`, and `payload.template_variables` containing
+    `workbook_group_name`, `poster_prompt`, normalized `CTA/chuyển đổi`, and `source_group_id`.
+- Verified no calls to `/phase1/action-queue/run-next` or action approve routes.
+- Screenshot evidence:
+  - `docs/frontend-qa/ui-next-post-workbook-template-preview-desktop-1440.png`
+  - `docs/frontend-qa/ui-next-post-workbook-template-preview-tablet-768.png`
+  - `docs/frontend-qa/ui-next-post-workbook-template-preview-mobile-390.png`
+
+## Accessibility And Production Checks
+
+- The preview remains in the existing validation panel and uses visible text, not hidden hover-only state.
+- Native form labels remain intact for workbook, account, campaign, group, message, and attachment controls.
+- Missing placeholders are shown before the action queue API is called.
+- The preview block wraps long rendered copy and does not widen the page on mobile.
+
+## Known Limitations
+
+- Browser QA used mocked endpoints; no live Zalo post action was created or run.
+- This slice renders preview for selected groups and the first few filtered groups only, matching legacy lightweight
+  preview behavior.
+- Queue approval/running remains in `Chiến dịch -> Hàng đợi/Kiểm lỗi`.
+
+Date: 2026-06-23
+
 ## UI Next Workbook Plan Workflow
 
 Date: 2026-06-24

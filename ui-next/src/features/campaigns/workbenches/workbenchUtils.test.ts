@@ -22,6 +22,15 @@ describe("workbenchUtils", () => {
         ]);
     });
 
+    it("ignores resolved placeholders using normalized variable keys", () => {
+        expect(
+            unresolvedTemplateTokens("CTA {{CTA/chuyen doi}} cho {{workbook_group_name}} {{missing}}", {
+                "CTA/chuyển đổi": "Đặt deal hôm nay",
+                workbook_group_name: "Nhom An Lanh",
+            }),
+        ).toEqual(["missing"]);
+    });
+
     it("detects unsafe Zalo links", () => {
         expect(hasUnsafeZaloLink("javascript:alert(1)")).toBe(true);
         expect(hasUnsafeZaloLink("https://zalo.me/g/example")).toBe(false);

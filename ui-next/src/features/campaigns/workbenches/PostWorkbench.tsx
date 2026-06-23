@@ -17,7 +17,7 @@ import {
     parseContentReviewRowsFromText,
     summarizeContentReviewRows,
 } from "./contentReviewModel";
-import { filterSourceGroups, unresolvedTemplateTokens } from "./workbenchUtils";
+import { filterSourceGroups, templateVariableLookup, unresolvedTemplateTokens } from "./workbenchUtils";
 
 function errorMessage(error: unknown) {
     return error instanceof ApiError ? error.message : String(error);
@@ -120,6 +120,103 @@ function workbookScheduleLabel(row: TemplateWorkbookScheduleRow, index: number) 
     return parts.length ? parts.join(" · ") : `Dòng lịch ${index + 1}`;
 }
 
+function templateVariableText(value: unknown) {
+    if (value === undefined || value === null) return undefined;
+    if (typeof value === "string") return value;
+    if (typeof value === "number" || typeof value === "boolean") return String(value);
+    return undefined;
+}
+
+function templateVariablesFromRecord(value: unknown) {
+    if (!value || typeof value !== "object" || Array.isArray(value)) return {};
+    const variables: Record<string, string> = {};
+    for (const [key, rawValue] of Object.entries(value)) {
+        const text = templateVariableText(rawValue);
+        if (text !== undefined) variables[key] = text;
+    }
+    return variables;
+}
+
+function workbookTemplateVariables(
+    group: TemplateWorkbookGroup,
+    schedule: TemplateWorkbookScheduleRow,
+    appMatch: { source_group_id?: string; source_group_name?: string; source_link?: string } | undefined,
+) {
+    const variables: Record<string, string> = {
+        ...templateVariablesFromRecord(group.variables),
+        ...templateVariablesFromRecord(group.overview),
+        ...templateVariablesFromRecord(group.detailed_plan),
+        ...templateVariablesFromRecord(schedule),
+        workbook_group_id: group.workbook_group_id,
+        workbook_group_name: group.group_name ?? "",
+        group_name: group.group_name ?? "",
+        source_group_name: group.group_name ?? "",
+        group_link: group.group_link ?? "",
+        source_link: group.group_link ?? "",
+        group_type: group.fixed_group_name ?? "",
+        fixed_group_name: group.fixed_group_name ?? "",
+        schedule_tab: group.schedule_tab ?? schedule.schedule_tab ?? "",
+        form_message: schedule.form_message ?? "",
+        poster_prompt: schedule.poster_prompt ?? "",
+        "Nhóm Zalo final": group.group_name ?? "",
+        "TÊN NHÓM ZALO final": group.group_name ?? "",
+        "LINK NHÓM ZALO": group.group_link ?? "",
+        "Tab lịch chi tiết": group.schedule_tab ?? schedule.schedule_tab ?? "",
+        "Form mẫu tin nhắn": schedule.form_message ?? "",
+        "Prompt generate ảnh poster": schedule.poster_prompt ?? "",
+    };
+
+    if (appMatch?.source_group_id) {
+        variables.group_id = appMatch.source_group_id;
+        variables.source_group_id = appMatch.source_group_id;
+        variables.app_source_group_id = appMatch.source_group_id;
+        variables.app_source_group_name = appMatch.source_group_name ?? "";
+        variables.app_source_link = appMatch.source_link ?? "";
+    }
+
+    return variables;
+}
+
+function sourceGroupTemplateVariables(groupId: string, groups: InviteSourceGroup[]) {
+    const group = groups.find((item) => item.source_group_id === groupId);
+    const sourceLink = group?.source_group_link ?? (group as { source_link?: string } | undefined)?.source_link ?? "";
+    return {
+        group_id: groupId,
+        source_group_id: groupId,
+        group_name: group?.source_group_name ?? groupId,
+        source_group_name: group?.source_group_name ?? "",
+        source_link: sourceLink,
+        source_account: groupOwner(group ?? ({ source_group_id: groupId } as InviteSourceGroup)),
+        owner_account: groupOwner(group ?? ({ source_group_id: groupId } as InviteSourceGroup)),
+        canonical_cluster: group?.canonical_cluster ?? "",
+        classification: (group as { classification?: string } | undefined)?.classification ?? "",
+        priority: group?.priority ?? "",
+        recommended_target_group: (group as { recommended_target_group?: string } | undefined)?.recommended_target_group ?? "",
+        matched_target_group_id: group?.matched_target_group_id ?? "",
+        member_count: group?.member_count !== undefined ? String(group.member_count) : "",
+        conversion_score: group?.conversion_score !== undefined ? String(group.conversion_score) : "",
+        access_status: (group as { access_status?: string } | undefined)?.access_status ?? "",
+        status: group?.status ?? "",
+    };
+}
+
+function postTemplateVariablesForGroup(
+    groupId: string,
+    groups: InviteSourceGroup[],
+    variablesByGroup: Record<string, Record<string, string>>,
+) {
+    return {
+        ...sourceGroupTemplateVariables(groupId, groups),
+        ...(variablesByGroup[groupId] ?? {}),
+    };
+}
+
+function renderTemplateWithVariables(message: string, variables: Record<string, string>) {
+    return message.replace(/\{\{\s*([^{}]+?)\s*\}\}/g, (_match, rawKey: string) =>
+        templateVariableLookup(variables, String(rawKey ?? "").trim()) ?? "",
+    );
+}
+
 const defaultContentReviewRows = `${CONTENT_REVIEW_REQUIRED_HEADERS.join("\t")}\n`;
 
 export function PostWorkbench() {
@@ -137,6 +234,7 @@ export function PostWorkbench() {
     const [postCampaignId, setPostCampaignId] = useState("");
     const [postMessage, setPostMessage] = useState("");
     const [postAttachmentsText, setPostAttachmentsText] = useState("");
+    const [postTemplateVariablesByGroup, setPostTemplateVariablesByGroup] = useState<Record<string, Record<string, string>>>({});
     const [postQueueMessage, setPostQueueMessage] = useState("Tải nhóm trước khi tạo hàng đợi đăng bài.");
     const [postQueueBusy, setPostQueueBusy] = useState(false);
     const [contentRowsText, setContentRowsText] = useState(defaultContentReviewRows);
@@ -149,7 +247,7 @@ export function PostWorkbench() {
     const [sheetName, setSheetName] = useState("Content Review");
     const [contentReviewBusy, setContentReviewBusy] = useState<"generate" | "finalize" | "library" | undefined>();
 
-    const unresolved = unresolvedTemplateTokens(draft);
+    const draftUnresolved = unresolvedTemplateTokens(draft);
     const parsedContentRows = useMemo(() => parseContentReviewRowsFromText(contentRowsText), [contentRowsText]);
     const contentSummary = useMemo(() => summarizeContentReviewRows(parsedContentRows.rows), [parsedContentRows.rows]);
     const contentReviewSchedule = useMemo(
@@ -177,6 +275,22 @@ export function PostWorkbench() {
         () => filterSourceGroups(postGroups, { search: postGroupSearch }),
         [postGroupSearch, postGroups],
     );
+    const postTemplatePreview = useMemo(() => {
+        const postText = postMessage.trim();
+        if (!postText) return [];
+        const groupIds = selectedPostGroupIds.length
+            ? selectedPostGroupIds
+            : filteredPostGroups.slice(0, 3).map((group) => group.source_group_id);
+        return groupIds.slice(0, 5).map((groupId) => {
+            const variables = postTemplateVariablesForGroup(groupId, postGroups, postTemplateVariablesByGroup);
+            return {
+                groupId,
+                label: variables.source_group_name || groupId,
+                unresolved: unresolvedTemplateTokens(postText, variables),
+                rendered: renderTemplateWithVariables(postText, variables),
+            };
+        });
+    }, [filteredPostGroups, postGroups, postMessage, postTemplateVariablesByGroup, selectedPostGroupIds]);
 
     async function loadPostGroups(successMessage?: string) {
         try {
@@ -220,12 +334,35 @@ export function PostWorkbench() {
             return;
         }
 
+        const unresolvedByGroup = postText
+            ? selectedPostGroupIds
+                .map((groupId) => {
+                    const variables = postTemplateVariablesForGroup(groupId, postGroups, postTemplateVariablesByGroup);
+                    const unresolved = unresolvedTemplateTokens(postText, variables);
+                    return {
+                        groupId,
+                        label: variables.source_group_name || groupId,
+                        unresolved,
+                    };
+                })
+                .filter((item) => item.unresolved.length)
+            : [];
+        if (unresolvedByGroup.length) {
+            const detail = unresolvedByGroup
+                .slice(0, 4)
+                .map((item) => `${item.label}: ${item.unresolved.map((key) => `{{${key}}}`).join(" ")}`)
+                .join("\n");
+            setPostQueueMessage(`Còn placeholder chưa có dữ liệu:\n${detail}`);
+            return;
+        }
+
         setPostQueueBusy(true);
         let created = 0;
         const errors: string[] = [];
         try {
             for (const groupId of selectedPostGroupIds) {
                 try {
+                    const templateVariables = postTemplateVariablesForGroup(groupId, postGroups, postTemplateVariablesByGroup);
                     await campaignApi.createAction({
                         type: "post_group",
                         account_id: accountId,
@@ -235,6 +372,9 @@ export function PostWorkbench() {
                         payload: {
                             message: postText,
                             attachments,
+                            ...(postText && unresolvedTemplateTokens(postText).length
+                                ? { template_variables: templateVariables }
+                                : {}),
                         },
                     });
                     created += 1;
@@ -307,6 +447,14 @@ export function PostWorkbench() {
         if (group.group_name?.trim()) setPostGroupSearch(group.group_name.trim());
         if (matchedIds.length) {
             setSelectedPostGroupIds((current) => Array.from(new Set([...current, ...matchedIds])));
+            setPostTemplateVariablesByGroup((current) => {
+                const next = { ...current };
+                for (const match of group.matched_app_groups ?? []) {
+                    if (!match.source_group_id) continue;
+                    next[match.source_group_id] = workbookTemplateVariables(group, schedule, match);
+                }
+                return next;
+            });
         }
         setPostQueueMessage(
             `Đã áp dòng lịch workbook cho ${group.group_name || group.workbook_group_id}.` +
@@ -697,11 +845,40 @@ export function PostWorkbench() {
                     </Badge>
                 }
             >
-                {unresolved.length ? (
-                    <div className="validation-danger">Unresolved placeholders: {unresolved.join(", ")}</div>
+                {postMessage.trim() ? (
+                    postTemplatePreview.some((item) => item.unresolved.length) ? (
+                        <div className="validation-danger">
+                            Còn placeholder bài đăng:{" "}
+                            {postTemplatePreview
+                                .filter((item) => item.unresolved.length)
+                                .slice(0, 3)
+                                .map((item) => `${item.label}: ${item.unresolved.map((key) => `{{${key}}}`).join(" ")}`)
+                                .join(" | ")}
+                        </div>
+                    ) : (
+                        <div className="validation-success">Placeholder bài đăng: OK</div>
+                    )
+                ) : draftUnresolved.length ? (
+                    <div className="validation-danger">Draft còn placeholder: {draftUnresolved.join(", ")}</div>
                 ) : (
-                    <div className="validation-success">Không còn placeholder dạng double-curly.</div>
+                    <div className="validation-success">Draft không còn placeholder dạng double-curly.</div>
                 )}
+                {postTemplatePreview.length ? (
+                    <div className="post-template-preview">
+                        <h3>Preview đăng nhóm</h3>
+                        {postTemplatePreview.map((item) => (
+                            <article key={item.groupId}>
+                                <strong>{item.label}</strong>
+                                {item.unresolved.length ? (
+                                    <span>Thiếu: {item.unresolved.map((key) => `{{${key}}}`).join(" ")}</span>
+                                ) : (
+                                    <span>OK</span>
+                                )}
+                                <pre>{item.rendered}</pre>
+                            </article>
+                        ))}
+                    </div>
+                ) : null}
                 {contentReviewResult ? (
                     <div className="content-review-result">
                         <div className="content-review-summary">

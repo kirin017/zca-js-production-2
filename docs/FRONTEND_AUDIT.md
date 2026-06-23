@@ -3,6 +3,29 @@
 This file satisfies the local frontend audit skill requirement. Current guidance is kept in this file and
 `docs/DESIGN_SYSTEM_NOTES.md`; superseded frontend reports were moved to `docs/archive/legacy-reports/`.
 
+## UI Next Workbook Template Variables Addendum
+
+Date: 2026-06-24
+
+Requested scope: continue closing the legacy workbook posting parity gap by preserving placeholder variables and showing
+the rendered group-post preview before queue creation.
+
+Current state:
+
+- Legacy `/ui` builds `template_variables` from workbook group metadata, schedule rows, and matched app groups, then
+  blocks queue creation when selected groups still have unresolved placeholders.
+- `/ui-next` can apply a workbook row to the post composer, but it queues only the raw message and attachments, so the
+  backend cannot render workbook placeholders when the queued action runs.
+- `/ui-next` preview validation still focuses on the draft example instead of the actual queued post message.
+
+Implementation direction:
+
+- Reuse legacy-compatible template variable key normalization for `{{CTA/chuyen doi}}` and Vietnamese sheet headers.
+- Store workbook-derived variables per matched app group when applying a workbook schedule row.
+- Merge source-group base variables with workbook variables before queue creation.
+- Block queue creation and show the affected group/token list when placeholders remain unresolved.
+- Show a rendered post preview in the validation panel for the currently selected groups.
+
 ## UI Next Workbook Plan Addendum
 
 Date: 2026-06-24

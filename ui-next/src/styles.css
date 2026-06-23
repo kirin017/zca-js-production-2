@@ -943,6 +943,39 @@ textarea {
     flex-wrap: wrap;
 }
 
+.post-template-preview {
+    display: grid;
+    gap: 10px;
+    margin-bottom: 14px;
+}
+
+.post-template-preview h3 {
+    margin: 0;
+    font-size: 0.92rem;
+}
+
+.post-template-preview article {
+    display: grid;
+    gap: 6px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: rgba(3, 7, 18, 0.24);
+    padding: 10px;
+}
+
+.post-template-preview article span {
+    color: var(--muted);
+    font-size: 0.78rem;
+}
+
+.post-template-preview pre {
+    min-width: 0;
+    margin: 0;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    color: var(--text);
+}
+
 .content-review-actions {
     flex-wrap: wrap;
 }

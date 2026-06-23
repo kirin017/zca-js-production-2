@@ -20,9 +20,33 @@ export function filterSourceGroups(
     });
 }
 
-export function unresolvedTemplateTokens(message: string): string[] {
+export function normalizeTemplateVariableKey(value: string): string {
+    return value
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/đ/g, "d")
+        .replace(/Đ/g, "D")
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "_")
+        .replace(/^_+|_+$/g, "");
+}
+
+export function templateVariableLookup(variables: Record<string, string> | undefined, key: string) {
+    if (!variables) return undefined;
+    if (Object.prototype.hasOwnProperty.call(variables, key)) return variables[key];
+    const normalizedKey = normalizeTemplateVariableKey(key);
+    if (!normalizedKey) return undefined;
+    for (const [variableKey, value] of Object.entries(variables)) {
+        if (normalizeTemplateVariableKey(variableKey) === normalizedKey) return value;
+    }
+    return undefined;
+}
+
+export function unresolvedTemplateTokens(message: string, variables?: Record<string, string>): string[] {
     const matches = message.matchAll(/\{\{\s*([^}]+?)\s*\}\}/g);
-    return Array.from(new Set(Array.from(matches, (match) => match[1].trim()).filter(Boolean)));
+    const tokens = Array.from(new Set(Array.from(matches, (match) => match[1].trim()).filter(Boolean)));
+    if (!variables) return tokens;
+    return tokens.filter((token) => templateVariableLookup(variables, token) === undefined);
 }
 
 export function hasUnsafeZaloLink(value: string): boolean {
