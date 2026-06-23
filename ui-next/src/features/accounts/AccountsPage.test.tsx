@@ -113,4 +113,63 @@ describe("AccountsPage", () => {
         );
         expect(await screen.findByText("Đã xóa bot-active.")).toBeInTheDocument();
     });
+
+    it("manages proxies without applying one until the operator clicks", async () => {
+        const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+            const url = String(input);
+            if (url === "/accounts") return ok(accounts);
+            if (url === "/proxies" && (!init || init.method === "GET")) {
+                return ok([{ id: "proxy-main", label: "Proxy Main", url: "http://proxy.main:8080" }]);
+            }
+            if (url === "/proxies" && init?.method === "POST") {
+                return ok({ id: "proxy-new", label: "Proxy New", url: "http://proxy.new:8080" });
+            }
+            if (url === "/ui/accounts/manage/bot-active/proxy" && init?.method === "POST") {
+                return ok({ accountId: "bot-active", proxyUrl: "http://proxy.main:8080" });
+            }
+            return ok([]);
+        });
+        vi.stubGlobal("fetch", fetchMock);
+        const user = userEvent.setup();
+
+        renderAccountsPage();
+
+        expect(await screen.findByText("Proxy Main")).toBeInTheDocument();
+        expect(fetchMock.mock.calls.some(([url]) => String(url) === "/ui/accounts/manage/bot-active/proxy")).toBe(
+            false,
+        );
+
+        await user.type(screen.getByLabelText("Proxy ID"), "proxy-new");
+        await user.type(screen.getByLabelText("Proxy URL"), "http://proxy.new:8080");
+        await user.type(screen.getByLabelText("Tên proxy"), "Proxy New");
+        await user.click(screen.getByRole("button", { name: "Lưu proxy mới" }));
+
+        await waitFor(() =>
+            expect(fetchMock).toHaveBeenCalledWith(
+                "/proxies",
+                expect.objectContaining({
+                    method: "POST",
+                    body: JSON.stringify({
+                        id: "proxy-new",
+                        url: "http://proxy.new:8080",
+                        label: "Proxy New",
+                    }),
+                }),
+            ),
+        );
+
+        await user.selectOptions(screen.getByLabelText("Proxy đã lưu"), "http://proxy.main:8080");
+        await user.click(screen.getByRole("button", { name: "Áp dụng proxy" }));
+
+        await waitFor(() =>
+            expect(fetchMock).toHaveBeenCalledWith(
+                "/ui/accounts/manage/bot-active/proxy",
+                expect.objectContaining({
+                    method: "POST",
+                    body: JSON.stringify({ proxyUrl: "http://proxy.main:8080" }),
+                }),
+            ),
+        );
+        expect(await screen.findByText("Đã cập nhật proxy cho bot-active.")).toBeInTheDocument();
+    });
 });

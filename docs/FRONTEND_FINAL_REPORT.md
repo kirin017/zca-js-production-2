@@ -6,6 +6,89 @@ artifacts.
 
 Date: 2026-06-23
 
+## UI Next Account Proxy Management
+
+Date: 2026-06-24
+
+## Request Summary
+
+Continue integrating remaining legacy account operations into `/ui-next` by moving routine proxy management into the
+new `Tài khoản` hub.
+
+## Implementation Summary
+
+- Added typed wrappers for `/proxies` list/add/delete and `/ui/accounts/manage/:accountId/proxy` apply/remove.
+- Added a `Proxy tài khoản` panel to `AccountsPage` with saved proxy selection, add/delete controls, apply proxy, and
+  clear proxy actions.
+- Kept proxy application explicit; no apply-proxy or credential-sensitive route is called on page render.
+- Kept QR relogin available as the fallback when stored cookies cannot apply a proxy.
+- Added responsive styles for the proxy selector, saved proxy rows, and add-proxy form.
+
+## Files Changed
+
+- `ui-next/src/features/accounts/accountOperationsApi.ts`
+- `ui-next/src/features/accounts/accountOperationsApi.test.ts`
+- `ui-next/src/features/accounts/AccountsPage.tsx`
+- `ui-next/src/features/accounts/AccountsPage.test.tsx`
+- `ui-next/src/styles.css`
+- `docs/FRONTEND_AUDIT.md`
+- `docs/FRONTEND_FINAL_REPORT.md`
+- `docs/frontend-qa/ui-next-account-proxy-desktop-1440.png`
+- `docs/frontend-qa/ui-next-account-proxy-tablet-768.png`
+- `docs/frontend-qa/ui-next-account-proxy-mobile-390.png`
+
+## Validation Status
+
+- TDD check failed first because `accountOperationsApi.listProxies` and the proxy panel did not exist, then passed
+  after implementation.
+- Full `ui-next` tests passed with 27 files and 137 tests.
+- UI-next build/typecheck, repo lint, and full repo build passed.
+- Main server on `http://localhost:3324` was already listening; `/ui-next`, `/accounts`, and `/proxies` returned 200.
+- Browser QA mocked `/accounts`, `/proxies`, and `/ui/accounts/manage/:accountId/proxy`, then exercised
+  `Tài khoản -> Proxy tài khoản`: list saved proxy, add proxy, select saved proxy, and apply proxy.
+- Browser QA confirmed apply-proxy was not called before the explicit `Áp dụng proxy` click.
+- Desktop 1440x900, tablet 768x1024, and mobile 390x844 passed with no page-level horizontal overflow.
+
+## Commands Run And Results
+
+- `npm --prefix ui-next run test -- src/features/accounts/accountOperationsApi.test.ts src/features/accounts/AccountsPage.test.tsx -t "proxy|proxies"`: failed first, then passed.
+- `npm --prefix ui-next run test -- src/features/accounts src/app/App.test.tsx`: passed, 7 files and 26 tests.
+- `npm --prefix ui-next run test`: passed, 27 files and 137 tests.
+- `npm --prefix ui-next run build`: passed.
+- `bun run lint`: passed.
+- `bun run build`: passed; regenerated `src/apis.ts`.
+
+## Browser QA Evidence
+
+- Route checked: `http://localhost:3324/ui-next?qa=account-proxy-2026-06-24` -> `Tài khoản`.
+- Mocked routes only:
+  - `GET /accounts`
+  - `GET/POST/DELETE /proxies`
+  - `POST /ui/accounts/manage/:accountId/proxy`
+- Verified states:
+  - saved proxy row visible
+  - add-proxy success message visible
+  - apply-proxy success message visible
+  - apply-proxy call count stayed `0` until the explicit apply click
+  - console warnings/errors: `0`
+- Screenshot evidence:
+  - `docs/frontend-qa/ui-next-account-proxy-desktop-1440.png`
+  - `docs/frontend-qa/ui-next-account-proxy-tablet-768.png`
+  - `docs/frontend-qa/ui-next-account-proxy-mobile-390.png`
+
+## Accessibility And Production Checks
+
+- Proxy controls use native labeled `select` and `input` fields.
+- Apply, clear, refresh, add, and delete controls are semantic buttons with icons and visible text.
+- The proxy form stacks to one column on mobile; saved proxy rows wrap long URLs.
+- No credentialed Zalo login, QR scan, or real proxy application was run during automated QA.
+
+## Known Limitations
+
+- Applying a proxy against a real account still depends on active stored credentials and may fail with the existing
+  backend cookie/session guard; the UI reports that backend error inline.
+- Deleting a saved proxy entry does not automatically clear that proxy from already-stored account snapshots.
+
 ## UI Next Post Review Notes Workflow
 
 Date: 2026-06-24

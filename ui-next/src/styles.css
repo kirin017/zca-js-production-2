@@ -534,6 +534,62 @@ textarea {
     padding: 8px;
 }
 
+.account-proxy-panel,
+.account-proxy-list,
+.account-proxy-form {
+    min-width: 0;
+}
+
+.account-proxy-actions .ui-button {
+    flex: 1 1 auto;
+}
+
+.account-proxy-list {
+    display: grid;
+    gap: 8px;
+}
+
+.account-proxy-row {
+    display: grid;
+    min-width: 0;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 10px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: rgba(22, 32, 51, 0.72);
+    padding: 10px 12px;
+}
+
+.account-proxy-row div {
+    display: grid;
+    min-width: 0;
+    gap: 3px;
+}
+
+.account-proxy-row strong,
+.account-proxy-row span {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.account-proxy-row span {
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.account-proxy-form {
+    display: grid;
+    grid-template-columns: minmax(120px, 0.9fr) minmax(220px, 1.4fr);
+    align-items: end;
+    gap: 10px;
+}
+
+.account-proxy-form .ui-button {
+    width: 100%;
+    min-height: 42px;
+}
+
 .messages-layout {
     display: grid;
     min-width: 0;
@@ -2037,14 +2093,21 @@ textarea {
 @media (max-width: 760px) {
     .account-summary-grid,
     .account-detail-grid,
+    .account-proxy-form,
     .goal-grid,
     .workbench-grid,
     .messages-layout {
         grid-template-columns: 1fr;
     }
 
-    .account-filter-row .ui-button {
+    .account-filter-row .ui-button,
+    .account-proxy-actions .ui-button,
+    .account-proxy-form .ui-button {
         width: 100%;
+    }
+
+    .account-proxy-row {
+        grid-template-columns: 1fr;
     }
 
     .messages-layout {

@@ -1,5 +1,5 @@
-import { Download, RefreshCcw, Trash2 } from "lucide-react";
-import { useMemo, useState } from "react";
+import { Download, PlugZap, Plus, RefreshCcw, Trash2, Unplug } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
 import { ApiError } from "../../shared/api/client";
 import { Badge, Button, Panel } from "../../shared/ui";
 import { AccountQrPanel } from "./AccountQrPanel";
@@ -12,7 +12,7 @@ import {
     getAccountSummary,
     type AccountFilter,
 } from "./accountHubModel";
-import { accountOperationsApi } from "./accountOperationsApi";
+import { accountOperationsApi, type ProxyEntry } from "./accountOperationsApi";
 import type { AccountSummary } from "./accountTypes";
 
 type ActionStatus = "idle" | "loading" | "success" | "error";
@@ -51,6 +51,16 @@ function accountMeta(account: AccountSummary) {
     return [account.accountId, account.ownId ? `UID ${account.ownId}` : undefined].filter(Boolean).join(" · ");
 }
 
+function isProxyEntry(value: unknown): value is ProxyEntry {
+    if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+    const proxy = value as Partial<ProxyEntry>;
+    return typeof proxy.id === "string" && typeof proxy.label === "string" && typeof proxy.url === "string";
+}
+
+function proxyLabel(proxy: ProxyEntry) {
+    return proxy.label && proxy.label !== proxy.id ? `${proxy.label} · ${proxy.url}` : `${proxy.id} · ${proxy.url}`;
+}
+
 function downloadAccountJson(account: AccountSummary) {
     const payload = buildAccountExportPayload(account);
     const json = JSON.stringify(payload, null, 2);
@@ -72,9 +82,50 @@ export function AccountsPage() {
     const [actionStatus, setActionStatus] = useState<ActionStatus>("idle");
     const [actionMessage, setActionMessage] = useState<string | undefined>();
     const [pendingRemoveId, setPendingRemoveId] = useState<string | undefined>();
+    const [proxies, setProxies] = useState<ProxyEntry[]>([]);
+    const [proxyStatus, setProxyStatus] = useState<ActionStatus>("idle");
+    const [proxyMessage, setProxyMessage] = useState("Đang tải danh sách proxy.");
+    const [selectedProxyUrl, setSelectedProxyUrl] = useState("");
+    const [newProxyId, setNewProxyId] = useState("");
+    const [newProxyUrl, setNewProxyUrl] = useState("");
+    const [newProxyLabel, setNewProxyLabel] = useState("");
 
     const summary = useMemo(() => getAccountSummary(accounts), [accounts]);
     const visibleAccounts = useMemo(() => filterAccounts(accounts, { filter, query }), [accounts, filter, query]);
+    const proxyOptions = useMemo(() => {
+        const options = [...proxies];
+        if (selectedAccount?.proxyUrl && !options.some((proxy) => proxy.url === selectedAccount.proxyUrl)) {
+            options.unshift({
+                id: "current-account-proxy",
+                label: "Proxy hiện tại",
+                url: selectedAccount.proxyUrl,
+            });
+        }
+        return options;
+    }, [proxies, selectedAccount?.proxyUrl]);
+
+    async function loadProxies() {
+        setProxyStatus("loading");
+        try {
+            const entries = await accountOperationsApi.listProxies();
+            const safeEntries = Array.isArray(entries) ? entries.filter(isProxyEntry) : [];
+            setProxies(safeEntries);
+            setProxyStatus("success");
+            setProxyMessage(`${safeEntries.length} proxy đã lưu.`);
+        } catch (proxyError) {
+            setProxies([]);
+            setProxyStatus("error");
+            setProxyMessage(errorMessage(proxyError));
+        }
+    }
+
+    useEffect(() => {
+        void loadProxies();
+    }, []);
+
+    useEffect(() => {
+        setSelectedProxyUrl(selectedAccount?.proxyUrl ?? "");
+    }, [selectedAccount?.accountId, selectedAccount?.proxyUrl]);
 
     async function handleRefresh() {
         setActionStatus("loading");
@@ -114,6 +165,70 @@ export function AccountsPage() {
         } catch (removeError) {
             setActionStatus("error");
             setActionMessage(errorMessage(removeError));
+        }
+    }
+
+    async function handleAddProxy() {
+        const id = newProxyId.trim();
+        const url = newProxyUrl.trim();
+        const label = newProxyLabel.trim();
+        if (!id || !url) {
+            setProxyStatus("error");
+            setProxyMessage("Proxy ID và URL là bắt buộc.");
+            return;
+        }
+
+        setProxyStatus("loading");
+        try {
+            const saved = await accountOperationsApi.addProxy({
+                id,
+                url,
+                label: label || undefined,
+            });
+            setNewProxyId("");
+            setNewProxyUrl("");
+            setNewProxyLabel("");
+            setSelectedProxyUrl(saved.url);
+            await loadProxies();
+            setProxyStatus("success");
+            setProxyMessage(`Đã lưu proxy ${saved.id}.`);
+        } catch (proxyError) {
+            setProxyStatus("error");
+            setProxyMessage(errorMessage(proxyError));
+        }
+    }
+
+    async function handleDeleteProxy(proxyId: string) {
+        setProxyStatus("loading");
+        try {
+            const removed = proxies.find((proxy) => proxy.id === proxyId);
+            await accountOperationsApi.deleteProxy(proxyId);
+            if (removed?.url === selectedProxyUrl) setSelectedProxyUrl("");
+            await loadProxies();
+            setProxyStatus("success");
+            setProxyMessage(`Đã xóa proxy ${proxyId}.`);
+        } catch (proxyError) {
+            setProxyStatus("error");
+            setProxyMessage(errorMessage(proxyError));
+        }
+    }
+
+    async function handleApplyProxy(proxyUrl?: string) {
+        if (!selectedAccount) {
+            setProxyStatus("error");
+            setProxyMessage("Chọn tài khoản trước khi áp dụng proxy.");
+            return;
+        }
+
+        setProxyStatus("loading");
+        try {
+            await accountOperationsApi.applyProxy(selectedAccount.accountId, proxyUrl);
+            await refreshAccounts();
+            setProxyStatus("success");
+            setProxyMessage(`Đã cập nhật proxy cho ${selectedAccount.accountId}.`);
+        } catch (proxyError) {
+            setProxyStatus("error");
+            setProxyMessage(errorMessage(proxyError));
         }
     }
 
@@ -289,6 +404,106 @@ export function AccountsPage() {
                             <a className="legacy-link" href="/ui">
                                 Mở workflow tài khoản trong UI cũ
                             </a>
+                        </div>
+                    </Panel>
+
+                    <Panel
+                        title="Proxy tài khoản"
+                        description={proxyMessage}
+                        actions={<Badge tone={proxyStatus === "error" ? "danger" : "neutral"}>{proxies.length} proxy</Badge>}
+                    >
+                        <div className="form-stack account-proxy-panel">
+                            <label>
+                                Proxy đã lưu
+                                <select
+                                    value={selectedProxyUrl}
+                                    disabled={!selectedAccount}
+                                    onChange={(event) => setSelectedProxyUrl(event.target.value)}
+                                >
+                                    <option value="">Không dùng proxy</option>
+                                    {proxyOptions.map((proxy) => (
+                                        <option key={`${proxy.id}-${proxy.url}`} value={proxy.url}>
+                                            {proxyLabel(proxy)}
+                                        </option>
+                                    ))}
+                                </select>
+                            </label>
+                            <div className="button-row account-proxy-actions">
+                                <Button
+                                    type="button"
+                                    variant="primary"
+                                    icon={<PlugZap size={16} aria-hidden="true" />}
+                                    disabled={!selectedAccount || proxyStatus === "loading"}
+                                    onClick={() => void handleApplyProxy(selectedProxyUrl)}
+                                >
+                                    Áp dụng proxy
+                                </Button>
+                                <Button
+                                    type="button"
+                                    icon={<Unplug size={16} aria-hidden="true" />}
+                                    disabled={!selectedAccount || proxyStatus === "loading"}
+                                    onClick={() => void handleApplyProxy(undefined)}
+                                >
+                                    Bỏ proxy
+                                </Button>
+                                <Button
+                                    type="button"
+                                    icon={<RefreshCcw size={16} aria-hidden="true" />}
+                                    disabled={proxyStatus === "loading"}
+                                    onClick={() => void loadProxies()}
+                                >
+                                    Tải proxy
+                                </Button>
+                            </div>
+                            <div className="account-proxy-list" aria-label="Danh sách proxy đã lưu">
+                                {proxies.length ? (
+                                    proxies.map((proxy) => (
+                                        <article key={proxy.id} className="account-proxy-row">
+                                            <div>
+                                                <strong>{proxy.label || proxy.id}</strong>
+                                                <span>{proxy.url}</span>
+                                            </div>
+                                            <Button
+                                                type="button"
+                                                variant="ghost"
+                                                icon={<Trash2 size={16} aria-hidden="true" />}
+                                                disabled={proxyStatus === "loading"}
+                                                onClick={() => void handleDeleteProxy(proxy.id)}
+                                            >
+                                                Xóa proxy {proxy.id}
+                                            </Button>
+                                        </article>
+                                    ))
+                                ) : (
+                                    <div className="account-state">Chưa có proxy đã lưu.</div>
+                                )}
+                            </div>
+                            <div className="account-proxy-form" aria-label="Thêm proxy mới">
+                                <label>
+                                    Proxy ID
+                                    <input value={newProxyId} onChange={(event) => setNewProxyId(event.target.value)} />
+                                </label>
+                                <label>
+                                    Proxy URL
+                                    <input
+                                        value={newProxyUrl}
+                                        placeholder="http://user:pass@host:port"
+                                        onChange={(event) => setNewProxyUrl(event.target.value)}
+                                    />
+                                </label>
+                                <label>
+                                    Tên proxy
+                                    <input value={newProxyLabel} onChange={(event) => setNewProxyLabel(event.target.value)} />
+                                </label>
+                                <Button
+                                    type="button"
+                                    icon={<Plus size={16} aria-hidden="true" />}
+                                    disabled={proxyStatus === "loading"}
+                                    onClick={() => void handleAddProxy()}
+                                >
+                                    Lưu proxy mới
+                                </Button>
+                            </div>
                         </div>
                     </Panel>
 

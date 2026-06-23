@@ -3,6 +3,29 @@
 This file satisfies the local frontend audit skill requirement. Current guidance is kept in this file and
 `docs/DESIGN_SYSTEM_NOTES.md`; superseded frontend reports were moved to `docs/archive/legacy-reports/`.
 
+## UI Next Account Proxy Management Addendum
+
+Date: 2026-06-24
+
+Requested scope: continue closing `/ui-next` account parity by moving routine proxy management out of legacy `/ui`.
+
+Current state:
+
+- Legacy `/ui` can list saved proxies, add/delete proxy entries, and apply or remove a proxy on an active stored
+  account through existing backend routes.
+- `/ui-next` `Tài khoản` can inspect, filter, export, remove, and QR-relogin accounts, but still links back to legacy
+  `/ui` for proxy work.
+- Proxy changes are credential-sensitive because applying a proxy can re-login with stored cookies, so the new UI must
+  keep the action explicit and visible.
+
+Implementation direction:
+
+- Add typed wrappers for `/proxies` list/add/delete and `/ui/accounts/manage/:accountId/proxy` apply/remove.
+- Add a compact proxy panel to `AccountsPage` that loads proxy entries, adds entries, deletes entries, and applies or
+  clears the selected account proxy only on operator click.
+- Keep QR relogin as the fallback path when stored cookies can no longer apply a proxy.
+- Preserve responsive account-page layout and do not start credentialed proxy/login work during render.
+
 ## UI Next Post Review Notes Addendum
 
 Date: 2026-06-24

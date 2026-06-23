@@ -29,4 +29,61 @@ describe("accountOperationsApi", () => {
             "/accounts/bot%2F1/login/qr?proxyUrl=http%3A%2F%2Fproxy.local%3A8080",
         );
     });
+
+    it("manages saved proxies and applies them to accounts through existing routes", async () => {
+        const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+            const url = String(input);
+            if (url === "/proxies" && (!init || init.method === "GET")) {
+                return new Response(
+                    JSON.stringify({
+                        ok: true,
+                        data: [{ id: "proxy/1", label: "Proxy 1", url: "http://proxy.local:8080" }],
+                    }),
+                );
+            }
+            if (url === "/proxies" && init?.method === "POST") {
+                return new Response(
+                    JSON.stringify({
+                        ok: true,
+                        data: { id: "proxy/2", label: "Proxy 2", url: "http://proxy2.local:8080" },
+                    }),
+                );
+            }
+            if (url === "/proxies/proxy%2F1" && init?.method === "DELETE") {
+                return new Response(JSON.stringify({ ok: true, data: { id: "proxy/1" } }));
+            }
+            if (url === "/ui/accounts/manage/bot%2F1/proxy" && init?.method === "POST") {
+                return new Response(
+                    JSON.stringify({
+                        ok: true,
+                        data: { accountId: "bot/1", proxyUrl: "http://proxy.local:8080" },
+                    }),
+                );
+            }
+            return new Response(JSON.stringify({ ok: false, error: `unexpected ${url}` }), { status: 500 });
+        });
+        vi.stubGlobal("fetch", fetchMock);
+
+        await expect(accountOperationsApi.listProxies()).resolves.toEqual([
+            { id: "proxy/1", label: "Proxy 1", url: "http://proxy.local:8080" },
+        ]);
+        await expect(
+            accountOperationsApi.addProxy({ id: "proxy/2", label: "Proxy 2", url: "http://proxy2.local:8080" }),
+        ).resolves.toEqual({ id: "proxy/2", label: "Proxy 2", url: "http://proxy2.local:8080" });
+        await expect(accountOperationsApi.deleteProxy("proxy/1")).resolves.toEqual({ id: "proxy/1" });
+        await expect(accountOperationsApi.applyProxy("bot/1", "http://proxy.local:8080")).resolves.toEqual({
+            accountId: "bot/1",
+            proxyUrl: "http://proxy.local:8080",
+        });
+
+        expect(fetchMock).toHaveBeenCalledWith("/proxies", expect.objectContaining({ method: "POST" }));
+        expect(fetchMock).toHaveBeenCalledWith("/proxies/proxy%2F1", expect.objectContaining({ method: "DELETE" }));
+        expect(fetchMock).toHaveBeenCalledWith(
+            "/ui/accounts/manage/bot%2F1/proxy",
+            expect.objectContaining({
+                method: "POST",
+                body: JSON.stringify({ proxyUrl: "http://proxy.local:8080" }),
+            }),
+        );
+    });
 });
