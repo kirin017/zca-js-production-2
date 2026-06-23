@@ -55,6 +55,12 @@ export const campaignApi = {
             body: { reason },
         }),
 
+    updateInviteCandidateMessage: (candidateId: string, message: string) =>
+        apiRequest<Record<string, unknown>>(`/phase1/invite-candidates/${encodeURIComponent(candidateId)}/message`, {
+            method: "POST",
+            body: { message },
+        }),
+
     enqueueApprovedInvites: (body: Record<string, unknown>) =>
         apiRequest<Record<string, unknown>>("/phase1/invite-candidates/enqueue-approved", { method: "POST", body }),
 

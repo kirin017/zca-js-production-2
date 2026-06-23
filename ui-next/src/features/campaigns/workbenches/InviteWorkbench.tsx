@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Ban, CheckCircle2, Eye, ListPlus, RefreshCcw, Save } from "lucide-react";
+import { Ban, CheckCircle2, Edit3, Eye, ListPlus, RefreshCcw, Save } from "lucide-react";
 import { ApiError } from "../../../shared/api/client";
 import { Badge, Button, Panel, TableWrap } from "../../../shared/ui";
 import { campaignApi } from "../campaignApi";
@@ -59,6 +59,9 @@ export function InviteWorkbench() {
     const [enqueueJitterMs, setEnqueueJitterMs] = useState("5000");
     const [skipReason, setSkipReason] = useState("Operator skipped invite candidate");
     const [candidates, setCandidates] = useState<InviteCandidate[]>([]);
+    const [selectedIds, setSelectedIds] = useState<string[]>([]);
+    const [editorCandidateId, setEditorCandidateId] = useState("");
+    const [messageDraft, setMessageDraft] = useState("");
     const [message, setMessage] = useState("Tạo hoặc tải ứng viên trước khi duyệt.");
     const [busy, setBusy] = useState(false);
 
@@ -70,6 +73,12 @@ export function InviteWorkbench() {
             query.set("limit", String(positiveNumber(limit, 100)));
             const data = await campaignApi.inviteCandidates(query);
             setCandidates(data);
+            const candidateIds = new Set(data.map((candidate) => candidate.candidate_id));
+            setSelectedIds((current) => current.filter((candidateId) => candidateIds.has(candidateId)));
+            if (editorCandidateId && !candidateIds.has(editorCandidateId)) {
+                setEditorCandidateId("");
+                setMessageDraft("");
+            }
             setMessage(successMessage ?? `Đã tải ${data.length} ứng viên.`);
         } catch (error) {
             setMessage(errorMessage(error));
@@ -79,6 +88,37 @@ export function InviteWorkbench() {
     useEffect(() => {
         void loadCandidates();
     }, []);
+
+    function selectCandidate(candidate: InviteCandidate, checked: boolean) {
+        setSelectedIds((current) => {
+            if (!checked) return current.filter((candidateId) => candidateId !== candidate.candidate_id);
+            if (current.includes(candidate.candidate_id)) return current;
+            return [...current, candidate.candidate_id];
+        });
+        if (checked && !editorCandidateId) {
+            setEditorCandidateId(candidate.candidate_id);
+            setMessageDraft(candidate.message_text || "");
+        }
+    }
+
+    function selectVisibleCandidates(checked: boolean, visibleCandidates: InviteCandidate[]) {
+        if (!checked) {
+            setSelectedIds([]);
+            return;
+        }
+        setSelectedIds(visibleCandidates.map((candidate) => candidate.candidate_id));
+        const first = visibleCandidates[0];
+        if (first) {
+            setEditorCandidateId(first.candidate_id);
+            setMessageDraft(first.message_text || "");
+        }
+    }
+
+    function chooseEditorCandidate(candidateId: string) {
+        setEditorCandidateId(candidateId);
+        const candidate = candidates.find((item) => item.candidate_id === candidateId);
+        setMessageDraft(candidate?.message_text || "");
+    }
 
     async function generateCandidates(dryRun: boolean) {
         if (!campaignId.trim()) {
@@ -132,6 +172,90 @@ export function InviteWorkbench() {
         }
     }
 
+    async function approveSelectedCandidates() {
+        const selectedCandidates = candidates.filter((candidate) => selectedIds.includes(candidate.candidate_id));
+        if (!selectedCandidates.length) {
+            setMessage("Chọn ít nhất một ứng viên để duyệt.");
+            return;
+        }
+        setBusy(true);
+        let approved = 0;
+        const failures: string[] = [];
+        try {
+            for (const candidate of selectedCandidates) {
+                if (!canApprove(candidate)) {
+                    failures.push(`${candidate.candidate_id}: trạng thái không thể duyệt`);
+                    continue;
+                }
+                try {
+                    await campaignApi.approveInviteCandidate(candidate.candidate_id, {
+                        override_risk: false,
+                        sending_account_id: candidate.sending_account_id,
+                    });
+                    approved += 1;
+                } catch (error) {
+                    failures.push(`${candidate.candidate_id}: ${errorMessage(error)}`);
+                }
+            }
+            setSelectedIds([]);
+            const suffix = failures.length ? ` Lỗi ${failures.length}: ${failures.slice(0, 3).join(" | ")}` : "";
+            await loadCandidates(`Đã duyệt ${approved}/${selectedCandidates.length} ứng viên đã chọn.${suffix}`);
+        } finally {
+            setBusy(false);
+        }
+    }
+
+    async function skipSelectedCandidates() {
+        const selectedCandidates = candidates.filter((candidate) => selectedIds.includes(candidate.candidate_id));
+        if (!selectedCandidates.length) {
+            setMessage("Chọn ít nhất một ứng viên để bỏ qua.");
+            return;
+        }
+        setBusy(true);
+        let skipped = 0;
+        const failures: string[] = [];
+        const reason = skipReason.trim() || "Operator skipped invite candidate";
+        try {
+            for (const candidate of selectedCandidates) {
+                if (!canSkip(candidate)) {
+                    failures.push(`${candidate.candidate_id}: trạng thái không thể bỏ qua`);
+                    continue;
+                }
+                try {
+                    await campaignApi.skipInviteCandidate(candidate.candidate_id, reason);
+                    skipped += 1;
+                } catch (error) {
+                    failures.push(`${candidate.candidate_id}: ${errorMessage(error)}`);
+                }
+            }
+            setSelectedIds([]);
+            const suffix = failures.length ? ` Lỗi ${failures.length}: ${failures.slice(0, 3).join(" | ")}` : "";
+            await loadCandidates(`Đã bỏ qua ${skipped}/${selectedCandidates.length} ứng viên đã chọn.${suffix}`);
+        } finally {
+            setBusy(false);
+        }
+    }
+
+    async function saveMessageDraft() {
+        if (!editorCandidateId) {
+            setMessage("Chọn candidate để sửa tin trước.");
+            return;
+        }
+        if (!messageDraft.trim()) {
+            setMessage("Message đang sửa không được để trống.");
+            return;
+        }
+        setBusy(true);
+        try {
+            await campaignApi.updateInviteCandidateMessage(editorCandidateId, messageDraft.trim());
+            await loadCandidates(`Đã cập nhật message ${editorCandidateId}.`);
+        } catch (error) {
+            setMessage(errorMessage(error));
+        } finally {
+            setBusy(false);
+        }
+    }
+
     async function enqueueApproved() {
         setBusy(true);
         try {
@@ -154,6 +278,13 @@ export function InviteWorkbench() {
     const riskyCount = candidates.filter((candidate) => candidate.risk_flags?.length).length;
     const approvedCount = candidates.filter((candidate) => candidate.approval_status === "approved").length;
     const pendingCount = candidates.filter((candidate) => candidate.approval_status === "pending").length;
+    const visibleCandidates = candidates.slice(0, 50);
+    const selectedCount = selectedIds.length;
+    const allVisibleSelected = visibleCandidates.length > 0
+        && visibleCandidates.every((candidate) => selectedIds.includes(candidate.candidate_id));
+    const editorCandidates = selectedIds.length
+        ? candidates.filter((candidate) => selectedIds.includes(candidate.candidate_id))
+        : candidates;
 
     return (
         <section className="workbench-grid">
@@ -239,6 +370,7 @@ export function InviteWorkbench() {
                     <Badge tone="warning">Pending {pendingCount}</Badge>
                     <Badge tone="success">Approved {approvedCount}</Badge>
                     <Badge tone={riskyCount ? "warning" : "success"}>Risk {riskyCount}</Badge>
+                    <Badge tone={selectedCount ? "info" : "neutral"}>Selected {selectedCount}</Badge>
                 </div>
                 <div className="invite-enqueue-grid">
                     <label>
@@ -278,9 +410,40 @@ export function InviteWorkbench() {
                     Lý do bỏ qua
                     <input value={skipReason} onChange={(event) => setSkipReason(event.target.value)} />
                 </label>
+                <div className="invite-message-editor">
+                    <label>
+                        Candidate để sửa tin
+                        <select value={editorCandidateId} onChange={(event) => chooseEditorCandidate(event.target.value)}>
+                            <option value="">Chọn candidate</option>
+                            {editorCandidates.map((candidate) => (
+                                <option key={candidate.candidate_id} value={candidate.candidate_id}>
+                                    {candidate.candidate_id} · {candidateRecipient(candidate)}
+                                </option>
+                            ))}
+                        </select>
+                    </label>
+                    <label>
+                        Message đang sửa
+                        <textarea
+                            value={messageDraft}
+                            onChange={(event) => setMessageDraft(event.target.value)}
+                            rows={4}
+                            placeholder="Nội dung tin nhắn mời nhóm"
+                        />
+                    </label>
+                    <Button icon={<Edit3 size={16} />} onClick={saveMessageDraft} disabled={busy || !editorCandidateId}>
+                        Lưu message
+                    </Button>
+                </div>
                 <div className="button-row invite-review-actions">
                     <Button icon={<RefreshCcw size={16} />} onClick={() => loadCandidates()} disabled={busy}>
                         Làm mới review
+                    </Button>
+                    <Button icon={<CheckCircle2 size={16} />} onClick={approveSelectedCandidates} disabled={busy || !selectedCount}>
+                        Duyệt đã chọn
+                    </Button>
+                    <Button variant="danger" icon={<Ban size={16} />} onClick={skipSelectedCandidates} disabled={busy || !selectedCount}>
+                        Bỏ qua đã chọn
                     </Button>
                     <Button variant="primary" icon={<ListPlus size={16} />} onClick={enqueueApproved} disabled={busy}>
                         Xếp hàng approved
@@ -290,6 +453,16 @@ export function InviteWorkbench() {
                     <table className="data-table invite-review-table">
                         <thead>
                             <tr>
+                                <th>
+                                    <label className="table-checkbox-label">
+                                        <input
+                                            type="checkbox"
+                                            aria-label="Chọn tất cả ứng viên hiển thị"
+                                            checked={allVisibleSelected}
+                                            onChange={(event) => selectVisibleCandidates(event.target.checked, visibleCandidates)}
+                                        />
+                                    </label>
+                                </th>
                                 <th>Trạng thái</th>
                                 <th>Ứng viên</th>
                                 <th>Nhóm đích</th>
@@ -300,8 +473,16 @@ export function InviteWorkbench() {
                             </tr>
                         </thead>
                         <tbody>
-                            {candidates.slice(0, 50).map((candidate) => (
+                            {visibleCandidates.map((candidate) => (
                                 <tr key={candidate.candidate_id}>
+                                    <td>
+                                        <input
+                                            type="checkbox"
+                                            aria-label={`Chọn ${candidate.candidate_id}`}
+                                            checked={selectedIds.includes(candidate.candidate_id)}
+                                            onChange={(event) => selectCandidate(candidate, event.target.checked)}
+                                        />
+                                    </td>
                                     <td>{candidate.approval_status || "pending"}</td>
                                     <td>
                                         <strong>{candidateRecipient(candidate)}</strong>
@@ -366,7 +547,7 @@ export function InviteWorkbench() {
                             ))}
                             {!candidates.length ? (
                                 <tr>
-                                    <td colSpan={7}>Chưa có ứng viên phù hợp bộ lọc.</td>
+                                    <td colSpan={8}>Chưa có ứng viên phù hợp bộ lọc.</td>
                                 </tr>
                             ) : null}
                         </tbody>

@@ -3,6 +3,26 @@
 This file satisfies the local frontend audit skill requirement. Current guidance is kept in this file and
 `docs/DESIGN_SYSTEM_NOTES.md`; superseded frontend reports were moved to `docs/archive/legacy-reports/`.
 
+## UI Next Invite Bulk Review Addendum
+
+Date: 2026-06-23
+
+Requested scope: keep closing parity gaps between the legacy Campaign invite workflow and `/ui-next`, focused on team
+review ergonomics before approved invite candidates are queued.
+
+Current state:
+
+- `/ui-next` can approve, override, skip, and enqueue candidates one row at a time.
+- Legacy `/ui` supports selecting multiple candidates and editing invite message text before queueing.
+- Without bulk selection and message editing, operators still need the old console for realistic MKT/ops review passes.
+
+Implementation direction:
+
+- Add row selection plus select-all-visible for actionable candidates.
+- Add bulk approve and bulk skip controls that reuse the same guarded backend endpoints as row actions.
+- Add a message editor for the selected candidate, using `/phase1/invite-candidates/:candidateId/message`.
+- Keep status feedback explicit and preserve queue safety: no send/run action is triggered from this slice.
+
 ## UI Next Invite Review Addendum
 
 Date: 2026-06-23

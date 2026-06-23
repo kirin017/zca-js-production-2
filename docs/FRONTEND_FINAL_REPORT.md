@@ -6,6 +6,78 @@ artifacts.
 
 Date: 2026-06-23
 
+## UI Next Invite Bulk Review
+
+## Request Summary
+
+Continue closing parity gaps between legacy `/ui` and `/ui-next` for the Campaign invite workflow by adding bulk review
+controls and candidate message editing before invite actions are queued.
+
+## Implementation Summary
+
+- Added typed API support for `POST /phase1/invite-candidates/:candidateId/message`.
+- Added select-all-visible and per-row selection checkboxes to the invite review table.
+- Added bulk `Duyệt đã chọn` and `Bỏ qua đã chọn` controls that call the same guarded per-candidate backend endpoints.
+- Added a candidate message editor so operators can update invite copy before queueing.
+- Tightened responsive behavior for Campaign workbenches at tablet width so setup/review panels stack before they become
+  cramped.
+
+## Files Changed
+
+- `ui-next/src/features/campaigns/campaignApi.ts`
+- `ui-next/src/features/campaigns/campaignApi.test.ts`
+- `ui-next/src/features/campaigns/workbenches/InviteWorkbench.tsx`
+- `ui-next/src/features/campaigns/workbenches/InviteWorkbench.test.tsx`
+- `ui-next/src/styles.css`
+- `docs/FRONTEND_AUDIT.md`
+- `docs/FRONTEND_FINAL_REPORT.md`
+- `docs/frontend-qa/ui-next-invite-bulk-review-desktop-1440.png`
+- `docs/frontend-qa/ui-next-invite-bulk-review-tablet-768.png`
+- `docs/frontend-qa/ui-next-invite-bulk-review-mobile-390.png`
+
+## Routes And States Checked
+
+- Main server: `http://localhost:3324`.
+- `/ui-next` -> `Chiến dịch` -> `Kéo thành viên`.
+- Browser QA mocked invite candidate list, approve, skip, and message-edit endpoints.
+- Verified bulk approve calls selected candidates individually, bulk skip sends the edited skip reason, and message edit
+  posts the updated message text.
+
+## Commands Run And Results
+
+- `npm --prefix ui-next run test -- src/features/campaigns/campaignApi.test.ts src/features/campaigns/workbenches/InviteWorkbench.test.tsx`: failed first against missing API/UI, then passed with 8 tests.
+- `npm --prefix ui-next run test`: passed, 25 files and 93 tests.
+- `npm --prefix ui-next run build`: passed; includes UI Next typecheck.
+- `bun run lint`: passed.
+- `bun run build`: passed.
+
+## Browser QA Status
+
+- Playwright MCP opened `http://localhost:3324/ui-next`, selected `Kéo thành viên`, injected mock fetch handlers, selected
+  all visible candidates, bulk-approved, bulk-skipped, edited `inv_1` message, and verified request payloads.
+- Desktop 1440x900: passed; no console warnings/errors, no page-level overflow, no clipped buttons.
+- Tablet 768x1024: passed after responsive breakpoint fix; no page-level overflow, no clipped buttons.
+- Mobile 390x844: passed; editor stacks vertically and the candidate table remains inside horizontal table scroll.
+- Screenshot evidence:
+  - `docs/frontend-qa/ui-next-invite-bulk-review-desktop-1440.png`
+  - `docs/frontend-qa/ui-next-invite-bulk-review-tablet-768.png`
+  - `docs/frontend-qa/ui-next-invite-bulk-review-mobile-390.png`
+
+## Accessibility And Production Checks
+
+- Row checkboxes and select-all use explicit accessible labels.
+- Bulk approve/skip buttons are disabled when no candidate is selected.
+- Message edit fields and enqueue controls all use visible labels.
+- The wide review table stays in the existing scroll wrapper on narrow screens.
+
+## Known Limitations
+
+- Browser QA mocked write endpoints; no live invite candidate was modified in this pass.
+- Bulk actions call per-candidate endpoints sequentially; there is no backend bulk endpoint yet.
+- Legacy event-history viewing for invite candidates remains old-console-only.
+
+Date: 2026-06-23
+
 ## UI Next Invite Review Workflow
 
 ## Request Summary

@@ -146,4 +146,27 @@ describe("campaignApi", () => {
             }),
         );
     });
+
+    it("updates an invite candidate message before queueing", async () => {
+        const fetchMock = vi.fn(
+            async () =>
+                new Response(
+                    JSON.stringify({
+                        ok: true,
+                        data: { candidate_id: "inv_1", message_text: "Tin moi" },
+                    }),
+                ),
+        );
+        vi.stubGlobal("fetch", fetchMock);
+
+        await campaignApi.updateInviteCandidateMessage("inv_1", "Tin moi");
+
+        expect(fetchMock).toHaveBeenCalledWith(
+            "/phase1/invite-candidates/inv_1/message",
+            expect.objectContaining({
+                method: "POST",
+                body: JSON.stringify({ message: "Tin moi" }),
+            }),
+        );
+    });
 });

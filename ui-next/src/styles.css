@@ -870,6 +870,7 @@ textarea {
 .invite-review-summary,
 .invite-review-actions,
 .invite-risk-list,
+.invite-message-editor,
 .table-action-row {
     display: flex;
     flex-wrap: wrap;
@@ -883,11 +884,34 @@ textarea {
 }
 
 .invite-review-table {
-    min-width: 1120px;
+    min-width: 1180px;
 }
 
-.invite-review-table th:nth-child(6),
-.invite-review-table td:nth-child(6) {
+.invite-message-editor {
+    display: grid;
+    grid-template-columns: minmax(160px, 0.7fr) minmax(240px, 1fr) auto;
+    align-items: end;
+    margin-bottom: 12px;
+}
+
+.invite-message-editor .ui-button {
+    min-width: 132px;
+}
+
+.table-checkbox-label {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.data-table input[type="checkbox"],
+.table-checkbox-label input {
+    width: auto;
+    min-height: auto;
+}
+
+.invite-review-table th:nth-child(7),
+.invite-review-table td:nth-child(7) {
     width: 28%;
 }
 
@@ -1626,6 +1650,15 @@ textarea {
     .accounts-layout {
         grid-template-columns: 1fr;
     }
+
+    .campaign-page .workbench-grid,
+    .invite-message-editor {
+        grid-template-columns: 1fr;
+    }
+
+    .invite-message-editor .ui-button {
+        width: 100%;
+    }
 }
 
 @media (max-width: 1220px) {
@@ -1676,6 +1709,14 @@ textarea {
     .invite-filter-grid,
     .invite-enqueue-grid {
         grid-template-columns: 1fr;
+    }
+
+    .invite-message-editor {
+        grid-template-columns: 1fr;
+    }
+
+    .invite-message-editor .ui-button {
+        width: 100%;
     }
 
     .message-campaign-limits {

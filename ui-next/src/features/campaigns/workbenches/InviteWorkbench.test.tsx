@@ -34,6 +34,15 @@ const approvedCandidate = {
     risk_flags: [],
 };
 
+const secondPendingCandidate = {
+    ...pendingCandidate,
+    candidate_id: "inv_3",
+    recipient_id: "uid_3",
+    recipient_display_name: "Le Chi",
+    message_text: "Chao Chi, minh moi ban vao nhom.",
+    risk_flags: [],
+};
+
 afterEach(() => {
     vi.restoreAllMocks();
 });
@@ -121,5 +130,60 @@ describe("InviteWorkbench", () => {
         await waitFor(() => {
             expect(screen.getByText(/Đã xếp hàng 1 action/i)).toBeInTheDocument();
         });
+    });
+
+    it("bulk reviews selected candidates and edits the selected message before queueing", async () => {
+        const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+            const url = String(input);
+            if (url === "/phase1/invite-candidates?limit=100") {
+                return ok([pendingCandidate, secondPendingCandidate]);
+            }
+            if (url.endsWith("/approve")) {
+                expect(JSON.parse(String(init?.body))).toMatchObject({ override_risk: false });
+                return ok({ candidate_id: url.includes("inv_1") ? "inv_1" : "inv_3", approval_status: "approved" });
+            }
+            if (url.endsWith("/skip")) {
+                expect(JSON.parse(String(init?.body))).toEqual({ reason: "not fit" });
+                return ok({ candidate_id: url.includes("inv_1") ? "inv_1" : "inv_3", approval_status: "skipped" });
+            }
+            if (url === "/phase1/invite-candidates/inv_1/message") {
+                expect(JSON.parse(String(init?.body))).toEqual({ message: "Tin nhan moi cho An" });
+                return ok({ ...pendingCandidate, message_text: "Tin nhan moi cho An" });
+            }
+            return ok([]);
+        });
+        vi.stubGlobal("fetch", fetchMock);
+
+        const user = userEvent.setup();
+        render(<InviteWorkbench />);
+
+        expect(await screen.findByText("Nguyen An")).toBeInTheDocument();
+        await user.click(screen.getByLabelText("Chọn inv_1"));
+        await user.click(screen.getByLabelText("Chọn inv_3"));
+
+        await user.click(screen.getByRole("button", { name: /Duyệt đã chọn/i }));
+        await waitFor(() => {
+            expect(screen.getByText(/Đã duyệt 2\/2 ứng viên đã chọn/i)).toBeInTheDocument();
+        });
+
+        await user.click(screen.getByLabelText("Chọn inv_1"));
+        await user.click(screen.getByLabelText("Chọn inv_3"));
+        fireEvent.change(screen.getByLabelText(/Lý do bỏ qua/i), { target: { value: "not fit" } });
+        await user.click(screen.getByRole("button", { name: /Bỏ qua đã chọn/i }));
+        await waitFor(() => {
+            expect(screen.getByText(/Đã bỏ qua 2\/2 ứng viên đã chọn/i)).toBeInTheDocument();
+        });
+
+        await user.selectOptions(screen.getByLabelText(/Candidate để sửa tin/i), "inv_1");
+        fireEvent.change(screen.getByLabelText(/Message đang sửa/i), { target: { value: "Tin nhan moi cho An" } });
+        await user.click(screen.getByRole("button", { name: /Lưu message/i }));
+        await waitFor(() => {
+            expect(screen.getByText(/Đã cập nhật message inv_1/i)).toBeInTheDocument();
+        });
+
+        expect(fetchMock).toHaveBeenCalledWith(
+            "/phase1/invite-candidates/inv_1/message",
+            expect.objectContaining({ method: "POST" }),
+        );
     });
 });
