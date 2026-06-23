@@ -3,6 +3,26 @@
 This file satisfies the local frontend audit skill requirement. Current guidance is kept in this file and
 `docs/DESIGN_SYSTEM_NOTES.md`; superseded frontend reports were moved to `docs/archive/legacy-reports/`.
 
+## UI Next AI Chat History Addendum
+
+Date: 2026-06-24
+
+Requested scope: continue reducing `/ui` fallback dependence by preserving basic AI chat smoke history in `/ui-next`.
+
+Current state:
+
+- Legacy `/ui` keeps chat sessions locally and offers controls to clear/delete chat history.
+- `/ui-next` AI Operations loses chat messages when the page is refreshed or remounted.
+- `/ui-next` also lacks an explicit clear action for the Chat smoke panel.
+
+Implementation direction:
+
+- Store user/assistant chat smoke messages in localStorage under a UI Next-specific key.
+- Scope stored messages by selected `accountId`.
+- Restore stored messages when the selected account is available.
+- Add an explicit `Clear chat` action that clears messages, tool events, and the selected account storage entry.
+- Verify reload/remount persistence and clear behavior with mocked chat responses and responsive browser QA.
+
 ## UI Next AI Chat Tool Events Addendum
 
 Date: 2026-06-24

@@ -42,6 +42,7 @@ const account = { accountId: "bot1", displayName: "Bot One", active: true, ownId
 afterEach(() => {
     vi.restoreAllMocks();
     vi.unstubAllGlobals();
+    localStorage.clear();
 });
 
 describe("AiPage", () => {
@@ -209,6 +210,60 @@ describe("AiPage", () => {
         expect(screen.getByText(/group-1/i)).toBeInTheDocument();
         expect(screen.getByText(/33ms/i)).toBeInTheDocument();
         expect(screen.getByText("ok")).toBeInTheDocument();
+    });
+
+    it("persists and clears selected-account chat history", async () => {
+        const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+            const url = String(input);
+            if (url === "/accounts") return ok([account]);
+            if (url === "/phase1/invite-source-groups") return ok([]);
+            if (url === "/ui/llm/config") {
+                return ok({
+                    provider: "openrouter",
+                    model: "openai/gpt-oss-120b:free",
+                    baseUrl: "https://openrouter.ai/api/v1",
+                    hasKey: true,
+                    keySource: "stored",
+                    temperature: 0.2,
+                    openRouter: {},
+                });
+            }
+            if (url.startsWith("/ui/llm/usage")) {
+                return ok({
+                    totals: { requests: 0, failures: 0, totalTokens: 0 },
+                    today: { requests: 0, failures: 0, totalTokens: 0 },
+                    byProvider: {},
+                    recent: [],
+                });
+            }
+            if (url === "/ui/mcp/status") return ok({});
+            if (url === "/ui/chat") return chatStream("Persisted answer");
+            return ok({});
+        });
+        vi.stubGlobal("fetch", fetchMock);
+
+        const user = userEvent.setup();
+        const firstRender = render(<App />);
+        await user.click(screen.getByRole("button", { name: "AI" }));
+
+        await screen.findByRole("heading", { name: "AI Operations" });
+        fireEvent.change(screen.getByLabelText(/Chat prompt/i), { target: { value: "Remember this" } });
+        await user.click(screen.getByRole("button", { name: /Send chat/i }));
+
+        expect(await screen.findByText("Persisted answer")).toBeInTheDocument();
+        await waitFor(() => expect(localStorage.getItem("zca-ui-next-ai-chat-v1")).toContain("Persisted answer"));
+
+        firstRender.unmount();
+        render(<App />);
+        await user.click(screen.getByRole("button", { name: "AI" }));
+
+        expect(await screen.findByText("Persisted answer")).toBeInTheDocument();
+
+        await user.click(screen.getByRole("button", { name: "Clear chat" }));
+
+        expect(screen.queryByText("Persisted answer")).not.toBeInTheDocument();
+        expect(screen.getByText("No chat run yet.")).toBeInTheDocument();
+        expect(localStorage.getItem("zca-ui-next-ai-chat-v1") ?? "").not.toContain("Persisted answer");
     });
 
     it("loads and saves OpenRouter advanced routing config", async () => {

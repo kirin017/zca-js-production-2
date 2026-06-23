@@ -6,6 +6,59 @@ artifacts.
 
 Date: 2026-06-23
 
+## UI Next AI Chat History
+
+Date: 2026-06-24
+
+## Request Summary
+
+Continue integrating legacy AI chat ergonomics into `/ui-next` by preserving Chat smoke messages per selected account
+and adding a clear action.
+
+## Implementation Summary
+
+- Added localStorage persistence for UI Next AI chat messages under `zca-ui-next-ai-chat-v1`.
+- Scoped stored chat messages by selected `accountId`.
+- Restored stored messages when the selected account becomes available.
+- Added `Clear chat` to remove chat messages, tool events, and the account's stored history.
+- Kept storage client-side only; no backend chat history route was added.
+
+## Files Changed
+
+- `ui-next/src/features/ai/AiPage.tsx`
+- `ui-next/src/features/ai/AiPage.test.tsx`
+- `docs/FRONTEND_AUDIT.md`
+- `docs/FRONTEND_FINAL_REPORT.md`
+- `docs/frontend-qa/ui-next-ai-chat-history-desktop-1440.png`
+- `docs/frontend-qa/ui-next-ai-chat-history-tablet-768.png`
+- `docs/frontend-qa/ui-next-ai-chat-history-mobile-390.png`
+
+## Validation Status
+
+- TDD check failed first because chat history was not stored, then passed after implementation.
+- Focused AI page tests passed with 1 file and 7 tests.
+- Full `ui-next` tests passed with 28 files and 160 tests.
+- UI-next build/typecheck passed.
+- Repo lint and full repo build passed.
+- Browser QA passed at 1440x900, 768x1024, and 390x844.
+- Browser QA verified mocked chat answer persisted to localStorage, restored after route remount, and was removed by
+  `Clear chat`, with no horizontal overflow, no clipped buttons, and console warnings/errors at `0`.
+
+## Browser QA Evidence
+
+- Route checked: `http://localhost:3324/ui-next?qa=ai-chat-history-*` -> `AI`.
+- Runtime mock intercepted `GET /ui/llm/config`, `GET /ui/llm/usage?limit=50`, `GET /ui/mcp/status`, and `POST
+  /ui/chat`.
+- Verified answer: `Persisted answer`.
+- Screenshot evidence:
+  - `docs/frontend-qa/ui-next-ai-chat-history-desktop-1440.png`
+  - `docs/frontend-qa/ui-next-ai-chat-history-tablet-768.png`
+  - `docs/frontend-qa/ui-next-ai-chat-history-mobile-390.png`
+
+## Known Limitations
+
+- This is a lightweight per-account smoke-chat history, not the full legacy multi-session chat history panel.
+
 ## UI Next AI Chat Tool Events
 
 Date: 2026-06-24

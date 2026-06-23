@@ -15,6 +15,7 @@ import type {
 } from "./aiTypes";
 
 const providerOptions: LlmProvider[] = ["openrouter", "openai", "ollama"];
+const aiChatStoreKey = "zca-ui-next-ai-chat-v1";
 const openRouterKeyFields = [
     { label: "Label", key: "label" },
     { label: "Usage", key: "usage" },
@@ -73,6 +74,52 @@ function getAssistantText(events: Awaited<ReturnType<typeof aiApi.chat>>) {
 
 function isRecord(value: unknown): value is Record<string, unknown> {
     return !!value && typeof value === "object" && !Array.isArray(value);
+}
+
+function normalizeStoredChatMessages(value: unknown): AiChatMessage[] {
+    if (!Array.isArray(value)) return [];
+    return value.filter((item): item is AiChatMessage => {
+        if (!isRecord(item)) return false;
+        const role = item.role;
+        return (
+            (role === "system" || role === "user" || role === "assistant" || role === "tool")
+            && typeof item.content === "string"
+        );
+    });
+}
+
+function readAiChatStore() {
+    if (typeof window === "undefined") return {};
+    try {
+        const parsed = JSON.parse(window.localStorage.getItem(aiChatStoreKey) ?? "{}") as unknown;
+        if (!isRecord(parsed)) return {};
+        return Object.fromEntries(
+            Object.entries(parsed)
+                .map(([accountId, messages]) => [accountId, normalizeStoredChatMessages(messages)] as const)
+                .filter(([, messages]) => messages.length),
+        );
+    } catch {
+        return {};
+    }
+}
+
+function loadStoredChatMessages(accountId: string) {
+    return normalizeStoredChatMessages(readAiChatStore()[accountId]);
+}
+
+function saveStoredChatMessages(accountId: string, messages: AiChatMessage[]) {
+    if (typeof window === "undefined") return;
+    try {
+        const store = readAiChatStore();
+        if (messages.length) {
+            store[accountId] = messages;
+        } else {
+            delete store[accountId];
+        }
+        window.localStorage.setItem(aiChatStoreKey, JSON.stringify(store));
+    } catch {
+        // Ignore storage failures; chat still works in memory.
+    }
 }
 
 function normalizeOpenRouterKeyUsage(payload: OpenRouterKeyUsage | undefined): Record<string, unknown> | undefined {
@@ -160,6 +207,7 @@ export function AiPage() {
     const [confirmResetUsage, setConfirmResetUsage] = useState(false);
 
     const selectedMcpStatus = selectedAccount ? mcpStatus[selectedAccount.accountId] : undefined;
+    const selectedAccountId = selectedAccount?.accountId ?? "";
     const hasKey = Boolean(config?.hasKey);
     const openRouterKeyRows = useMemo(() => getOpenRouterKeyRows(openRouterKeyUsage), [openRouterKeyUsage]);
     const openRouterKeyTone =
@@ -221,6 +269,11 @@ export function AiPage() {
     useEffect(() => {
         void loadAiState();
     }, []);
+
+    useEffect(() => {
+        setChatToolEvents([]);
+        setChatMessages(selectedAccountId ? loadStoredChatMessages(selectedAccountId) : []);
+    }, [selectedAccountId]);
 
     async function saveConfig() {
         setBusy("save");
@@ -299,6 +352,13 @@ export function AiPage() {
         }
     }
 
+    function clearChat() {
+        setChatMessages([]);
+        setChatToolEvents([]);
+        if (selectedAccountId) saveStoredChatMessages(selectedAccountId, []);
+        setMessage("Chat cleared.");
+    }
+
     async function sendChat() {
         const prompt = chatPrompt.trim();
         if (!prompt) {
@@ -322,9 +382,11 @@ export function AiPage() {
             const errorEvent = events.find((event) => event.type === "error" && event.error);
             setChatToolEvents(getChatToolEvents(events));
             if (errorEvent?.error) throw new Error(String(errorEvent.error));
+            const completedMessages = assistantText ? [...nextMessages, { role: "assistant" as const, content: assistantText }] : nextMessages;
             if (assistantText) {
-                setChatMessages([...nextMessages, { role: "assistant", content: assistantText }]);
+                setChatMessages(completedMessages);
             }
+            saveStoredChatMessages(selectedAccount.accountId, completedMessages);
             setMessage(`Chat returned ${events.length} event${events.length === 1 ? "" : "s"}.`);
         } catch (error) {
             setMessage(errorMessage(error));
@@ -593,7 +655,21 @@ export function AiPage() {
                             ? `Sending as ${selectedAccount.displayName || selectedAccount.accountId}.`
                             : "Select an account before testing chat."
                     }
-                    actions={<Badge tone={selectedAccount ? "success" : "warning"}>{selectedAccount ? "Account ready" : "No account"}</Badge>}
+                    actions={
+                        <div className="button-row ai-panel-actions">
+                            <Badge tone={selectedAccount ? "success" : "warning"}>
+                                {selectedAccount ? "Account ready" : "No account"}
+                            </Badge>
+                            <Button
+                                variant="ghost"
+                                icon={<Trash2 size={16} />}
+                                onClick={clearChat}
+                                disabled={!chatMessages.length && !chatToolEvents.length}
+                            >
+                                Clear chat
+                            </Button>
+                        </div>
+                    }
                 >
                     <div className="form-stack">
                         <label>
