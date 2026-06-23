@@ -3,6 +3,29 @@
 This file satisfies the local frontend audit skill requirement. Current guidance is kept in this file and
 `docs/DESIGN_SYSTEM_NOTES.md`; superseded frontend reports were moved to `docs/archive/legacy-reports/`.
 
+## UI Next Messages Editable AI Instruction Addendum
+
+Date: 2026-06-24
+
+Requested scope: make the `/ui-next` message AI draft suggestion usable for different MKT reply contexts by letting
+operators edit the AI instruction before generating the draft.
+
+Current state:
+
+- `/ui-next` can call `/messages/:accountId/thread/:threadType/:threadId/ai-suggest` and fill the draft editor.
+- The instruction is fixed to a conservative default, so operators cannot ask for a context-specific emphasis such as
+  stock availability, posting schedule, or no hard sell.
+- The instruction control must stay inside the review-only draft composer. Editing the instruction must not save drafts,
+  send messages, or enqueue actions.
+
+Implementation direction:
+
+- Add an editable `Hướng dẫn AI` textarea to the selected-conversation draft panel.
+- Seed it with the conservative default instruction and reset it when the selected conversation changes.
+- Pass the edited instruction to the AI suggestion API; fall back to the default when the field is blank.
+- Keep the existing review reminder, draft save/delete behavior, and no-send guarantee unchanged.
+- Verify desktop, tablet, and mobile composer layout after adding the extra textarea.
+
 ## UI Next Messages AI Draft Suggestion Addendum
 
 Date: 2026-06-24

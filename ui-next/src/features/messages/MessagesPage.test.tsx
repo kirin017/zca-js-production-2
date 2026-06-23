@@ -341,7 +341,9 @@ describe("MessagesPage", () => {
         const fetchMock = createFetchMock({
             "/messages/bot1/thread/user/u1/ai-suggest": (init?: RequestInit) => {
                 expect(init?.method).toBe("POST");
-                expect(JSON.parse(String(init?.body))).toEqual({ instruction: "Trả lời ngắn, lịch sự, không chốt đơn." });
+                expect(JSON.parse(String(init?.body))).toEqual({
+                    instruction: "Nhấn mạnh còn hàng, hẹn MKT kiểm tra trước khi đăng",
+                });
                 return ok({ text: "Em chào chị, bên em còn hàng và có thể tư vấn thêm ạ." });
             },
         });
@@ -353,6 +355,9 @@ describe("MessagesPage", () => {
         await user.click(await screen.findByRole("button", { name: /Khach A/i }));
         expect(fetchMock.mock.calls.some(([url]) => String(url).includes("/ai-suggest"))).toBe(false);
 
+        fireEvent.change(await screen.findByLabelText("Hướng dẫn AI"), {
+            target: { value: "Nhấn mạnh còn hàng, hẹn MKT kiểm tra trước khi đăng" },
+        });
         await user.click(await screen.findByRole("button", { name: "Gợi ý AI" }));
 
         expect(await screen.findByLabelText("Nội dung draft")).toHaveValue(

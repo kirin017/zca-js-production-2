@@ -6,6 +6,64 @@ artifacts.
 
 Date: 2026-06-23
 
+## UI Next Messages Editable AI Instruction
+
+Date: 2026-06-24
+
+## Request Summary
+
+Make the `/ui-next` AI draft suggestion more usable for MKT review by letting operators edit the instruction before
+generating a reply suggestion.
+
+## Implementation Summary
+
+- Added a `Hướng dẫn AI` textarea to the selected-conversation draft composer.
+- Seeded the field with the conservative default: `Trả lời ngắn, lịch sự, không chốt đơn.`
+- Passed the edited instruction into `suggestMessageReply`.
+- Preserved the review-only flow: suggestion fills the draft editor, but does not save, send, run, or enqueue anything.
+
+## Files Changed
+
+- `ui-next/src/features/messages/DraftComposerPanel.tsx`
+- `ui-next/src/features/messages/DraftComposerPanel.test.tsx`
+- `ui-next/src/features/messages/MessagesPage.tsx`
+- `ui-next/src/features/messages/MessagesPage.test.tsx`
+- `docs/FRONTEND_AUDIT.md`
+- `docs/FRONTEND_FINAL_REPORT.md`
+- `docs/frontend-qa/ui-next-messages-ai-instruction-desktop-1440.png`
+- `docs/frontend-qa/ui-next-messages-ai-instruction-tablet-768.png`
+- `docs/frontend-qa/ui-next-messages-ai-instruction-mobile-390.png`
+
+## Validation Status
+
+- TDD check failed first because `Hướng dẫn AI` did not exist, then passed after implementation.
+- Focused editable AI tests passed with 2 tests.
+- Message tests passed with 5 files and 38 tests.
+- Full `ui-next` tests passed with 27 files and 148 tests.
+- UI-next build/typecheck passed.
+- Repo lint and full repo build passed.
+- Browser QA passed at 1440x900, 768x1024, and 390x844.
+- Browser QA verified the custom instruction was sent in the `/ai-suggest` request body, the returned text filled the
+  draft editor, save/send counters stayed `0`, no horizontal overflow appeared, and console warnings/errors were `0`.
+
+## Browser QA Evidence
+
+- Route checked: `http://localhost:3324/ui-next?qa=messages-ai-instruction-2026-06-24` -> `Tin nhắn`.
+- Custom instruction checked: `Nhấn mạnh còn hàng, hẹn MKT kiểm tra trước khi đăng`.
+- Verified counters after the explicit click:
+  - `suggestCalls: 1`
+  - `saveCalls: 0`
+  - `sendCalls: 0`
+- Screenshot evidence:
+  - `docs/frontend-qa/ui-next-messages-ai-instruction-desktop-1440.png`
+  - `docs/frontend-qa/ui-next-messages-ai-instruction-tablet-768.png`
+  - `docs/frontend-qa/ui-next-messages-ai-instruction-mobile-390.png`
+
+## Known Limitations
+
+- The instruction is per composer session and resets on conversation change. This slice does not persist per-group or
+  per-campaign prompt presets.
+
 ## UI Next Messages AI Draft Suggestion
 
 Date: 2026-06-24

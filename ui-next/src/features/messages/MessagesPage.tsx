@@ -488,14 +488,14 @@ export function MessagesPage() {
         }
     }
 
-    async function handleSuggestDraftReply() {
+    async function handleSuggestDraftReply(instruction: string) {
         if (!activeConversation) return "";
 
         const suggestion = await suggestMessageReply({
             accountId: activeConversation.account_id,
             threadType: activeConversation.thread_type,
             threadId: activeConversation.thread_id,
-            instruction: DEFAULT_AI_REPLY_INSTRUCTION,
+            instruction: instruction.trim() || DEFAULT_AI_REPLY_INSTRUCTION,
         });
 
         return suggestion.text;
@@ -672,6 +672,7 @@ export function MessagesPage() {
                         error={draftError}
                         onSave={handleSaveDraft}
                         onDelete={handleDeleteDraft}
+                        aiInstructionDefault={DEFAULT_AI_REPLY_INSTRUCTION}
                         onSuggestAi={activeConversation ? handleSuggestDraftReply : undefined}
                     />
                     <Panel

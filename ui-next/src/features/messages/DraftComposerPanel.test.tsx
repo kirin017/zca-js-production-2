@@ -79,6 +79,35 @@ describe("DraftComposerPanel", () => {
         });
     });
 
+    it("uses editable AI instructions to generate draft content without saving it", async () => {
+        const user = userEvent.setup();
+        const onSave = vi.fn(async () => undefined);
+        const onSuggestAi = vi.fn(async (instruction: string) => `Goi y theo: ${instruction}`);
+        render(
+            <DraftComposerPanel
+                conversation={conversation}
+                draft={null}
+                loadStatus="success"
+                actionStatus="idle"
+                aiInstructionDefault="Trả lời ngắn, lịch sự, không chốt đơn."
+                onSave={onSave}
+                onDelete={vi.fn()}
+                onSuggestAi={onSuggestAi}
+            />,
+        );
+
+        fireEvent.change(screen.getByLabelText("Hướng dẫn AI"), {
+            target: { value: "Nhấn mạnh lịch đăng 15:00, không chốt đơn" },
+        });
+        await user.click(screen.getByRole("button", { name: "Gợi ý AI" }));
+
+        await waitFor(() => expect(onSuggestAi).toHaveBeenCalledWith("Nhấn mạnh lịch đăng 15:00, không chốt đơn"));
+        expect(screen.getByLabelText("Nội dung draft")).toHaveValue(
+            "Goi y theo: Nhấn mạnh lịch đăng 15:00, không chốt đơn",
+        );
+        expect(onSave).not.toHaveBeenCalled();
+    });
+
     it("loads an existing draft and deletes it", async () => {
         const user = userEvent.setup();
         const onDelete = vi.fn(async () => undefined);

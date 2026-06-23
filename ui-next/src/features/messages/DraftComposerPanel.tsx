@@ -29,7 +29,8 @@ type DraftComposerPanelProps = {
     error?: string;
     onSave: (body: SaveMessageDraftBody) => Promise<void> | void;
     onDelete: () => Promise<void> | void;
-    onSuggestAi?: () => Promise<string> | string;
+    aiInstructionDefault?: string;
+    onSuggestAi?: (instruction: string) => Promise<string> | string;
 };
 
 function formatDraftTime(value?: string) {
@@ -52,19 +53,22 @@ export function DraftComposerPanel({
     error,
     onSave,
     onDelete,
+    aiInstructionDefault = "",
     onSuggestAi,
 }: DraftComposerPanelProps) {
     const [selectedTemplateId, setSelectedTemplateId] = useState("");
     const [content, setContent] = useState("");
+    const [aiInstruction, setAiInstruction] = useState(aiInstructionDefault);
     const [suggestStatus, setSuggestStatus] = useState<DraftActionStatus>("idle");
     const [suggestMessage, setSuggestMessage] = useState<string | undefined>();
 
     useEffect(() => {
         setSelectedTemplateId(draft?.templateId ?? "");
         setContent(draft?.content ?? "");
+        setAiInstruction(aiInstructionDefault);
         setSuggestStatus("idle");
         setSuggestMessage(undefined);
-    }, [conversation?.accountId, conversation?.threadType, conversation?.threadId, draft]);
+    }, [aiInstructionDefault, conversation?.accountId, conversation?.threadType, conversation?.threadId, draft]);
 
     const warnings = useMemo(() => validateDraftContent(content), [content]);
     const isBusy = loadStatus === "loading" || actionStatus === "loading" || suggestStatus === "loading";
@@ -89,7 +93,8 @@ export function DraftComposerPanel({
         setSuggestStatus("loading");
         setSuggestMessage(undefined);
         try {
-            const text = await onSuggestAi();
+            const instruction = aiInstruction.trim() || aiInstructionDefault.trim();
+            const text = await onSuggestAi(instruction);
             setSelectedTemplateId("");
             setContent(text);
             setSuggestStatus("success");
@@ -135,6 +140,19 @@ export function DraftComposerPanel({
                         ))}
                     </select>
                 </label>
+
+                {onSuggestAi ? (
+                    <label>
+                        Hướng dẫn AI
+                        <textarea
+                            rows={3}
+                            value={aiInstruction}
+                            disabled={isBusy}
+                            placeholder="Ví dụ: trả lời ngắn, lịch sự, nhắc MKT kiểm tra trước khi lưu."
+                            onChange={(event) => setAiInstruction(event.target.value)}
+                        />
+                    </label>
+                ) : null}
 
                 <label>
                     Nội dung draft
