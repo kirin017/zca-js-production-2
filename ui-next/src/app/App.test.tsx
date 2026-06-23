@@ -52,7 +52,7 @@ describe("App account shell", () => {
         const user = userEvent.setup();
         render(<App />);
 
-        await user.click(screen.getByRole("button", { name: "Sự kiện" }));
+        await user.click(screen.getByRole("button", { name: "API/Công cụ" }));
 
         expect(screen.getByRole("link", { name: /Mở trong UI cũ/i })).toHaveAttribute("href", "/ui");
     });

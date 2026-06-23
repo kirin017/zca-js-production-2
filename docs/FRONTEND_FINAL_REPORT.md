@@ -6,6 +6,82 @@ artifacts.
 
 Date: 2026-06-23
 
+## UI Next Events Monitor
+
+## Request Summary
+
+Continue moving legacy `/ui` functionality into `/ui-next` by replacing the `Sự kiện` placeholder with a safe live
+listener monitor for the selected account.
+
+## Implementation Summary
+
+- Added typed listener event models and an `Events Monitor` page.
+- Wired the `Sự kiện` top-nav route to the new page instead of the placeholder fallback.
+- Added explicit manual `Connect listener`, `Disconnect`, and `Clear log` controls.
+- Added EventSource cleanup on disconnect, account change, and unmount.
+- Added event-type filters, empty state, captured-event metrics, raw payload rendering, and a legacy `/ui` fallback link.
+- Added responsive Events CSS scoped to the new page and fixed the filter checkbox layout found during visual QA.
+
+## Files Changed
+
+- `ui-next/src/features/events/eventsTypes.ts`
+- `ui-next/src/features/events/EventsPage.tsx`
+- `ui-next/src/features/events/EventsPage.test.tsx`
+- `ui-next/src/app/App.tsx`
+- `ui-next/src/app/App.test.tsx`
+- `ui-next/src/styles.css`
+- `docs/FRONTEND_AUDIT.md`
+- `docs/FRONTEND_FINAL_REPORT.md`
+- `docs/frontend-qa/ui-next-events-monitor-desktop-1440.png`
+- `docs/frontend-qa/ui-next-events-monitor-tablet-768.png`
+- `docs/frontend-qa/ui-next-events-monitor-mobile-390.png`
+
+## Routes And States Checked
+
+- Temporary current-code server: `http://localhost:3334`.
+- `GET http://localhost:3334/ui-next`: 200.
+- `/ui-next` -> `Sự kiện` top-nav route.
+- Empty event log state.
+- Disconnected state with selected account.
+- Connect/disconnect/log handling through mocked `EventSource` component tests.
+
+## Commands Run And Results
+
+- `npm --prefix ui-next run test -- src/features/events/EventsPage.test.tsx`: failed first against the placeholder, then
+  passed after implementation with 3 tests.
+- `npm --prefix ui-next run test`: passed, 21 files and 82 tests.
+- `npm --prefix ui-next run build`: passed; includes UI Next typecheck.
+- `bun run lint`: passed after rerunning sequentially; an earlier parallel lint/build attempt raced with `dist` cleanup.
+- `bun run build`: passed.
+
+## Browser QA Status
+
+- Playwright MCP opened `http://localhost:3334/ui-next`, clicked `Sự kiện`, and verified `Events Monitor` rendered
+  instead of the legacy placeholder.
+- Desktop 1440x900: passed; no horizontal overflow, no placeholder, connect control visible.
+- Tablet 768x1024: passed; `document.scrollWidth` matched client width.
+- Mobile 390x844: passed; `document.scrollWidth` matched client width and controls stacked without clipping.
+- Console result: 0 errors and 0 warnings across checked states.
+- Screenshot evidence:
+  - `docs/frontend-qa/ui-next-events-monitor-desktop-1440.png`
+  - `docs/frontend-qa/ui-next-events-monitor-tablet-768.png`
+  - `docs/frontend-qa/ui-next-events-monitor-mobile-390.png`
+
+## Accessibility And Production Checks
+
+- Listener actions are semantic buttons with icon+text labels.
+- Event filters use labeled checkboxes and keep mobile tap targets above 38px.
+- The legacy fallback is a semantic link.
+- Raw payloads wrap and scroll inside their own area instead of forcing page overflow.
+
+## Known Limitations
+
+- Browser QA did not click `Connect listener` against the live server to avoid opening a real Zalo listener session.
+  Connect, log, and disconnect behavior is covered by mocked `EventSource` tests.
+- Advanced listener tooling still lives behind the `/ui` fallback link in this increment.
+
+Date: 2026-06-23
+
 ## UI Next AI Operations
 
 ## Request Summary

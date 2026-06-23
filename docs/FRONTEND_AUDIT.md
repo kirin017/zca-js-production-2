@@ -3,6 +3,28 @@
 This file satisfies the local frontend audit skill requirement. Current guidance is kept in this file and
 `docs/DESIGN_SYSTEM_NOTES.md`; superseded frontend reports were moved to `docs/archive/legacy-reports/`.
 
+## UI Next Events Monitor Addendum
+
+Date: 2026-06-23
+
+Requested scope: continue integrating old/main-console workflows into `/ui-next` until the new app is usable for daily
+operations.
+
+Current state:
+
+- `/ui-next` top navigation still sends `Sự kiện` to a placeholder with a fallback link to `/ui`.
+- Backend SSE already exists at `/api/:accountId/listen` and emits listener events such as `ready`, `message`,
+  `group_event`, `friend_event`, `error`, and ping-style traffic.
+- Operators need a safe listener view in the new console, but opening the page must not start QR/login or live listener
+  side effects automatically.
+
+Implementation direction:
+
+- Add a focused `Events Monitor` page to `/ui-next`.
+- Require an explicit `Connect listener` click before opening `EventSource`.
+- Show connection status, selected account, captured event count, event-type filters, empty state, and raw payload log.
+- Close the EventSource on disconnect, account change, or unmount; keep `/ui` available for advanced listener details.
+
 ## UI Next AI Operations Addendum
 
 Date: 2026-06-23

@@ -3,6 +3,7 @@ import { AccountProvider } from "../features/accounts/AccountContext";
 import { AccountsPage } from "../features/accounts/AccountsPage";
 import { AiPage } from "../features/ai/AiPage";
 import { CampaignPage } from "../features/campaigns/CampaignPage";
+import { EventsPage } from "../features/events/EventsPage";
 import { MessagesPage } from "../features/messages/MessagesPage";
 import type { AppRouteId } from "./routes";
 import { AppShell } from "./shell/AppShell";
@@ -22,6 +23,10 @@ function renderRoute(activeRoute: AppRouteId) {
 
     if (activeRoute === "ai") {
         return <AiPage />;
+    }
+
+    if (activeRoute === "events") {
+        return <EventsPage />;
     }
 
     return (

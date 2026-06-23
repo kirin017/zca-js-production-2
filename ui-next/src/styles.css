@@ -958,6 +958,198 @@ textarea {
     font-size: 13px;
 }
 
+.events-page {
+    display: grid;
+    gap: 16px;
+}
+
+.events-status-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.events-status-grid .metric-card {
+    display: grid;
+    min-width: 0;
+    gap: 6px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--surface);
+    padding: 12px;
+}
+
+.events-status-grid .metric-card span,
+.events-status-grid .metric-card small {
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.events-status-grid .metric-card strong {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.events-status-grid .metric-card .ui-badge {
+    width: fit-content;
+}
+
+.events-layout {
+    display: grid;
+    grid-template-columns: minmax(280px, 0.78fr) minmax(0, 1.22fr);
+    gap: 16px;
+    align-items: start;
+}
+
+.events-account-card {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: rgba(56, 189, 248, 0.08);
+    padding: 12px;
+}
+
+.events-account-card span {
+    display: block;
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.events-account-card strong {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.events-actions {
+    flex-wrap: wrap;
+}
+
+.events-filter-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+}
+
+.events-filter-item {
+    display: flex;
+    flex-direction: row;
+    min-height: 38px;
+    align-items: center;
+    gap: 8px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.03);
+    color: var(--text);
+    padding: 8px 10px;
+    font-size: 13px;
+}
+
+.events-filter-item span {
+    color: var(--text);
+}
+
+.events-filter-item input {
+    width: 16px;
+    height: 16px;
+    accent-color: var(--primary);
+}
+
+.events-legacy-link {
+    margin-top: 0;
+}
+
+.events-log-scroll {
+    display: grid;
+    max-height: 620px;
+    gap: 10px;
+    overflow: auto;
+    padding-right: 2px;
+}
+
+.events-event-card,
+.events-empty-state {
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.03);
+    padding: 12px;
+}
+
+.events-event-card {
+    display: grid;
+    gap: 8px;
+}
+
+.events-event-card header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.events-event-type {
+    display: inline-flex;
+    align-items: center;
+    min-height: 26px;
+    border: 1px solid rgba(56, 189, 248, 0.45);
+    border-radius: 999px;
+    color: var(--primary);
+    padding: 0 10px;
+    font-family: "Cascadia Mono", "SFMono-Regular", Consolas, monospace;
+    font-size: 12px;
+}
+
+.events-event-card time {
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.events-event-card p {
+    margin: 0;
+    color: var(--muted);
+    font-size: 13px;
+}
+
+.events-event-card pre {
+    max-width: 100%;
+    max-height: 220px;
+    margin: 0;
+    overflow: auto;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: #07101c;
+    color: #dbeafe;
+    padding: 10px;
+    font-family: "Cascadia Mono", "SFMono-Regular", Consolas, monospace;
+    font-size: 12px;
+    line-height: 1.5;
+    white-space: pre-wrap;
+    word-break: break-word;
+}
+
+.events-event-error {
+    border-color: rgba(251, 113, 133, 0.48);
+}
+
+.events-event-ready,
+.events-event-connected {
+    border-color: rgba(45, 212, 191, 0.42);
+}
+
+.events-empty-state {
+    display: flex;
+    min-height: 180px;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    color: var(--muted);
+    text-align: center;
+}
+
 .validation-danger,
 .validation-success {
     border: 1px solid;
@@ -1058,6 +1250,8 @@ textarea {
 
     .ai-status-grid,
     .ai-layout,
+    .events-status-grid,
+    .events-layout,
     .ai-config-grid {
         grid-template-columns: 1fr;
     }
@@ -1095,5 +1289,14 @@ textarea {
 
     .ai-actions .ui-button {
         width: 100%;
+    }
+
+    .events-actions .ui-button,
+    .events-legacy-link {
+        width: 100%;
+    }
+
+    .events-filter-grid {
+        grid-template-columns: 1fr;
     }
 }

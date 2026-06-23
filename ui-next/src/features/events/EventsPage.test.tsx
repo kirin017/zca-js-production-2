@@ -1,0 +1,100 @@
+import { render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { App } from "../../app/App";
+
+const account = { accountId: "bot1", displayName: "Bot One", active: true, ownId: "111" };
+
+function ok(data: unknown) {
+    return new Response(JSON.stringify({ ok: true, data }));
+}
+
+class MockEventSource extends EventTarget {
+    static instances: MockEventSource[] = [];
+
+    readonly url: string;
+    readyState = 0;
+    close = vi.fn(() => {
+        this.readyState = 2;
+    });
+
+    constructor(url: string | URL) {
+        super();
+        this.url = String(url);
+        MockEventSource.instances.push(this);
+    }
+}
+
+function dispatchSse(source: MockEventSource, event: string, data: unknown) {
+    source.dispatchEvent(new MessageEvent(event, { data: JSON.stringify(data) }));
+}
+
+function mockFetch() {
+    vi.stubGlobal(
+        "fetch",
+        vi.fn(async (input: RequestInfo | URL) => {
+            const url = String(input);
+            if (url === "/accounts") return ok([account]);
+            return ok([]);
+        }),
+    );
+}
+
+afterEach(() => {
+    MockEventSource.instances = [];
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+});
+
+describe("EventsPage", () => {
+    it("opens Events Monitor instead of the legacy placeholder without auto-connecting", async () => {
+        mockFetch();
+        vi.stubGlobal("EventSource", MockEventSource);
+
+        const user = userEvent.setup();
+        render(<App />);
+
+        await user.click(screen.getByRole("button", { name: "Sự kiện" }));
+
+        expect(await screen.findByRole("heading", { name: "Events Monitor" })).toBeInTheDocument();
+        expect(screen.queryByRole("heading", { name: "Module đang được chuẩn bị" })).not.toBeInTheDocument();
+        expect(screen.getAllByText(/Disconnected/i).length).toBeGreaterThan(0);
+        expect(MockEventSource.instances).toHaveLength(0);
+    });
+
+    it("connects to the selected account listener and records incoming SSE events", async () => {
+        mockFetch();
+        vi.stubGlobal("EventSource", MockEventSource);
+
+        const user = userEvent.setup();
+        render(<App />);
+
+        await user.click(screen.getByRole("button", { name: "Sự kiện" }));
+        await user.click(await screen.findByRole("button", { name: /Connect listener/i }));
+
+        expect(MockEventSource.instances).toHaveLength(1);
+        expect(MockEventSource.instances[0].url).toBe("/api/bot1/listen");
+
+        dispatchSse(MockEventSource.instances[0], "ready", { message: "Listener connected. Waiting for events..." });
+        dispatchSse(MockEventSource.instances[0], "group_event", { groupId: "g-1", text: "Thanh vien moi" });
+
+        expect(await screen.findByText(/Listener connected/i)).toBeInTheDocument();
+        expect(await screen.findByText("group_event")).toBeInTheDocument();
+        expect(screen.getByText(/Thanh vien moi/i)).toBeInTheDocument();
+    });
+
+    it("disconnects and closes the active EventSource", async () => {
+        mockFetch();
+        vi.stubGlobal("EventSource", MockEventSource);
+
+        const user = userEvent.setup();
+        render(<App />);
+
+        await user.click(screen.getByRole("button", { name: "Sự kiện" }));
+        await user.click(await screen.findByRole("button", { name: /Connect listener/i }));
+        await user.click(screen.getByRole("button", { name: /Disconnect/i }));
+
+        await waitFor(() => expect(MockEventSource.instances[0].close).toHaveBeenCalledTimes(1));
+        expect(screen.getAllByText(/Disconnected/i).length).toBeGreaterThan(0);
+    });
+});

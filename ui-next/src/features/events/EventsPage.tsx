@@ -1,0 +1,291 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { PlugZap, Radio, Square, Trash2 } from "lucide-react";
+import { Badge, Button, Panel } from "../../shared/ui";
+import { useAccountContext } from "../accounts/AccountContext";
+import {
+    LISTENER_EVENT_TYPES,
+    type ListenerConnectionState,
+    type ListenerEventType,
+    type ListenerLogEntry,
+} from "./eventsTypes";
+
+const EVENT_LABELS: Record<ListenerEventType, string> = {
+    ready: "Ready",
+    ping: "Ping",
+    message: "Message",
+    reaction: "Reaction",
+    undo: "Undo",
+    typing: "Typing",
+    group_event: "Group event",
+    friend_event: "Friend event",
+    seen_messages: "Seen messages",
+    delivered_messages: "Delivered messages",
+    upload_attachment: "Upload attachment",
+    old_messages: "Old messages",
+    old_reactions: "Old reactions",
+    connected: "Connected",
+    disconnected: "Disconnected",
+    error: "Error",
+};
+
+const DEFAULT_ENABLED_TYPES = LISTENER_EVENT_TYPES.filter((type) => type !== "ping");
+
+function connectionLabel(state: ListenerConnectionState) {
+    if (state === "connecting") return "Connecting";
+    if (state === "connected") return "Connected";
+    if (state === "error") return "Error";
+    return "Disconnected";
+}
+
+function connectionTone(state: ListenerConnectionState) {
+    if (state === "connected") return "success";
+    if (state === "connecting") return "info";
+    if (state === "error") return "danger";
+    return "neutral";
+}
+
+function parsePayload(rawData: string) {
+    if (!rawData) return undefined;
+    try {
+        return JSON.parse(rawData) as unknown;
+    } catch {
+        return rawData;
+    }
+}
+
+function stringifyPayload(payload: unknown) {
+    if (payload === undefined) return "(empty payload)";
+    if (typeof payload === "string") return payload;
+    try {
+        return JSON.stringify(payload, null, 2);
+    } catch {
+        return String(payload);
+    }
+}
+
+function summarizePayload(payload: unknown) {
+    if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
+        return typeof payload === "string" && payload ? "Text payload" : "Raw listener payload";
+    }
+
+    const record = payload as Record<string, unknown>;
+    const threadId = record.groupId ?? record.threadId ?? record.uidFrom ?? record.senderId;
+    const keys = Object.keys(record);
+    if (threadId) return `Thread ${String(threadId)} · ${keys.length} field${keys.length === 1 ? "" : "s"}`;
+    return `${keys.length} field${keys.length === 1 ? "" : "s"} captured`;
+}
+
+function extractMessage(payload: unknown, fallback: string) {
+    if (payload && typeof payload === "object" && !Array.isArray(payload)) {
+        const message = (payload as Record<string, unknown>).message;
+        if (typeof message === "string" && message.trim()) return message.trim();
+    }
+    return fallback;
+}
+
+function eventId(type: ListenerEventType) {
+    return `${type}-${Date.now()}-${Math.random().toString(16).slice(2)}`;
+}
+
+export function EventsPage() {
+    const { selectedAccount } = useAccountContext();
+    const sourceRef = useRef<EventSource | undefined>(undefined);
+    const [connectedAccountId, setConnectedAccountId] = useState<string | undefined>();
+    const [connectionState, setConnectionState] = useState<ListenerConnectionState>("disconnected");
+    const [statusMessage, setStatusMessage] = useState(
+        "Listener idle. Use Connect when you want to inspect live traffic.",
+    );
+    const [events, setEvents] = useState<ListenerLogEntry[]>([]);
+    const [enabledTypes, setEnabledTypes] = useState<Set<ListenerEventType>>(() => new Set(DEFAULT_ENABLED_TYPES));
+
+    const visibleEvents = useMemo(
+        () => events.filter((event) => enabledTypes.has(event.type)),
+        [enabledTypes, events],
+    );
+    const connected = connectionState === "connected" || connectionState === "connecting";
+    const accountLabel = selectedAccount?.displayName || selectedAccount?.accountId || "No account selected";
+
+    const disconnectListener = useCallback((message = "Listener stopped.") => {
+        sourceRef.current?.close();
+        sourceRef.current = undefined;
+        setConnectedAccountId(undefined);
+        setConnectionState("disconnected");
+        setStatusMessage(message);
+    }, []);
+
+    useEffect(() => {
+        return () => {
+            sourceRef.current?.close();
+        };
+    }, []);
+
+    useEffect(() => {
+        if (!sourceRef.current || !connectedAccountId || connectedAccountId === selectedAccount?.accountId) return;
+        disconnectListener("Account changed. Listener stopped.");
+    }, [connectedAccountId, disconnectListener, selectedAccount?.accountId]);
+
+    function recordEvent(type: ListenerEventType, event: Event) {
+        const rawData = "data" in event ? String((event as MessageEvent).data ?? "") : "";
+        const payload = parsePayload(rawData);
+        const entry: ListenerLogEntry = {
+            id: eventId(type),
+            type,
+            receivedAt: new Date().toISOString(),
+            payload,
+        };
+
+        setEvents((current) => [entry, ...current].slice(0, 100));
+
+        if (type === "ready" || type === "connected") {
+            setConnectionState("connected");
+            setStatusMessage(type === "ready" ? "Ready event received." : extractMessage(payload, "Listener connected."));
+        } else if (type === "disconnected") {
+            setConnectionState("disconnected");
+            setStatusMessage(extractMessage(payload, "Listener disconnected by server."));
+        } else if (type === "error") {
+            setConnectionState("error");
+            setStatusMessage(extractMessage(payload, "Listener reported an error."));
+        } else if (type !== "ping") {
+            setStatusMessage(`${EVENT_LABELS[type]} received.`);
+        }
+    }
+
+    function connectListener() {
+        if (!selectedAccount) {
+            setConnectionState("error");
+            setStatusMessage("Select an active account before connecting the listener.");
+            return;
+        }
+        if (typeof EventSource === "undefined") {
+            setConnectionState("error");
+            setStatusMessage("This browser does not support EventSource.");
+            return;
+        }
+
+        sourceRef.current?.close();
+        const source = new EventSource(`/api/${encodeURIComponent(selectedAccount.accountId)}/listen`);
+        sourceRef.current = source;
+        setConnectedAccountId(selectedAccount.accountId);
+        setConnectionState("connecting");
+        setStatusMessage("Opening listener stream.");
+
+        for (const type of LISTENER_EVENT_TYPES) {
+            source.addEventListener(type, (event) => recordEvent(type, event));
+        }
+
+        source.onerror = () => {
+            setConnectionState("error");
+            setStatusMessage("Listener connection error. Check the account session in the old UI if it repeats.");
+        };
+    }
+
+    function toggleEventType(type: ListenerEventType) {
+        setEnabledTypes((current) => {
+            const next = new Set(current);
+            if (next.has(type)) next.delete(type);
+            else next.add(type);
+            return next;
+        });
+    }
+
+    return (
+        <div className="events-page">
+            <header className="campaign-hero events-hero">
+                <p className="eyebrow">Live listener</p>
+                <h1>Events Monitor</h1>
+                <p>Inspect the selected account stream, filter noisy event types, and keep raw payloads visible.</p>
+            </header>
+
+            <section className="events-status-grid" aria-label="Listener status summary">
+                <div className="metric-card">
+                    <span>Connection</span>
+                    <strong>{connectionLabel(connectionState)}</strong>
+                    <Badge tone={connectionTone(connectionState)}>{connectionLabel(connectionState)}</Badge>
+                </div>
+                <div className="metric-card">
+                    <span>Selected account</span>
+                    <strong>{accountLabel}</strong>
+                    <small>{selectedAccount?.accountId ?? "Waiting for accounts"}</small>
+                </div>
+                <div className="metric-card">
+                    <span>Captured events</span>
+                    <strong>{events.length}</strong>
+                    <small>{visibleEvents.length} visible with current filters</small>
+                </div>
+            </section>
+
+            <section className="events-layout">
+                <Panel
+                    title="Listener control"
+                    description={statusMessage}
+                    actions={<Badge tone={connectionTone(connectionState)}>{connectionLabel(connectionState)}</Badge>}
+                >
+                    <div className="form-stack">
+                        <div className="events-account-card">
+                            <Radio size={18} aria-hidden="true" />
+                            <div>
+                                <span>Streaming account</span>
+                                <strong>{accountLabel}</strong>
+                            </div>
+                        </div>
+                        <div className="button-row events-actions">
+                            <Button
+                                variant="primary"
+                                icon={<PlugZap size={16} />}
+                                onClick={connectListener}
+                                disabled={!selectedAccount || connected}
+                            >
+                                Connect listener
+                            </Button>
+                            <Button icon={<Square size={16} />} onClick={() => disconnectListener()} disabled={!sourceRef.current}>
+                                Disconnect
+                            </Button>
+                            <Button variant="ghost" icon={<Trash2 size={16} />} onClick={() => setEvents([])}>
+                                Clear log
+                            </Button>
+                        </div>
+                        <div className="events-filter-grid" aria-label="Event filters">
+                            {LISTENER_EVENT_TYPES.map((type) => (
+                                <label key={type} className="events-filter-item">
+                                    <input
+                                        type="checkbox"
+                                        checked={enabledTypes.has(type)}
+                                        onChange={() => toggleEventType(type)}
+                                    />
+                                    <span>{EVENT_LABELS[type]}</span>
+                                </label>
+                            ))}
+                        </div>
+                        <a className="legacy-link events-legacy-link" href="/ui">
+                            Advanced listener in UI cũ
+                        </a>
+                    </div>
+                </Panel>
+
+                <Panel title="Live event log" description="Newest events stay at the top. Payloads are capped to 100 entries.">
+                    <div className="events-log-scroll" aria-label="Listener event log">
+                        {visibleEvents.length ? (
+                            visibleEvents.map((event) => (
+                                <article key={event.id} className={`events-event-card events-event-${event.type}`}>
+                                    <header>
+                                        <span className="events-event-type">{event.type}</span>
+                                        <time dateTime={event.receivedAt}>
+                                            {new Date(event.receivedAt).toLocaleTimeString("vi-VN")}
+                                        </time>
+                                    </header>
+                                    <p>{summarizePayload(event.payload)}</p>
+                                    <pre>{stringifyPayload(event.payload)}</pre>
+                                </article>
+                            ))
+                        ) : (
+                            <div className="events-empty-state">
+                                <Radio size={18} aria-hidden="true" />
+                                <span>{events.length ? "No events match the active filters." : "No listener events yet."}</span>
+                            </div>
+                        )}
+                    </div>
+                </Panel>
+            </section>
+        </div>
+    );
+}
