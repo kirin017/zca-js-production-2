@@ -4,6 +4,99 @@ Current source of truth: use the latest dated section first. Older sections are 
 browser evidence has been moved to `docs/archive/frontend-qa-legacy/` so `docs/frontend-qa/` can hold only current QA
 artifacts.
 
+Date: 2026-06-23
+
+## UI Next Message Draft Panel
+
+## Request Summary
+
+Add a safe draft-and-preview workflow to `/ui-next` `Tin nhắn` so operators can prepare replies per conversation without
+mixing draft text into the real message timeline or triggering a send.
+
+## Implementation Summary
+
+- Added server-side current draft persistence keyed by `accountId`, `threadType`, and `threadId`.
+- Added typed `GET`, `PUT`, and `DELETE` draft API client helpers in `ui-next`.
+- Added draft templates, non-blocking draft validation, warning display, preview, save, and delete behavior.
+- Replaced the local session-only draft textarea with a `Draft hiện tại` right-panel workflow.
+- Kept all real send, queue, AI suggestion, and credentialed Zalo behavior out of this increment.
+
+## Files Changed
+
+- `server/src/store.ts`
+- `server/src/routes/messages.ts`
+- `scripts/check-ui-next-message-drafts-routes.ts`
+- `ui-next/src/features/messages/messageDraftTypes.ts`
+- `ui-next/src/features/messages/draftValidation.ts`
+- `ui-next/src/features/messages/draftValidation.test.ts`
+- `ui-next/src/features/messages/messageDraftsApi.ts`
+- `ui-next/src/features/messages/messageDraftsApi.test.ts`
+- `ui-next/src/features/messages/DraftComposerPanel.tsx`
+- `ui-next/src/features/messages/DraftComposerPanel.test.tsx`
+- `ui-next/src/features/messages/MessagesPage.tsx`
+- `ui-next/src/features/messages/MessagesPage.test.tsx`
+- `ui-next/src/styles.css`
+- `docs/FRONTEND_AUDIT.md`
+- `docs/FRONTEND_FINAL_REPORT.md`
+- `docs/frontend-qa/ui-next-message-draft-desktop-1440.png`
+- `docs/frontend-qa/ui-next-message-draft-tablet-768.png`
+- `docs/frontend-qa/ui-next-message-draft-mobile-390.png`
+
+## Routes And States Checked
+
+- Worktree server: `http://localhost:3339` with `ZCA_DISABLE_SESSION_RESTORE=1`.
+- `GET http://localhost:3339/`: 200.
+- `GET http://localhost:3339/ui`: 200.
+- `GET http://localhost:3339/ui-next`: 200.
+- `GET http://localhost:3339/accounts`: 200.
+- `GET /messages/drafts/:accountId/:threadType/:threadId`: existing and missing draft cases.
+- `PUT /messages/drafts/:accountId/:threadType/:threadId`: create/update persisted draft.
+- `DELETE /messages/drafts/:accountId/:threadType/:threadId`: delete and repeated-delete behavior.
+- `/ui-next` -> `Tin nhắn` -> selected conversation -> draft panel load, preview, warning, save, and delete behavior.
+- Browser QA used an ignored local `server/data/store.json` fixture with stored conversations; no Zalo login or QR flow was
+  triggered.
+
+## Commands Run And Results
+
+- `node --experimental-strip-types scripts/check-ui-next-message-drafts-routes.ts`: passed.
+- `npm --prefix ui-next run test`: passed, 12 files and 50 tests.
+- `npm --prefix ui-next run test -- src/features/messages`: passed, 5 files and 32 tests.
+- `npm --prefix ui-next run typecheck`: passed.
+- `npm --prefix ui-next run build`: passed.
+- `bun run lint`: passed.
+- `bun run build`: passed.
+- `node --experimental-strip-types --check server/src/app.ts`: passed after root `dist/` was generated.
+- `node --experimental-strip-types scripts/check-ui-next-route.ts`: passed.
+
+## Browser QA Status
+
+- Playwright opened `http://localhost:3339/ui-next`, clicked `Tin nhắn`, selected a seeded conversation, edited draft text,
+  clicked `Lưu draft`, and confirmed `Đã lưu draft.`.
+- Desktop 1440x900: passed; no horizontal overflow, draft panel and preview visible, save state visible.
+- Tablet 768x1024: passed; no horizontal overflow, draft panel and preview visible.
+- Mobile 390x844: passed; no horizontal overflow, stacked layout remains usable.
+- Console result: 0 errors and 0 warnings.
+- Tap target check: passed after increasing the messages checkbox control to 32px.
+- Screenshot evidence:
+  - `docs/frontend-qa/ui-next-message-draft-desktop-1440.png`
+  - `docs/frontend-qa/ui-next-message-draft-tablet-768.png`
+  - `docs/frontend-qa/ui-next-message-draft-mobile-390.png`
+
+## Accessibility And Production Checks
+
+- Draft template select, textarea, preview, checklist, save, and delete controls have visible labels or semantic buttons.
+- Empty, loading, error, saved, deleted, and warning states are covered by component tests or browser QA.
+- Draft text wraps in preview/checklist and cannot resize the right panel into horizontal overflow.
+- Destructive delete action uses the existing danger button variant and is disabled when no draft is saved.
+- Warnings are non-blocking and stored with the draft for review; they do not enqueue or send messages.
+
+## Known Limitations
+
+- Browser QA used local fixture data, not live Zalo credentials.
+- The draft panel still uses mocked templates; template management and AI suggestions are future work.
+- This increment persists drafts only; it does not send messages or create queue actions.
+- Port `3324` was already in use by the main app, so worktree browser QA used port `3339`.
+
 Date: 2026-06-22
 
 ## UI Next Messages Inbox
