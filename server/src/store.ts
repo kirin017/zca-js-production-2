@@ -654,6 +654,26 @@ export type StoredAgentJob = {
     attempt_count?: number;
 };
 
+export type StoredContentReviewItem = {
+    content_id: string;
+    post_date: string;
+    post_time: string;
+    target_group_name: string;
+    target_group_link?: string;
+    target_audience_note?: string;
+    generated_content: string;
+    source_post_excerpt: string;
+    source_sheet_row_number: number;
+    review_note?: string;
+    saved_at: string;
+    updated_at: string;
+};
+
+export type SaveContentReviewItemInput = Omit<StoredContentReviewItem, "content_id" | "saved_at" | "updated_at"> & {
+    content_id?: string;
+    saved_at?: string;
+    updated_at?: string;
+};
 type StoreData = {
     sessions: StoredSession[];
     proxies: StoredProxy[];
@@ -681,6 +701,7 @@ type StoreData = {
     inviteSourceGroups: StoredInviteSourceGroup[];
     inviteCandidates: StoredInviteCandidate[];
     inviteEvents: StoredInviteEvent[];
+    contentReviewItems: StoredContentReviewItem[];
 };
 
 function emptyStoreData(): StoreData {
@@ -711,6 +732,7 @@ function emptyStoreData(): StoreData {
         inviteSourceGroups: [],
         inviteCandidates: [],
         inviteEvents: [],
+        contentReviewItems: [],
     };
 }
 
@@ -741,6 +763,21 @@ function isStoredMessageDraft(value: unknown): value is StoredMessageDraft {
     );
 }
 
+function isStoredContentReviewItem(value: unknown): value is StoredContentReviewItem {
+    if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+    const item = value as Partial<StoredContentReviewItem>;
+    return (
+        typeof item.content_id === "string"
+        && typeof item.post_date === "string"
+        && typeof item.post_time === "string"
+        && typeof item.target_group_name === "string"
+        && typeof item.generated_content === "string"
+        && typeof item.source_post_excerpt === "string"
+        && typeof item.source_sheet_row_number === "number"
+        && typeof item.saved_at === "string"
+        && typeof item.updated_at === "string"
+    );
+}
 function normalizeStoreData(raw: unknown): StoreData {
     if (!raw || typeof raw !== "object") return emptyStoreData();
     const data = raw as Partial<StoreData>;
@@ -771,6 +808,9 @@ function normalizeStoreData(raw: unknown): StoreData {
         inviteSourceGroups: Array.isArray(data.inviteSourceGroups) ? data.inviteSourceGroups : [],
         inviteCandidates: Array.isArray(data.inviteCandidates) ? data.inviteCandidates : [],
         inviteEvents: Array.isArray(data.inviteEvents) ? data.inviteEvents : [],
+        contentReviewItems: Array.isArray(data.contentReviewItems)
+            ? data.contentReviewItems.filter(isStoredContentReviewItem)
+            : [],
     };
 }
 
@@ -1644,6 +1684,46 @@ export function makePhase1Id(prefix: string): string {
     return phase1Id(prefix);
 }
 
+
+function cleanOptionalText(value: string | undefined): string | undefined {
+    const text = value?.trim();
+    return text ? text : undefined;
+}
+
+export function loadContentReviewItems(): StoredContentReviewItem[] {
+    return get().contentReviewItems;
+}
+
+export function getContentReviewItem(contentId: string): StoredContentReviewItem | undefined {
+    return get().contentReviewItems.find((item) => item.content_id === contentId);
+}
+
+export function saveContentReviewItem(input: SaveContentReviewItemInput): StoredContentReviewItem {
+    const d = get();
+    const now = new Date().toISOString();
+    const item: StoredContentReviewItem = {
+        content_id: input.content_id?.trim() || phase1Id("content_review"),
+        post_date: input.post_date.trim(),
+        post_time: input.post_time.trim(),
+        target_group_name: input.target_group_name.trim(),
+        target_group_link: cleanOptionalText(input.target_group_link),
+        target_audience_note: cleanOptionalText(input.target_audience_note),
+        generated_content: input.generated_content.trim(),
+        source_post_excerpt: input.source_post_excerpt.trim(),
+        source_sheet_row_number: input.source_sheet_row_number,
+        review_note: cleanOptionalText(input.review_note),
+        saved_at: input.saved_at ?? now,
+        updated_at: now,
+    };
+
+    d.contentReviewItems = upsertBy(
+        d.contentReviewItems,
+        item,
+        (existing) => existing.content_id === item.content_id,
+    );
+    flush();
+    return item;
+}
 export function loadZaloAccounts(): StoredZaloAccount[] {
     return get().zaloAccounts;
 }
