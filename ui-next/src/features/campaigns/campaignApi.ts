@@ -13,6 +13,7 @@ import type {
     MessageCampaignDryRunRequest,
     MessageCampaignDryRunResult,
     Phase1Dashboard,
+    TemplateWorkbookPlan,
 } from "./campaignTypes";
 
 export const campaignApi = {
@@ -100,7 +101,7 @@ export const campaignApi = {
         }),
 
     templateWorkbookPlan: (body: Record<string, unknown>) =>
-        apiRequest<Record<string, unknown>>("/phase1/template-workbook/plan", { method: "POST", body }),
+        apiRequest<TemplateWorkbookPlan>("/phase1/template-workbook/plan", { method: "POST", body }),
 
     generateContentReview: (body: ContentReviewRowsRequest) =>
         apiRequest<ContentReviewBatchResult>("/content-review/rows/generate", { method: "POST", body }),

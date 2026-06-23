@@ -8,6 +8,9 @@ import type {
     ContentReviewCellUpdate,
     ContentReviewLibraryItem,
     InviteSourceGroup,
+    TemplateWorkbookGroup,
+    TemplateWorkbookPlan,
+    TemplateWorkbookScheduleRow,
 } from "../campaignTypes";
 import {
     CONTENT_REVIEW_REQUIRED_HEADERS,
@@ -77,12 +80,56 @@ function findSinglePostGroupMatch(item: ContentReviewLibraryItem, groups: Invite
     return undefined;
 }
 
+function workbookText(row: Record<string, unknown> | undefined, keys: string[]) {
+    if (!row) return "";
+    for (const key of keys) {
+        const value = row[key];
+        if (value !== undefined && value !== null && String(value).trim()) return String(value).trim();
+    }
+    return "";
+}
+
+function workbookGroups(plan: TemplateWorkbookPlan | undefined) {
+    return Array.isArray(plan?.groups) ? plan.groups : [];
+}
+
+function workbookScheduleTabs(plan: TemplateWorkbookPlan | undefined) {
+    return Array.isArray(plan?.schedule_tabs) ? plan.schedule_tabs : [];
+}
+
+function workbookScheduleRowsForGroup(plan: TemplateWorkbookPlan | undefined, group: TemplateWorkbookGroup | undefined) {
+    if (!group) return [];
+    const tabName = group.schedule_tab?.trim();
+    if (!tabName) return [];
+    const tab = workbookScheduleTabs(plan).find((item) => item.title === tabName || item.key === tabName);
+    return tab?.rows ?? [];
+}
+
+function workbookScheduleValue(row: TemplateWorkbookScheduleRow, index: number) {
+    const tab = workbookText(row, ["schedule_tab", "schedule_key"]) || "schedule";
+    return `${tab}::${String(row.schedule_row_index ?? index + 1)}`;
+}
+
+function workbookScheduleLabel(row: TemplateWorkbookScheduleRow, index: number) {
+    const day = workbookText(row, ["Ngày", "Ngay"]);
+    const week = workbookText(row, ["Tuần", "Tuan"]);
+    const time = workbookText(row, ["Khung giờ", "Khung gio"]);
+    const templateId = workbookText(row, ["template_id", "Template ID"]);
+    const topic = workbookText(row, ["Chủ đề cụ thể", "Chu de cu the"]);
+    const parts = [day, week, time, templateId, topic].filter(Boolean);
+    return parts.length ? parts.join(" · ") : `Dòng lịch ${index + 1}`;
+}
+
 const defaultContentReviewRows = `${CONTENT_REVIEW_REQUIRED_HEADERS.join("\t")}\n`;
 
 export function PostWorkbench() {
     const [sheetUrl, setSheetUrl] = useState("");
     const [message, setMessage] = useState("Load workbook trước khi queue bài đăng.");
     const [draft, setDraft] = useState("[DEAL HÔM NAY] {{tên sản phẩm}} - giá {{giá deal}}");
+    const [workbookPlan, setWorkbookPlan] = useState<TemplateWorkbookPlan | undefined>();
+    const [workbookBusy, setWorkbookBusy] = useState(false);
+    const [selectedWorkbookGroupId, setSelectedWorkbookGroupId] = useState("");
+    const [selectedWorkbookScheduleValue, setSelectedWorkbookScheduleValue] = useState("");
     const [postGroups, setPostGroups] = useState<InviteSourceGroup[]>([]);
     const [postGroupSearch, setPostGroupSearch] = useState("");
     const [selectedPostGroupIds, setSelectedPostGroupIds] = useState<string[]>([]);
@@ -108,6 +155,23 @@ export function PostWorkbench() {
     const contentReviewSchedule = useMemo(
         () => [...contentLibrary].sort((left, right) => scheduleSortKey(left).localeCompare(scheduleSortKey(right))),
         [contentLibrary],
+    );
+    const workbookGroupOptions = useMemo(() => workbookGroups(workbookPlan), [workbookPlan]);
+    const selectedWorkbookGroup = useMemo(
+        () =>
+            workbookGroupOptions.find((group) => group.workbook_group_id === selectedWorkbookGroupId) ??
+            workbookGroupOptions[0],
+        [selectedWorkbookGroupId, workbookGroupOptions],
+    );
+    const workbookScheduleRows = useMemo(
+        () => workbookScheduleRowsForGroup(workbookPlan, selectedWorkbookGroup),
+        [selectedWorkbookGroup, workbookPlan],
+    );
+    const selectedWorkbookSchedule = useMemo(
+        () =>
+            workbookScheduleRows.find((row, index) => workbookScheduleValue(row, index) === selectedWorkbookScheduleValue) ??
+            workbookScheduleRows[0],
+        [selectedWorkbookScheduleValue, workbookScheduleRows],
     );
     const filteredPostGroups = useMemo(
         () => filterSourceGroups(postGroups, { search: postGroupSearch }),
@@ -190,12 +254,64 @@ export function PostWorkbench() {
             setMessage("Nhập Google Sheet URL hoặc public CSV URL.");
             return;
         }
+        setWorkbookBusy(true);
         try {
             const result = await campaignApi.templateWorkbookPlan({ url: sheetUrl.trim() });
-            setMessage(`Workbook loaded: ${JSON.stringify(result).slice(0, 240)}`);
+            const groups = workbookGroups(result);
+            const firstGroup = groups[0];
+            const firstRows = workbookScheduleRowsForGroup(result, firstGroup);
+            setWorkbookPlan(result);
+            setSelectedWorkbookGroupId(firstGroup?.workbook_group_id ?? "");
+            setSelectedWorkbookScheduleValue(firstRows[0] ? workbookScheduleValue(firstRows[0], 0) : "");
+            setMessage(
+                `Đã nạp ${result.stats?.group_count ?? groups.length} nhóm, ${result.stats?.schedule_row_count ?? 0} dòng lịch.`,
+            );
         } catch (error) {
+            setWorkbookPlan(undefined);
             setMessage(errorMessage(error));
+        } finally {
+            setWorkbookBusy(false);
         }
+    }
+
+    function selectWorkbookGroup(groupId: string) {
+        const group = workbookGroupOptions.find((item) => item.workbook_group_id === groupId);
+        const rows = workbookScheduleRowsForGroup(workbookPlan, group);
+        setSelectedWorkbookGroupId(groupId);
+        setSelectedWorkbookScheduleValue(rows[0] ? workbookScheduleValue(rows[0], 0) : "");
+    }
+
+    function applyWorkbookSchedule() {
+        const group = selectedWorkbookGroup;
+        const schedule = selectedWorkbookSchedule;
+        if (!group) {
+            setPostQueueMessage("Nạp workbook và chọn nhóm trước khi áp dòng lịch.");
+            return;
+        }
+        if (!schedule) {
+            setPostQueueMessage("Nhóm workbook này chưa có dòng lịch.");
+            return;
+        }
+
+        const nextMessage = workbookText(schedule, ["form_message", "Form mẫu tin nhắn", "template_catalog_message"]);
+        if (!nextMessage) {
+            setPostQueueMessage("Dòng lịch workbook chưa có nội dung bài đăng.");
+            return;
+        }
+
+        const matchedIds = (group.matched_app_groups ?? [])
+            .map((item) => item.source_group_id?.trim())
+            .filter((item): item is string => Boolean(item));
+        setPostMessage(nextMessage);
+        setPostCampaignId((current) => current.trim() || group.workbook_group_id);
+        if (group.group_name?.trim()) setPostGroupSearch(group.group_name.trim());
+        if (matchedIds.length) {
+            setSelectedPostGroupIds((current) => Array.from(new Set([...current, ...matchedIds])));
+        }
+        setPostQueueMessage(
+            `Đã áp dòng lịch workbook cho ${group.group_name || group.workbook_group_id}.` +
+                (matchedIds.length ? ` Đã chọn ${matchedIds.length} group app đã map.` : " Chưa có group app đã map."),
+        );
     }
 
     function contentReviewRequest() {
@@ -316,9 +432,85 @@ export function PostWorkbench() {
                         Draft preview
                         <textarea value={draft} onChange={(event) => setDraft(event.target.value)} rows={6} />
                     </label>
-                    <Button variant="primary" onClick={loadWorkbook}>
+                    <Button variant="primary" onClick={loadWorkbook} disabled={workbookBusy}>
                         Load workbook
                     </Button>
+                    {workbookPlan ? (
+                        <div className="post-workbook-block">
+                            <header>
+                                <h3>Workbook Zalo</h3>
+                                <Badge tone={workbookPlan.stats?.executable_group_count ? "success" : "warning"}>
+                                    {workbookPlan.stats?.executable_group_count ?? 0} nhóm đã map
+                                </Badge>
+                            </header>
+                            <p className="muted-text">
+                                Đã nạp {workbookPlan.stats?.group_count ?? workbookGroupOptions.length} nhóm,{" "}
+                                {workbookPlan.stats?.schedule_row_count ?? 0} dòng lịch,{" "}
+                                {workbookPlan.stats?.template_count ?? 0} template.
+                            </p>
+                            {workbookPlan.warnings?.length ? (
+                                <div className="validation-warning">{workbookPlan.warnings.slice(0, 2).join(" ")}</div>
+                            ) : null}
+                            <div className="post-queue-grid">
+                                <label>
+                                    Nhóm workbook
+                                    <select
+                                        value={selectedWorkbookGroup?.workbook_group_id ?? ""}
+                                        onChange={(event) => selectWorkbookGroup(event.target.value)}
+                                    >
+                                        {workbookGroupOptions.map((group) => (
+                                            <option key={group.workbook_group_id} value={group.workbook_group_id}>
+                                                {(group.matched_app_groups?.length ? "[OK] " : "[chưa map] ") +
+                                                    (group.group_name || group.workbook_group_id) +
+                                                    (group.schedule_tab ? ` · ${group.schedule_tab}` : "")}
+                                            </option>
+                                        ))}
+                                    </select>
+                                </label>
+                                <label>
+                                    Dòng lịch workbook
+                                    <select
+                                        value={
+                                            selectedWorkbookSchedule
+                                                ? workbookScheduleValue(
+                                                      selectedWorkbookSchedule,
+                                                      workbookScheduleRows.indexOf(selectedWorkbookSchedule),
+                                                  )
+                                                : ""
+                                        }
+                                        onChange={(event) => setSelectedWorkbookScheduleValue(event.target.value)}
+                                    >
+                                        {workbookScheduleRows.length ? (
+                                            workbookScheduleRows.slice(0, 1000).map((row, index) => (
+                                                <option key={workbookScheduleValue(row, index)} value={workbookScheduleValue(row, index)}>
+                                                    {workbookScheduleLabel(row, index)}
+                                                </option>
+                                            ))
+                                        ) : (
+                                            <option value="">Chưa có dòng lịch cho nhóm này</option>
+                                        )}
+                                    </select>
+                                </label>
+                            </div>
+                            <div className="button-row post-workbook-actions">
+                                <Button icon={<ListPlus size={16} />} onClick={applyWorkbookSchedule}>
+                                    Áp dòng lịch vào composer
+                                </Button>
+                            </div>
+                            {selectedWorkbookGroup ? (
+                                <p className="muted-text">
+                                    Đang chọn {selectedWorkbookGroup.group_name || selectedWorkbookGroup.workbook_group_id}
+                                    {selectedWorkbookGroup.frequency ? ` · ${selectedWorkbookGroup.frequency}` : ""}
+                                    {selectedWorkbookGroup.matched_app_groups?.length
+                                        ? ` · group app: ${selectedWorkbookGroup.matched_app_groups
+                                              .map((item) => item.source_group_id || item.source_group_name)
+                                              .filter(Boolean)
+                                              .join(", ")}`
+                                        : " · chưa thấy group app đã map"}
+                                </p>
+                            ) : null}
+                        </div>
+                    ) : null}
                     <div className="post-queue-block">
                         <header>
                             <h3>Queue đăng nhóm</h3>

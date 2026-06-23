@@ -845,6 +845,28 @@ textarea {
     padding-top: 14px;
 }
 
+.post-workbook-block {
+    display: grid;
+    gap: 12px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.03);
+    padding: 12px;
+}
+
+.post-workbook-block header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.post-workbook-block h3 {
+    margin: 0;
+    font-size: 14px;
+}
+
 .post-queue-block header {
     display: flex;
     flex-wrap: wrap;
@@ -914,6 +936,10 @@ textarea {
 }
 
 .post-queue-actions {
+    flex-wrap: wrap;
+}
+
+.post-workbook-actions {
     flex-wrap: wrap;
 }
 
@@ -1831,7 +1857,8 @@ textarea {
 }
 
 .validation-danger,
-.validation-success {
+.validation-success,
+.validation-warning {
     border: 1px solid;
     border-radius: 8px;
     padding: 12px;
@@ -1847,6 +1874,12 @@ textarea {
     border-color: rgba(45, 212, 191, 0.5);
     background: rgba(45, 212, 191, 0.08);
     color: var(--accent);
+}
+
+.validation-warning {
+    border-color: rgba(245, 158, 11, 0.5);
+    background: rgba(245, 158, 11, 0.08);
+    color: var(--warning);
 }
 
 .legacy-link {

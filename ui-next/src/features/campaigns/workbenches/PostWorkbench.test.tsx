@@ -232,6 +232,77 @@ describe("PostWorkbench", () => {
         ]);
     });
 
+    it("loads a workbook plan and applies the selected schedule row to the post composer", async () => {
+        const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+            const url = String(input);
+            if (url === "/phase1/invite-source-groups") {
+                return ok([
+                    {
+                        source_group_id: "src_match",
+                        source_group_name: "Nhom An Lanh",
+                        source_account: "bot_1",
+                    },
+                ]);
+            }
+            if (url === "/phase1/template-workbook/plan") {
+                expect(JSON.parse(String(init?.body))).toEqual({ url: "https://docs.google.com/spreadsheets/d/demo/edit" });
+                return ok({
+                    stats: {
+                        group_count: 1,
+                        executable_group_count: 1,
+                        schedule_row_count: 1,
+                        template_count: 1,
+                    },
+                    warnings: [],
+                    groups: [
+                        {
+                            workbook_group_id: "wb_1",
+                            group_name: "Nhom An Lanh",
+                            group_link: "https://zalo.me/g/an-lanh",
+                            schedule_tab: "Lich_LMTD",
+                            frequency: "3 bai/tuần",
+                            matched_app_groups: [{ source_group_id: "src_match", source_group_name: "Nhom An Lanh" }],
+                        },
+                    ],
+                    schedule_tabs: [
+                        {
+                            key: "Lich_LMTD",
+                            title: "Lich_LMTD",
+                            rows: [
+                                {
+                                    schedule_tab: "Lich_LMTD",
+                                    schedule_row_index: 1,
+                                    template_id: "tmpl_1",
+                                    form_message: "Noi dung tu workbook.",
+                                    poster_prompt: "Prompt anh workbook",
+                                    "Chủ đề cụ thể": "Chu de dinh duong",
+                                },
+                            ],
+                        },
+                    ],
+                });
+            }
+            return ok({ rows: [], counts: { generated: 0, saved: 0, skipped: 0, errors: 0 }, updates: [] });
+        });
+        vi.stubGlobal("fetch", fetchMock);
+
+        const user = userEvent.setup();
+        render(<PostWorkbench />);
+
+        fireEvent.change(screen.getByLabelText("Workbook URL"), {
+            target: { value: "https://docs.google.com/spreadsheets/d/demo/edit" },
+        });
+        await user.click(screen.getByRole("button", { name: "Load workbook" }));
+        await user.click(await screen.findByRole("button", { name: "Áp dòng lịch vào composer" }));
+
+        expect(screen.getAllByText(/Đã nạp 1 nhóm, 1 dòng lịch/i).length).toBeGreaterThan(0);
+        expect(screen.getByLabelText("Nhóm workbook")).toHaveValue("wb_1");
+        expect(screen.getByLabelText("Nội dung đăng nhóm")).toHaveValue("Noi dung tu workbook.");
+        expect(screen.getByLabelText("Campaign đăng bài")).toHaveValue("wb_1");
+        expect(screen.getByLabelText("Chọn nhóm src_match")).toBeChecked();
+        expect(screen.getByText(/Đã áp dòng lịch workbook cho Nhom An Lanh/i)).toBeInTheDocument();
+    });
+
     it("creates queued post_group actions for selected groups without running them", async () => {
         const createdBodies: unknown[] = [];
         const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {

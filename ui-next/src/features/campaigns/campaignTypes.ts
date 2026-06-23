@@ -149,6 +149,59 @@ export type ContentReviewLibraryItem = {
     updated_at?: string;
 };
 
+export type TemplateWorkbookMatchedGroup = {
+    source_group_id?: string;
+    source_group_name?: string;
+    source_link?: string;
+};
+
+export type TemplateWorkbookGroup = Record<string, unknown> & {
+    workbook_group_id: string;
+    group_name?: string;
+    group_link?: string;
+    fixed_group_name?: string;
+    frequency?: string;
+    schedule_tab?: string;
+    matched_app_groups?: TemplateWorkbookMatchedGroup[];
+    variables?: Record<string, unknown>;
+    overview?: Record<string, unknown>;
+    detailed_plan?: Record<string, unknown>;
+};
+
+export type TemplateWorkbookScheduleRow = Record<string, unknown> & {
+    schedule_tab?: string;
+    schedule_key?: string;
+    schedule_row_index?: number | string;
+    template_id?: string;
+    form_message?: string;
+    template_catalog_message?: string;
+    poster_prompt?: string;
+};
+
+export type TemplateWorkbookScheduleTab = {
+    key: string;
+    title: string;
+    rows: TemplateWorkbookScheduleRow[];
+    total_rows?: number;
+    returned_rows?: number;
+};
+
+export type TemplateWorkbookPlan = {
+    stats?: {
+        group_count?: number;
+        returned_group_count?: number;
+        linked_group_count?: number;
+        executable_group_count?: number;
+        schedule_tab_count?: number;
+        schedule_row_count?: number;
+        template_count?: number;
+        pillar_count?: number;
+    };
+    warnings?: string[];
+    groups?: TemplateWorkbookGroup[];
+    schedule_tabs?: TemplateWorkbookScheduleTab[];
+};
+
 export type MessageCampaignDryRunRequest = {
     campaign_id: string;
     message: string;

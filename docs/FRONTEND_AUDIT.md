@@ -3,6 +3,32 @@
 This file satisfies the local frontend audit skill requirement. Current guidance is kept in this file and
 `docs/DESIGN_SYSTEM_NOTES.md`; superseded frontend reports were moved to `docs/archive/legacy-reports/`.
 
+## UI Next Workbook Plan Addendum
+
+Date: 2026-06-24
+
+Requested scope: continue integrating the legacy posting workbook workflow into `/ui-next`, focused on turning a
+loaded workbook plan into a queue-ready post without copy/paste from the old console.
+
+Current state:
+
+- Legacy `/ui` can load `/phase1/template-workbook/plan`, choose a workbook group, choose a schedule row, apply the
+  row message to the composer, and select mapped app groups.
+- `/ui-next` could call the workbook plan route, but it only exposed a raw load/preview state and did not let operators
+  apply a specific schedule row into the posting queue composer.
+- Without group and schedule selectors, MKT still needed the old console to move workbook-planned posts into a
+  reviewable queue.
+
+Implementation direction:
+
+- Add typed workbook plan shapes to the UI-next campaign API.
+- Store the loaded workbook plan in `PostWorkbench` and expose workbook group plus schedule-row selectors.
+- Apply the selected schedule row to `Nội dung đăng nhóm`, default `Campaign đăng bài` to the workbook group ID, and
+  auto-select mapped `matched_app_groups` when present.
+- Preserve the safety boundary: applying workbook content only prepares the composer, and queue creation remains an
+  explicit queued `post_group` action with no approve/run calls.
+- Keep the workbook panel responsive on desktop, tablet, and mobile.
+
 ## UI Next Post Library Auto-Match Addendum
 
 Date: 2026-06-23

@@ -6,6 +6,87 @@ artifacts.
 
 Date: 2026-06-23
 
+## UI Next Workbook Plan Workflow
+
+Date: 2026-06-24
+
+## Request Summary
+
+Continue integrating the legacy workbook posting flow into `/ui-next` so MKT can load a planned workbook row, apply it
+to the post composer, and create a reviewable queue item without copying from the old console.
+
+## Implementation Summary
+
+- Added typed UI-next workbook plan models for groups, schedule tabs, schedule rows, and matched app groups.
+- Changed the workbook plan API wrapper to return the typed plan instead of an unstructured record.
+- Added a workbook plan block to `Chiến dịch -> Đăng bài` with loaded stats, warnings, group selector, schedule-row
+  selector, and an explicit `Áp dòng lịch vào composer` action.
+- Applying a row now copies the row message into `Nội dung đăng nhóm`, defaults `Campaign đăng bài` to the workbook
+  group ID, filters to the workbook group name, and selects mapped app groups when present.
+- Preserved queue-only safety: the posting flow still creates queued `post_group` actions only and does not approve or
+  run them.
+
+## Files Changed
+
+- `ui-next/src/features/campaigns/campaignApi.ts`
+- `ui-next/src/features/campaigns/campaignTypes.ts`
+- `ui-next/src/features/campaigns/workbenches/PostWorkbench.tsx`
+- `ui-next/src/features/campaigns/workbenches/PostWorkbench.test.tsx`
+- `ui-next/src/styles.css`
+- `docs/FRONTEND_AUDIT.md`
+- `docs/FRONTEND_FINAL_REPORT.md`
+- `docs/frontend-qa/ui-next-post-workbook-plan-desktop-1440.png`
+- `docs/frontend-qa/ui-next-post-workbook-plan-tablet-768.png`
+- `docs/frontend-qa/ui-next-post-workbook-plan-mobile-390.png`
+
+## Validation Status
+
+- Targeted TDD check failed first because `Áp dòng lịch vào composer` did not exist, then passed after the workbook
+  plan UI was implemented.
+- Full UI test suite passed with 27 files and 110 tests.
+- Browser QA mocked accounts, source groups, workbook plan loading, and action queue creation. The flow loaded one
+  workbook group, applied one schedule row, auto-selected `src_match`, and created a queued `post_group` action.
+- Desktop 1440x900, tablet 768x1024, and mobile 390x844 passed with no console errors/warnings, no page-level
+  horizontal overflow, visible workbook controls, visible selected mapped group, and visible queue confirmation.
+
+## Commands Run And Results
+
+- `npm --prefix ui-next run test -- PostWorkbench.test.tsx -t "loads a workbook plan"`: failed first, then passed.
+- `npm --prefix ui-next run test -- PostWorkbench.test.tsx`: passed, 7 tests.
+- `npm --prefix ui-next run test`: passed, 27 files and 110 tests.
+- `npm --prefix ui-next run build`: passed; includes UI Next typecheck.
+- `bun run lint`: passed.
+- `bun run build`: passed.
+
+## Browser QA Evidence
+
+- Route checked: `http://localhost:3324/ui-next` -> `Chiến dịch` -> `Đăng bài`.
+- Verified queue request payload:
+  - `POST /phase1/action-queue` with `type: "post_group"`, `target_type: "group"`, `target_id: "src_match"`,
+    `campaign_id: "wb_1"`, and `payload.message: "Noi dung tu workbook."`.
+- Verified no calls to `/phase1/action-queue/run-next` or action approve routes.
+- Screenshot evidence:
+  - `docs/frontend-qa/ui-next-post-workbook-plan-desktop-1440.png`
+  - `docs/frontend-qa/ui-next-post-workbook-plan-tablet-768.png`
+  - `docs/frontend-qa/ui-next-post-workbook-plan-mobile-390.png`
+
+## Accessibility And Production Checks
+
+- Workbook group and schedule controls use visible labels and native `select` elements.
+- The apply action is a semantic button and does not automatically queue, approve, or post anything.
+- Loading, empty, and warning states are visible through button disabled state, missing-row guard messages, and
+  workbook warnings.
+- The workbook block uses existing panel, form, badge, and responsive grid conventions.
+
+## Known Limitations
+
+- Browser QA used mocked endpoints; no live Zalo post action was created or run.
+- This slice applies the first matching schedule tab from the workbook plan; deeper workbook editing remains outside
+  `/ui-next`.
+- Queue approval/running remains in `Chiến dịch -> Hàng đợi/Kiểm lỗi`.
+
+Date: 2026-06-23
+
 ## UI Next Post Library Auto-Match Workflow
 
 ## Request Summary
