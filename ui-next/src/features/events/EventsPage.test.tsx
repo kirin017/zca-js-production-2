@@ -83,6 +83,56 @@ describe("EventsPage", () => {
         expect(screen.getByText(/Thanh vien moi/i)).toBeInTheDocument();
     });
 
+    it("saves an incoming business listener event to Phase 1 only after operator click", async () => {
+        const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+            const url = String(input);
+            if (url === "/accounts") return ok([account]);
+            if (url === "/phase1/webhooks/zalo-event" && init?.method === "POST") {
+                expect(JSON.parse(String(init.body))).toEqual(
+                    expect.objectContaining({
+                        account_id: "bot1",
+                        event_type: "group_event",
+                        thread_id: "g-1",
+                        thread_type: "group",
+                        message_text: "Thanh vien moi",
+                    }),
+                );
+                return ok({
+                    event: {
+                        event_id: "evt_saved_1",
+                        account_id: "bot1",
+                        thread_id: "g-1",
+                        thread_type: "group",
+                        message_text: "Thanh vien moi",
+                    },
+                });
+            }
+            return ok([]);
+        });
+        vi.stubGlobal("fetch", fetchMock);
+        vi.stubGlobal("EventSource", MockEventSource);
+
+        const user = userEvent.setup();
+        render(<App />);
+
+        await user.click(screen.getByRole("button", { name: "Sự kiện" }));
+        await user.click(await screen.findByRole("button", { name: /Connect listener/i }));
+        dispatchSse(MockEventSource.instances[0], "ready", { message: "Listener connected. Waiting for events..." });
+        dispatchSse(MockEventSource.instances[0], "group_event", {
+            groupId: "g-1",
+            text: "Thanh vien moi",
+        });
+
+        expect(fetchMock.mock.calls.some(([url]) => String(url) === "/phase1/webhooks/zalo-event")).toBe(false);
+
+        await user.click(await screen.findByRole("button", { name: /Lưu Phase 1 group_event/i }));
+
+        await waitFor(() =>
+            expect(fetchMock.mock.calls.some(([url]) => String(url) === "/phase1/webhooks/zalo-event")).toBe(true),
+        );
+        expect(screen.getByText("Đã lưu Phase 1: evt_saved_1")).toBeInTheDocument();
+    });
+
     it("disconnects and closes the active EventSource", async () => {
         mockFetch();
         vi.stubGlobal("EventSource", MockEventSource);

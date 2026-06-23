@@ -3,6 +3,30 @@
 This file satisfies the local frontend audit skill requirement. Current guidance is kept in this file and
 `docs/DESIGN_SYSTEM_NOTES.md`; superseded frontend reports were moved to `docs/archive/legacy-reports/`.
 
+## UI Next Events Phase1 Save Addendum
+
+Date: 2026-06-24
+
+Requested scope: continue reducing `/ui` fallback dependence by moving the legacy listener-event save action into
+`/ui-next` Events Monitor.
+
+Current state:
+
+- Legacy `/ui` can save a captured listener event to `POST /phase1/webhooks/zalo-event`.
+- `/ui-next` can connect to `/api/:accountId/listen`, display event payloads, filter event types, disconnect, and clear
+  logs, but captured events cannot be handed into Phase 1 review/CRM data from the new UI.
+- The new action must be explicit per event. Receiving a live event must not save automatically, sync CRM, enqueue any
+  action, or run anything.
+
+Implementation direction:
+
+- Add a typed wrapper for `POST /phase1/webhooks/zalo-event`.
+- Normalize listener payloads using the same account/thread/message fallback keys as legacy `/ui`.
+- Render `Lưu Phase 1` only for business events, not system events such as `ready`, `ping`, `connected`, `disconnected`,
+  or `error`.
+- Show per-event loading/success/error state inline.
+- Verify Events Monitor across desktop, tablet, and mobile with a mocked EventSource and mocked Phase 1 route.
+
 ## UI Next Messages Editable AI Instruction Addendum
 
 Date: 2026-06-24

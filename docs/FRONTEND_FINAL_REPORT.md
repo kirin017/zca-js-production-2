@@ -6,6 +6,66 @@ artifacts.
 
 Date: 2026-06-23
 
+## UI Next Events Phase1 Save
+
+Date: 2026-06-24
+
+## Request Summary
+
+Continue integrating legacy listener operations into `/ui-next` by letting operators save captured listener events into
+Phase 1 from Events Monitor.
+
+## Implementation Summary
+
+- Added `saveListenerEventToPhase1` for `POST /phase1/webhooks/zalo-event`.
+- Added per-event `Lưu Phase 1` actions for business listener events.
+- Normalized account, event type, thread ID/type, direction, message text, and raw payload using the legacy fallback keys.
+- Kept the action explicit: incoming SSE events do not auto-save, auto-sync CRM, enqueue, send, or run anything.
+- System events such as `ready`, `ping`, `connected`, `disconnected`, and `error` stay display-only.
+
+## Files Changed
+
+- `ui-next/src/features/events/eventsApi.ts`
+- `ui-next/src/features/events/eventsApi.test.ts`
+- `ui-next/src/features/events/EventsPage.tsx`
+- `ui-next/src/features/events/EventsPage.test.tsx`
+- `ui-next/src/styles.css`
+- `docs/FRONTEND_AUDIT.md`
+- `docs/FRONTEND_FINAL_REPORT.md`
+- `docs/frontend-qa/ui-next-events-phase1-save-desktop-1440.png`
+- `docs/frontend-qa/ui-next-events-phase1-save-tablet-768.png`
+- `docs/frontend-qa/ui-next-events-phase1-save-mobile-390.png`
+
+## Validation Status
+
+- TDD check failed first because `eventsApi` and `Lưu Phase 1` did not exist, then passed after implementation.
+- Focused Events Phase 1 save tests passed with 2 tests.
+- Full Events tests passed with 2 files and 5 tests.
+- Full `ui-next` tests passed with 28 files and 150 tests.
+- UI-next build/typecheck passed.
+- Repo lint and full repo build passed.
+- Browser QA passed at 1440x900, 768x1024, and 390x844.
+- Browser QA verified an incoming `group_event` did not auto-save, `Lưu Phase 1` created exactly one POST, the payload
+  included `account_id`, `event_type`, `thread_id`, `thread_type`, `direction`, and `message_text`, system event `ready`
+  did not expose a save action, no horizontal overflow appeared, and console warnings/errors were `0`.
+
+## Browser QA Evidence
+
+- Route checked: `http://localhost:3324/ui-next?qa=events-phase1-save-2026-06-24` -> `Sự kiện`.
+- Runtime mock intercepted:
+  - `GET /accounts`
+  - `new EventSource("/api/bot-events/listen")`
+  - `POST /phase1/webhooks/zalo-event`
+- Verified saved message: `Đã lưu Phase 1: evt_saved_browser`.
+- Screenshot evidence:
+  - `docs/frontend-qa/ui-next-events-phase1-save-desktop-1440.png`
+  - `docs/frontend-qa/ui-next-events-phase1-save-tablet-768.png`
+  - `docs/frontend-qa/ui-next-events-phase1-save-mobile-390.png`
+
+## Known Limitations
+
+- This slice saves listener events into Phase 1 only. It does not automatically run the legacy ZaloCRM sync action.
+
 ## UI Next Messages Editable AI Instruction
 
 Date: 2026-06-24

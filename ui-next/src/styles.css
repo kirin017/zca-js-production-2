@@ -1918,6 +1918,18 @@ textarea {
     word-break: break-word;
 }
 
+.events-event-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.events-event-actions .validation-danger,
+.events-event-actions .validation-success {
+    margin: 0;
+}
+
 .events-event-error {
     border-color: rgba(251, 113, 133, 0.48);
 }

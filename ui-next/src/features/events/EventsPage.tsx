@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { PlugZap, Radio, Square, Trash2 } from "lucide-react";
+import { PlugZap, Radio, Save, Square, Trash2 } from "lucide-react";
 import { Badge, Button, Panel } from "../../shared/ui";
 import { useAccountContext } from "../accounts/AccountContext";
+import { saveListenerEventToPhase1, type Phase1ListenerEventPayload } from "./eventsApi";
 import {
     LISTENER_EVENT_TYPES,
     type ListenerConnectionState,
@@ -29,6 +30,9 @@ const EVENT_LABELS: Record<ListenerEventType, string> = {
 };
 
 const DEFAULT_ENABLED_TYPES = LISTENER_EVENT_TYPES.filter((type) => type !== "ping");
+const SYSTEM_EVENT_TYPES = new Set<ListenerEventType>(["connected", "disconnected", "error", "ping", "ready"]);
+
+type EventSaveStatus = { status: "loading" | "success" | "error"; message: string };
 
 function connectionLabel(state: ListenerConnectionState) {
     if (state === "connecting") return "Connecting";
@@ -87,6 +91,50 @@ function eventId(type: ListenerEventType) {
     return `${type}-${Date.now()}-${Math.random().toString(16).slice(2)}`;
 }
 
+function payloadRecord(payload: unknown): Record<string, unknown> {
+    if (payload && typeof payload === "object" && !Array.isArray(payload)) return payload as Record<string, unknown>;
+    return { message_text: String(payload ?? "") };
+}
+
+function firstText(record: Record<string, unknown>, keys: string[]): string | undefined {
+    for (const key of keys) {
+        const value = record[key];
+        if (typeof value === "string" && value.trim()) return value.trim();
+        if (typeof value === "number" && Number.isFinite(value)) return String(value);
+    }
+    return undefined;
+}
+
+function normalizeListenerEventForPhase1({
+    event,
+    selectedAccountId,
+}: {
+    event: ListenerLogEntry;
+    selectedAccountId?: string;
+}): Phase1ListenerEventPayload {
+    const record = payloadRecord(event.payload);
+    const accountId = firstText(record, ["account_id", "accountId"]) ?? selectedAccountId ?? "unknown";
+    const threadId =
+        firstText(record, ["thread_id", "threadId", "group_id", "groupId", "grid", "gridId", "uidFrom", "senderId", "fromId"]) ??
+        "unknown";
+    const eventIdValue = firstText(record, ["event_id", "eventId", "msgId", "msg_id"]);
+    const messageText = firstText(record, ["message_text", "messageText", "text", "message", "msg", "content"]);
+    const explicitThreadType = firstText(record, ["thread_type", "threadType"]);
+    const threadType =
+        explicitThreadType === "group" || record.group_id || record.groupId || record.grid ? "group" : "user";
+
+    return {
+        ...record,
+        event_id: eventIdValue,
+        event_type: event.type,
+        account_id: accountId,
+        thread_id: threadId,
+        thread_type: threadType,
+        direction: record.direction === "outbound" ? "outbound" : "inbound",
+        message_text: messageText,
+    };
+}
+
 export function EventsPage() {
     const { selectedAccount } = useAccountContext();
     const sourceRef = useRef<EventSource | undefined>(undefined);
@@ -96,6 +144,7 @@ export function EventsPage() {
         "Listener idle. Use Connect when you want to inspect live traffic.",
     );
     const [events, setEvents] = useState<ListenerLogEntry[]>([]);
+    const [eventSaveStatuses, setEventSaveStatuses] = useState<Record<string, EventSaveStatus>>({});
     const [enabledTypes, setEnabledTypes] = useState<Set<ListenerEventType>>(() => new Set(DEFAULT_ENABLED_TYPES));
 
     const visibleEvents = useMemo(
@@ -188,6 +237,31 @@ export function EventsPage() {
         });
     }
 
+    async function saveEventToPhase1(event: ListenerLogEntry) {
+        setEventSaveStatuses((current) => ({
+            ...current,
+            [event.id]: { status: "loading", message: "Đang lưu Phase 1..." },
+        }));
+
+        try {
+            const payload = normalizeListenerEventForPhase1({
+                event,
+                selectedAccountId: selectedAccount?.accountId,
+            });
+            const result = await saveListenerEventToPhase1(payload);
+            const savedId = result.event?.event_id ?? "unknown";
+            setEventSaveStatuses((current) => ({
+                ...current,
+                [event.id]: { status: "success", message: `Đã lưu Phase 1: ${savedId}` },
+            }));
+        } catch (error) {
+            setEventSaveStatuses((current) => ({
+                ...current,
+                [event.id]: { status: "error", message: error instanceof Error ? error.message : String(error) },
+            }));
+        }
+    }
+
     return (
         <div className="events-page">
             <header className="campaign-hero events-hero">
@@ -275,6 +349,29 @@ export function EventsPage() {
                                     </header>
                                     <p>{summarizePayload(event.payload)}</p>
                                     <pre>{stringifyPayload(event.payload)}</pre>
+                                    {!SYSTEM_EVENT_TYPES.has(event.type) ? (
+                                        <div className="events-event-actions">
+                                            <Button
+                                                icon={<Save size={16} aria-hidden="true" />}
+                                                disabled={eventSaveStatuses[event.id]?.status === "loading"}
+                                                onClick={() => void saveEventToPhase1(event)}
+                                                aria-label={`Lưu Phase 1 ${event.type}`}
+                                            >
+                                                {eventSaveStatuses[event.id]?.status === "loading" ? "Đang lưu" : "Lưu Phase 1"}
+                                            </Button>
+                                            {eventSaveStatuses[event.id] ? (
+                                                <span
+                                                    className={
+                                                        eventSaveStatuses[event.id].status === "error"
+                                                            ? "validation-danger"
+                                                            : "validation-success"
+                                                    }
+                                                >
+                                                    {eventSaveStatuses[event.id].message}
+                                                </span>
+                                            ) : null}
+                                        </div>
+                                    ) : null}
                                 </article>
                             ))
                         ) : (
