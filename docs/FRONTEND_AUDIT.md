@@ -3,6 +3,29 @@
 This file satisfies the local frontend audit skill requirement. Current guidance is kept in this file and
 `docs/DESIGN_SYSTEM_NOTES.md`; superseded frontend reports were moved to `docs/archive/legacy-reports/`.
 
+## UI Next Content Review Addendum
+
+Date: 2026-06-23
+
+Requested scope: continue integrating old/main-console workflows into `/ui-next` until the new app is usable for daily
+operations.
+
+Current state:
+
+- Backend content review routes now support generating and final-saving Sheet rows, but `/ui-next` has no operator
+  surface for the MKT review workflow.
+- Legacy posting workflows in `/ui` include workbook/post planning controls, while `/ui-next` `Đăng bài` only has a
+  workbook URL loader and template placeholder warning.
+- MKT needs a lightweight way to paste Sheet rows, generate drafts, optionally write back through an Apps Script
+  webhook, finalize approved rows, and inspect saved content without leaving `/ui-next`.
+
+Implementation direction:
+
+- Extend `Campaign -> Đăng bài` with a focused `MKT content review` workflow.
+- Keep Google Sheet as the source of truth by supporting pasted CSV/TSV rows and optional webhook write-back.
+- Keep the UI non-destructive: generate and finalize content only, no Zalo post queue and no send actions.
+- Add tests for parsing, API calls, and primary UI states before styling.
+
 ## UI Next Account Operations Hub Addendum
 
 Date: 2026-06-23

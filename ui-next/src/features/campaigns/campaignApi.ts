@@ -1,6 +1,9 @@
 import { apiRequest } from "../../shared/api/client";
 import type {
     ActionQueueItem,
+    ContentReviewBatchResult,
+    ContentReviewLibraryItem,
+    ContentReviewRowsRequest,
     InviteCandidate,
     InviteSourceGroup,
     InviteTargetGroup,
@@ -63,4 +66,12 @@ export const campaignApi = {
 
     templateWorkbookPlan: (body: Record<string, unknown>) =>
         apiRequest<Record<string, unknown>>("/phase1/template-workbook/plan", { method: "POST", body }),
+
+    generateContentReview: (body: ContentReviewRowsRequest) =>
+        apiRequest<ContentReviewBatchResult>("/content-review/rows/generate", { method: "POST", body }),
+
+    finalizeContentReview: (body: ContentReviewRowsRequest) =>
+        apiRequest<ContentReviewBatchResult>("/content-review/rows/finalize", { method: "POST", body }),
+
+    contentReviewLibrary: () => apiRequest<ContentReviewLibraryItem[]>("/content-review/library"),
 };

@@ -39,4 +39,73 @@ describe("campaignApi", () => {
             }),
         );
     });
+
+    it("generates content review rows through the new review route", async () => {
+        const fetchMock = vi.fn(
+            async () =>
+                new Response(
+                    JSON.stringify({
+                        ok: true,
+                        data: {
+                            rows: [],
+                            counts: { generated: 1, saved: 0, skipped: 0, errors: 0 },
+                            updates: [],
+                        },
+                    }),
+                ),
+        );
+        vi.stubGlobal("fetch", fetchMock);
+
+        await campaignApi.generateContentReview({
+            rows: [{ rowNumber: 2, values: { target_group_name: "Nhom A" } }],
+            writeBack: false,
+        });
+
+        expect(fetchMock).toHaveBeenCalledWith(
+            "/content-review/rows/generate",
+            expect.objectContaining({
+                method: "POST",
+                body: JSON.stringify({
+                    rows: [{ rowNumber: 2, values: { target_group_name: "Nhom A" } }],
+                    writeBack: false,
+                }),
+            }),
+        );
+    });
+
+    it("finalizes content review rows and loads saved library items", async () => {
+        const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+            const url = String(input);
+            if (url === "/content-review/library") {
+                return new Response(
+                    JSON.stringify({
+                        ok: true,
+                        data: [{ content_id: "content_review_1", target_group_name: "Nhom A" }],
+                    }),
+                );
+            }
+
+            return new Response(
+                JSON.stringify({
+                    ok: true,
+                    data: {
+                        rows: [],
+                        counts: { generated: 0, saved: 1, skipped: 0, errors: 0 },
+                        updates: [],
+                    },
+                }),
+            );
+        });
+        vi.stubGlobal("fetch", fetchMock);
+
+        await campaignApi.finalizeContentReview({ rows: [{ rowNumber: 2, values: { mkt_ok: true } }] });
+        const library = await campaignApi.contentReviewLibrary();
+
+        expect(fetchMock).toHaveBeenCalledWith(
+            "/content-review/rows/finalize",
+            expect.objectContaining({ method: "POST" }),
+        );
+        expect(fetchMock).toHaveBeenCalledWith("/content-review/library", expect.objectContaining({ method: "GET" }));
+        expect(library[0]?.content_id).toBe("content_review_1");
+    });
 });

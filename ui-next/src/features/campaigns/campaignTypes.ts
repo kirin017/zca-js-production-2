@@ -54,3 +54,54 @@ export type ActionQueueItem = {
     error?: string;
     result?: unknown;
 };
+
+export type ContentReviewRawRow = {
+    rowNumber: number;
+    values: Record<string, unknown>;
+};
+
+export type ContentReviewCellUpdate = {
+    rowNumber: number;
+    header: string;
+    value: string | boolean;
+};
+
+export type ContentReviewBatchResult = {
+    rows: Array<{
+        rowNumber: number;
+        status: "generated" | "saved" | "skipped" | "error";
+        reason?: string;
+        contentId?: string;
+        updates: ContentReviewCellUpdate[];
+    }>;
+    counts: {
+        generated: number;
+        saved: number;
+        skipped: number;
+        errors: number;
+    };
+    updates: ContentReviewCellUpdate[];
+    sheetWrite?: unknown;
+};
+
+export type ContentReviewRowsRequest = {
+    rows: ContentReviewRawRow[];
+    now?: string;
+    writeBack?: boolean;
+    sheet?: {
+        webhookUrl: string;
+        spreadsheetId?: string;
+        sheetName?: string;
+    };
+};
+
+export type ContentReviewLibraryItem = {
+    content_id: string;
+    post_date?: string;
+    post_time?: string;
+    target_group_name?: string;
+    target_group_link?: string;
+    generated_content?: string;
+    saved_at?: string;
+    updated_at?: string;
+};

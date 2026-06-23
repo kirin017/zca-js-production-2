@@ -9,6 +9,7 @@ export default defineConfig({
             "/accounts": "http://localhost:3324",
             "/messages": "http://localhost:3324",
             "/phase1": "http://localhost:3324",
+            "/content-review": "http://localhost:3324",
             "/payos": "http://localhost:3324",
             "/api": "http://localhost:3324",
             "/ui/chat": "http://localhost:3324",

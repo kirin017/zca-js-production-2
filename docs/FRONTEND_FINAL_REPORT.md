@@ -6,6 +6,95 @@ artifacts.
 
 Date: 2026-06-23
 
+## UI Next Content Review Workbench
+
+## Request Summary
+
+Integrate the new MKT content review workflow into `/ui-next` so operators can paste Sheet rows, generate draft content,
+finalize approved rows into a saved library, and optionally write updates back through a Google Apps Script webhook.
+
+## Implementation Summary
+
+- Added CSV/TSV parsing and row summary helpers for copied Google Sheet rows.
+- Added typed `/content-review/rows/generate`, `/content-review/rows/finalize`, and `/content-review/library` API calls.
+- Extended Campaign -> `Đăng bài` with an `MKT content review` panel, write-back settings, generate/finalize/library
+  actions, result updates, and saved-library preview.
+- Added responsive CSS for the post workbench, wrapped badges/actions, mobile full-width actions, and horizontally
+  scrollable result tables.
+- Added `/content-review` to the Vite dev proxy so the workflow works through the `ui-next` dev server.
+
+## Files Changed
+
+- `ui-next/vite.config.ts`
+- `ui-next/src/features/campaigns/campaignApi.ts`
+- `ui-next/src/features/campaigns/campaignApi.test.ts`
+- `ui-next/src/features/campaigns/campaignTypes.ts`
+- `ui-next/src/features/campaigns/workbenches/contentReviewModel.ts`
+- `ui-next/src/features/campaigns/workbenches/contentReviewModel.test.ts`
+- `ui-next/src/features/campaigns/workbenches/PostWorkbench.tsx`
+- `ui-next/src/features/campaigns/workbenches/PostWorkbench.test.tsx`
+- `ui-next/src/styles.css`
+- `docs/FRONTEND_AUDIT.md`
+- `docs/FRONTEND_FINAL_REPORT.md`
+- `docs/frontend-qa/content-review-post-desktop-1440.png`
+- `docs/frontend-qa/content-review-post-tablet-768.png`
+- `docs/frontend-qa/content-review-post-mobile-390.png`
+
+## Routes And States Checked
+
+- Temporary current-code server: `http://localhost:3334`.
+- Existing main server: `http://localhost:3324/ui` returned 200, but `/content-review/library` returned 404 because that
+  running process predates the new backend route.
+- `GET http://localhost:3334/ui-next`: 200.
+- `GET http://localhost:3334/accounts`: 200.
+- `GET http://localhost:3334/content-review/library`: 200.
+- `/ui-next` -> `Chiến dịch` -> `Đăng bài` -> MKT content review panel.
+- Generate flow with pasted Sheet rows: UI rendered row-level error update when LLM key was missing.
+- Finalize flow with approved/generated row: saved 1 row, displayed `final_content_id`, `final_saved`, and review note.
+- Library flow: loaded the saved item, then QA data was removed from `server/data/store.json` and the temp server was
+  restarted; `GET /content-review/library` returned `[]`.
+
+## Commands Run And Results
+
+- `npm --prefix ui-next run test -- src/features/campaigns/workbenches/PostWorkbench.test.tsx src/features/campaigns/workbenches/contentReviewModel.test.ts src/features/campaigns/campaignApi.test.ts`: passed, 8 tests.
+- `npm --prefix ui-next run test`: passed, 18 files and 73 tests.
+- `npm --prefix ui-next run typecheck`: passed.
+- `npm --prefix ui-next run build`: passed.
+- `bun run lint`: passed.
+- `bun run build`: passed.
+
+## Browser QA Status
+
+- Playwright MCP opened `http://localhost:3334/ui-next`, clicked `Chiến dịch`, selected `Đăng bài`, pasted Sheet rows,
+  clicked `Generate drafts`, clicked `Finalize approved`, and clicked `Load library`.
+- Desktop 1440x900: passed; content review panel and preview table rendered without console warnings/errors.
+- Tablet 768x1024: passed; no page-level horizontal overflow or overlapping controls.
+- Mobile 390x844: passed; `document.scrollWidth` stayed at 390, action buttons stacked full-width, and wide tables stayed
+  inside their horizontal-scroll wrapper.
+- Console result: 0 errors and 0 warnings across checked states.
+- Screenshot evidence:
+  - `docs/frontend-qa/content-review-post-desktop-1440.png`
+  - `docs/frontend-qa/content-review-post-tablet-768.png`
+  - `docs/frontend-qa/content-review-post-mobile-390.png`
+
+## Accessibility And Production Checks
+
+- Sheet rows, write-back checkbox, webhook settings, and workbook fields use visible labels.
+- Generate, finalize, and load-library actions are semantic buttons with icons and disabled busy states.
+- Missing headers, unresolved placeholders, generation errors, empty library, saved library, and update-table states are
+  represented in tests or browser QA.
+- Result and library tables use an overflow wrapper on narrow screens instead of widening the page.
+
+## Known Limitations
+
+- Live generation requires an LLM API key; browser QA confirmed the UI surfaces `Missing API key for LLM provider
+  "openrouter"` as a row-level review note.
+- Google Apps Script webhook write-back was not exercised against a real Sheet endpoint.
+- The existing server on port `3324` must be restarted before the new `/content-review/*` routes are available there.
+- This increment saves reviewed content only; it does not queue or publish Zalo group posts.
+
+Date: 2026-06-23
+
 ## UI Next Account Operations Hub
 
 ## Request Summary
