@@ -6,6 +6,99 @@ artifacts.
 
 Date: 2026-06-23
 
+## UI Next Account Operations Hub
+
+## Request Summary
+
+Migrate `/ui-next` `Tài khoản` from fallback route into a safe account operations hub as the next full-parity track for
+the remaining `/ui-next` modules.
+
+## Implementation Summary
+
+- Added account hub model helpers for summary counts, filters, search, display labels, and export payloads.
+- Added typed account operation wrappers for remove-account and QR relogin URL construction.
+- Added an explicit-start QR relogin panel that never opens an `EventSource` until the operator confirms.
+- Added `AccountsPage` with summary cards, filterable account list, selected account detail, refresh/export/remove
+  actions, remove confirmation, and legacy fallback.
+- Wired the `Tài khoản` top-nav route to the new page instead of the placeholder module.
+- Reused the existing dark operations tokens and `Panel`, `Button`, and `Badge` primitives with scoped `.accounts-*`
+  CSS, 8px radius, responsive grids, and wrapping controls.
+
+## Files Changed
+
+- `ui-next/src/features/accounts/accountHubModel.ts`
+- `ui-next/src/features/accounts/accountHubModel.test.ts`
+- `ui-next/src/features/accounts/accountOperationsApi.ts`
+- `ui-next/src/features/accounts/accountOperationsApi.test.ts`
+- `ui-next/src/features/accounts/AccountQrPanel.tsx`
+- `ui-next/src/features/accounts/AccountQrPanel.test.tsx`
+- `ui-next/src/features/accounts/AccountsPage.tsx`
+- `ui-next/src/features/accounts/AccountsPage.test.tsx`
+- `ui-next/src/app/App.tsx`
+- `ui-next/src/app/App.test.tsx`
+- `ui-next/src/styles.css`
+- `docs/FRONTEND_AUDIT.md`
+- `docs/FRONTEND_FINAL_REPORT.md`
+- `docs/frontend-qa/ui-next-account-operations-qa.json`
+- `docs/frontend-qa/ui-next-account-operations-desktop-1440.png`
+- `docs/frontend-qa/ui-next-account-operations-tablet-768.png`
+- `docs/frontend-qa/ui-next-account-operations-mobile-390.png`
+
+## Routes And States Checked
+
+- Worktree server: `http://localhost:3339` with `ZCA_DISABLE_SESSION_RESTORE=1`.
+- `GET http://localhost:3339/`: 200.
+- `GET http://localhost:3339/ui`: 200.
+- `GET http://localhost:3339/accounts`: 200.
+- `GET http://localhost:3339/ui-next`: 200.
+- `/ui-next` -> `Tài khoản` route.
+- Account empty state via live non-credentialed server data.
+- Account list/detail/filter/remove-confirmation/QR-prepared states via browser-mocked account fixtures.
+- QR relogin prepared state verified with `EventSource` instrumentation: 0 streams opened before final confirmation.
+- Remove-account safety verified in browser QA: 0 `DELETE /accounts/:id` calls while opening the confirmation only.
+
+## Commands Run And Results
+
+- `npm --prefix ui-next run test -- src/features/accounts src/app/App.test.tsx`: passed, 7 files and 24 tests.
+- `npm --prefix ui-next run test`: passed, 16 files and 67 tests.
+- `npm --prefix ui-next run typecheck`: passed.
+- `npm --prefix ui-next run build`: passed.
+- `bun run lint`: passed.
+- `bun run build`: passed in the clean worktree.
+- `node --experimental-strip-types scripts/check-ui-next-route.ts`: passed.
+
+## Browser QA Status
+
+- Browser automation used headless Microsoft Edge through Chrome DevTools Protocol, equivalent browser coverage because
+  Playwright was not installed in this repo package.
+- Desktop 1440x900: passed; no horizontal overflow, account hub list/detail/actions rendered, QR prepare did not stream.
+- Tablet 768x1024: passed; stacked account layout rendered without horizontal overflow.
+- Mobile 390x844: passed; stacked cards, filter buttons, destructive confirmation, and QR controls remained usable.
+- Console result: 0 errors and 0 warnings.
+- Screenshot evidence:
+  - `docs/frontend-qa/ui-next-account-operations-desktop-1440.png`
+  - `docs/frontend-qa/ui-next-account-operations-tablet-768.png`
+  - `docs/frontend-qa/ui-next-account-operations-mobile-390.png`
+
+## Accessibility And Production Checks
+
+- Primary controls are semantic buttons or links.
+- Account search uses a visible label.
+- QR image has contextual alt text when rendered.
+- Destructive remove action requires a second confirmation click.
+- Empty, loading, error, filtered, selected, remove-confirmation, and QR-prepared states are represented in tests or
+  browser QA.
+- Text wraps with scoped min-width/overflow rules; no viewport-scaled font sizing was added.
+
+## Known Limitations
+
+- Credentialed QR scan and real Zalo login completion were not exercised.
+- Browser account-list/detail QA used mocked account data; the live worktree server had an empty `/accounts` response.
+- The legacy `/ui` account workflow remains available for account actions not covered by this hub.
+- `AI`, `Sự kiện`, and `API/Công cụ` remain separate full-parity tracks.
+
+Date: 2026-06-23
+
 ## UI Next Message Draft Panel
 
 ## Request Summary

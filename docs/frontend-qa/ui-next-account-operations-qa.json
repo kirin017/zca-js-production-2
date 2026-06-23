@@ -1,0 +1,67 @@
+{
+  "checkedAt": "2026-06-23T07:10:57.860Z",
+  "url": "http://localhost:3339/ui-next",
+  "mockedAccounts": [
+    "bot-active",
+    "bot-offline",
+    "bot-runtime"
+  ],
+  "consoleMessages": [],
+  "deleteCalls": [],
+  "viewports": [
+    {
+      "viewport": "desktop",
+      "width": 1440,
+      "height": 900,
+      "maxScrollWidth": 1425,
+      "bodyScrollWidth": 1425,
+      "documentScrollWidth": 1425,
+      "hasHorizontalOverflow": false,
+      "heading": true,
+      "confirmText": true,
+      "qrPrepared": true,
+      "eventSourceUrlCount": 0,
+      "accountButtons": 3,
+      "detailColumnWidth": 631,
+      "layoutWidth": 1113
+    },
+    {
+      "viewport": "tablet",
+      "width": 768,
+      "height": 1024,
+      "maxScrollWidth": 753,
+      "bodyScrollWidth": 753,
+      "documentScrollWidth": 753,
+      "hasHorizontalOverflow": false,
+      "heading": true,
+      "confirmText": true,
+      "qrPrepared": true,
+      "eventSourceUrlCount": 0,
+      "accountButtons": 3,
+      "detailColumnWidth": 721,
+      "layoutWidth": 721
+    },
+    {
+      "viewport": "mobile",
+      "width": 390,
+      "height": 844,
+      "maxScrollWidth": 390,
+      "bodyScrollWidth": 390,
+      "documentScrollWidth": 390,
+      "hasHorizontalOverflow": false,
+      "heading": true,
+      "confirmText": true,
+      "qrPrepared": true,
+      "eventSourceUrlCount": 0,
+      "accountButtons": 3,
+      "detailColumnWidth": 358,
+      "layoutWidth": 358
+    }
+  ],
+  "screenshots": [
+    "docs/frontend-qa/ui-next-account-operations-desktop-1440.png",
+    "docs/frontend-qa/ui-next-account-operations-tablet-768.png",
+    "docs/frontend-qa/ui-next-account-operations-mobile-390.png"
+  ],
+  "failures": []
+}
