@@ -3,6 +3,28 @@
 This file satisfies the local frontend audit skill requirement. Current guidance is kept in this file and
 `docs/DESIGN_SYSTEM_NOTES.md`; superseded frontend reports were moved to `docs/archive/legacy-reports/`.
 
+## UI Next Tools Phase 1 Quick Loaders Addendum
+
+Date: 2026-06-24
+
+Requested scope: continue closing the legacy Data workspace parity gap by bringing the remaining Phase 1 quick dataset
+loaders from `/ui` into `/ui-next` Tools.
+
+Current state:
+
+- Legacy `/ui` Data has quick loaders for phone leads, group candidates, group members, action queue, and conversation
+  events.
+- `/ui-next` Tools already supports the action queue loader plus local dataset preview/export/delete.
+- Operators still need legacy `/ui` for the other four Phase 1 review datasets.
+
+Implementation direction:
+
+- Add read-only quick loaders for `Khách SĐT`, `Nhóm ứng viên`, `Thành viên nhóm`, and `Sự kiện hội thoại`.
+- Reuse the existing `GET /phase1/*` endpoints and the current local dataset normalization/persistence flow.
+- Keep all loaders client-side and review-only; do not add queue mutation, approval, send, or post behavior.
+- Verify all five quick loaders together, localStorage persistence, responsive button wrapping, table scroll behavior,
+  and console health at 1440x900, 768x1024, and 390x844.
+
 ## UI Next Tools Phase 1 Dataset Loader Addendum
 
 Date: 2026-06-24

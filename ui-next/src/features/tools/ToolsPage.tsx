@@ -28,11 +28,39 @@ const TOOLS_DATASET_COLUMN_LIMIT = 30;
 
 const PHASE1_DATASET_LOADERS = [
     {
+        id: "phoneLeads",
+        label: "Khách SĐT",
+        path: "phone-leads",
+        method: "phase1_phoneLeads",
+        ariaLabel: "Load Phase 1 phone leads dataset",
+    },
+    {
+        id: "groupCandidates",
+        label: "Nhóm ứng viên",
+        path: "group-candidates",
+        method: "phase1_groupCandidates",
+        ariaLabel: "Load Phase 1 group candidates dataset",
+    },
+    {
+        id: "groupMembers",
+        label: "Thành viên nhóm",
+        path: "group-members",
+        method: "phase1_groupMembers",
+        ariaLabel: "Load Phase 1 group members dataset",
+    },
+    {
         id: "actionQueue",
         label: "Hàng đợi thao tác",
         path: "action-queue",
         method: "phase1_actionQueue",
         ariaLabel: "Load Phase 1 action queue dataset",
+    },
+    {
+        id: "conversationEvents",
+        label: "Sự kiện hội thoại",
+        path: "conversation-events",
+        method: "phase1_conversationEvents",
+        ariaLabel: "Load Phase 1 conversation events dataset",
     },
 ] as const;
 

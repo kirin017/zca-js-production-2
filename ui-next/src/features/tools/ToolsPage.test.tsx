@@ -238,6 +238,73 @@ describe("ToolsPage", () => {
         expect(localStorage.getItem("zca_ui_next_tools_datasets_v1")).toContain("act_1");
     });
 
+    it("loads the remaining legacy Phase 1 quick datasets as local datasets", async () => {
+        const phase1Rows: Record<string, unknown[]> = {
+            "/phase1/phone-leads": [{ phone: "0901000001", name: "Lead One" }],
+            "/phase1/group-candidates": [{ group_id: "group_1", group_name: "Nhóm nguồn 1" }],
+            "/phase1/group-members": [{ group_id: "group_1", user_id: "uid_member_1", display_name: "Member One" }],
+            "/phase1/conversation-events": [{ event_id: "evt_1", conversation_id: "conv_1", type: "message" }],
+        };
+        const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+            const url = String(input);
+            if (url === "/accounts") return ok([account]);
+            if (url === "/openapi.json") return raw(openApi);
+            if (url === "/method-status") return ok({ getAllGroups: { status: "ok" }, getOwnId: { status: "ok" } });
+            if (url === "/ui/mcp/status") return ok({ bot1: { connected: false, toolCount: 0 } });
+            if (url in phase1Rows) return ok(phase1Rows[url]);
+            return ok([]);
+        });
+        vi.stubGlobal("fetch", fetchMock);
+
+        const user = userEvent.setup();
+        render(<App />);
+
+        await user.click(screen.getByRole("button", { name: "API/Công cụ" }));
+
+        const loaders = [
+            {
+                aria: "Load Phase 1 phone leads dataset",
+                title: "Khách SĐT",
+                column: "phone",
+                value: "0901000001",
+            },
+            {
+                aria: "Load Phase 1 group candidates dataset",
+                title: "Nhóm ứng viên",
+                column: "group_name",
+                value: "Nhóm nguồn 1",
+            },
+            {
+                aria: "Load Phase 1 group members dataset",
+                title: "Thành viên nhóm",
+                column: "user_id",
+                value: "uid_member_1",
+            },
+            {
+                aria: "Load Phase 1 conversation events dataset",
+                title: "Sự kiện hội thoại",
+                column: "event_id",
+                value: "evt_1",
+            },
+        ];
+
+        for (const loader of loaders) {
+            await user.click(await screen.findByRole("button", { name: loader.aria }));
+
+            expect(await screen.findByText(`Dataset loaded from ${loader.title}.`)).toBeInTheDocument();
+            const datasets = screen.getByLabelText("Local datasets");
+            expect(within(datasets).getByText(loader.title)).toBeInTheDocument();
+            expect(screen.getAllByText(loader.column).length).toBeGreaterThan(0);
+            expect(screen.getAllByText(loader.value).length).toBeGreaterThan(0);
+        }
+
+        const storedDatasets = localStorage.getItem("zca_ui_next_tools_datasets_v1") ?? "";
+        expect(storedDatasets).toContain("0901000001");
+        expect(storedDatasets).toContain("Nhóm nguồn 1");
+        expect(storedDatasets).toContain("uid_member_1");
+        expect(storedDatasets).toContain("evt_1");
+    });
+
     it("connects and disconnects Zalo MCP for the selected account without auto-running on render", async () => {
         let connected = false;
         const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {

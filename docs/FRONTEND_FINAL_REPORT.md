@@ -6,6 +6,60 @@ artifacts.
 
 Date: 2026-06-23
 
+## UI Next Tools Phase 1 Quick Loaders
+
+Date: 2026-06-24
+
+## Request Summary
+
+Continue integrating the legacy Data workspace into `/ui-next` by adding the remaining Phase 1 quick dataset loaders
+beside the action queue loader.
+
+## Implementation Summary
+
+- Added `Khách SĐT`, `Nhóm ứng viên`, `Thành viên nhóm`, and `Sự kiện hội thoại` loaders to the Tools Local datasets
+  panel.
+- Reused the same read-only `GET /phase1/*` dataset API wrapper and local dataset workspace introduced for action
+  queue.
+- The Phase 1 loader set now covers the legacy `/ui` Data quick loaders: phone leads, group candidates, group members,
+  action queue, and conversation events.
+- Kept the change review-only. The loaders do not create, approve, run, send, or post anything.
+
+## Files Changed
+
+- `ui-next/src/features/tools/ToolsPage.tsx`
+- `ui-next/src/features/tools/ToolsPage.test.tsx`
+- `docs/FRONTEND_AUDIT.md`
+- `docs/FRONTEND_FINAL_REPORT.md`
+- `docs/frontend-qa/ui-next-tools-phase1-all-datasets-desktop-1440.png`
+- `docs/frontend-qa/ui-next-tools-phase1-all-datasets-tablet-768.png`
+- `docs/frontend-qa/ui-next-tools-phase1-all-datasets-mobile-390.png`
+
+## Validation Status
+
+- TDD check failed first because `Load Phase 1 phone leads dataset` did not exist, then passed after implementation.
+- Focused Tools tests passed with 1 file and 8 tests.
+- Full `ui-next` tests passed with 28 files and 164 tests.
+- UI Next build/typecheck passed.
+- Browser QA passed at 1440x900, 768x1024, and 390x844 with no horizontal page overflow.
+- Browser console capture returned `0` warnings/errors during the five-loader workflow.
+
+## Browser QA Evidence
+
+- Route checked: `http://localhost:3324/ui-next?qa=tools-phase1-all-datasets-*` -> `API/Công cụ`.
+- Runtime mock returned one row for each Phase 1 dataset endpoint because the existing Playwright context already had
+  prior QA fetch mocks installed.
+- Verified five loader buttons, success message for `Sự kiện hội thoại`, five saved local datasets, representative
+  dataset values in `zca_ui_next_tools_datasets_v1`, responsive button wrapping, and table preview scroll behavior.
+- Screenshot evidence:
+  - `docs/frontend-qa/ui-next-tools-phase1-all-datasets-desktop-1440.png`
+  - `docs/frontend-qa/ui-next-tools-phase1-all-datasets-tablet-768.png`
+  - `docs/frontend-qa/ui-next-tools-phase1-all-datasets-mobile-390.png`
+
+## Known Limitations
+
+- The quick loaders are still browser-local datasets. Shared/backend dataset storage remains a separate parity item.
+
 ## UI Next Tools Phase 1 Dataset Loader
 
 Date: 2026-06-24
