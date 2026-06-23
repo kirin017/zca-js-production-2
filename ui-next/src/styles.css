@@ -845,6 +845,7 @@ textarea {
     padding-top: 14px;
 }
 
+.post-template-data-block,
 .post-workbook-block {
     display: grid;
     gap: 12px;
@@ -854,6 +855,7 @@ textarea {
     padding: 12px;
 }
 
+.post-template-data-block header,
 .post-workbook-block header {
     display: flex;
     flex-wrap: wrap;
@@ -862,6 +864,7 @@ textarea {
     gap: 10px;
 }
 
+.post-template-data-block h3,
 .post-workbook-block h3 {
     margin: 0;
     font-size: 14px;

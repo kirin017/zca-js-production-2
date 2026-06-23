@@ -515,6 +515,72 @@ describe("PostWorkbench", () => {
         expect(screen.getByText(/Xin Nhom An Lanh - Prompt anh workbook/i)).toBeInTheDocument();
     });
 
+    it("uses pasted placeholder rows to preview and queue group posts", async () => {
+        const createdBodies: unknown[] = [];
+        const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+            const url = String(input);
+            if (url === "/phase1/invite-source-groups") {
+                return ok([
+                    {
+                        source_group_id: "src_match",
+                        source_group_name: "Nhom An Lanh",
+                        source_account: "bot_1",
+                    },
+                ]);
+            }
+            if (url === "/phase1/action-queue" && init?.method === "POST") {
+                const body = JSON.parse(String(init.body));
+                createdBodies.push(body);
+                return ok({ action_id: "act_src_match", type: "post_group", status: "queued" });
+            }
+            return ok({ rows: [], counts: { generated: 0, saved: 0, skipped: 0, errors: 0 }, updates: [] });
+        });
+        vi.stubGlobal("fetch", fetchMock);
+
+        const user = userEvent.setup();
+        render(<PostWorkbench />);
+
+        expect(await screen.findByText("Nhom An Lanh")).toBeInTheDocument();
+        fireEvent.change(screen.getByLabelText("Dữ liệu placeholder CSV/TSV/JSON"), {
+            target: {
+                value: "Nhóm Zalo final\tCTA/chuyển đổi\nNhom An Lanh\tĐặt deal hôm nay",
+            },
+        });
+        fireEvent.change(screen.getByLabelText("Tài khoản đăng"), { target: { value: "bot_1" } });
+        fireEvent.change(screen.getByLabelText("Campaign đăng bài"), { target: { value: "post_june" } });
+        fireEvent.change(screen.getByLabelText("Nội dung đăng nhóm"), {
+            target: { value: "CTA {{CTA/chuyển đổi}} cho {{source_group_name}}" },
+        });
+        await user.click(screen.getByLabelText("Chọn nhóm src_match"));
+
+        expect(screen.getByText("Placeholder bài đăng: OK")).toBeInTheDocument();
+        expect(screen.getByText(/CTA Đặt deal hôm nay cho Nhom An Lanh/i)).toBeInTheDocument();
+
+        await user.click(screen.getByRole("button", { name: "Tạo hàng đợi chờ duyệt" }));
+
+        await waitFor(() => {
+            expect(screen.getByText(/Đã tạo 1 job đăng bài chờ duyệt/i)).toBeInTheDocument();
+        });
+        expect(createdBodies).toEqual([
+            {
+                type: "post_group",
+                account_id: "bot_1",
+                target_type: "group",
+                target_id: "src_match",
+                campaign_id: "post_june",
+                payload: {
+                    message: "CTA {{CTA/chuyển đổi}} cho {{source_group_name}}",
+                    attachments: [],
+                    template_variables: expect.objectContaining({
+                        source_group_id: "src_match",
+                        source_group_name: "Nhom An Lanh",
+                        "CTA/chuyển đổi": "Đặt deal hôm nay",
+                    }),
+                },
+            },
+        ]);
+    });
+
     it("creates queued post_group actions for selected groups without running them", async () => {
         const createdBodies: unknown[] = [];
         const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {

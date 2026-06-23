@@ -17,7 +17,13 @@ import {
     parseContentReviewRowsFromText,
     summarizeContentReviewRows,
 } from "./contentReviewModel";
-import { filterSourceGroups, templateVariableLookup, unresolvedTemplateTokens } from "./workbenchUtils";
+import {
+    filterSourceGroups,
+    findTemplateRowForGroup,
+    parseTemplateRowsText,
+    templateVariableLookup,
+    unresolvedTemplateTokens,
+} from "./workbenchUtils";
 
 function errorMessage(error: unknown) {
     return error instanceof ApiError ? error.message : String(error);
@@ -204,10 +210,18 @@ function postTemplateVariablesForGroup(
     groupId: string,
     groups: InviteSourceGroup[],
     variablesByGroup: Record<string, Record<string, string>>,
+    templateRows: Record<string, string>[],
+    matchColumn: string,
 ) {
+    const group = groups.find((item) => item.source_group_id === groupId);
     return {
         ...sourceGroupTemplateVariables(groupId, groups),
         ...(variablesByGroup[groupId] ?? {}),
+        ...(findTemplateRowForGroup(
+            { groupId, groupName: group?.source_group_name },
+            templateRows,
+            matchColumn,
+        ) ?? {}),
     };
 }
 
@@ -218,6 +232,7 @@ function renderTemplateWithVariables(message: string, variables: Record<string, 
 }
 
 const defaultContentReviewRows = `${CONTENT_REVIEW_REQUIRED_HEADERS.join("\t")}\n`;
+const defaultPostTemplateRows = "Nhóm Zalo final\tCTA/chuyển đổi\n";
 
 export function PostWorkbench() {
     const [sheetUrl, setSheetUrl] = useState("");
@@ -235,6 +250,8 @@ export function PostWorkbench() {
     const [postMessage, setPostMessage] = useState("");
     const [postAttachmentsText, setPostAttachmentsText] = useState("");
     const [postTemplateVariablesByGroup, setPostTemplateVariablesByGroup] = useState<Record<string, Record<string, string>>>({});
+    const [postTemplateRowsText, setPostTemplateRowsText] = useState(defaultPostTemplateRows);
+    const [postTemplateMatchColumn, setPostTemplateMatchColumn] = useState("Nhóm Zalo final");
     const [postQueueMessage, setPostQueueMessage] = useState("Tải nhóm trước khi tạo hàng đợi đăng bài.");
     const [postQueueBusy, setPostQueueBusy] = useState(false);
     const [contentRowsText, setContentRowsText] = useState(defaultContentReviewRows);
@@ -248,6 +265,7 @@ export function PostWorkbench() {
     const [contentReviewBusy, setContentReviewBusy] = useState<"generate" | "finalize" | "library" | undefined>();
 
     const draftUnresolved = unresolvedTemplateTokens(draft);
+    const parsedPostTemplateRows = useMemo(() => parseTemplateRowsText(postTemplateRowsText), [postTemplateRowsText]);
     const parsedContentRows = useMemo(() => parseContentReviewRowsFromText(contentRowsText), [contentRowsText]);
     const contentSummary = useMemo(() => summarizeContentReviewRows(parsedContentRows.rows), [parsedContentRows.rows]);
     const contentReviewSchedule = useMemo(
@@ -282,7 +300,13 @@ export function PostWorkbench() {
             ? selectedPostGroupIds
             : filteredPostGroups.slice(0, 3).map((group) => group.source_group_id);
         return groupIds.slice(0, 5).map((groupId) => {
-            const variables = postTemplateVariablesForGroup(groupId, postGroups, postTemplateVariablesByGroup);
+            const variables = postTemplateVariablesForGroup(
+                groupId,
+                postGroups,
+                postTemplateVariablesByGroup,
+                parsedPostTemplateRows.rows,
+                postTemplateMatchColumn,
+            );
             return {
                 groupId,
                 label: variables.source_group_name || groupId,
@@ -290,7 +314,15 @@ export function PostWorkbench() {
                 rendered: renderTemplateWithVariables(postText, variables),
             };
         });
-    }, [filteredPostGroups, postGroups, postMessage, postTemplateVariablesByGroup, selectedPostGroupIds]);
+    }, [
+        filteredPostGroups,
+        parsedPostTemplateRows.rows,
+        postGroups,
+        postMessage,
+        postTemplateMatchColumn,
+        postTemplateVariablesByGroup,
+        selectedPostGroupIds,
+    ]);
 
     async function loadPostGroups(successMessage?: string) {
         try {
@@ -337,7 +369,13 @@ export function PostWorkbench() {
         const unresolvedByGroup = postText
             ? selectedPostGroupIds
                 .map((groupId) => {
-                    const variables = postTemplateVariablesForGroup(groupId, postGroups, postTemplateVariablesByGroup);
+                    const variables = postTemplateVariablesForGroup(
+                        groupId,
+                        postGroups,
+                        postTemplateVariablesByGroup,
+                        parsedPostTemplateRows.rows,
+                        postTemplateMatchColumn,
+                    );
                     const unresolved = unresolvedTemplateTokens(postText, variables);
                     return {
                         groupId,
@@ -362,7 +400,13 @@ export function PostWorkbench() {
         try {
             for (const groupId of selectedPostGroupIds) {
                 try {
-                    const templateVariables = postTemplateVariablesForGroup(groupId, postGroups, postTemplateVariablesByGroup);
+                    const templateVariables = postTemplateVariablesForGroup(
+                        groupId,
+                        postGroups,
+                        postTemplateVariablesByGroup,
+                        parsedPostTemplateRows.rows,
+                        postTemplateMatchColumn,
+                    );
                     await campaignApi.createAction({
                         type: "post_group",
                         account_id: accountId,
@@ -580,6 +624,39 @@ export function PostWorkbench() {
                         Draft preview
                         <textarea value={draft} onChange={(event) => setDraft(event.target.value)} rows={6} />
                     </label>
+                    <div className="post-template-data-block">
+                        <header>
+                            <h3>Dữ liệu placeholder</h3>
+                            <Badge tone={parsedPostTemplateRows.rows.length ? "info" : "neutral"}>
+                                {parsedPostTemplateRows.rows.length} dòng
+                            </Badge>
+                        </header>
+                        <label>
+                            Cột match placeholder
+                            <input
+                                value={postTemplateMatchColumn}
+                                onChange={(event) => setPostTemplateMatchColumn(event.target.value)}
+                                placeholder="Nhóm Zalo final"
+                            />
+                        </label>
+                        <label>
+                            Dữ liệu placeholder CSV/TSV/JSON
+                            <textarea
+                                value={postTemplateRowsText}
+                                onChange={(event) => setPostTemplateRowsText(event.target.value)}
+                                rows={5}
+                                spellCheck={false}
+                                placeholder={"Nhóm Zalo final\tCTA/chuyển đổi\nNhom An Lanh\tĐặt deal hôm nay"}
+                            />
+                        </label>
+                        {parsedPostTemplateRows.error ? (
+                            <div className="validation-danger">Dữ liệu placeholder lỗi: {parsedPostTemplateRows.error}</div>
+                        ) : (
+                            <p className="muted-text">
+                                Đang dùng {parsedPostTemplateRows.rows.length} dòng placeholder đã paste.
+                            </p>
+                        )}
+                    </div>
                     <Button variant="primary" onClick={loadWorkbook} disabled={workbookBusy}>
                         Load workbook
                     </Button>

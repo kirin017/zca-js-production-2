@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { filterQueueItems, filterSourceGroups, hasUnsafeZaloLink, unresolvedTemplateTokens } from "./workbenchUtils";
+import {
+    filterQueueItems,
+    filterSourceGroups,
+    findTemplateRowForGroup,
+    hasUnsafeZaloLink,
+    parseTemplateRowsText,
+    unresolvedTemplateTokens,
+} from "./workbenchUtils";
 
 describe("workbenchUtils", () => {
     it("filters source groups by search and status", () => {
@@ -29,6 +36,28 @@ describe("workbenchUtils", () => {
                 workbook_group_name: "Nhom An Lanh",
             }),
         ).toEqual(["missing"]);
+    });
+
+    it("parses pasted placeholder rows and matches them by group name", () => {
+        const parsed = parseTemplateRowsText("Nhóm Zalo final\tCTA/chuyển đổi\nNhom An Lanh\tĐặt deal hôm nay");
+
+        expect(parsed.headers).toEqual(["Nhóm Zalo final", "CTA/chuyển đổi"]);
+        expect(parsed.rows).toEqual([
+            {
+                "Nhóm Zalo final": "Nhom An Lanh",
+                "CTA/chuyển đổi": "Đặt deal hôm nay",
+            },
+        ]);
+        expect(
+            findTemplateRowForGroup(
+                { groupId: "src_match", groupName: "Nhom An Lanh" },
+                parsed.rows,
+                "Nhóm Zalo final",
+            ),
+        ).toEqual({
+            "Nhóm Zalo final": "Nhom An Lanh",
+            "CTA/chuyển đổi": "Đặt deal hôm nay",
+        });
     });
 
     it("detects unsafe Zalo links", () => {

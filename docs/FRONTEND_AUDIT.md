@@ -3,6 +3,30 @@
 This file satisfies the local frontend audit skill requirement. Current guidance is kept in this file and
 `docs/DESIGN_SYSTEM_NOTES.md`; superseded frontend reports were moved to `docs/archive/legacy-reports/`.
 
+## UI Next Post Placeholder Rows Addendum
+
+Date: 2026-06-24
+
+Requested scope: continue closing the legacy group-post parity gap by supporting pasted placeholder rows for per-group
+post rendering and queue variables.
+
+Current state:
+
+- Legacy `/ui` lets operators paste CSV/TSV/JSON placeholder rows, choose a match column, preview rendered post copy per
+  group, and queue `post_group` actions with `payload.template_variables`.
+- `/ui-next` can carry workbook variables, but it cannot yet use a separate copied Sheet/table of placeholders for
+  ad-hoc group post personalization.
+- Operators still need the old console when the post template needs values from a manually prepared row table rather
+  than from the workbook parser.
+
+Implementation direction:
+
+- Add a lightweight parser for pasted CSV, TSV, or JSON placeholder rows.
+- Match rows by source group ID first, then by the selected group-name column such as `Nhóm Zalo final`.
+- Merge matched row variables with source group and workbook variables before preview and queue creation.
+- Keep unresolved placeholder blocking before the action queue API call.
+- Keep the UI as a compact block in the existing Post workbench, with responsive wrapping and no live posting.
+
 ## UI Next Workbook Template Variables Addendum
 
 Date: 2026-06-24

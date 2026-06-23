@@ -6,6 +6,89 @@ artifacts.
 
 Date: 2026-06-23
 
+## UI Next Post Placeholder Rows Workflow
+
+Date: 2026-06-24
+
+## Request Summary
+
+Continue integrating legacy group-post parity into `/ui-next` by supporting pasted placeholder rows so MKT can prepare
+CSV/TSV/JSON values by date/time, preview resolved copy, and queue posts for review.
+
+## Implementation Summary
+
+- Added a lightweight CSV/TSV/JSON parser for pasted placeholder rows in `workbenchUtils`.
+- Added group-row matching by source group ID first, then by the selected match column such as `Nhóm Zalo final`.
+- Merged pasted row values with source-group and workbook variables before post preview and queue creation.
+- Added a compact `Dữ liệu placeholder` block to `Chiến dịch -> Đăng bài` with match-column input, row count, and parse
+  error feedback.
+- Preserved queue-only safety: unresolved placeholders block queue creation, and no approve/run API is called.
+
+## Files Changed
+
+- `ui-next/src/features/campaigns/workbenches/PostWorkbench.tsx`
+- `ui-next/src/features/campaigns/workbenches/PostWorkbench.test.tsx`
+- `ui-next/src/features/campaigns/workbenches/workbenchUtils.ts`
+- `ui-next/src/features/campaigns/workbenches/workbenchUtils.test.ts`
+- `ui-next/src/styles.css`
+- `docs/FRONTEND_AUDIT.md`
+- `docs/FRONTEND_FINAL_REPORT.md`
+- `docs/frontend-qa/ui-next-post-placeholder-rows-desktop-1440.png`
+- `docs/frontend-qa/ui-next-post-placeholder-rows-tablet-768.png`
+- `docs/frontend-qa/ui-next-post-placeholder-rows-mobile-390.png`
+
+## Validation Status
+
+- Targeted TDD checks failed first for missing parser exports and missing placeholder-row UI, then passed after
+  implementation.
+- Full UI test suite passed with 27 files and 116 tests.
+- Browser QA mocked accounts, source groups, workbook plan loading, and action queue creation. The flow pasted a TSV
+  row with `CTA/chuyển đổi`, rendered the personalized preview, and queued one `post_group` action with row variables
+  inside `payload.template_variables`.
+- Desktop 1440x900, tablet 768x1024, and mobile 390x844 passed with no console errors/warnings, no page-level
+  horizontal overflow, visible preview, visible placeholder OK state, and visible queue confirmation.
+
+## Commands Run And Results
+
+- `npm --prefix ui-next run test -- workbenchUtils.test.ts -t "parses pasted placeholder rows"`: failed first, then
+  passed.
+- `npm --prefix ui-next run test -- PostWorkbench.test.tsx -t "uses pasted placeholder rows"`: failed first, then
+  passed.
+- `npm --prefix ui-next run test -- PostWorkbench.test.tsx`: passed, 11 tests.
+- `npm --prefix ui-next run test -- workbenchUtils.test.ts`: passed, 6 tests.
+- `npm --prefix ui-next run test`: passed, 27 files and 116 tests.
+- `npm --prefix ui-next run build`: passed; includes UI Next typecheck.
+- `bun run lint`: passed.
+- `bun run build`: passed.
+
+## Browser QA Evidence
+
+- Route checked: `http://localhost:3324/ui-next` -> `Chiến dịch` -> `Đăng bài`.
+- Pasted placeholder data:
+  `Nhóm Zalo final\tCTA/chuyển đổi\nNhom An Lanh\tĐặt deal hôm nay`.
+- Verified preview text: `CTA Đặt deal hôm nay cho Nhom An Lanh`.
+- Verified queue request payload:
+  - `POST /phase1/action-queue` with `type: "post_group"`, `target_type: "group"`, `target_id: "src_match"`,
+    `campaign_id: "post_june"`, raw template `payload.message`, and `payload.template_variables` containing
+    `source_group_id`, `source_group_name`, `Nhóm Zalo final`, and `CTA/chuyển đổi`.
+- Verified no calls to `/phase1/action-queue/run-next` or action approve routes.
+- Screenshot evidence:
+  - `docs/frontend-qa/ui-next-post-placeholder-rows-desktop-1440.png`
+  - `docs/frontend-qa/ui-next-post-placeholder-rows-tablet-768.png`
+  - `docs/frontend-qa/ui-next-post-placeholder-rows-mobile-390.png`
+
+## Accessibility And Production Checks
+
+- Native labels remain intact for match-column and placeholder-data controls.
+- Parse errors and unresolved placeholders are shown before the action queue API is called.
+- The placeholder block uses the existing workbench panel styling and wraps safely on mobile.
+- The rendered preview remains visible text in the validation panel.
+
+## Known Limitations
+
+- Browser QA used mocked endpoints; no live Zalo post action was created or run.
+- This slice supports pasted CSV/TSV/JSON placeholder rows. Direct "nạp sheet từ URL" remains for a later slice.
+
 ## UI Next Workbook Template Variables Workflow
 
 Date: 2026-06-24
