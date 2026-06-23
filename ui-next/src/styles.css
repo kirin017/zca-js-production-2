@@ -915,6 +915,82 @@ textarea {
     width: 28%;
 }
 
+.queue-bulk-panel {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.queue-kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+}
+
+.queue-kpi-grid button {
+    display: grid;
+    min-width: 0;
+    gap: 4px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.03);
+    color: var(--text);
+    padding: 10px;
+    text-align: left;
+    cursor: pointer;
+}
+
+.queue-kpi-grid button:hover {
+    border-color: var(--primary);
+}
+
+.queue-kpi-grid span,
+.queue-kpi-grid small {
+    color: var(--muted);
+    font-size: 12px;
+    overflow-wrap: anywhere;
+}
+
+.queue-kpi-grid strong {
+    font-size: 22px;
+}
+
+.queue-review-table {
+    min-width: 1180px;
+}
+
+.queue-review-table strong {
+    display: block;
+}
+
+.queue-json-panel {
+    display: grid;
+    gap: 10px;
+    margin-top: 14px;
+}
+
+.queue-json-panel h3 {
+    margin: 0;
+    font-size: 14px;
+}
+
+.queue-json-panel pre {
+    max-height: 320px;
+    margin: 0;
+    overflow: auto;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: #07101c;
+    color: #dbeafe;
+    padding: 10px;
+    font-family: "Cascadia Mono", "SFMono-Regular", Consolas, monospace;
+    font-size: 12px;
+    line-height: 1.5;
+    white-space: pre-wrap;
+    word-break: break-word;
+}
+
 .invite-message-preview {
     margin: 0;
     overflow-wrap: anywhere;
@@ -1717,6 +1793,10 @@ textarea {
 
     .invite-message-editor .ui-button {
         width: 100%;
+    }
+
+    .queue-kpi-grid {
+        grid-template-columns: 1fr;
     }
 
     .message-campaign-limits {

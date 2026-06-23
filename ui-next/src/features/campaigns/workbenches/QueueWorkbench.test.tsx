@@ -1,0 +1,142 @@
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { QueueWorkbench } from "./QueueWorkbench";
+
+function ok(data: unknown) {
+    return new Response(JSON.stringify({ ok: true, data }));
+}
+
+const queueItems = [
+    {
+        action_id: "act_queued",
+        type: "send_message",
+        status: "queued",
+        account_id: "acc_1",
+        campaign_id: "camp_june",
+        template_id: "tmpl_dm",
+        target_type: "user",
+        target_id: "uid_1",
+        payload: { message: "Xin chao An" },
+        created_at: "2026-06-23T08:00:00.000Z",
+        updated_at: "2026-06-23T08:01:00.000Z",
+    },
+    {
+        action_id: "act_approved",
+        type: "post_group",
+        status: "approved",
+        account_id: "acc_2",
+        campaign_id: "camp_post",
+        template_id: "tmpl_post",
+        target_type: "group",
+        target_id: "gid_1",
+        payload: { message: "Bai dang nhom" },
+        created_at: "2026-06-23T07:00:00.000Z",
+        updated_at: "2026-06-23T07:01:00.000Z",
+    },
+    {
+        action_id: "act_failed",
+        type: "invite_group",
+        status: "failed",
+        account_id: "acc_1",
+        campaign_id: "camp_june",
+        target_type: "group",
+        target_id: "gid_2",
+        error: "Daily limit reached",
+        created_at: "2026-06-23T06:00:00.000Z",
+        updated_at: "2026-06-23T06:01:00.000Z",
+    },
+] as const;
+
+afterEach(() => {
+    vi.restoreAllMocks();
+});
+
+describe("QueueWorkbench", () => {
+    it("filters queue items, bulk-approves selected queued actions, and opens JSON detail", async () => {
+        const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+            const url = String(input);
+            if (url === "/phase1/action-queue") return ok(queueItems);
+            if (url === "/phase1/action-queue/act_queued/approve") {
+                expect(JSON.parse(String(init?.body))).toEqual({});
+                return ok({ ...queueItems[0], status: "approved" });
+            }
+            return ok({});
+        });
+        vi.stubGlobal("fetch", fetchMock);
+
+        const user = userEvent.setup();
+        render(<QueueWorkbench />);
+
+        expect(await screen.findByText("act_queued")).toBeInTheDocument();
+        expect(screen.getByText("act_approved")).toBeInTheDocument();
+        expect(screen.getByText("act_failed")).toBeInTheDocument();
+        expect(screen.getByText("1 chờ + 1 đã duyệt")).toBeInTheDocument();
+
+        fireEvent.change(screen.getByLabelText(/Lọc loại/i), { target: { value: "send_message" } });
+        fireEvent.change(screen.getByLabelText(/Campaign ID/i), { target: { value: "camp_june" } });
+        fireEvent.change(screen.getByLabelText(/Tìm action/i), { target: { value: "uid_1" } });
+
+        expect(screen.getByText("act_queued")).toBeInTheDocument();
+        expect(screen.queryByText("act_approved")).not.toBeInTheDocument();
+
+        await user.click(screen.getByLabelText("Chọn act_queued"));
+        await user.click(screen.getByRole("button", { name: /Duyệt đã chọn/i }));
+        await waitFor(() => {
+            expect(screen.getByText(/Đã duyệt 1\/1 action đã chọn/i)).toBeInTheDocument();
+        });
+
+        expect(fetchMock).not.toHaveBeenCalledWith(
+            "/phase1/action-queue/run-next",
+            expect.objectContaining({ method: "POST" }),
+        );
+
+        await user.click(screen.getByRole("button", { name: /Xem JSON act_queued/i }));
+        expect(screen.getByText(/"target_id": "uid_1"/i)).toBeInTheDocument();
+        expect(screen.getByText(/"message": "Xin chao An"/i)).toBeInTheDocument();
+    });
+
+    it("runs an explicit action separately from account run-next", async () => {
+        const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+            const url = String(input);
+            if (url === "/phase1/action-queue") return ok(queueItems);
+            if (url === "/phase1/action-queue/run-next") {
+                const body = JSON.parse(String(init?.body));
+                return ok({ action_id: body.action_id ?? "act_next", account_id: body.account_id });
+            }
+            return ok({});
+        });
+        vi.stubGlobal("fetch", fetchMock);
+
+        const user = userEvent.setup();
+        render(<QueueWorkbench />);
+
+        expect(await screen.findByText("act_approved")).toBeInTheDocument();
+        const row = screen.getByText("act_approved").closest("tr");
+        expect(row).toBeTruthy();
+
+        await user.click(within(row as HTMLElement).getByRole("button", { name: /Chạy act_approved/i }));
+        await waitFor(() => {
+            expect(fetchMock).toHaveBeenCalledWith(
+                "/phase1/action-queue/run-next",
+                expect.objectContaining({
+                    method: "POST",
+                    body: JSON.stringify({ action_id: "act_approved" }),
+                }),
+            );
+        });
+
+        fireEvent.change(screen.getByLabelText(/Account ID để run-next/i), { target: { value: "acc_2" } });
+        await user.click(screen.getByRole("button", { name: /^Run next$/i }));
+
+        await waitFor(() => {
+            expect(fetchMock).toHaveBeenCalledWith(
+                "/phase1/action-queue/run-next",
+                expect.objectContaining({
+                    method: "POST",
+                    body: JSON.stringify({ account_id: "acc_2" }),
+                }),
+            );
+        });
+    });
+});

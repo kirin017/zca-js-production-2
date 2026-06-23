@@ -169,4 +169,43 @@ describe("campaignApi", () => {
             }),
         );
     });
+
+    it("approves and runs queue actions through the existing action queue routes", async () => {
+        const fetchMock = vi.fn(
+            async () =>
+                new Response(
+                    JSON.stringify({
+                        ok: true,
+                        data: { action_id: "act_1", status: "approved" },
+                    }),
+                ),
+        );
+        vi.stubGlobal("fetch", fetchMock);
+
+        await campaignApi.approveAction("act_1");
+        await campaignApi.runAction("act_1");
+        await campaignApi.runNextAction("acc_1");
+
+        expect(fetchMock).toHaveBeenCalledWith(
+            "/phase1/action-queue/act_1/approve",
+            expect.objectContaining({
+                method: "POST",
+                body: JSON.stringify({}),
+            }),
+        );
+        expect(fetchMock).toHaveBeenCalledWith(
+            "/phase1/action-queue/run-next",
+            expect.objectContaining({
+                method: "POST",
+                body: JSON.stringify({ action_id: "act_1" }),
+            }),
+        );
+        expect(fetchMock).toHaveBeenCalledWith(
+            "/phase1/action-queue/run-next",
+            expect.objectContaining({
+                method: "POST",
+                body: JSON.stringify({ account_id: "acc_1" }),
+            }),
+        );
+    });
 });

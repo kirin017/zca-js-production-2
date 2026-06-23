@@ -66,6 +66,18 @@ export const campaignApi = {
 
     actionQueue: () => apiRequest<ActionQueueItem[]>("/phase1/action-queue"),
 
+    approveAction: (actionId: string) =>
+        apiRequest<ActionQueueItem>(`/phase1/action-queue/${encodeURIComponent(actionId)}/approve`, {
+            method: "POST",
+            body: {},
+        }),
+
+    runAction: (actionId: string) =>
+        apiRequest<Record<string, unknown>>("/phase1/action-queue/run-next", {
+            method: "POST",
+            body: { action_id: actionId },
+        }),
+
     runNextAction: (accountId: string) =>
         apiRequest<Record<string, unknown>>("/phase1/action-queue/run-next", {
             method: "POST",

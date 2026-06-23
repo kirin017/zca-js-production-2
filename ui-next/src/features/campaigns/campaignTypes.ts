@@ -59,10 +59,20 @@ export type ActionQueueItem = {
     type: string;
     status: "queued" | "approved" | "running" | "success" | "failed" | "blocked" | "skipped";
     account_id?: string;
+    target_type?: string;
     campaign_id?: string;
+    template_id?: string;
     target_id?: string;
+    payload?: Record<string, unknown>;
+    reason?: string;
     error?: string;
     result?: unknown;
+    created_at?: string;
+    updated_at?: string;
+    approved_at?: string;
+    started_at?: string;
+    executed_at?: string;
+    attempt_count?: number;
 };
 
 export type ContentReviewRawRow = {

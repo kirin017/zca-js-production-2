@@ -6,6 +6,78 @@ artifacts.
 
 Date: 2026-06-23
 
+## UI Next Queue Review Workflow
+
+## Request Summary
+
+Continue integrating legacy Campaign queue review into `/ui-next`, so operators can approve, run, filter, and inspect
+action queue items without returning to the old console for basic queue audit.
+
+## Implementation Summary
+
+- Added typed API wrappers for queue action approval and explicit action execution.
+- Expanded the action queue type to include target, template, payload, reason, timestamps, and attempt metadata used by
+  the backend/legacy console.
+- Upgraded `Chiến dịch -> Hàng đợi/Kiểm lỗi` with KPI tiles, account/campaign/status/type/search filters, row
+  selection, bulk approval for queued actions, row-level approve/run controls, and an inline JSON detail panel.
+- Preserved safety: approval does not auto-run, and account `Run next` remains an explicit account-scoped action.
+
+## Files Changed
+
+- `ui-next/src/features/campaigns/campaignApi.ts`
+- `ui-next/src/features/campaigns/campaignApi.test.ts`
+- `ui-next/src/features/campaigns/campaignTypes.ts`
+- `ui-next/src/features/campaigns/workbenches/QueueWorkbench.tsx`
+- `ui-next/src/features/campaigns/workbenches/QueueWorkbench.test.tsx`
+- `ui-next/src/features/campaigns/workbenches/workbenchUtils.ts`
+- `ui-next/src/styles.css`
+- `docs/FRONTEND_AUDIT.md`
+- `docs/FRONTEND_FINAL_REPORT.md`
+
+## Validation Status
+
+- Targeted TDD check failed first against missing queue API/UI, then passed with 9 tests.
+- Browser QA mocked only the queue write endpoints, exercised filter/search, bulk approval, JSON inspection, row run, and
+  account run-next, then verified request payloads.
+- Desktop 1440x900, tablet 768x1024, and mobile 390x844 passed with no console warnings/errors, no page-level
+  horizontal overflow, queue table present, JSON detail present, and no undersized buttons.
+
+## Commands Run And Results
+
+- `npm --prefix ui-next run test -- src/features/campaigns/campaignApi.test.ts src/features/campaigns/workbenches/QueueWorkbench.test.tsx`: failed first, then passed with 9 tests.
+- `npm --prefix ui-next run test`: passed, 26 files and 96 tests.
+- `npm --prefix ui-next run build`: passed; includes UI Next typecheck.
+- `bun run lint`: passed.
+- `bun run build`: passed.
+
+## Browser QA Evidence
+
+- Route checked: `http://localhost:3324/ui-next` -> `Chiến dịch` -> `Hàng đợi/Kiểm lỗi`.
+- Verified queue requests:
+  - `POST /phase1/action-queue/act_queued/approve` with `{}`.
+  - `POST /phase1/action-queue/run-next` with `{ "action_id": "act_approved" }`.
+  - `POST /phase1/action-queue/run-next` with `{ "account_id": "acc_2" }`.
+- Screenshot evidence:
+  - `docs/frontend-qa/ui-next-queue-review-desktop-1440.png`
+  - `docs/frontend-qa/ui-next-queue-review-tablet-768.png`
+  - `docs/frontend-qa/ui-next-queue-review-mobile-390.png`
+
+## Accessibility And Production Checks
+
+- Queue filters use visible labels.
+- Row selection and select-all checkboxes use explicit accessible labels.
+- Row run and JSON buttons include action-specific accessible names.
+- The wide queue table remains inside the existing horizontal scroll wrapper; primary row actions were moved near the
+  left side so they are visible in the default table position.
+
+## Known Limitations
+
+- Browser QA mocked queue write endpoints; no live Zalo action was approved or run.
+- Generic action skip/cancel remains old-scope-only because no backend/legacy route exists for it.
+- The queue table still scrolls horizontally for lower-priority metadata on narrow panels.
+
+Date: 2026-06-23
+
 ## UI Next Invite Bulk Review
 
 ## Request Summary

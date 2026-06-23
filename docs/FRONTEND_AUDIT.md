@@ -3,6 +3,30 @@
 This file satisfies the local frontend audit skill requirement. Current guidance is kept in this file and
 `docs/DESIGN_SYSTEM_NOTES.md`; superseded frontend reports were moved to `docs/archive/legacy-reports/`.
 
+## UI Next Queue Review Addendum
+
+Date: 2026-06-23
+
+Requested scope: continue closing parity gaps between the legacy Campaign queue monitor and `/ui-next`, focused on
+making `Chiến dịch -> Hàng đợi/Kiểm lỗi` usable for operator review without creating new backend execution behavior.
+
+Current state:
+
+- `/ui-next` can load the action queue and run the next action for a typed account ID.
+- Legacy `/ui` exposes queue KPI groups, status/type/account/campaign/search filters, row-level approve/run controls,
+  and JSON inspection.
+- Generic action skip/cancel is not an existing legacy/backend contract; skip remains candidate-specific for invite
+  candidates.
+
+Implementation direction:
+
+- Add KPI/filter/search controls and expose the legacy queue fields operators need to inspect actions.
+- Add selected-row approval for queued actions using `POST /phase1/action-queue/:actionId/approve`.
+- Add explicit row-level run using `POST /phase1/action-queue/run-next` with `action_id`, separate from account
+  `run-next`.
+- Add an inline JSON detail panel for payload/error/result debugging.
+- Keep the table responsive with horizontal scroll and do not auto-run after approval.
+
 ## UI Next Invite Bulk Review Addendum
 
 Date: 2026-06-23

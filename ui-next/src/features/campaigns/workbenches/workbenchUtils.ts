@@ -38,14 +38,33 @@ export function hasUnsafeZaloLink(value: string): boolean {
 
 export function filterQueueItems(
     items: ActionQueueItem[],
-    filters: { status?: string; accountId?: string; campaignId?: string; type?: string },
+    filters: { status?: string; accountId?: string; campaignId?: string; type?: string; search?: string },
 ) {
     const campaign = filters.campaignId?.trim().toLowerCase();
+    const search = filters.search?.trim().toLowerCase();
     return items.filter((item) => {
         if (filters.status && item.status !== filters.status) return false;
         if (filters.accountId && item.account_id !== filters.accountId) return false;
         if (filters.type && item.type !== filters.type) return false;
         if (campaign && !String(item.campaign_id ?? "").toLowerCase().includes(campaign)) return false;
+        if (search) {
+            const haystack = [
+                item.action_id,
+                item.type,
+                item.status,
+                item.account_id,
+                item.target_type,
+                item.target_id,
+                item.campaign_id,
+                item.template_id,
+                item.reason,
+                item.error,
+                item.payload ? JSON.stringify(item.payload) : "",
+            ]
+                .map((value) => String(value ?? "").toLowerCase())
+                .join(" ");
+            if (!haystack.includes(search)) return false;
+        }
         return true;
     });
 }
