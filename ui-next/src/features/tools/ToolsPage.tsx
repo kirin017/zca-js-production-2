@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Braces, History, Play, RefreshCcw, Search, ShieldAlert, Trash2, Wrench } from "lucide-react";
+import { Braces, History, Play, PlugZap, RefreshCcw, Search, ShieldAlert, Trash2, Unplug, Wrench } from "lucide-react";
 import { ApiError } from "../../shared/api/client";
 import { Badge, Button, Panel } from "../../shared/ui";
 import { useAccountContext } from "../accounts/AccountContext";
@@ -98,10 +98,11 @@ export function ToolsPage() {
     const [argsText, setArgsText] = useState("[]");
     const [responseText, setResponseText] = useState("");
     const [message, setMessage] = useState("Load API metadata before running probes.");
-    const [busy, setBusy] = useState<"load" | "run" | undefined>();
+    const [busy, setBusy] = useState<"load" | "run" | "mcp-connect" | "mcp-disconnect" | undefined>();
     const [historyEntries, setHistoryEntries] = useState<ToolProbeHistoryEntry[]>(() => loadStoredHistory());
 
     const selectedMcpStatus = selectedAccount ? mcpStatus[selectedAccount.accountId] : undefined;
+    const selectedMcpConnected = Boolean(selectedMcpStatus?.connected);
     const selectedMethodStatus = methodStatus[selectedMethod];
     const statusCounts = useMemo(() => countStatuses(methods, methodStatus), [methodStatus, methods]);
     const methodIsReadOnly = isReadOnlyMethod(selectedMethod);
@@ -217,6 +218,40 @@ export function ToolsPage() {
                 createdAt: new Date().toISOString(),
             });
         } finally {
+            setBusy(undefined);
+        }
+    }
+
+    async function connectSelectedMcp() {
+        if (!selectedAccount) {
+            setMessage("Select an active account before connecting MCP.");
+            return;
+        }
+
+        setBusy("mcp-connect");
+        try {
+            const result = await toolsApi.connectMcp(selectedAccount.accountId);
+            await loadToolsState();
+            setMessage(`Connected MCP for ${result.accountId} with ${result.toolCount} tool${result.toolCount === 1 ? "" : "s"}.`);
+        } catch (error) {
+            setMessage(errorMessage(error));
+            setBusy(undefined);
+        }
+    }
+
+    async function disconnectSelectedMcp() {
+        if (!selectedAccount) {
+            setMessage("Select an active account before disconnecting MCP.");
+            return;
+        }
+
+        setBusy("mcp-disconnect");
+        try {
+            await toolsApi.disconnectMcp(selectedAccount.accountId);
+            await loadToolsState();
+            setMessage(`Disconnected MCP for ${selectedAccount.accountId}.`);
+        } catch (error) {
+            setMessage(errorMessage(error));
             setBusy(undefined);
         }
     }
@@ -399,8 +434,41 @@ export function ToolsPage() {
                             ? `MCP tools unavailable: ${mcpToolsError}`
                             : `${filteredTools.length} visible tool${filteredTools.length === 1 ? "" : "s"}.`
                     }
+                    actions={
+                        selectedMcpConnected ? (
+                            <Button
+                                variant="danger"
+                                icon={<Unplug size={16} />}
+                                onClick={disconnectSelectedMcp}
+                                disabled={!selectedAccount || busy === "mcp-disconnect" || busy === "load"}
+                                aria-label={`Disconnect MCP ${selectedAccount?.accountId ?? ""}`.trim()}
+                            >
+                                {busy === "mcp-disconnect" ? "Disconnecting MCP" : "Disconnect MCP"}
+                            </Button>
+                        ) : (
+                            <Button
+                                variant="primary"
+                                icon={<PlugZap size={16} />}
+                                onClick={connectSelectedMcp}
+                                disabled={!selectedAccount || busy === "mcp-connect" || busy === "load"}
+                                aria-label={`Connect MCP ${selectedAccount?.accountId ?? ""}`.trim()}
+                            >
+                                {busy === "mcp-connect" ? "Connecting MCP" : "Connect MCP"}
+                            </Button>
+                        )
+                    }
                 >
                     <div className="form-stack">
+                        <div className="tools-mcp-control-card">
+                            <div>
+                                <span>Zalo MCP</span>
+                                <strong>{selectedAccount?.displayName || selectedAccount?.accountId || "No account selected"}</strong>
+                                <small>{selectedAccount?.accountId ?? "Select an account before connecting MCP."}</small>
+                            </div>
+                            <Badge tone={selectedMcpConnected ? "success" : "neutral"}>
+                                {selectedMcpConnected ? "Connected" : "Not connected"}
+                            </Badge>
+                        </div>
                         <label>
                             Search MCP tools
                             <span className="tools-search-control">

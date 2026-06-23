@@ -1,5 +1,5 @@
 import { ApiError, apiRequest } from "../../shared/api/client";
-import type { McpStatusMap, McpTool, MethodStatusMap, OpenApiSpec } from "./toolsTypes";
+import type { McpConnectResponse, McpStatusMap, McpTool, MethodStatusMap, OpenApiSpec } from "./toolsTypes";
 
 const WRITE_PREFIXES = [
     "send",
@@ -87,6 +87,15 @@ export const toolsApi = {
     methodStatus: () => apiRequest<MethodStatusMap>("/method-status"),
     mcpStatus: () => apiRequest<McpStatusMap>("/ui/mcp/status"),
     mcpTools: (accountId: string) => rawJson<McpTool[]>(`/ui/mcp/tools?accountId=${encodeURIComponent(accountId)}`),
+    connectMcp: (accountId: string) =>
+        apiRequest<McpConnectResponse>("/ui/mcp/connect", {
+            method: "POST",
+            body: { accountId },
+        }),
+    disconnectMcp: (accountId: string) =>
+        apiRequest<void>(`/ui/mcp/disconnect/${encodeURIComponent(accountId)}`, {
+            method: "DELETE",
+        }),
     callMethod: (accountId: string, method: string, args: unknown[]) =>
         apiRequest<unknown>(`/api/${encodeURIComponent(accountId)}/${encodeURIComponent(method)}`, {
             method: "POST",

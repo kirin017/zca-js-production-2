@@ -2199,6 +2199,38 @@ textarea {
     justify-content: flex-start;
 }
 
+.tools-mcp-control-card {
+    display: flex;
+    min-width: 0;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.035);
+    padding: 12px;
+}
+
+.tools-mcp-control-card > div {
+    display: grid;
+    min-width: 0;
+    gap: 4px;
+}
+
+.tools-mcp-control-card span,
+.tools-mcp-control-card small {
+    min-width: 0;
+    color: var(--muted);
+    font-size: 12px;
+    overflow-wrap: anywhere;
+}
+
+.tools-mcp-control-card strong {
+    min-width: 0;
+    color: var(--text);
+    overflow-wrap: anywhere;
+}
+
 .tools-mcp-list {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));

@@ -44,4 +44,38 @@ describe("toolsApi", () => {
         await expect(toolsApi.methodStatus()).resolves.toMatchObject({ getOwnId: { status: "ok" } });
         await expect(toolsApi.callMethod("bot1", "getOwnId", [])).resolves.toBe("111");
     });
+
+    it("connects and disconnects Zalo MCP for a selected account", async () => {
+        const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+            const url = String(input);
+            if (url === "/ui/mcp/connect") {
+                expect(init).toMatchObject({ method: "POST" });
+                expect(JSON.parse(String(init?.body))).toEqual({ accountId: "bot1" });
+                return ok({ accountId: "bot1", toolCount: 12 });
+            }
+            if (url === "/ui/mcp/disconnect/bot1") {
+                expect(init).toMatchObject({ method: "DELETE" });
+                return new Response(JSON.stringify({ ok: true }));
+            }
+            return ok({});
+        });
+        vi.stubGlobal("fetch", fetchMock);
+
+        await expect(toolsApi.connectMcp("bot1")).resolves.toEqual({ accountId: "bot1", toolCount: 12 });
+        await expect(toolsApi.disconnectMcp("bot1")).resolves.toBeUndefined();
+
+        expect(fetchMock).toHaveBeenCalledWith(
+            "/ui/mcp/connect",
+            expect.objectContaining({
+                method: "POST",
+                body: JSON.stringify({ accountId: "bot1" }),
+            }),
+        );
+        expect(fetchMock).toHaveBeenCalledWith(
+            "/ui/mcp/disconnect/bot1",
+            expect.objectContaining({
+                method: "DELETE",
+            }),
+        );
+    });
 });

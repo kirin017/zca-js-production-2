@@ -6,6 +6,75 @@ artifacts.
 
 Date: 2026-06-23
 
+## UI Next Tools Zalo MCP Controls
+
+Date: 2026-06-24
+
+## Request Summary
+
+Continue integrating legacy operations into `/ui-next` by letting operators connect and disconnect Zalo MCP for the
+selected account from API/Công cụ.
+
+## Implementation Summary
+
+- Added `connectMcp` for `POST /ui/mcp/connect`.
+- Added `disconnectMcp` for `DELETE /ui/mcp/disconnect/:id`.
+- Added a selected-account Zalo MCP control card and explicit connect/disconnect action in the existing `MCP tools`
+  panel.
+- Refreshed MCP status and tool list after connect/disconnect.
+- Kept the action explicit: opening API/Công cụ does not auto-connect or auto-disconnect MCP.
+- Kept arbitrary direct MCP tool execution out of scope because the legacy UI does not expose a safe direct operator
+  route for it.
+
+## Files Changed
+
+- `ui-next/src/features/tools/toolsApi.ts`
+- `ui-next/src/features/tools/toolsApi.test.ts`
+- `ui-next/src/features/tools/toolsTypes.ts`
+- `ui-next/src/features/tools/ToolsPage.tsx`
+- `ui-next/src/features/tools/ToolsPage.test.tsx`
+- `ui-next/src/styles.css`
+- `docs/FRONTEND_AUDIT.md`
+- `docs/FRONTEND_FINAL_REPORT.md`
+- `docs/frontend-qa/ui-next-tools-mcp-controls-desktop-1440.png`
+- `docs/frontend-qa/ui-next-tools-mcp-controls-tablet-768.png`
+- `docs/frontend-qa/ui-next-tools-mcp-controls-mobile-390.png`
+
+## Validation Status
+
+- TDD check failed first because `connectMcp`, `disconnectMcp`, and the Tools MCP buttons did not exist, then passed
+  after implementation.
+- Focused MCP controls tests passed with 2 tests.
+- Full Tools tests passed with 2 files and 7 tests.
+- Full `ui-next` tests passed with 28 files and 154 tests.
+- UI-next build/typecheck passed.
+- Repo lint and full repo build passed.
+- Browser QA passed at 1440x900, 768x1024, and 390x844.
+- Browser QA verified opening API/Công cụ did not auto-connect or auto-disconnect MCP, `Connect MCP` created exactly one
+  `POST /ui/mcp/connect` with the selected account, MCP tools reloaded after connect, `Disconnect MCP` created exactly
+  one `DELETE /ui/mcp/disconnect/:id`, no horizontal overflow appeared, and console warnings/errors were `0`.
+
+## Browser QA Evidence
+
+- Route checked: `http://localhost:3324/ui-next?qa=tools-mcp-controls-2026-06-24` -> `API/Công cụ`.
+- Runtime mock intercepted:
+  - `GET /accounts`
+  - `GET /openapi.json`
+  - `GET /method-status`
+  - `GET /ui/mcp/status`
+  - `GET /ui/mcp/tools?accountId=bot-tools`
+  - `POST /ui/mcp/connect`
+  - `DELETE /ui/mcp/disconnect/bot-tools`
+- Verified messages: `Connected MCP for bot-tools with 1 tool.` and `Disconnected MCP for bot-tools.`.
+- Screenshot evidence:
+  - `docs/frontend-qa/ui-next-tools-mcp-controls-desktop-1440.png`
+  - `docs/frontend-qa/ui-next-tools-mcp-controls-tablet-768.png`
+  - `docs/frontend-qa/ui-next-tools-mcp-controls-mobile-390.png`
+
+## Known Limitations
+
+- This slice connects/disconnects and lists Zalo MCP tools only. It does not add arbitrary MCP tool execution.
+
 ## UI Next Events ZaloCRM Sync
 
 Date: 2026-06-24

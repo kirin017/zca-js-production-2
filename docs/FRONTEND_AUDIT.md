@@ -3,6 +3,30 @@
 This file satisfies the local frontend audit skill requirement. Current guidance is kept in this file and
 `docs/DESIGN_SYSTEM_NOTES.md`; superseded frontend reports were moved to `docs/archive/legacy-reports/`.
 
+## UI Next Tools Zalo MCP Controls Addendum
+
+Date: 2026-06-24
+
+Requested scope: continue reducing `/ui` fallback dependence by moving the legacy Zalo MCP connect/disconnect controls
+into `/ui-next` API/Công cụ.
+
+Current state:
+
+- Legacy `/ui` can connect and disconnect Zalo MCP for an account through `/ui/mcp/connect` and
+  `/ui/mcp/disconnect/:id`.
+- `/ui-next` API/Công cụ can inspect method metadata, run read-only API probes, show local probe history, show MCP
+  readiness, and list MCP tools when they are already connected.
+- Operators still need legacy `/ui` to connect or disconnect Zalo MCP before the new Tools hub can show account tools.
+
+Implementation direction:
+
+- Add typed wrappers for `POST /ui/mcp/connect` and `DELETE /ui/mcp/disconnect/:id`.
+- Render one selected-account MCP control inside the existing `MCP tools` panel.
+- Keep the action explicit. Opening `/ui-next` must not connect or disconnect MCP automatically.
+- Refresh MCP status and tool list after connect/disconnect.
+- Do not add arbitrary MCP tool execution in this slice because the legacy UI does not expose a safe direct tool-call
+  route for operators.
+
 ## UI Next Events ZaloCRM Sync Addendum
 
 Date: 2026-06-24

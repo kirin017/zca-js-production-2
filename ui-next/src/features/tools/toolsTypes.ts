@@ -20,6 +20,11 @@ export type McpTool = {
     };
 };
 
+export type McpConnectResponse = {
+    accountId: string;
+    toolCount: number;
+};
+
 export type ToolProbeHistoryEntry = {
     id: string;
     accountId: string;

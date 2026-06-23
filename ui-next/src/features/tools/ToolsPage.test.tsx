@@ -142,4 +142,59 @@ describe("ToolsPage", () => {
 
         expect(within(history).getByText("No probe history yet.")).toBeInTheDocument();
     });
+
+    it("connects and disconnects Zalo MCP for the selected account without auto-running on render", async () => {
+        let connected = false;
+        const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+            const url = String(input);
+            if (url === "/accounts") return ok([account]);
+            if (url === "/openapi.json") return raw(openApi);
+            if (url === "/method-status") return ok({ getOwnId: { status: "ok" } });
+            if (url === "/ui/mcp/status") return ok({ bot1: { connected, toolCount: connected ? 1 : 0 } });
+            if (url === "/ui/mcp/tools?accountId=bot1") {
+                if (!connected) return raw({ ok: false, error: "No tools available" }, { status: 404 });
+                return raw([
+                    {
+                        type: "function",
+                        function: {
+                            name: "zalo_get_groups",
+                            description: "Read groups",
+                            parameters: { type: "object" },
+                        },
+                    },
+                ]);
+            }
+            if (url === "/ui/mcp/connect" && init?.method === "POST") {
+                expect(JSON.parse(String(init.body))).toEqual({ accountId: "bot1" });
+                connected = true;
+                return ok({ accountId: "bot1", toolCount: 1 });
+            }
+            if (url === "/ui/mcp/disconnect/bot1" && init?.method === "DELETE") {
+                connected = false;
+                return ok({});
+            }
+            return ok([]);
+        });
+        vi.stubGlobal("fetch", fetchMock);
+
+        const user = userEvent.setup();
+        render(<App />);
+
+        await user.click(screen.getByRole("button", { name: "API/Công cụ" }));
+
+        expect(await screen.findByText(/MCP tools unavailable/i)).toBeInTheDocument();
+        expect(fetchMock.mock.calls.some(([url]) => String(url) === "/ui/mcp/connect")).toBe(false);
+        expect(fetchMock.mock.calls.some(([url]) => String(url) === "/ui/mcp/disconnect/bot1")).toBe(false);
+
+        await user.click(await screen.findByRole("button", { name: /Connect MCP bot1/i }));
+
+        expect(await screen.findByText("zalo_get_groups")).toBeInTheDocument();
+        expect(screen.getAllByText(/Connected/i).length).toBeGreaterThan(0);
+        expect(fetchMock.mock.calls.some(([url]) => String(url) === "/ui/mcp/connect")).toBe(true);
+
+        await user.click(await screen.findByRole("button", { name: /Disconnect MCP bot1/i }));
+
+        expect(await screen.findByText(/MCP tools unavailable/i)).toBeInTheDocument();
+        expect(fetchMock.mock.calls.some(([url]) => String(url) === "/ui/mcp/disconnect/bot1")).toBe(true);
+    });
 });
