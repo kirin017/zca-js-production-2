@@ -7,6 +7,7 @@ import type {
     LlmRuntimeConfig,
     LlmUsageSummary,
     McpStatusMap,
+    OpenRouterKeyUsage,
 } from "./aiTypes";
 
 function providerKeyParam(provider: LlmProvider) {
@@ -57,6 +58,7 @@ export const aiApi = {
         apiRequest<LlmRuntimeConfig>(`/ui/llm/key?${providerKeyParam(provider)}`, { method: "DELETE" }),
     usage: (limit = 50) => apiRequest<LlmUsageSummary>(`/ui/llm/usage?${new URLSearchParams({ limit: String(limit) })}`),
     resetUsage: () => apiRequest<LlmUsageSummary>("/ui/llm/usage/reset", { method: "POST" }),
+    openRouterKeyUsage: () => apiRequest<OpenRouterKeyUsage>("/ui/llm/openrouter/key"),
     mcpStatus: () => apiRequest<McpStatusMap>("/ui/mcp/status"),
     chat: chatRequest,
 };

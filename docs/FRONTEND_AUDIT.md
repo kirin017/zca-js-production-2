@@ -3,6 +3,28 @@
 This file satisfies the local frontend audit skill requirement. Current guidance is kept in this file and
 `docs/DESIGN_SYSTEM_NOTES.md`; superseded frontend reports were moved to `docs/archive/legacy-reports/`.
 
+## UI Next AI OpenRouter Key Usage Addendum
+
+Date: 2026-06-24
+
+Requested scope: continue reducing `/ui` fallback dependence by exposing the existing OpenRouter key usage reader in
+`/ui-next` AI Operations.
+
+Current state:
+
+- Backend already exposes `GET /ui/llm/openrouter/key`.
+- Legacy `/ui` loads OpenRouter key usage in the AI usage panel.
+- `/ui-next` AI Operations shows local LLM usage counters and reset controls, but cannot inspect provider key usage.
+
+Implementation direction:
+
+- Add a typed `aiApi.openRouterKeyUsage()` wrapper for `GET /ui/llm/openrouter/key`.
+- Add a manual `Refresh key usage` action inside the Usage & readiness panel.
+- Render legacy parity fields: label, usage, daily/monthly usage, limit remaining, and limit reset.
+- Keep the action explicit. Opening AI Operations must not call the OpenRouter key endpoint.
+- Handle empty provider responses with a clear empty state instead of showing stale data.
+- Verify with mocked endpoint data and responsive browser QA.
+
 ## UI Next AI Usage Reset Addendum
 
 Date: 2026-06-24

@@ -43,10 +43,13 @@ describe("aiApi", () => {
         ).resolves.toMatchObject({ provider: "openai", hasKey: true });
     });
 
-    it("loads usage, deletes keys, and reads MCP status", async () => {
+    it("loads usage, deletes keys, OpenRouter key usage, and reads MCP status", async () => {
         const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
             const url = String(input);
             if (url === "/ui/llm/usage?limit=25") return ok({ totals: { requests: 2 }, today: { requests: 1 } });
+            if (url === "/ui/llm/openrouter/key") {
+                return ok({ data: { label: "marketing-key", usage: 42, limit_remaining: 12345 } });
+            }
             if (url === "/ui/llm/key?provider=openrouter" && init?.method === "DELETE") {
                 return ok({ provider: "openrouter", hasKey: false });
             }
@@ -56,6 +59,9 @@ describe("aiApi", () => {
         vi.stubGlobal("fetch", fetchMock);
 
         await expect(aiApi.usage(25)).resolves.toMatchObject({ totals: { requests: 2 } });
+        await expect(aiApi.openRouterKeyUsage()).resolves.toMatchObject({
+            data: { label: "marketing-key", limit_remaining: 12345 },
+        });
         await expect(aiApi.deleteKey("openrouter")).resolves.toMatchObject({ provider: "openrouter", hasKey: false });
         await expect(aiApi.mcpStatus()).resolves.toMatchObject({ bot1: { connected: true, toolCount: 12 } });
     });

@@ -4,9 +4,24 @@ import { ApiError } from "../../shared/api/client";
 import { Badge, Button, Panel } from "../../shared/ui";
 import { useAccountContext } from "../accounts/AccountContext";
 import { aiApi } from "./aiApi";
-import type { AiChatMessage, LlmProvider, LlmRuntimeConfig, LlmUsageSummary, McpStatusMap } from "./aiTypes";
+import type {
+    AiChatMessage,
+    LlmProvider,
+    LlmRuntimeConfig,
+    LlmUsageSummary,
+    McpStatusMap,
+    OpenRouterKeyUsage,
+} from "./aiTypes";
 
 const providerOptions: LlmProvider[] = ["openrouter", "openai", "ollama"];
+const openRouterKeyFields = [
+    { label: "Label", key: "label" },
+    { label: "Usage", key: "usage" },
+    { label: "Usage daily", key: "usage_daily" },
+    { label: "Usage monthly", key: "usage_monthly" },
+    { label: "Limit remaining", key: "limit_remaining" },
+    { label: "Limit reset", key: "limit_reset" },
+] as const;
 
 function errorMessage(error: unknown) {
     return error instanceof ApiError ? error.message : String(error);
@@ -42,11 +57,37 @@ function getAssistantText(events: Awaited<ReturnType<typeof aiApi.chat>>) {
     return deltas.join("").trim();
 }
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+    return !!value && typeof value === "object" && !Array.isArray(value);
+}
+
+function normalizeOpenRouterKeyUsage(payload: OpenRouterKeyUsage | undefined): Record<string, unknown> | undefined {
+    if (!payload) return undefined;
+    return isRecord(payload.data) ? payload.data : payload;
+}
+
+function formatOpenRouterKeyValue(value: unknown) {
+    if (typeof value === "boolean") return value ? "Yes" : "No";
+    if (typeof value === "number" || typeof value === "string") return String(value);
+    if (value === null || value === undefined) return "";
+    return JSON.stringify(value);
+}
+
+function getOpenRouterKeyRows(payload: OpenRouterKeyUsage | undefined) {
+    const data = normalizeOpenRouterKeyUsage(payload);
+    if (!data) return [];
+    return openRouterKeyFields
+        .map((field) => ({ label: field.label, value: formatOpenRouterKeyValue(data[field.key]) }))
+        .filter((row) => row.value);
+}
+
 export function AiPage() {
     const { selectedAccount } = useAccountContext();
     const [config, setConfig] = useState<LlmRuntimeConfig | undefined>();
     const [usage, setUsage] = useState<LlmUsageSummary>(emptyUsage);
     const [mcpStatus, setMcpStatus] = useState<McpStatusMap>({});
+    const [openRouterKeyUsage, setOpenRouterKeyUsage] = useState<OpenRouterKeyUsage | undefined>();
+    const [openRouterKeyStatus, setOpenRouterKeyStatus] = useState<"idle" | "loading" | "loaded" | "error">("idle");
     const [provider, setProvider] = useState<LlmProvider>("openrouter");
     const [model, setModel] = useState("");
     const [baseUrl, setBaseUrl] = useState(defaultBaseUrl("openrouter"));
@@ -54,13 +95,24 @@ export function AiPage() {
     const [temperature, setTemperature] = useState("0.2");
     const [maxTokens, setMaxTokens] = useState("");
     const [message, setMessage] = useState("Load AI config before running content generation.");
-    const [busy, setBusy] = useState<"load" | "save" | "delete" | "chat" | undefined>();
+    const [busy, setBusy] = useState<"load" | "save" | "delete" | "chat" | "keyUsage" | undefined>();
     const [chatPrompt, setChatPrompt] = useState("");
     const [chatMessages, setChatMessages] = useState<AiChatMessage[]>([]);
     const [confirmResetUsage, setConfirmResetUsage] = useState(false);
 
     const selectedMcpStatus = selectedAccount ? mcpStatus[selectedAccount.accountId] : undefined;
     const hasKey = Boolean(config?.hasKey);
+    const openRouterKeyRows = useMemo(() => getOpenRouterKeyRows(openRouterKeyUsage), [openRouterKeyUsage]);
+    const openRouterKeyTone =
+        openRouterKeyStatus === "loaded" ? "success" : openRouterKeyStatus === "error" ? "danger" : "neutral";
+    const openRouterKeyStatusLabel =
+        openRouterKeyStatus === "loaded"
+            ? "Loaded"
+            : openRouterKeyStatus === "loading"
+              ? "Loading"
+              : openRouterKeyStatus === "error"
+                ? "Error"
+                : "Not loaded";
 
     const statusTone = useMemo(() => {
         if (!config) return "neutral";
@@ -142,6 +194,23 @@ export function AiPage() {
             setConfirmResetUsage(false);
             setMessage("Usage counters reset.");
         } catch (error) {
+            setMessage(errorMessage(error));
+        } finally {
+            setBusy(undefined);
+        }
+    }
+
+    async function loadOpenRouterKeyUsage() {
+        setBusy("keyUsage");
+        setOpenRouterKeyStatus("loading");
+        try {
+            const nextUsage = await aiApi.openRouterKeyUsage();
+            setOpenRouterKeyUsage(nextUsage);
+            setOpenRouterKeyStatus("loaded");
+            setMessage("OpenRouter key usage loaded.");
+        } catch (error) {
+            setOpenRouterKeyUsage(undefined);
+            setOpenRouterKeyStatus("error");
             setMessage(errorMessage(error));
         } finally {
             setBusy(undefined);
@@ -279,14 +348,23 @@ export function AiPage() {
                     title="Usage & readiness"
                     description={`${usage.totals.requests} requests total.`}
                     actions={
-                        <Button
-                            variant="danger"
-                            icon={<Trash2 size={16} />}
-                            onClick={() => setConfirmResetUsage(true)}
-                            disabled={busy === "load"}
-                        >
-                            Reset usage
-                        </Button>
+                        <div className="button-row ai-panel-actions">
+                            <Button
+                                icon={<RefreshCcw size={16} />}
+                                onClick={() => void loadOpenRouterKeyUsage()}
+                                disabled={busy === "keyUsage"}
+                            >
+                                Refresh key usage
+                            </Button>
+                            <Button
+                                variant="danger"
+                                icon={<Trash2 size={16} />}
+                                onClick={() => setConfirmResetUsage(true)}
+                                disabled={busy === "load"}
+                            >
+                                Reset usage
+                            </Button>
+                        </div>
                     }
                 >
                     <div className="ai-readiness-list">
@@ -320,6 +398,28 @@ export function AiPage() {
                             </div>
                         </div>
                     ) : null}
+                    <div className="ai-key-usage-card" aria-live="polite">
+                        <div className="ai-key-usage-header">
+                            <span>OpenRouter key</span>
+                            <Badge tone={openRouterKeyTone}>{openRouterKeyStatusLabel}</Badge>
+                        </div>
+                        {openRouterKeyRows.length ? (
+                            <dl className="ai-key-usage-list">
+                                {openRouterKeyRows.map((row) => (
+                                    <div key={row.label}>
+                                        <dt>{row.label}</dt>
+                                        <dd>{row.value}</dd>
+                                    </div>
+                                ))}
+                            </dl>
+                        ) : (
+                            <p>
+                                {openRouterKeyStatus === "loaded"
+                                    ? "OpenRouter did not return key usage fields."
+                                    : "OpenRouter key usage has not been loaded."}
+                            </p>
+                        )}
+                    </div>
                     <a className="legacy-link ai-legacy-link" href="/ui">
                         Advanced MCP in UI cũ
                     </a>

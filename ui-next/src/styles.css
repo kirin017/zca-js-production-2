@@ -1681,6 +1681,11 @@ textarea {
     flex-wrap: wrap;
 }
 
+.ai-panel-actions {
+    justify-content: flex-end;
+    flex-wrap: wrap;
+}
+
 .ai-readiness-list {
     display: grid;
     gap: 10px;
@@ -1709,6 +1714,61 @@ textarea {
 .ai-usage-reset-card p {
     margin: 0;
     line-height: 1.45;
+}
+
+.ai-key-usage-card {
+    display: grid;
+    gap: 10px;
+    margin-top: 12px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.03);
+    padding: 12px;
+}
+
+.ai-key-usage-card p {
+    margin: 0;
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.45;
+}
+
+.ai-key-usage-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.ai-key-usage-header > span:first-child {
+    color: var(--muted);
+    font-size: 13px;
+}
+
+.ai-key-usage-list {
+    display: grid;
+    gap: 8px;
+    margin: 0;
+}
+
+.ai-key-usage-list > div {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.ai-key-usage-list dt {
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.ai-key-usage-list dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    text-align: right;
 }
 
 .ai-legacy-link {

@@ -204,4 +204,61 @@ describe("AiPage", () => {
         expect(await screen.findByText(/Usage counters reset/i)).toBeInTheDocument();
         expect(screen.getByText(/0 requests total/i)).toBeInTheDocument();
     });
+
+    it("loads OpenRouter key usage only after an explicit refresh", async () => {
+        const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+            const url = String(input);
+            if (url === "/accounts") return ok([account]);
+            if (url === "/phase1/invite-source-groups") return ok([]);
+            if (url === "/ui/llm/config") {
+                return ok({
+                    provider: "openrouter",
+                    model: "openai/gpt-oss-120b:free",
+                    baseUrl: "https://openrouter.ai/api/v1",
+                    hasKey: true,
+                    keySource: "stored",
+                    temperature: 0.2,
+                    openRouter: {},
+                });
+            }
+            if (url === "/ui/llm/usage?limit=50") {
+                return ok({
+                    totals: { requests: 2, failures: 0, totalTokens: 80 },
+                    today: { requests: 2, failures: 0, totalTokens: 80 },
+                    byProvider: {},
+                    recent: [],
+                });
+            }
+            if (url === "/ui/llm/openrouter/key") {
+                return ok({
+                    data: {
+                        label: "marketing-key",
+                        usage: 42,
+                        usage_daily: 9,
+                        usage_monthly: 42,
+                        limit_remaining: 12345,
+                        limit_reset: "2026-06-25T00:00:00Z",
+                    },
+                });
+            }
+            if (url === "/ui/mcp/status") return ok({});
+            return ok({});
+        });
+        vi.stubGlobal("fetch", fetchMock);
+
+        const user = userEvent.setup();
+        render(<App />);
+        await user.click(screen.getByRole("button", { name: "AI" }));
+
+        await screen.findByRole("heading", { name: "AI Operations" });
+        expect(fetchMock.mock.calls.some(([url]) => String(url) === "/ui/llm/openrouter/key")).toBe(false);
+
+        await user.click(screen.getByRole("button", { name: "Refresh key usage" }));
+
+        await waitFor(() => expect(fetchMock).toHaveBeenCalledWith("/ui/llm/openrouter/key", expect.any(Object)));
+        expect(await screen.findByText(/OpenRouter key usage loaded/i)).toBeInTheDocument();
+        expect(screen.getByText("Limit remaining")).toBeInTheDocument();
+        expect(screen.getByText("12345")).toBeInTheDocument();
+        expect(screen.getByText("marketing-key")).toBeInTheDocument();
+    });
 });

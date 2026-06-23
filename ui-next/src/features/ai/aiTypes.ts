@@ -63,6 +63,19 @@ export type LlmUsageSummary = {
     recent: LlmUsageRecord[];
 };
 
+export type OpenRouterKeyUsageDetails = {
+    label?: unknown;
+    usage?: unknown;
+    usage_daily?: unknown;
+    usage_monthly?: unknown;
+    limit_remaining?: unknown;
+    limit_reset?: unknown;
+};
+
+export type OpenRouterKeyUsage = Record<string, unknown> & {
+    data?: OpenRouterKeyUsageDetails;
+};
+
 export type McpAccountStatus = {
     connected?: boolean;
     toolCount?: number;

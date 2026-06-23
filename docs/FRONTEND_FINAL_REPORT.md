@@ -6,6 +6,64 @@ artifacts.
 
 Date: 2026-06-23
 
+## UI Next AI OpenRouter Key Usage
+
+Date: 2026-06-24
+
+## Request Summary
+
+Continue integrating legacy AI operations into `/ui-next` by exposing the existing OpenRouter key usage check from the
+AI Operations usage panel.
+
+## Implementation Summary
+
+- Added `aiApi.openRouterKeyUsage()` for `GET /ui/llm/openrouter/key`.
+- Added a manual `Refresh key usage` action to the Usage & readiness panel.
+- Rendered legacy key usage fields for label, usage, daily/monthly usage, limit remaining, and limit reset.
+- Kept the action explicit: opening AI Operations does not call the OpenRouter key endpoint.
+- Added a clear empty state when OpenRouter returns no usage fields.
+
+## Files Changed
+
+- `ui-next/src/features/ai/aiApi.ts`
+- `ui-next/src/features/ai/aiApi.test.ts`
+- `ui-next/src/features/ai/aiTypes.ts`
+- `ui-next/src/features/ai/AiPage.tsx`
+- `ui-next/src/features/ai/AiPage.test.tsx`
+- `ui-next/src/styles.css`
+- `docs/FRONTEND_AUDIT.md`
+- `docs/FRONTEND_FINAL_REPORT.md`
+- `docs/frontend-qa/ui-next-ai-openrouter-key-desktop-1440.png`
+- `docs/frontend-qa/ui-next-ai-openrouter-key-tablet-768.png`
+- `docs/frontend-qa/ui-next-ai-openrouter-key-mobile-390.png`
+
+## Validation Status
+
+- TDD check failed first because `aiApi.openRouterKeyUsage()` and `Refresh key usage` did not exist, then passed after
+  implementation.
+- Focused AI tests passed with 2 files and 8 tests.
+- Full `ui-next` tests passed with 28 files and 157 tests.
+- UI-next build/typecheck passed.
+- Repo lint and full repo build passed.
+- Browser QA passed at 1440x900, 768x1024, and 390x844.
+- Browser QA verified no automatic OpenRouter key fetch on page open, explicit refresh loaded mocked usage fields, no
+  horizontal overflow appeared, no buttons were clipped, and console warnings/errors were `0`.
+
+## Browser QA Evidence
+
+- Route checked: `http://localhost:3324/ui-next?qa=openrouter-key-*` -> `AI`.
+- Runtime mock intercepted `GET /ui/llm/openrouter/key` in `window.fetch` before the manual refresh click.
+- Verified fields: `marketing-key`, `Limit remaining`, `12345`.
+- Screenshot evidence:
+  - `docs/frontend-qa/ui-next-ai-openrouter-key-desktop-1440.png`
+  - `docs/frontend-qa/ui-next-ai-openrouter-key-tablet-768.png`
+  - `docs/frontend-qa/ui-next-ai-openrouter-key-mobile-390.png`
+
+## Known Limitations
+
+- This displays provider-side key usage returned by OpenRouter; when OpenRouter returns an empty payload, UI Next shows
+  an empty state instead of inferred usage.
+
 ## UI Next AI Usage Reset
 
 Date: 2026-06-24
