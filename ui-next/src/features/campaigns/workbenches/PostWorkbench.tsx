@@ -231,6 +231,25 @@ function renderTemplateWithVariables(message: string, variables: Record<string, 
     );
 }
 
+function tsvCell(value: unknown) {
+    const text = value === undefined || value === null ? "" : String(value);
+    return /[\t\r\n"]/.test(text) ? `"${text.replace(/"/g, "\"\"")}"` : text;
+}
+
+function templateRowsToTsv(headers: string[], rows: Record<string, string>[]) {
+    const orderedHeaders = headers.length
+        ? headers
+        : Array.from(rows.reduce((set, row) => {
+            Object.keys(row).forEach((key) => set.add(key));
+            return set;
+        }, new Set<string>()));
+    if (!orderedHeaders.length) return "";
+    return [
+        orderedHeaders.map(tsvCell).join("\t"),
+        ...rows.map((row) => orderedHeaders.map((header) => tsvCell(row[header] ?? "")).join("\t")),
+    ].join("\n");
+}
+
 const defaultContentReviewRows = `${CONTENT_REVIEW_REQUIRED_HEADERS.join("\t")}\n`;
 const defaultPostTemplateRows = "Nhóm Zalo final\tCTA/chuyển đổi\n";
 
@@ -252,6 +271,10 @@ export function PostWorkbench() {
     const [postTemplateVariablesByGroup, setPostTemplateVariablesByGroup] = useState<Record<string, Record<string, string>>>({});
     const [postTemplateRowsText, setPostTemplateRowsText] = useState(defaultPostTemplateRows);
     const [postTemplateMatchColumn, setPostTemplateMatchColumn] = useState("Nhóm Zalo final");
+    const [postTemplateSheetUrl, setPostTemplateSheetUrl] = useState("");
+    const [postTemplateRowLimit, setPostTemplateRowLimit] = useState(1000);
+    const [postTemplateSheetBusy, setPostTemplateSheetBusy] = useState(false);
+    const [postTemplateSheetMessage, setPostTemplateSheetMessage] = useState("Paste dữ liệu hoặc nạp từ Sheet public.");
     const [postQueueMessage, setPostQueueMessage] = useState("Tải nhóm trước khi tạo hàng đợi đăng bài.");
     const [postQueueBusy, setPostQueueBusy] = useState(false);
     const [contentRowsText, setContentRowsText] = useState(defaultContentReviewRows);
@@ -430,6 +453,35 @@ export function PostWorkbench() {
             setPostQueueMessage(`Đã tạo ${created} job đăng bài chờ duyệt.${suffix}`);
         } finally {
             setPostQueueBusy(false);
+        }
+    }
+
+    async function loadPostTemplateSheetRows() {
+        const url = postTemplateSheetUrl.trim();
+        if (!url) {
+            setPostTemplateSheetMessage("Nhập link Google Sheet hoặc CSV public.");
+            return;
+        }
+
+        setPostTemplateSheetBusy(true);
+        setPostTemplateSheetMessage("Đang nạp placeholder từ URL...");
+        try {
+            const result = await campaignApi.templateSheetRows({
+                spreadsheet_url: url,
+                limit: postTemplateRowLimit,
+            });
+            const headers = Array.isArray(result.headers) ? result.headers : [];
+            const rows = Array.isArray(result.rows) ? result.rows : [];
+            setPostTemplateRowsText(templateRowsToTsv(headers, rows));
+            setPostTemplateSheetMessage(
+                `Đã nạp ${result.returned_rows ?? rows.length}/${result.total_rows ?? rows.length} dòng placeholder từ ${result.source ?? "sheet"}.`,
+            );
+        } catch (error) {
+            setPostTemplateSheetMessage(
+                `Nạp sheet lỗi: ${errorMessage(error)}. Nếu sheet chưa public, hãy copy vùng dữ liệu rồi paste CSV/TSV vào ô bên dưới.`,
+            );
+        } finally {
+            setPostTemplateSheetBusy(false);
         }
     }
 
@@ -631,6 +683,41 @@ export function PostWorkbench() {
                                 {parsedPostTemplateRows.rows.length} dòng
                             </Badge>
                         </header>
+                        <div className="post-queue-grid">
+                            <label>
+                                Placeholder Sheet URL
+                                <input
+                                    value={postTemplateSheetUrl}
+                                    onChange={(event) => setPostTemplateSheetUrl(event.target.value)}
+                                    placeholder="https://docs.google.com/spreadsheets/d/demo/edit#gid=0"
+                                />
+                            </label>
+                            <label>
+                                Placeholder row limit
+                                <input
+                                    type="number"
+                                    min={1}
+                                    max={5000}
+                                    value={postTemplateRowLimit}
+                                    onChange={(event) => {
+                                        const value = Number(event.target.value);
+                                        setPostTemplateRowLimit(
+                                            Number.isFinite(value) ? Math.max(1, Math.min(5000, value)) : 1000,
+                                        );
+                                    }}
+                                />
+                            </label>
+                        </div>
+                        <div className="button-row">
+                            <Button
+                                icon={<RefreshCcw size={16} />}
+                                onClick={loadPostTemplateSheetRows}
+                                disabled={postTemplateSheetBusy}
+                            >
+                                Nạp placeholder từ URL
+                            </Button>
+                        </div>
+                        <p className="muted-text">{postTemplateSheetMessage}</p>
                         <label>
                             Cột match placeholder
                             <input

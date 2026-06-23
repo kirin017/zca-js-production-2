@@ -13,6 +13,8 @@ import type {
     MessageCampaignDryRunRequest,
     MessageCampaignDryRunResult,
     Phase1Dashboard,
+    TemplateSheetRowsRequest,
+    TemplateSheetRowsResult,
     TemplateWorkbookPlan,
 } from "./campaignTypes";
 
@@ -102,6 +104,9 @@ export const campaignApi = {
 
     templateWorkbookPlan: (body: Record<string, unknown>) =>
         apiRequest<TemplateWorkbookPlan>("/phase1/template-workbook/plan", { method: "POST", body }),
+
+    templateSheetRows: (body: TemplateSheetRowsRequest) =>
+        apiRequest<TemplateSheetRowsResult>("/phase1/template-sheet/rows", { method: "POST", body }),
 
     generateContentReview: (body: ContentReviewRowsRequest) =>
         apiRequest<ContentReviewBatchResult>("/content-review/rows/generate", { method: "POST", body }),

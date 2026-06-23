@@ -202,6 +202,31 @@ export type TemplateWorkbookPlan = {
     schedule_tabs?: TemplateWorkbookScheduleTab[];
 };
 
+export type TemplateSheetRowsRequest = {
+    spreadsheet_url?: string;
+    spreadsheetUrl?: string;
+    url?: string;
+    text?: string;
+    csv?: string;
+    tsv?: string;
+    delimiter?: string;
+    limit?: number;
+    gid?: string;
+    sheet_id?: string;
+    sheetId?: string;
+    header_row?: number;
+    headerRow?: number;
+};
+
+export type TemplateSheetRowsResult = {
+    source?: string;
+    export_url?: string;
+    headers?: string[];
+    rows?: Record<string, string>[];
+    total_rows?: number;
+    returned_rows?: number;
+};
+
 export type MessageCampaignDryRunRequest = {
     campaign_id: string;
     message: string;

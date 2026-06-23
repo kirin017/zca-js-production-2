@@ -3,6 +3,31 @@
 This file satisfies the local frontend audit skill requirement. Current guidance is kept in this file and
 `docs/DESIGN_SYSTEM_NOTES.md`; superseded frontend reports were moved to `docs/archive/legacy-reports/`.
 
+## UI Next Post Sheet URL Import Addendum
+
+Date: 2026-06-24
+
+Requested scope: continue closing the legacy group-post parity gap by letting `/ui-next` load placeholder rows from a
+Google Sheet URL or public CSV URL, not only from pasted rows.
+
+Current state:
+
+- Legacy `/ui` uses `POST /phase1/template-sheet/rows` to import placeholder rows from a Sheet/CSV URL, converts the
+  returned rows into the placeholder textarea, then previews and queues `post_group` actions from that same data.
+- `/ui-next` can now paste CSV/TSV/JSON placeholder rows, but operators still need manual copy/paste when a public
+  Sheet URL is already prepared for review.
+- The backend endpoint exists, so the frontend gap is API wiring, URL/limit controls, import feedback, and preserving
+  the existing queue-only safety model.
+
+Implementation direction:
+
+- Add a typed `templateSheetRows` API wrapper for `/phase1/template-sheet/rows`.
+- Add compact URL and row-limit controls inside the existing placeholder data block.
+- Convert returned headers/rows into TSV and store them in the same textarea used by manual paste.
+- Reuse the existing parsed placeholder rows for preview, unresolved-placeholder blocking, and queued
+  `payload.template_variables`.
+- Verify desktop, tablet, and mobile layouts with the imported URL state visible.
+
 ## UI Next Post Placeholder Rows Addendum
 
 Date: 2026-06-24

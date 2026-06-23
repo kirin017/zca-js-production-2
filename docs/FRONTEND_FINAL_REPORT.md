@@ -6,6 +6,89 @@ artifacts.
 
 Date: 2026-06-23
 
+## UI Next Post Sheet URL Import Workflow
+
+Date: 2026-06-24
+
+## Request Summary
+
+Continue integrating legacy group-post functionality into `/ui-next` by restoring placeholder-row import from a public
+Google Sheet/CSV URL for reviewable group post queues.
+
+## Implementation Summary
+
+- Added typed `templateSheetRows` API wiring for the existing `POST /phase1/template-sheet/rows` backend route.
+- Added `Placeholder Sheet URL`, row limit, loading state, and import feedback inside the existing post placeholder
+  data block.
+- Converted imported headers and rows into TSV, then reused the same textarea/parser path as manual CSV/TSV/JSON paste.
+- Kept preview, unresolved-placeholder blocking, and queued `payload.template_variables` on the existing shared
+  placeholder-row path.
+- Preserved queue-only safety: browser QA confirmed no approve or run-next API calls.
+
+## Files Changed
+
+- `ui-next/src/features/campaigns/campaignApi.ts`
+- `ui-next/src/features/campaigns/campaignTypes.ts`
+- `ui-next/src/features/campaigns/workbenches/PostWorkbench.tsx`
+- `ui-next/src/features/campaigns/workbenches/PostWorkbench.test.tsx`
+- `docs/FRONTEND_AUDIT.md`
+- `docs/FRONTEND_FINAL_REPORT.md`
+- `docs/frontend-qa/ui-next-post-sheet-url-desktop-1440.png`
+- `docs/frontend-qa/ui-next-post-sheet-url-tablet-768.png`
+- `docs/frontend-qa/ui-next-post-sheet-url-mobile-390.png`
+
+## Validation Status
+
+- Targeted TDD check failed first because `Placeholder Sheet URL` did not exist, then passed after implementation.
+- `PostWorkbench.test.tsx` passed with 12 tests.
+- UI Next build/typecheck passed before browser QA.
+- Browser QA opened `http://localhost:3324/ui-next`, mocked only the touched endpoints, loaded placeholder rows from
+  URL, verified TSV import into the textarea, rendered the resolved preview, and created one queued `post_group`
+  request with imported row variables.
+- Desktop 1440x900, tablet 768x1024, and mobile 390x844 passed with no page-level horizontal overflow, no clipped
+  controls, visible import feedback, visible preview, and zero console warnings/errors.
+
+## Commands Run And Results
+
+- `npm --prefix ui-next run test -- PostWorkbench.test.tsx -t "loads placeholder rows from a sheet URL"`: failed first,
+  then passed.
+- `npm --prefix ui-next run test -- PostWorkbench.test.tsx`: passed, 12 tests.
+- `npm --prefix ui-next run test`: passed, 27 files and 117 tests.
+- `npm --prefix ui-next run build`: passed; includes UI Next typecheck.
+- `bun run lint`: passed.
+- `bun run build`: passed.
+
+## Browser QA Evidence
+
+- Route checked: `http://localhost:3324/ui-next` -> `Chiến dịch` -> `Đăng bài`.
+- Mocked endpoint request:
+  - `POST /phase1/template-sheet/rows` with `spreadsheet_url:
+    "https://docs.google.com/spreadsheets/d/demo/edit#gid=0"` and `limit: 1000`.
+- Verified imported textarea value:
+  `Nhóm Zalo final\tCTA/chuyển đổi\nNhom An Lanh\tĐặt lịch trước 20h`.
+- Verified rendered preview text: `CTA Đặt lịch trước 20h cho Nhom An Lanh`.
+- Verified queue request payload contained `type: "post_group"`, `target_id: "src_match"`, raw template
+  `payload.message`, and `payload.template_variables["CTA/chuyển đổi"] = "Đặt lịch trước 20h"`.
+- Verified no calls to `/phase1/action-queue/run-next` or action approve routes.
+- Screenshot evidence:
+  - `docs/frontend-qa/ui-next-post-sheet-url-desktop-1440.png`
+  - `docs/frontend-qa/ui-next-post-sheet-url-tablet-768.png`
+  - `docs/frontend-qa/ui-next-post-sheet-url-mobile-390.png`
+
+## Accessibility And Production Checks
+
+- URL and row-limit inputs use visible native labels.
+- The import command is a semantic button with the existing refresh icon.
+- Loading, empty URL, import error, and success messages are visible text in the placeholder block.
+- The URL import path writes into the editable textarea, so operators can inspect or correct imported rows before
+  queue creation.
+
+## Known Limitations
+
+- Browser QA used mocked endpoint responses; no external Google Sheet was fetched during QA.
+- Private sheets still require copy/paste or a public CSV export, matching the backend endpoint's current permission
+  model.
+
 ## UI Next Post Placeholder Rows Workflow
 
 Date: 2026-06-24
