@@ -122,6 +122,61 @@ describe("PostWorkbench", () => {
         expect(earlyRow?.compareDocumentPosition(lateRow as Node)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
     });
 
+    it("filters the saved posting schedule by date and search text", async () => {
+        const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+            if (String(input) === "/content-review/library") {
+                return ok([
+                    {
+                        content_id: "content_late",
+                        post_date: "2026-06-25",
+                        post_time: "15:00",
+                        target_group_name: "Nhom Chieu",
+                        generated_content: "Ban viet chieu de MKT check.",
+                        saved_at: "2026-06-23T08:00:00.000Z",
+                    },
+                    {
+                        content_id: "content_early",
+                        post_date: "2026-06-24",
+                        post_time: "09:30",
+                        target_group_name: "Nhom Sang",
+                        generated_content: "Ban viet sang de MKT check.",
+                        saved_at: "2026-06-23T07:00:00.000Z",
+                    },
+                    {
+                        content_id: "content_unscheduled",
+                        target_group_name: "Nhom Chua Lich",
+                        generated_content: "Ban viet chua co gio dang.",
+                        saved_at: "2026-06-23T09:00:00.000Z",
+                    },
+                ]);
+            }
+            return ok({ rows: [], counts: { generated: 0, saved: 0, skipped: 0, errors: 0 }, updates: [] });
+        });
+        vi.stubGlobal("fetch", fetchMock);
+
+        const user = userEvent.setup();
+        render(<PostWorkbench />);
+
+        await user.click(screen.getByRole("button", { name: /Load library/i }));
+
+        expect(await screen.findByText("3/3 saved posts")).toBeInTheDocument();
+        expect(screen.getByText("content_early")).toBeInTheDocument();
+        expect(screen.getByText("content_late")).toBeInTheDocument();
+        expect(screen.getByText("content_unscheduled")).toBeInTheDocument();
+
+        fireEvent.change(screen.getByLabelText("Lọc ngày đăng"), { target: { value: "2026-06-24" } });
+
+        expect(screen.getByText("1/3 saved posts")).toBeInTheDocument();
+        expect(screen.getByText("content_early")).toBeInTheDocument();
+        expect(screen.queryByText("content_late")).not.toBeInTheDocument();
+        expect(screen.queryByText("content_unscheduled")).not.toBeInTheDocument();
+
+        fireEvent.change(screen.getByLabelText("Tìm lịch đăng"), { target: { value: "chieu" } });
+
+        expect(screen.getByText("0/3 saved posts")).toBeInTheDocument();
+        expect(screen.getByText("Không có nội dung đã lưu phù hợp.")).toBeInTheDocument();
+    });
+
     it("applies saved content to the group post queue composer", async () => {
         const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
             const url = String(input);

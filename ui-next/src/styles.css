@@ -1263,8 +1263,25 @@ textarea {
     display: flex;
     align-items: center;
     gap: 8px;
-    margin: 0 0 10px;
+    margin: 0;
     font-size: 14px;
+}
+
+.content-review-library-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 10px;
+}
+
+.content-review-schedule-filters {
+    display: grid;
+    grid-template-columns: minmax(140px, 0.6fr) minmax(220px, 1fr) auto;
+    gap: 10px;
+    align-items: end;
+    margin-bottom: 10px;
 }
 
 .message-campaign-limits {
@@ -2027,6 +2044,10 @@ textarea {
     }
 
     .content-review-sheet-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .content-review-schedule-filters {
         grid-template-columns: 1fr;
     }
 

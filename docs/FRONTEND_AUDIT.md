@@ -3,6 +3,28 @@
 This file satisfies the local frontend audit skill requirement. Current guidance is kept in this file and
 `docs/DESIGN_SYSTEM_NOTES.md`; superseded frontend reports were moved to `docs/archive/legacy-reports/`.
 
+## UI Next Post Schedule Filters Addendum
+
+Date: 2026-06-24
+
+Requested scope: continue improving the MKT content-review workflow by making saved generated posts easier to inspect
+by planned posting date and target/content search before queueing them for real posting.
+
+Current state:
+
+- `/ui-next` can save approved generated content to the content-review library with `post_date` and `post_time`.
+- `Đăng bài` shows saved rows as a sorted posting schedule and can apply an item to the post queue composer.
+- The schedule list can grow quickly, but it has no focused filter controls for a MKT reviewer checking one planned day
+  or one group.
+
+Implementation direction:
+
+- Add client-side filters to `Posting schedule review` for exact `post_date` and text search.
+- Search should include content ID, date/time, group name/link, generated content, and saved timestamps.
+- Show a filtered count such as `1/3 saved posts`.
+- Keep loading, saving, applying-to-queue, and backend content-library APIs unchanged.
+- Preserve the responsive table wrapper and stack the filter controls on mobile.
+
 ## UI Next Queue Run Confirmation Addendum
 
 Date: 2026-06-24

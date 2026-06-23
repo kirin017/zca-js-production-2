@@ -6,6 +6,80 @@ artifacts.
 
 Date: 2026-06-23
 
+## UI Next Post Schedule Filters Workflow
+
+Date: 2026-06-24
+
+## Request Summary
+
+Continue improving the MKT content-review tool so saved generated posts can be checked by planned date/time and narrowed
+by group/content before queueing them for real posting.
+
+## Implementation Summary
+
+- Added `post_date` and text-search filters to `Posting schedule review`.
+- Added a visible filtered count such as `1/3 saved posts`.
+- Search now covers content ID, date/time, target group name/link, generated content, and saved/updated timestamps.
+- Kept saved-content loading and `Dùng nội dung` queue handoff behavior unchanged.
+- Added responsive CSS so the filter controls stack on mobile and the schedule table remains horizontally contained.
+
+## Files Changed
+
+- `ui-next/src/features/campaigns/workbenches/PostWorkbench.tsx`
+- `ui-next/src/features/campaigns/workbenches/PostWorkbench.test.tsx`
+- `ui-next/src/styles.css`
+- `docs/FRONTEND_AUDIT.md`
+- `docs/FRONTEND_FINAL_REPORT.md`
+- `docs/frontend-qa/ui-next-post-schedule-filters-desktop-1440.png`
+- `docs/frontend-qa/ui-next-post-schedule-filters-tablet-768.png`
+- `docs/frontend-qa/ui-next-post-schedule-filters-mobile-390.png`
+
+## Validation Status
+
+- TDD check failed first because the schedule had no `3/3 saved posts` count or date/search controls, then passed after
+  implementation.
+- Full `ui-next` tests passed with 27 files and 134 tests.
+- UI-next build, repo lint, and full repo build passed.
+- Browser QA opened `http://localhost:3324/ui-next?qa=post-schedule-filters-2026-06-24`, mocked only
+  `/content-review/library` and `/phase1/invite-source-groups`, then exercised `Chiến dịch -> Đăng bài -> Load library`.
+- Browser QA verified the initial `3/3 saved posts` state, date filter `2026-06-24` narrowing to `1/3`, and combined
+  date plus search `chieu` showing the empty state.
+- Desktop 1440x900, tablet 768x1024, and mobile 390x844 passed with no page-level horizontal overflow.
+
+## Commands Run And Results
+
+- `npm --prefix ui-next run test -- PostWorkbench.test.tsx`: failed first, then passed, 14 tests.
+- `npm --prefix ui-next run test`: passed, 27 files and 134 tests.
+- `npm --prefix ui-next run build`: passed.
+- `bun run lint`: passed.
+- `bun run build`: passed; regenerated `src/apis.ts`.
+
+## Browser QA Evidence
+
+- Route checked: `http://localhost:3324/ui-next` -> `Chiến dịch` -> `Đăng bài`.
+- Verified filter behavior:
+  - Initial library: `3/3 saved posts`, rows `content_early`, `content_late`, and `content_unscheduled`.
+  - Date `2026-06-24`: `1/3 saved posts`, only `content_early` visible.
+  - Date `2026-06-24` plus search `chieu`: `0/3 saved posts`, empty state visible.
+- Screenshot evidence:
+  - `docs/frontend-qa/ui-next-post-schedule-filters-desktop-1440.png`
+  - `docs/frontend-qa/ui-next-post-schedule-filters-tablet-768.png`
+  - `docs/frontend-qa/ui-next-post-schedule-filters-mobile-390.png`
+
+## Accessibility And Production Checks
+
+- Filter controls are native labeled inputs.
+- `Xóa lọc` is a native button and is disabled when no filters are active.
+- The filtered count is a badge beside the schedule heading.
+- The schedule table remains in the existing horizontal scroll wrapper on small screens.
+- Browser console had 0 warnings and 0 errors during the checked workflow.
+
+## Known Limitations
+
+- Filters are client-side over the loaded content-review library; very large libraries may later need server-side query
+  parameters.
+- Browser QA used mocked library rows to avoid depending on current production saved content.
+
 ## UI Next Queue Run Confirmation Workflow
 
 Date: 2026-06-24

@@ -60,6 +60,19 @@ function formatSavedAt(value: string | undefined) {
     return value?.trim() || "-";
 }
 
+function contentScheduleSearchText(item: ContentReviewLibraryItem) {
+    return [
+        item.content_id,
+        item.post_date,
+        item.post_time,
+        item.target_group_name,
+        item.target_group_link,
+        item.generated_content,
+        item.saved_at,
+        item.updated_at,
+    ].filter(Boolean).join(" ").toLowerCase();
+}
+
 function parseLines(value: string) {
     return value.split(/\r?\n|,/).map((line) => line.trim()).filter(Boolean);
 }
@@ -303,6 +316,8 @@ export function PostWorkbench({ onOpenQueueReview }: PostWorkbenchProps) {
     const [webhookUrl, setWebhookUrl] = useState("");
     const [spreadsheetId, setSpreadsheetId] = useState("");
     const [sheetName, setSheetName] = useState("Content Review");
+    const [contentScheduleDate, setContentScheduleDate] = useState("");
+    const [contentScheduleSearch, setContentScheduleSearch] = useState("");
     const [contentReviewBusy, setContentReviewBusy] = useState<"generate" | "finalize" | "library" | undefined>();
 
     const draftUnresolved = unresolvedTemplateTokens(draft);
@@ -313,6 +328,15 @@ export function PostWorkbench({ onOpenQueueReview }: PostWorkbenchProps) {
         () => [...contentLibrary].sort((left, right) => scheduleSortKey(left).localeCompare(scheduleSortKey(right))),
         [contentLibrary],
     );
+    const filteredContentReviewSchedule = useMemo(() => {
+        const date = contentScheduleDate.trim();
+        const search = contentScheduleSearch.trim().toLowerCase();
+        return contentReviewSchedule.filter((item) => {
+            if (date && item.post_date?.trim() !== date) return false;
+            if (search && !contentScheduleSearchText(item).includes(search)) return false;
+            return true;
+        });
+    }, [contentReviewSchedule, contentScheduleDate, contentScheduleSearch]);
     const workbookGroupOptions = useMemo(() => workbookGroups(workbookPlan), [workbookPlan]);
     const selectedWorkbookGroup = useMemo(
         () =>
@@ -1112,57 +1136,96 @@ export function PostWorkbench({ onOpenQueueReview }: PostWorkbenchProps) {
                     </div>
                 ) : null}
                 <div className="content-review-library">
-                    <h3>
-                        <CalendarClock size={16} /> Posting schedule review
-                    </h3>
+                    <div className="content-review-library-header">
+                        <h3>
+                            <CalendarClock size={16} /> Posting schedule review
+                        </h3>
+                        <Badge tone={filteredContentReviewSchedule.length === contentReviewSchedule.length ? "neutral" : "info"}>
+                            {filteredContentReviewSchedule.length}/{contentReviewSchedule.length} saved posts
+                        </Badge>
+                    </div>
                     {contentReviewSchedule.length ? (
-                        <div className="data-table-wrap">
-                            <table className="data-table content-review-table content-review-schedule-table">
-                                <thead>
-                                    <tr>
-                                        <th>Schedule</th>
-                                        <th>Group</th>
-                                        <th>Content</th>
-                                        <th>Saved</th>
-                                        <th>Queue</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    {contentReviewSchedule.slice(0, 20).map((item) => (
-                                        <tr key={item.content_id}>
-                                            <td>
-                                                <strong>{formatSchedule(item)}</strong>
-                                                <span>{item.content_id}</span>
-                                            </td>
-                                            <td>
-                                                {item.target_group_link ? (
-                                                    <a className="content-review-group-link" href={item.target_group_link}>
-                                                        {item.target_group_name || item.target_group_link}
-                                                    </a>
-                                                ) : (
-                                                    (item.target_group_name ?? "-")
-                                                )}
-                                            </td>
-                                            <td>
-                                                <p className="content-review-copy-preview">
-                                                    {item.generated_content?.trim() || "No generated content saved."}
-                                                </p>
-                                            </td>
-                                            <td>{formatSavedAt(item.saved_at)}</td>
-                                            <td>
-                                                <Button
-                                                    icon={<ListPlus size={16} />}
-                                                    onClick={() => applyContentToPostQueue(item)}
-                                                    aria-label={`Dùng nội dung ${item.content_id}`}
-                                                >
-                                                    Dùng nội dung
-                                                </Button>
-                                            </td>
-                                        </tr>
-                                    ))}
-                                </tbody>
-                            </table>
-                        </div>
+                        <>
+                            <div className="content-review-schedule-filters">
+                                <label>
+                                    Lọc ngày đăng
+                                    <input
+                                        type="date"
+                                        value={contentScheduleDate}
+                                        onChange={(event) => setContentScheduleDate(event.target.value)}
+                                    />
+                                </label>
+                                <label>
+                                    Tìm lịch đăng
+                                    <input
+                                        value={contentScheduleSearch}
+                                        onChange={(event) => setContentScheduleSearch(event.target.value)}
+                                        placeholder="Nhóm, link, nội dung, content ID"
+                                    />
+                                </label>
+                                <Button
+                                    variant="ghost"
+                                    onClick={() => {
+                                        setContentScheduleDate("");
+                                        setContentScheduleSearch("");
+                                    }}
+                                    disabled={!contentScheduleDate && !contentScheduleSearch}
+                                >
+                                    Xóa lọc
+                                </Button>
+                            </div>
+                            {filteredContentReviewSchedule.length ? (
+                                <div className="data-table-wrap">
+                                    <table className="data-table content-review-table content-review-schedule-table">
+                                        <thead>
+                                            <tr>
+                                                <th>Schedule</th>
+                                                <th>Group</th>
+                                                <th>Content</th>
+                                                <th>Saved</th>
+                                                <th>Queue</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            {filteredContentReviewSchedule.slice(0, 20).map((item) => (
+                                                <tr key={item.content_id}>
+                                                    <td>
+                                                        <strong>{formatSchedule(item)}</strong>
+                                                        <span>{item.content_id}</span>
+                                                    </td>
+                                                    <td>
+                                                        {item.target_group_link ? (
+                                                            <a className="content-review-group-link" href={item.target_group_link}>
+                                                                {item.target_group_name || item.target_group_link}
+                                                            </a>
+                                                        ) : (
+                                                            (item.target_group_name ?? "-")
+                                                        )}
+                                                    </td>
+                                                    <td>
+                                                        <p className="content-review-copy-preview">
+                                                            {item.generated_content?.trim() || "No generated content saved."}
+                                                        </p>
+                                                    </td>
+                                                    <td>{formatSavedAt(item.saved_at)}</td>
+                                                    <td>
+                                                        <Button
+                                                            icon={<ListPlus size={16} />}
+                                                            onClick={() => applyContentToPostQueue(item)}
+                                                            aria-label={`Dùng nội dung ${item.content_id}`}
+                                                        >
+                                                            Dùng nội dung
+                                                        </Button>
+                                                    </td>
+                                                </tr>
+                                            ))}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            ) : (
+                                <p className="muted-text">Không có nội dung đã lưu phù hợp.</p>
+                            )}
+                        </>
                     ) : (
                         <p className="muted-text">No saved content loaded yet.</p>
                     )}
