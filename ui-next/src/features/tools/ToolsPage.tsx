@@ -1,10 +1,13 @@
 import { useEffect, useMemo, useState } from "react";
-import { Braces, Play, RefreshCcw, Search, ShieldAlert, Wrench } from "lucide-react";
+import { Braces, History, Play, RefreshCcw, Search, ShieldAlert, Trash2, Wrench } from "lucide-react";
 import { ApiError } from "../../shared/api/client";
 import { Badge, Button, Panel } from "../../shared/ui";
 import { useAccountContext } from "../accounts/AccountContext";
 import { extractApiMethods, isReadOnlyMethod, toolsApi } from "./toolsApi";
-import type { McpStatusMap, McpTool, MethodStatusMap } from "./toolsTypes";
+import type { McpStatusMap, McpTool, MethodStatusMap, ToolProbeHistoryEntry } from "./toolsTypes";
+
+const TOOLS_HISTORY_KEY = "zca_ui_next_tools_history_v1";
+const TOOLS_HISTORY_LIMIT = 50;
 
 function errorMessage(error: unknown) {
     return error instanceof ApiError ? error.message : String(error);
@@ -44,6 +47,44 @@ function countStatuses(methods: string[], statusMap: MethodStatusMap) {
     );
 }
 
+function makeHistoryId() {
+    return `tool-history-${Date.now()}-${Math.random().toString(16).slice(2)}`;
+}
+
+function isHistoryEntry(value: unknown): value is ToolProbeHistoryEntry {
+    if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+    const record = value as Partial<ToolProbeHistoryEntry>;
+    return (
+        typeof record.id === "string" &&
+        typeof record.accountId === "string" &&
+        typeof record.accountLabel === "string" &&
+        typeof record.method === "string" &&
+        Array.isArray(record.args) &&
+        (record.status === "success" || record.status === "error") &&
+        typeof record.durationMs === "number" &&
+        typeof record.createdAt === "string"
+    );
+}
+
+function loadStoredHistory() {
+    try {
+        const raw = window.localStorage.getItem(TOOLS_HISTORY_KEY);
+        if (!raw) return [];
+        const parsed = JSON.parse(raw) as unknown;
+        return Array.isArray(parsed) ? parsed.filter(isHistoryEntry).slice(0, TOOLS_HISTORY_LIMIT) : [];
+    } catch {
+        return [];
+    }
+}
+
+function saveStoredHistory(entries: ToolProbeHistoryEntry[]) {
+    try {
+        window.localStorage.setItem(TOOLS_HISTORY_KEY, JSON.stringify(entries.slice(0, TOOLS_HISTORY_LIMIT)));
+    } catch {
+        // localStorage may be unavailable in restricted browser contexts
+    }
+}
+
 export function ToolsPage() {
     const { selectedAccount } = useAccountContext();
     const [methods, setMethods] = useState<string[]>([]);
@@ -58,6 +99,7 @@ export function ToolsPage() {
     const [responseText, setResponseText] = useState("");
     const [message, setMessage] = useState("Load API metadata before running probes.");
     const [busy, setBusy] = useState<"load" | "run" | undefined>();
+    const [historyEntries, setHistoryEntries] = useState<ToolProbeHistoryEntry[]>(() => loadStoredHistory());
 
     const selectedMcpStatus = selectedAccount ? mcpStatus[selectedAccount.accountId] : undefined;
     const selectedMethodStatus = methodStatus[selectedMethod];
@@ -134,16 +176,71 @@ export function ToolsPage() {
         }
 
         setBusy("run");
+        const startedAt = performance.now();
+        let args: unknown[];
         try {
-            const args = parseArgs(argsText);
-            const result = await toolsApi.callMethod(selectedAccount.accountId, selectedMethod, args);
-            setResponseText(safeJson(result));
-            setMessage(`Probe completed for ${selectedMethod}.`);
+            args = parseArgs(argsText);
         } catch (error) {
             setMessage(errorMessage(error));
+            setBusy(undefined);
+            return;
+        }
+
+        try {
+            const result = await toolsApi.callMethod(selectedAccount.accountId, selectedMethod, args);
+            const nextResponseText = safeJson(result);
+            setResponseText(nextResponseText);
+            addHistoryEntry({
+                id: makeHistoryId(),
+                accountId: selectedAccount.accountId,
+                accountLabel: selectedAccount.displayName || selectedAccount.accountId,
+                method: selectedMethod,
+                args,
+                response: result,
+                status: "success",
+                durationMs: Math.max(0, Math.round(performance.now() - startedAt)),
+                createdAt: new Date().toISOString(),
+            });
+            setMessage(`Probe completed for ${selectedMethod}.`);
+        } catch (error) {
+            const nextMessage = errorMessage(error);
+            setMessage(nextMessage);
+            addHistoryEntry({
+                id: makeHistoryId(),
+                accountId: selectedAccount.accountId,
+                accountLabel: selectedAccount.displayName || selectedAccount.accountId,
+                method: selectedMethod,
+                args,
+                response: { error: nextMessage },
+                status: "error",
+                durationMs: Math.max(0, Math.round(performance.now() - startedAt)),
+                createdAt: new Date().toISOString(),
+            });
         } finally {
             setBusy(undefined);
         }
+    }
+
+    function addHistoryEntry(entry: ToolProbeHistoryEntry) {
+        setHistoryEntries((current) => {
+            const next = [entry, ...current].slice(0, TOOLS_HISTORY_LIMIT);
+            saveStoredHistory(next);
+            return next;
+        });
+    }
+
+    function loadHistoryEntry(entry: ToolProbeHistoryEntry) {
+        setSelectedMethod(entry.method);
+        setMethodSearch("");
+        setArgsText(safeJson(entry.args));
+        setResponseText(safeJson(entry.response));
+        setMessage(`Loaded history entry for ${entry.method}.`);
+    }
+
+    function clearHistory() {
+        setHistoryEntries([]);
+        saveStoredHistory([]);
+        setMessage("Probe history cleared.");
     }
 
     return (
@@ -250,6 +347,48 @@ export function ToolsPage() {
                             </a>
                         </div>
                         <pre className="tools-response">{responseText || "No probe response yet."}</pre>
+                    </div>
+                </Panel>
+
+                <Panel
+                    title="Probe history"
+                    description={`${historyEntries.length} saved probe${historyEntries.length === 1 ? "" : "s"} on this browser.`}
+                    actions={
+                        <Button variant="ghost" icon={<Trash2 size={16} />} onClick={clearHistory} disabled={!historyEntries.length}>
+                            Clear history
+                        </Button>
+                    }
+                >
+                    <div className="tools-history-list" aria-label="Probe history">
+                        {historyEntries.length ? (
+                            historyEntries.map((entry) => (
+                                <article key={entry.id} className="tools-history-card">
+                                    <header>
+                                        <div>
+                                            <strong>{entry.method}</strong>
+                                            <span>
+                                                {entry.accountLabel} · {entry.durationMs}ms ·{" "}
+                                                {new Date(entry.createdAt).toLocaleTimeString("vi-VN")}
+                                            </span>
+                                        </div>
+                                        <Badge tone={entry.status === "success" ? "success" : "danger"}>{entry.status}</Badge>
+                                    </header>
+                                    <pre>{safeJson(entry.response)}</pre>
+                                    <Button
+                                        icon={<History size={16} />}
+                                        onClick={() => loadHistoryEntry(entry)}
+                                        className="tools-history-load"
+                                    >
+                                        Load history {entry.method}
+                                    </Button>
+                                </article>
+                            ))
+                        ) : (
+                            <div className="events-empty-state">
+                                <History size={18} aria-hidden="true" />
+                                <span>No probe history yet.</span>
+                            </div>
+                        )}
                     </div>
                 </Panel>
 

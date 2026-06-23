@@ -6,6 +6,79 @@ artifacts.
 
 Date: 2026-06-23
 
+## UI Next Tools Probe History
+
+## Request Summary
+
+Continue integrating legacy `/ui` functionality into `/ui-next` by adding a reviewable history for generated/read-only
+API probe results in the new `API/Công cụ` surface.
+
+## Implementation Summary
+
+- Added browser-local probe history for read-only API probes, capped at 50 entries.
+- Stored method, selected account label, args, response, success/error status, duration, and timestamp.
+- Added a `Probe history` panel with saved response preview, load-back action, empty state, and clear action.
+- Kept invalid JSON parse errors out of saved history so only real probe attempts are recorded.
+- Fixed long account IDs and API method names to wrap cleanly instead of clipping on tablet/mobile.
+
+## Files Changed
+
+- `ui-next/src/features/tools/toolsTypes.ts`
+- `ui-next/src/features/tools/ToolsPage.tsx`
+- `ui-next/src/features/tools/ToolsPage.test.tsx`
+- `ui-next/src/styles.css`
+- `docs/FRONTEND_AUDIT.md`
+- `docs/FRONTEND_FINAL_REPORT.md`
+- `docs/frontend-qa/ui-next-tools-history-desktop-1440.png`
+- `docs/frontend-qa/ui-next-tools-history-tablet-768.png`
+- `docs/frontend-qa/ui-next-tools-history-mobile-390.png`
+
+## Routes And States Checked
+
+- Temporary current-code server: `http://localhost:3334`.
+- `GET http://localhost:3334/ui-next`: 200.
+- `/ui-next` -> `API/Công cụ` top-nav route.
+- Seeded saved history state in browser storage.
+- Read-only probe save/load workflow through component tests.
+- Empty and clearable history states through rendered UI paths.
+
+## Commands Run And Results
+
+- `npm --prefix ui-next run test -- src/features/tools/ToolsPage.test.tsx`: passed, 3 tests.
+- `npm --prefix ui-next run test`: passed, 23 files and 87 tests.
+- `npm --prefix ui-next run build`: passed; includes UI Next typecheck.
+- `bun run lint`: passed.
+- `bun run build`: passed.
+
+## Browser QA Status
+
+- Playwright MCP opened `http://localhost:3334/ui-next`, clicked `API/Công cụ`, seeded one history entry, and verified
+  `Probe history` plus saved response content rendered.
+- Desktop 1440x900: passed; no console warnings/errors, no overflow elements, no clipped buttons.
+- Tablet 768x1024: passed; no console warnings/errors, no overflow elements, no clipped buttons.
+- Mobile 390x844: passed; no console warnings/errors, no overflow elements, no clipped buttons.
+- Screenshot evidence:
+  - `docs/frontend-qa/ui-next-tools-history-desktop-1440.png`
+  - `docs/frontend-qa/ui-next-tools-history-tablet-768.png`
+  - `docs/frontend-qa/ui-next-tools-history-mobile-390.png`
+
+## Accessibility And Production Checks
+
+- History load and clear actions are semantic buttons.
+- The history list has an accessible label for scoped test and assistive-tech navigation.
+- Long identifiers wrap instead of forcing horizontal overflow.
+- JSON response previews stay inside scrollable/wrapping `pre` blocks.
+
+## Known Limitations
+
+- Probe history is local to the current browser; it is not yet a shared team review queue.
+- Browser QA seeded `localStorage` instead of calling live Zalo APIs. Component tests cover probe request, save, and
+  load-back behavior.
+- Write methods remain blocked in `/ui-next`; approved write workflows still live in dedicated campaign or legacy
+  surfaces.
+
+Date: 2026-06-23
+
 ## UI Next API & Tools Hub
 
 ## Request Summary

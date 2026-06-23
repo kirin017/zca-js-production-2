@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { App } from "../../app/App";
@@ -26,6 +26,7 @@ function raw(data: unknown, init?: ResponseInit) {
 }
 
 afterEach(() => {
+    window.localStorage.clear();
     vi.restoreAllMocks();
     vi.unstubAllGlobals();
 });
@@ -92,12 +93,53 @@ describe("ToolsPage", () => {
         await user.click(await screen.findByRole("button", { name: /getOwnId/i }));
         await user.click(screen.getByRole("button", { name: /Run read-only probe/i }));
 
-        expect(await screen.findByText(/"111"/)).toBeInTheDocument();
+        expect((await screen.findAllByText(/"111"/)).length).toBeGreaterThan(0);
 
         fireEvent.change(screen.getByLabelText(/Search methods/i), { target: { value: "sendMessage" } });
         await user.click(screen.getByRole("button", { name: /sendMessage/i }));
 
         expect(screen.getByRole("button", { name: /Run read-only probe/i })).toBeDisabled();
         expect(screen.getAllByText(/Write method blocked/i).length).toBeGreaterThan(0);
+    });
+
+    it("records read-only probe history and restores a saved entry", async () => {
+        const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+            const url = String(input);
+            if (url === "/accounts") return ok([account]);
+            if (url === "/openapi.json") return raw(openApi);
+            if (url === "/method-status") return ok({ getAllGroups: { status: "ok" }, getOwnId: { status: "ok" } });
+            if (url === "/ui/mcp/status") return ok({ bot1: { connected: false, toolCount: 0 } });
+            if (url === "/api/bot1/getAllGroups") {
+                expect(init).toMatchObject({ method: "POST" });
+                expect(JSON.parse(String(init?.body))).toEqual({ args: [{ limit: 2 }] });
+                return ok([{ id: "g1", name: "Group 1" }]);
+            }
+            return ok([]);
+        });
+        vi.stubGlobal("fetch", fetchMock);
+
+        const user = userEvent.setup();
+        render(<App />);
+
+        await user.click(screen.getByRole("button", { name: "API/Công cụ" }));
+        fireEvent.change(await screen.findByLabelText(/Search methods/i), { target: { value: "getAllGroups" } });
+        await user.click(await screen.findByRole("button", { name: /getAllGroups/i }));
+        fireEvent.change(screen.getByLabelText(/Args JSON array/i), { target: { value: '[{"limit":2}]' } });
+        await user.click(screen.getByRole("button", { name: /Run read-only probe/i }));
+
+        expect(await screen.findByText("Probe history")).toBeInTheDocument();
+        const history = screen.getByLabelText("Probe history");
+        expect(within(history).getByText("getAllGroups")).toBeInTheDocument();
+        expect(within(history).getByText("success")).toBeInTheDocument();
+
+        fireEvent.change(screen.getByLabelText(/Args JSON array/i), { target: { value: "[]" } });
+        await user.click(screen.getByRole("button", { name: /Load history getAllGroups/i }));
+
+        expect(screen.getByLabelText(/Args JSON array/i)).toHaveValue('[\n  {\n    "limit": 2\n  }\n]');
+        expect(screen.getAllByText(/Group 1/i).length).toBeGreaterThan(0);
+
+        await user.click(screen.getByRole("button", { name: /Clear history/i }));
+
+        expect(within(history).getByText("No probe history yet.")).toBeInTheDocument();
     });
 });

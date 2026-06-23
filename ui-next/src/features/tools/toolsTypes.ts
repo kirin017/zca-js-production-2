@@ -19,3 +19,15 @@ export type McpTool = {
         parameters?: unknown;
     };
 };
+
+export type ToolProbeHistoryEntry = {
+    id: string;
+    accountId: string;
+    accountLabel: string;
+    method: string;
+    args: unknown[];
+    response: unknown;
+    status: "success" | "error";
+    durationMs: number;
+    createdAt: string;
+};

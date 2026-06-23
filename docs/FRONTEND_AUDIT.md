@@ -3,6 +3,27 @@
 This file satisfies the local frontend audit skill requirement. Current guidance is kept in this file and
 `docs/DESIGN_SYSTEM_NOTES.md`; superseded frontend reports were moved to `docs/archive/legacy-reports/`.
 
+## UI Next Tools Probe History Addendum
+
+Date: 2026-06-23
+
+Requested scope: continue integrating old/main-console workflows into `/ui-next` until the new app is usable for daily
+operations.
+
+Current state:
+
+- `/ui-next` `API/Công cụ` can run read-only probes, but probe results only live in the current response panel.
+- The legacy API surface keeps recent request history in browser storage so operators can revisit arguments and
+  responses without retyping JSON.
+- MKT/ops review needs a lightweight saved history that does not trigger write methods or live Zalo actions.
+
+Implementation direction:
+
+- Add a local `Probe history` panel to the `API & Tools Hub`.
+- Save read-only probe args, response, selected account, method, status, duration, and timestamp in browser storage.
+- Let operators reload a saved entry back into the args/response panel for review.
+- Keep history local to the browser, capped, clearable, and separate from the legacy `zca_history` key.
+
 ## UI Next API & Tools Hub Addendum
 
 Date: 2026-06-23

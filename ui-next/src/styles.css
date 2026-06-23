@@ -168,6 +168,16 @@ textarea {
     font-size: 12px;
 }
 
+.account-rail .account-button-main strong,
+.account-rail .account-button-main span,
+.account-rail .rail-muted,
+.account-rail .account-selected-meta span {
+    overflow: visible;
+    text-overflow: clip;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
 .account-dot {
     width: 10px;
     height: 10px;
@@ -1227,7 +1237,7 @@ textarea {
 
 .tools-method-row {
     display: flex;
-    align-items: center;
+    align-items: flex-start;
     justify-content: space-between;
     gap: 10px;
     overflow: hidden;
@@ -1254,7 +1264,7 @@ textarea {
     display: flex;
     flex: 1 1 auto;
     min-width: 0;
-    align-items: center;
+    align-items: flex-start;
     gap: 8px;
 }
 
@@ -1265,9 +1275,10 @@ textarea {
 
 .tools-method-row strong {
     min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    overflow: visible;
+    text-overflow: clip;
+    white-space: normal;
+    overflow-wrap: anywhere;
 }
 
 .tools-safety-card {
@@ -1337,6 +1348,66 @@ textarea {
 
 .tools-response {
     min-height: 160px;
+}
+
+.tools-history-list {
+    display: grid;
+    max-height: 520px;
+    gap: 10px;
+    overflow: auto;
+}
+
+.tools-history-card {
+    display: grid;
+    gap: 10px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.03);
+    padding: 12px;
+}
+
+.tools-history-card header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.tools-history-card header > div {
+    display: grid;
+    min-width: 0;
+    gap: 4px;
+}
+
+.tools-history-card strong {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.tools-history-card span {
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.tools-history-card pre {
+    max-height: 160px;
+    margin: 0;
+    overflow: auto;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: #07101c;
+    color: #dbeafe;
+    padding: 10px;
+    font-family: "Cascadia Mono", "SFMono-Regular", Consolas, monospace;
+    font-size: 12px;
+    line-height: 1.5;
+    white-space: pre-wrap;
+    word-break: break-word;
+}
+
+.tools-history-load {
+    justify-content: flex-start;
 }
 
 .tools-mcp-list {
