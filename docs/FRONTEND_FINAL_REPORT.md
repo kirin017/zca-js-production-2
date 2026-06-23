@@ -6,6 +6,79 @@ artifacts.
 
 Date: 2026-06-23
 
+## UI Next Message Campaign Dry-Run
+
+## Request Summary
+
+Continue moving legacy `/ui` campaign functionality into `/ui-next` by replacing the local-only `Nhắn tin` workbench
+with a safe message-campaign dry-run flow that previews assignment and rendered messages without enqueueing sends.
+
+## Implementation Summary
+
+- Added typed API support for `POST /phase1/message-campaigns` with `dry_run: true`.
+- Added a `Nhắn tin` dry-run form for campaign ID, UID list, optional account IDs, total limit, per-account limit, and
+  message template.
+- Rendered dry-run summary badges, account assignment table, and rendered message previews.
+- Preserved safety: `/ui-next` only sends `dry_run: true` in this slice and does not create queue actions.
+- Kept unresolved template warnings visible while still allowing backend dry-run to report rendered/unresolved details.
+
+## Files Changed
+
+- `ui-next/src/features/campaigns/campaignTypes.ts`
+- `ui-next/src/features/campaigns/campaignApi.ts`
+- `ui-next/src/features/campaigns/campaignApi.test.ts`
+- `ui-next/src/features/campaigns/workbenches/MessageWorkbench.tsx`
+- `ui-next/src/features/campaigns/workbenches/MessageWorkbench.test.tsx`
+- `ui-next/src/styles.css`
+- `docs/FRONTEND_AUDIT.md`
+- `docs/FRONTEND_FINAL_REPORT.md`
+- `docs/frontend-qa/ui-next-message-campaign-dryrun-desktop-1440.png`
+- `docs/frontend-qa/ui-next-message-campaign-dryrun-tablet-768.png`
+- `docs/frontend-qa/ui-next-message-campaign-dryrun-mobile-390.png`
+
+## Routes And States Checked
+
+- Main server: `http://localhost:3324`.
+- `GET http://localhost:3324/`, `/ui`, `/ui-next`, and `/accounts`: 200.
+- `/ui-next` -> `Chiến dịch` -> `Nhắn tin`.
+- Mocked POST `/phase1/message-campaigns` and asserted the request carried `dry_run: true`.
+- Filled campaign ID, UID list, account IDs, limits, and template, then verified selected counts and rendered preview.
+
+## Commands Run And Results
+
+- `npm --prefix ui-next run test -- src/features/campaigns/campaignApi.test.ts src/features/campaigns/workbenches/MessageWorkbench.test.tsx`: failed first against missing API/UI, then passed with 6 tests.
+- `npm --prefix ui-next run test`: passed, 24 files and 90 tests.
+- `npm --prefix ui-next run build`: passed; includes UI Next typecheck.
+- `bun run lint`: passed.
+- `bun run build`: passed.
+
+## Browser QA Status
+
+- Playwright MCP opened `http://localhost:3324/ui-next`, selected `Nhắn tin`, mocked the dry-run route, filled the form,
+  clicked `Dry-run campaign`, and verified rendered previews.
+- Desktop 1440x900: passed; no console warnings/errors, no overflow elements, no clipped buttons.
+- Tablet 768x1024: passed; no console warnings/errors, no overflow elements, no clipped buttons.
+- Mobile 390x844: passed; no console warnings/errors, no overflow elements, no clipped buttons.
+- Screenshot evidence:
+  - `docs/frontend-qa/ui-next-message-campaign-dryrun-desktop-1440.png`
+  - `docs/frontend-qa/ui-next-message-campaign-dryrun-tablet-768.png`
+  - `docs/frontend-qa/ui-next-message-campaign-dryrun-mobile-390.png`
+
+## Accessibility And Production Checks
+
+- Campaign ID, UID list, account IDs, limits, and template all use visible labels.
+- `Dry-run campaign` is a semantic button and is disabled only while the request is busy.
+- Account assignments use a scrollable data table.
+- Rendered previews wrap long text inside bounded preview items.
+
+## Known Limitations
+
+- `/ui-next` still does not approve, enqueue, or run message campaigns; those remain in existing approved workflows.
+- Browser QA mocked `/phase1/message-campaigns` to guarantee no real send/queue side effect.
+- Per-UID spreadsheet placeholder rows and attachments are still legacy-only in this increment.
+
+Date: 2026-06-23
+
 ## UI Next Content Review Schedule
 
 ## Request Summary

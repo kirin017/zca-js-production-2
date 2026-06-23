@@ -108,4 +108,42 @@ describe("campaignApi", () => {
         expect(fetchMock).toHaveBeenCalledWith("/content-review/library", expect.objectContaining({ method: "GET" }));
         expect(library[0]?.content_id).toBe("content_review_1");
     });
+
+    it("dry-runs a message campaign without enqueueing actions", async () => {
+        const fetchMock = vi.fn(
+            async () =>
+                new Response(
+                    JSON.stringify({
+                        ok: true,
+                        data: { mode: "dry_run", campaign_id: "mkt_june", selected: 1 },
+                    }),
+                ),
+        );
+        vi.stubGlobal("fetch", fetchMock);
+
+        await campaignApi.dryRunMessageCampaign({
+            campaign_id: "mkt_june",
+            message: "Xin chao",
+            uids: ["123"],
+            account_ids: ["bot1"],
+            limit: 1,
+            per_account_limit: 1,
+        });
+
+        expect(fetchMock).toHaveBeenCalledWith(
+            "/phase1/message-campaigns",
+            expect.objectContaining({
+                method: "POST",
+                body: JSON.stringify({
+                    campaign_id: "mkt_june",
+                    message: "Xin chao",
+                    uids: ["123"],
+                    account_ids: ["bot1"],
+                    limit: 1,
+                    per_account_limit: 1,
+                    dry_run: true,
+                }),
+            }),
+        );
+    });
 });

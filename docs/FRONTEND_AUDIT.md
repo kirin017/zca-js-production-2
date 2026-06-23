@@ -3,6 +3,31 @@
 This file satisfies the local frontend audit skill requirement. Current guidance is kept in this file and
 `docs/DESIGN_SYSTEM_NOTES.md`; superseded frontend reports were moved to `docs/archive/legacy-reports/`.
 
+## UI Next Message Campaign Dry-Run Addendum
+
+Date: 2026-06-23
+
+Requested scope: continue integrating old/main-console workflows into `/ui-next` until the new app is usable for daily
+operations, without sending real Zalo messages unless the operator explicitly uses an approved workflow.
+
+Current state:
+
+- `Chiến dịch -> Nhắn tin` in `/ui-next` is a local template textarea with a disabled dry-run button while placeholders
+  remain unresolved.
+- The legacy/main console already supports `POST /phase1/message-campaigns` with `dry_run: true`, UID lists, account
+  selection, template variables, limits, and rendered previews.
+- Operators cannot currently validate a message campaign plan from `/ui-next` before queueing or sending.
+
+Implementation direction:
+
+- Add a focused dry-run form for message campaigns: campaign ID, UID list, optional account IDs, limit, per-account
+  limit, and message text.
+- Always call `/phase1/message-campaigns` with `dry_run: true` from `/ui-next`; do not enqueue actions in this slice.
+- Render selected/skipped counts, account assignment summary, and rendered preview rows so the operator can inspect the
+  plan.
+- Keep unresolved `{{placeholder}}` warnings visible, but let the backend dry-run return rendered/unresolved detail for
+  the actual UID set.
+
 ## UI Next Content Review Schedule Addendum
 
 Date: 2026-06-23

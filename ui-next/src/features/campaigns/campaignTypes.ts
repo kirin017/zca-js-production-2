@@ -105,3 +105,39 @@ export type ContentReviewLibraryItem = {
     saved_at?: string;
     updated_at?: string;
 };
+
+export type MessageCampaignDryRunRequest = {
+    campaign_id: string;
+    message: string;
+    uids: string[];
+    account_ids?: string[];
+    limit?: number;
+    per_account_limit?: number;
+};
+
+export type MessageCampaignAccountPlan = {
+    account_id: string;
+    assigned?: number;
+    campaign_capacity?: number;
+};
+
+export type MessageCampaignRenderedPreview = {
+    uid: string;
+    account_id?: string;
+    message: string;
+    unresolved?: string[];
+};
+
+export type MessageCampaignDryRunResult = {
+    mode: "dry_run";
+    campaign_id: string;
+    requested?: number;
+    unique_targets?: number;
+    selected?: number;
+    skipped_duplicate?: number;
+    skipped_prior_outreach?: number;
+    skipped_own_id?: number;
+    not_assigned?: number;
+    accounts?: MessageCampaignAccountPlan[];
+    rendered_preview?: MessageCampaignRenderedPreview[];
+};

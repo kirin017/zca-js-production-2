@@ -7,6 +7,8 @@ import type {
     InviteCandidate,
     InviteSourceGroup,
     InviteTargetGroup,
+    MessageCampaignDryRunRequest,
+    MessageCampaignDryRunResult,
     Phase1Dashboard,
 } from "./campaignTypes";
 
@@ -74,4 +76,10 @@ export const campaignApi = {
         apiRequest<ContentReviewBatchResult>("/content-review/rows/finalize", { method: "POST", body }),
 
     contentReviewLibrary: () => apiRequest<ContentReviewLibraryItem[]>("/content-review/library"),
+
+    dryRunMessageCampaign: (body: MessageCampaignDryRunRequest) =>
+        apiRequest<MessageCampaignDryRunResult>("/phase1/message-campaigns", {
+            method: "POST",
+            body: { ...body, dry_run: true },
+        }),
 };
