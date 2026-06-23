@@ -45,6 +45,23 @@ export type ManagedAccountSyncList = {
     items?: unknown[];
 };
 
+export type ManagedAccountFriend = {
+    userId: string;
+    displayName?: string;
+    zaloName?: string;
+    username?: string;
+    status?: string;
+    avatar?: string;
+};
+
+export type ManagedAccountGroup = {
+    groupId: string;
+    name: string;
+    totalMember?: number;
+    avatar?: string;
+    type?: number;
+};
+
 export type ManagedAccountSnapshot = {
     accountId: string;
     displayName?: string;
@@ -53,6 +70,29 @@ export type ManagedAccountSnapshot = {
     lastStatus?: ManagedAccountStatus;
     friends?: ManagedAccountSyncList;
     groups?: ManagedAccountSyncList;
+};
+
+export type ManagedAccountDetail = {
+    session: {
+        accountId: string;
+        active?: boolean;
+        hasStoredCredentials?: boolean;
+        ownId?: string;
+        displayName?: string;
+        ip?: string;
+        proxyUrl?: string | null;
+        loginAt?: string;
+    };
+    snapshot: ManagedAccountSnapshot;
+    mcp?: {
+        connected?: boolean;
+        toolCount?: number;
+        zaloToolCount?: number;
+        payosConnected?: boolean;
+        payosToolCount?: number;
+    };
+    bot?: ManagedBotStatus | null;
+    botLogs?: ManagedBotLog[];
 };
 
 export type SyncAccountInput = {
@@ -120,6 +160,10 @@ export const accountOperationsApi = {
         apiRequest<ManagedAccountSnapshot>(`/ui/accounts/manage/${encodeURIComponent(accountId)}/sync`, {
             method: "POST",
             body: input,
+        }),
+    detail: (accountId: string) =>
+        apiRequest<ManagedAccountDetail>(`/ui/accounts/manage/${encodeURIComponent(accountId)}`, {
+            method: "GET",
         }),
     startBot: (accountId: string) =>
         apiRequest<ManagedBotStatus>(`/ui/accounts/manage/${encodeURIComponent(accountId)}/bot/start`, {

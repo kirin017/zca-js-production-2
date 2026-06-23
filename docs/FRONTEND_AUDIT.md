@@ -3,6 +3,29 @@
 This file satisfies the local frontend audit skill requirement. Current guidance is kept in this file and
 `docs/DESIGN_SYSTEM_NOTES.md`; superseded frontend reports were moved to `docs/archive/legacy-reports/`.
 
+## UI Next Account Snapshot Detail Addendum
+
+Date: 2026-06-24
+
+Requested scope: continue closing `/ui-next` account parity by letting operators inspect saved account snapshots without
+returning to legacy `/ui`.
+
+Current state:
+
+- Legacy `/ui` can open `/ui/accounts/manage/:accountId` and show the account snapshot, including saved friends/groups.
+- `/ui-next` can sync snapshots and export friends/groups, but cannot view previously saved snapshot rows unless the
+  operator downloads a file.
+- Snapshot detail loading must be explicit and read-only; it must not sync, QR-login, start bots, or call export routes
+  during render.
+
+Implementation direction:
+
+- Add a typed GET wrapper for `/ui/accounts/manage/:accountId`.
+- Add a `Tải snapshot đã lưu` action in the account sync panel, separate from the credentialed sync button.
+- Render compact saved friends/groups totals and a small preview list so operators can confirm snapshot contents before
+  exporting.
+- Keep the preview responsive and limited; full data remains available through the CSV/JSON export links.
+
 ## UI Next Account Snapshot Export Addendum
 
 Date: 2026-06-24

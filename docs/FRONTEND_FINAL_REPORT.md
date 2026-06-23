@@ -6,6 +6,69 @@ artifacts.
 
 Date: 2026-06-23
 
+## UI Next Account Snapshot Detail
+
+Date: 2026-06-24
+
+## Request Summary
+
+Continue integrating legacy account management into `/ui-next` by letting operators inspect saved friends/groups
+snapshots before exporting.
+
+## Implementation Summary
+
+- Added `accountOperationsApi.detail` for read-only `GET /ui/accounts/manage/:accountId`.
+- Added `Tải snapshot đã lưu` to the account sync panel; it does not run during render.
+- Rendered saved friends/groups totals plus a small preview list for snapshot contents.
+- Kept credentialed sync, export downloads, bot controls, and QR relogin as separate explicit actions.
+- Added responsive snapshot summary/list styles for desktop, tablet, and mobile layouts.
+
+## Files Changed
+
+- `ui-next/src/features/accounts/accountOperationsApi.ts`
+- `ui-next/src/features/accounts/accountOperationsApi.test.ts`
+- `ui-next/src/features/accounts/AccountsPage.tsx`
+- `ui-next/src/features/accounts/AccountsPage.test.tsx`
+- `ui-next/src/styles.css`
+- `docs/FRONTEND_AUDIT.md`
+- `docs/FRONTEND_FINAL_REPORT.md`
+- `docs/frontend-qa/ui-next-account-snapshot-detail-desktop-1440.png`
+- `docs/frontend-qa/ui-next-account-snapshot-detail-tablet-768.png`
+- `docs/frontend-qa/ui-next-account-snapshot-detail-mobile-390.png`
+
+## Validation Status
+
+- TDD check failed first because `accountOperationsApi.detail` and `Tải snapshot đã lưu` did not exist, then passed
+  after implementation.
+- Focused account tests passed with 7 files and 34 tests.
+- Full `ui-next` tests passed with 27 files and 145 tests.
+- UI-next build/typecheck passed.
+- Repo lint and full repo build passed.
+- Browser QA passed at 1440x900, 768x1024, and 390x844.
+- Browser QA verified no saved snapshot detail request before the explicit click, one detail request after the click,
+  zero export calls, no horizontal overflow, and zero console warnings/errors.
+- Post-build smoke also verified mocked credential strings from the legacy detail payload were not rendered.
+
+## Browser QA Evidence
+
+- Route checked: `http://localhost:3324/ui-next?qa=account-snapshot-detail-2026-06-24` -> `Tài khoản`.
+- Runtime mock intercepted only `GET /ui/accounts/manage/:accountId` after the explicit click.
+- Verified text:
+  - `12 bạn bè đã lưu`
+  - `4 nhóm đã lưu`
+  - `Nguyen Van A`
+  - `Nhom Ban Si`
+  - `120 thành viên`
+- Screenshot evidence:
+  - `docs/frontend-qa/ui-next-account-snapshot-detail-desktop-1440.png`
+  - `docs/frontend-qa/ui-next-account-snapshot-detail-tablet-768.png`
+  - `docs/frontend-qa/ui-next-account-snapshot-detail-mobile-390.png`
+
+## Known Limitations
+
+- The preview intentionally shows only the first few saved friends/groups. Full snapshot review still uses CSV/JSON
+  export links.
+
 ## UI Next Account Snapshot Export
 
 Date: 2026-06-24

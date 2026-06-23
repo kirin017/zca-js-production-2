@@ -134,6 +134,50 @@ describe("accountOperationsApi", () => {
         );
     });
 
+    it("loads managed account detail snapshots through the account manager route", async () => {
+        const fetchMock = vi.fn(async () =>
+            new Response(
+                JSON.stringify({
+                    ok: true,
+                    data: {
+                        session: { accountId: "bot/1", active: true, displayName: "Bot 1" },
+                        snapshot: {
+                            accountId: "bot/1",
+                            friends: {
+                                total: 2,
+                                syncedAt: "2026-06-24T02:00:00.000Z",
+                                source: "api",
+                                items: [{ userId: "u1", displayName: "Nguyen Van A" }],
+                            },
+                            groups: {
+                                total: 1,
+                                syncedAt: "2026-06-24T02:05:00.000Z",
+                                source: "api",
+                                items: [{ groupId: "g1", name: "Nhom Ban Si", totalMember: 120 }],
+                            },
+                        },
+                        mcp: { connected: true, toolCount: 7 },
+                        bot: null,
+                        botLogs: [],
+                    },
+                }),
+            ),
+        );
+        vi.stubGlobal("fetch", fetchMock);
+
+        await expect(accountOperationsApi.detail("bot/1")).resolves.toMatchObject({
+            session: { accountId: "bot/1", active: true },
+            snapshot: {
+                friends: { total: 2, items: [{ displayName: "Nguyen Van A" }] },
+                groups: { total: 1, items: [{ name: "Nhom Ban Si" }] },
+            },
+        });
+        expect(fetchMock).toHaveBeenCalledWith(
+            "/ui/accounts/manage/bot%2F1",
+            expect.objectContaining({ method: "GET" }),
+        );
+    });
+
     it("controls managed account bot runtime through existing account manager routes", async () => {
         const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
             const url = String(input);

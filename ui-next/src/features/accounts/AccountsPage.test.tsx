@@ -344,4 +344,69 @@ describe("AccountsPage", () => {
         );
         expect(fetchMock.mock.calls.some(([url]) => String(url).includes("/export?target="))).toBe(false);
     });
+
+    it("loads and previews saved account snapshots only after an explicit click", async () => {
+        const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+            const url = String(input);
+            if (url === "/accounts") return ok(accounts);
+            if (url === "/proxies") return ok([]);
+            if (url === "/ui/accounts/manage/bot-active" && (!init || init.method === "GET")) {
+                return ok({
+                    session: { accountId: "bot-active", active: true, displayName: "Bot Active" },
+                    snapshot: {
+                        accountId: "bot-active",
+                        lastStatus: {
+                            ok: true,
+                            message: "Snapshot đã kiểm tra",
+                            checkedAt: "2026-06-24T02:00:00.000Z",
+                            source: "api",
+                        },
+                        friends: {
+                            total: 12,
+                            syncedAt: "2026-06-24T02:01:00.000Z",
+                            source: "api",
+                            items: [
+                                { userId: "u1", displayName: "Nguyen Van A", username: "nguyenvana" },
+                                { userId: "u2", zaloName: "Tran Thi B" },
+                            ],
+                        },
+                        groups: {
+                            total: 4,
+                            syncedAt: "2026-06-24T02:02:00.000Z",
+                            source: "api",
+                            items: [
+                                { groupId: "g1", name: "Nhom Ban Si", totalMember: 120 },
+                                { groupId: "g2", name: "Nhom Me Bim" },
+                            ],
+                        },
+                    },
+                    mcp: { connected: true, toolCount: 7 },
+                    bot: null,
+                    botLogs: [],
+                });
+            }
+            return ok([]);
+        });
+        vi.stubGlobal("fetch", fetchMock);
+        const user = userEvent.setup();
+
+        renderAccountsPage();
+
+        expect(await screen.findByRole("heading", { name: "Đồng bộ dữ liệu" })).toBeInTheDocument();
+        expect(fetchMock.mock.calls.some(([url]) => String(url) === "/ui/accounts/manage/bot-active")).toBe(false);
+
+        await user.click(screen.getByRole("button", { name: "Tải snapshot đã lưu" }));
+
+        await waitFor(() =>
+            expect(fetchMock).toHaveBeenCalledWith(
+                "/ui/accounts/manage/bot-active",
+                expect.objectContaining({ method: "GET" }),
+            ),
+        );
+        expect(await screen.findByText("12 bạn bè đã lưu")).toBeInTheDocument();
+        expect(screen.getByText("4 nhóm đã lưu")).toBeInTheDocument();
+        expect(screen.getByText("Nguyen Van A")).toBeInTheDocument();
+        expect(screen.getByText("Nhom Ban Si")).toBeInTheDocument();
+        expect(screen.getByText("120 thành viên")).toBeInTheDocument();
+    });
 });

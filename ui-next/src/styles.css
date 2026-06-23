@@ -528,19 +528,35 @@ textarea {
 
 .account-sync-panel,
 .account-sync-targets,
-.account-sync-result {
+.account-sync-result,
+.account-snapshot-preview,
+.account-snapshot-summary,
+.account-snapshot-lists {
     min-width: 0;
 }
 
 .account-sync-targets,
-.account-sync-result {
+.account-sync-result,
+.account-snapshot-summary,
+.account-snapshot-lists {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 8px;
 }
 
+.account-sync-targets,
+.account-sync-result {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.account-snapshot-summary,
+.account-snapshot-lists {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
 .account-sync-targets label,
-.account-sync-result article {
+.account-sync-result article,
+.account-snapshot-summary article,
+.account-snapshot-lists section {
     min-width: 0;
     border: 1px solid var(--border);
     border-radius: 8px;
@@ -573,17 +589,51 @@ textarea {
     padding: 10px 12px;
 }
 
+.account-snapshot-preview,
+.account-snapshot-lists section {
+    display: grid;
+    gap: 10px;
+}
+
+.account-snapshot-summary article,
+.account-snapshot-lists section {
+    padding: 10px 12px;
+}
+
 .account-sync-result span,
 .account-sync-result strong,
-.account-sync-result small {
+.account-sync-result small,
+.account-snapshot-summary span,
+.account-snapshot-summary strong,
+.account-snapshot-summary small,
+.account-snapshot-lists h3,
+.account-snapshot-lists article,
+.account-snapshot-lists strong,
+.account-snapshot-lists span {
     min-width: 0;
     overflow-wrap: anywhere;
 }
 
 .account-sync-result span,
-.account-sync-result small {
+.account-sync-result small,
+.account-snapshot-summary span,
+.account-snapshot-summary small,
+.account-snapshot-lists span {
     color: var(--muted);
     font-size: 12px;
+}
+
+.account-snapshot-lists h3 {
+    margin: 0;
+    color: var(--text);
+    font-size: 13px;
+}
+
+.account-snapshot-lists article {
+    display: grid;
+    gap: 3px;
+    padding-top: 8px;
+    border-top: 1px solid var(--border);
 }
 
 .account-export-grid {
@@ -2259,6 +2309,8 @@ textarea {
     .account-detail-grid,
     .account-sync-targets,
     .account-sync-result,
+    .account-snapshot-summary,
+    .account-snapshot-lists,
     .account-export-grid,
     .account-bot-metrics,
     .account-proxy-form,

@@ -15,6 +15,9 @@ import {
 import {
     accountOperationsApi,
     buildAccountExportUrl,
+    type ManagedAccountDetail,
+    type ManagedAccountFriend,
+    type ManagedAccountGroup,
     type ManagedBotLog,
     type ManagedBotStatus,
     type ManagedAccountSnapshot,
@@ -107,6 +110,29 @@ function logLevelLabel(log: ManagedBotLog) {
     return (log.level || "info").toUpperCase();
 }
 
+function isManagedFriend(value: unknown): value is ManagedAccountFriend {
+    if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+    return typeof (value as ManagedAccountFriend).userId === "string";
+}
+
+function isManagedGroup(value: unknown): value is ManagedAccountGroup {
+    if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+    const group = value as ManagedAccountGroup;
+    return typeof group.groupId === "string" && typeof group.name === "string";
+}
+
+function snapshotFriends(snapshot: ManagedAccountSnapshot | undefined) {
+    return Array.isArray(snapshot?.friends?.items) ? snapshot.friends.items.filter(isManagedFriend) : [];
+}
+
+function snapshotGroups(snapshot: ManagedAccountSnapshot | undefined) {
+    return Array.isArray(snapshot?.groups?.items) ? snapshot.groups.items.filter(isManagedGroup) : [];
+}
+
+function friendLabel(friend: ManagedAccountFriend) {
+    return friend.displayName || friend.zaloName || friend.username || friend.userId;
+}
+
 function downloadAccountJson(account: AccountSummary) {
     const payload = buildAccountExportPayload(account);
     const json = JSON.stringify(payload, null, 2);
@@ -142,6 +168,9 @@ export function AccountsPage() {
     const [syncStatus, setSyncStatus] = useState<ActionStatus>("idle");
     const [syncMessage, setSyncMessage] = useState("Chưa đồng bộ snapshot trong phiên này.");
     const [syncSnapshot, setSyncSnapshot] = useState<ManagedAccountSnapshot | undefined>();
+    const [snapshotStatus, setSnapshotStatus] = useState<ActionStatus>("idle");
+    const [snapshotMessage, setSnapshotMessage] = useState("Chưa tải snapshot đã lưu trong phiên này.");
+    const [snapshotDetail, setSnapshotDetail] = useState<ManagedAccountDetail | undefined>();
     const [botStatus, setBotStatus] = useState<ActionStatus>("idle");
     const [botMessage, setBotMessage] = useState("Chưa tải log bot trong phiên này.");
     const [botRuntime, setBotRuntime] = useState<ManagedBotStatus | undefined>();
@@ -160,6 +189,9 @@ export function AccountsPage() {
         }
         return options;
     }, [proxies, selectedAccount?.proxyUrl]);
+    const previewSnapshot = snapshotDetail?.snapshot ?? syncSnapshot;
+    const previewFriends = snapshotFriends(previewSnapshot);
+    const previewGroups = snapshotGroups(previewSnapshot);
 
     async function loadProxies() {
         setProxyStatus("loading");
@@ -188,6 +220,9 @@ export function AccountsPage() {
         setSyncSnapshot(undefined);
         setSyncStatus("idle");
         setSyncMessage("Chưa đồng bộ snapshot trong phiên này.");
+        setSnapshotDetail(undefined);
+        setSnapshotStatus("idle");
+        setSnapshotMessage("Chưa tải snapshot đã lưu trong phiên này.");
     }, [selectedAccount?.accountId]);
 
     useEffect(() => {
@@ -339,12 +374,39 @@ export function AccountsPage() {
                 targets,
             });
             setSyncSnapshot(snapshot);
+            setSnapshotDetail(undefined);
             await refreshAccounts();
             setSyncStatus("success");
             setSyncMessage(`Đã đồng bộ snapshot cho ${selectedAccount.accountId}.`);
         } catch (syncError) {
             setSyncStatus("error");
             setSyncMessage(errorMessage(syncError));
+        }
+    }
+
+    async function handleLoadSavedSnapshot() {
+        if (!selectedAccount) {
+            setSnapshotStatus("error");
+            setSnapshotMessage("Chọn tài khoản trước khi tải snapshot đã lưu.");
+            return;
+        }
+
+        setSnapshotStatus("loading");
+        try {
+            const detail = await accountOperationsApi.detail(selectedAccount.accountId);
+            setSnapshotDetail({
+                session: detail.session,
+                snapshot: detail.snapshot,
+                mcp: detail.mcp,
+                bot: detail.bot,
+                botLogs: detail.botLogs,
+            });
+            setSnapshotStatus("success");
+            setSnapshotMessage(`Đã tải snapshot đã lưu cho ${selectedAccount.accountId}.`);
+        } catch (snapshotError) {
+            setSnapshotDetail(undefined);
+            setSnapshotStatus("error");
+            setSnapshotMessage(errorMessage(snapshotError));
         }
     }
 
@@ -640,15 +702,30 @@ export function AccountsPage() {
                                     </label>
                                 ))}
                             </div>
-                            <Button
-                                type="button"
-                                variant="primary"
-                                icon={<RefreshCcw size={16} aria-hidden="true" />}
-                                disabled={!selectedAccount || syncStatus === "loading"}
-                                onClick={() => void handleSyncAccount()}
-                            >
-                                {syncStatus === "loading" ? "Đang đồng bộ" : "Đồng bộ snapshot"}
-                            </Button>
+                            <div className="button-row account-sync-actions">
+                                <Button
+                                    type="button"
+                                    variant="primary"
+                                    icon={<RefreshCcw size={16} aria-hidden="true" />}
+                                    disabled={!selectedAccount || syncStatus === "loading"}
+                                    onClick={() => void handleSyncAccount()}
+                                >
+                                    {syncStatus === "loading" ? "Đang đồng bộ" : "Đồng bộ snapshot"}
+                                </Button>
+                                <Button
+                                    type="button"
+                                    icon={<FileText size={16} aria-hidden="true" />}
+                                    disabled={!selectedAccount || snapshotStatus === "loading"}
+                                    onClick={() => void handleLoadSavedSnapshot()}
+                                >
+                                    {snapshotStatus === "loading" ? "Đang tải snapshot" : "Tải snapshot đã lưu"}
+                                </Button>
+                            </div>
+                            {snapshotMessage ? (
+                                <div className={snapshotStatus === "error" ? "validation-danger" : "account-state"}>
+                                    {snapshotMessage}
+                                </div>
+                            ) : null}
                             {syncSnapshot ? (
                                 <div className="account-sync-result" aria-label="Kết quả đồng bộ">
                                     <article>
@@ -669,6 +746,62 @@ export function AccountsPage() {
                                         <strong>{syncSnapshot.groups?.total ?? 0} nhóm</strong>
                                         <small>{formatTime(syncSnapshot.groups?.syncedAt)}</small>
                                     </article>
+                                </div>
+                            ) : null}
+                            {previewSnapshot ? (
+                                <div className="account-snapshot-preview" aria-label="Snapshot đã lưu">
+                                    <div className="account-snapshot-summary">
+                                        <article>
+                                            <span>Bạn bè</span>
+                                            <strong>
+                                                {previewSnapshot.friends?.total ?? previewFriends.length} bạn bè đã lưu
+                                            </strong>
+                                            <small>
+                                                {formatTime(previewSnapshot.friends?.syncedAt)}
+                                                {previewSnapshot.friends?.source ? ` · ${previewSnapshot.friends.source}` : ""}
+                                            </small>
+                                        </article>
+                                        <article>
+                                            <span>Nhóm</span>
+                                            <strong>{previewSnapshot.groups?.total ?? previewGroups.length} nhóm đã lưu</strong>
+                                            <small>
+                                                {formatTime(previewSnapshot.groups?.syncedAt)}
+                                                {previewSnapshot.groups?.source ? ` · ${previewSnapshot.groups.source}` : ""}
+                                            </small>
+                                        </article>
+                                    </div>
+                                    <div className="account-snapshot-lists">
+                                        <section aria-label="Bạn bè trong snapshot">
+                                            <h3>Bạn bè gần đây</h3>
+                                            {previewFriends.length ? (
+                                                previewFriends.slice(0, 5).map((friend) => (
+                                                    <article key={friend.userId}>
+                                                        <strong>{friendLabel(friend)}</strong>
+                                                        <span>{friend.username || friend.status || friend.userId}</span>
+                                                    </article>
+                                                ))
+                                            ) : (
+                                                <div className="account-state">Snapshot chưa có danh sách bạn bè.</div>
+                                            )}
+                                        </section>
+                                        <section aria-label="Nhóm trong snapshot">
+                                            <h3>Nhóm gần đây</h3>
+                                            {previewGroups.length ? (
+                                                previewGroups.slice(0, 5).map((group) => (
+                                                    <article key={group.groupId}>
+                                                        <strong>{group.name}</strong>
+                                                        <span>
+                                                            {group.totalMember !== undefined
+                                                                ? `${group.totalMember} thành viên`
+                                                                : group.groupId}
+                                                        </span>
+                                                    </article>
+                                                ))
+                                            ) : (
+                                                <div className="account-state">Snapshot chưa có danh sách nhóm.</div>
+                                            )}
+                                        </section>
+                                    </div>
                                 </div>
                             ) : null}
                         </div>
