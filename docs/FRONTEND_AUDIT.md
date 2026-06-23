@@ -3,6 +3,29 @@
 This file satisfies the local frontend audit skill requirement. Current guidance is kept in this file and
 `docs/DESIGN_SYSTEM_NOTES.md`; superseded frontend reports were moved to `docs/archive/legacy-reports/`.
 
+## UI Next Tools Local Datasets Addendum
+
+Date: 2026-06-24
+
+Requested scope: continue reducing `/ui` fallback dependence by bringing a lightweight version of the legacy Data
+workspace into `/ui-next` Tools.
+
+Current state:
+
+- Legacy `/ui` can detect tabular tool/API responses, store datasets locally, preview rows, and export CSV.
+- `/ui-next` Tools can run read-only probes and keep probe history, but it has no dataset workspace.
+- Operators who need to hand a scanned/probed result to Marketing still have to copy JSON or return to legacy `/ui`.
+
+Implementation direction:
+
+- Detect array/object read-only probe responses that can be represented as rows and columns.
+- Add a client-side `Save response as dataset` action after a successful probe.
+- Persist saved datasets in browser localStorage under a UI Next-specific key.
+- Add a Local datasets panel with saved dataset list, table preview, and CSV download.
+- Keep this slice local/read-only; do not add write method execution or backend persistence.
+- Verify save, preview, persistence, CSV export, local-date filename, console health, and responsive behavior at
+  1440x900, 768x1024, and 390x844.
+
 ## UI Next AI Chat History Addendum
 
 Date: 2026-06-24

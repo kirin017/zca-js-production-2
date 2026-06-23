@@ -2,6 +2,7 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { App } from "../../app/App";
+import { formatDatasetDownloadDate } from "./ToolsPage";
 
 const account = { accountId: "bot1", displayName: "Bot One", active: true, ownId: "111" };
 const openApi = {
@@ -32,6 +33,10 @@ afterEach(() => {
 });
 
 describe("ToolsPage", () => {
+    it("uses the local calendar date in dataset CSV filenames", () => {
+        expect(formatDatasetDownloadDate("2026-06-23T17:15:00.000Z", "Asia/Saigon")).toBe("2026-06-24");
+    });
+
     it("opens API & Tools Hub instead of the legacy placeholder", async () => {
         vi.stubGlobal(
             "fetch",
@@ -141,6 +146,53 @@ describe("ToolsPage", () => {
         await user.click(screen.getByRole("button", { name: /Clear history/i }));
 
         expect(within(history).getByText("No probe history yet.")).toBeInTheDocument();
+    });
+
+    it("saves a probe response as a local dataset preview and CSV", async () => {
+        const createObjectURL = vi.fn(() => "blob:dataset");
+        const revokeObjectURL = vi.fn();
+        const clickDownload = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => undefined);
+        vi.stubGlobal("URL", { ...URL, createObjectURL, revokeObjectURL });
+        const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+            const url = String(input);
+            if (url === "/accounts") return ok([account]);
+            if (url === "/openapi.json") return raw(openApi);
+            if (url === "/method-status") return ok({ getAllGroups: { status: "ok" }, getOwnId: { status: "ok" } });
+            if (url === "/ui/mcp/status") return ok({ bot1: { connected: false, toolCount: 0 } });
+            if (url === "/api/bot1/getAllGroups") {
+                return ok([
+                    { group_id: "g1", group_name: "Group 1", total_member: 12 },
+                    { group_id: "g2", group_name: "Group 2", total_member: 8 },
+                ]);
+            }
+            return ok([]);
+        });
+        vi.stubGlobal("fetch", fetchMock);
+
+        const user = userEvent.setup();
+        render(<App />);
+
+        await user.click(screen.getByRole("button", { name: "API/Công cụ" }));
+        fireEvent.change(await screen.findByLabelText(/Search methods/i), { target: { value: "getAllGroups" } });
+        await user.click(await screen.findByRole("button", { name: /getAllGroups/i }));
+        await user.click(screen.getByRole("button", { name: /Run read-only probe/i }));
+
+        expect(await screen.findByText("Group 1")).toBeInTheDocument();
+        await user.click(screen.getByRole("button", { name: "Save response as dataset" }));
+
+        expect(await screen.findByText(/Dataset saved from getAllGroups/i)).toBeInTheDocument();
+        const datasets = screen.getByLabelText("Local datasets");
+        expect(within(datasets).getByText(/getAllGroups/i)).toBeInTheDocument();
+        expect(within(datasets).getByText(/2 rows/i)).toBeInTheDocument();
+        expect(screen.getAllByText("group_name").length).toBeGreaterThan(0);
+        expect(screen.getAllByText("Group 2").length).toBeGreaterThan(0);
+        expect(localStorage.getItem("zca_ui_next_tools_datasets_v1")).toContain("Group 2");
+
+        await user.click(screen.getByRole("button", { name: /Download dataset CSV/i }));
+
+        expect(createObjectURL).toHaveBeenCalled();
+        expect(clickDownload).toHaveBeenCalled();
+        expect(revokeObjectURL).toHaveBeenCalledWith("blob:dataset");
     });
 
     it("connects and disconnects Zalo MCP for the selected account without auto-running on render", async () => {

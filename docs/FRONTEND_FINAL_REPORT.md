@@ -6,6 +6,66 @@ artifacts.
 
 Date: 2026-06-23
 
+## UI Next Tools Local Datasets
+
+Date: 2026-06-24
+
+## Request Summary
+
+Continue integrating legacy `/ui` functionality into `/ui-next` by letting operators save read-only API probe results as
+local datasets for Marketing review/export.
+
+## Implementation Summary
+
+- Added table extraction for array/object probe responses in Tools.
+- Added `Save response as dataset` after successful read-only probes.
+- Persisted local datasets under `zca_ui_next_tools_datasets_v1`.
+- Added a Local datasets panel with saved dataset list, row/column preview, and CSV download.
+- Added local-calendar CSV filename formatting so Vietnam early-morning saves do not download with the previous UTC
+  date.
+- Adjusted the Tools tablet breakpoint so dataset previews do not become cramped at 768px.
+
+## Files Changed
+
+- `ui-next/src/features/tools/ToolsPage.tsx`
+- `ui-next/src/features/tools/ToolsPage.test.tsx`
+- `ui-next/src/styles.css`
+- `docs/FRONTEND_AUDIT.md`
+- `docs/FRONTEND_FINAL_REPORT.md`
+- `docs/frontend-qa/ui-next-tools-datasets-desktop-1440.png`
+- `docs/frontend-qa/ui-next-tools-datasets-tablet-768.png`
+- `docs/frontend-qa/ui-next-tools-datasets-mobile-390.png`
+
+## Validation Status
+
+- TDD check failed first because the Tools UI did not expose probe rows or dataset saving, then passed after
+  implementation.
+- Timezone regression test failed first because CSV naming used the UTC ISO date, then passed after adding local-date
+  formatting.
+- Focused Tools tests passed with 1 file and 6 tests.
+- Full `ui-next` tests passed with 28 files and 162 tests.
+- UI-next build/typecheck passed.
+- Browser QA passed at 1440x900, 768x1024, and 390x844 with no horizontal overflow.
+- Browser console/page-error capture returned `0` warnings/errors during the mocked Tools dataset workflow.
+
+## Browser QA Evidence
+
+- Route checked: `http://localhost:3324/ui-next?qa=tools-datasets-*` -> `API/Công cụ`.
+- Runtime mock intercepted `GET /accounts`, `GET /openapi.json`, `GET /method-status`, `GET /ui/mcp/status`, and
+  `POST /api/bot-ai/getAllGroups`.
+- Verified dataset rows: `Group 1`, `Group 2`, `group_name`.
+- Verified localStorage contained `Group 2`.
+- Verified CSV download filename: `getAllGroups-2026-06-24.csv`.
+- Screenshot evidence:
+  - `docs/frontend-qa/ui-next-tools-datasets-desktop-1440.png`
+  - `docs/frontend-qa/ui-next-tools-datasets-tablet-768.png`
+  - `docs/frontend-qa/ui-next-tools-datasets-mobile-390.png`
+
+## Known Limitations
+
+- This slice saves generic tabular read-only probe responses locally in the browser. It does not yet replace the full
+  legacy Data module's richer dataset detection, MCP-origin labeling, or backend/shared dataset persistence.
+
 ## UI Next AI Chat History
 
 Date: 2026-06-24

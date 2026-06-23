@@ -1,5 +1,18 @@
 import { useEffect, useMemo, useState } from "react";
-import { Braces, History, Play, PlugZap, RefreshCcw, Search, ShieldAlert, Trash2, Unplug, Wrench } from "lucide-react";
+import {
+    Braces,
+    Database,
+    Download,
+    History,
+    Play,
+    PlugZap,
+    RefreshCcw,
+    Search,
+    ShieldAlert,
+    Trash2,
+    Unplug,
+    Wrench,
+} from "lucide-react";
 import { ApiError } from "../../shared/api/client";
 import { Badge, Button, Panel } from "../../shared/ui";
 import { useAccountContext } from "../accounts/AccountContext";
@@ -8,6 +21,37 @@ import type { McpStatusMap, McpTool, MethodStatusMap, ToolProbeHistoryEntry } fr
 
 const TOOLS_HISTORY_KEY = "zca_ui_next_tools_history_v1";
 const TOOLS_HISTORY_LIMIT = 50;
+const TOOLS_DATASETS_KEY = "zca_ui_next_tools_datasets_v1";
+const TOOLS_DATASET_LIMIT = 20;
+const TOOLS_DATASET_ROW_LIMIT = 500;
+const TOOLS_DATASET_COLUMN_LIMIT = 30;
+
+type ToolDatasetCell = string | number | boolean | null;
+
+type ToolDatasetRow = Record<string, ToolDatasetCell>;
+
+type ToolDataset = {
+    id: string;
+    accountId: string;
+    accountLabel: string;
+    method: string;
+    title: string;
+    createdAt: string;
+    columns: string[];
+    rows: ToolDatasetRow[];
+};
+
+type LastProbeResult = {
+    accountId: string;
+    accountLabel: string;
+    method: string;
+    response: unknown;
+};
+
+type DatasetTableData = {
+    columns: string[];
+    rows: ToolDatasetRow[];
+};
 
 function errorMessage(error: unknown) {
     return error instanceof ApiError ? error.message : String(error);
@@ -26,6 +70,42 @@ function safeJson(value: unknown) {
     } catch {
         return String(value);
     }
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+    return Boolean(value) && typeof value === "object" && !Array.isArray(value);
+}
+
+function normalizeDatasetCell(value: unknown): ToolDatasetCell {
+    if (value === null || typeof value === "string" || typeof value === "number" || typeof value === "boolean") {
+        return value;
+    }
+    if (value === undefined) return null;
+    return safeJson(value);
+}
+
+function buildDatasetRows(value: unknown): DatasetTableData | undefined {
+    const sourceRows = Array.isArray(value)
+        ? value.filter(isRecord)
+        : isRecord(value)
+          ? Object.values(value).find((item): item is Record<string, unknown>[] => Array.isArray(item) && item.some(isRecord)) ??
+            [value]
+          : [];
+
+    const rows = sourceRows.slice(0, TOOLS_DATASET_ROW_LIMIT).map((sourceRow) =>
+        Object.entries(sourceRow).reduce<ToolDatasetRow>((row, [key, cell]) => {
+            row[key] = normalizeDatasetCell(cell);
+            return row;
+        }, {}),
+    );
+    const columns = [...new Set(rows.flatMap((row) => Object.keys(row)))].slice(0, TOOLS_DATASET_COLUMN_LIMIT);
+
+    if (!rows.length || !columns.length) return undefined;
+    return { columns, rows };
+}
+
+function makeDatasetId() {
+    return `tool-dataset-${Date.now()}-${Math.random().toString(16).slice(2)}`;
 }
 
 function parseArgs(text: string) {
@@ -85,6 +165,121 @@ function saveStoredHistory(entries: ToolProbeHistoryEntry[]) {
     }
 }
 
+function isDatasetRow(value: unknown): value is ToolDatasetRow {
+    if (!isRecord(value)) return false;
+    return Object.values(value).every(
+        (cell) => cell === null || ["string", "number", "boolean"].includes(typeof cell),
+    );
+}
+
+function isStoredDataset(value: unknown): value is ToolDataset {
+    if (!isRecord(value)) return false;
+    return (
+        typeof value.id === "string" &&
+        typeof value.accountId === "string" &&
+        typeof value.accountLabel === "string" &&
+        typeof value.method === "string" &&
+        typeof value.title === "string" &&
+        typeof value.createdAt === "string" &&
+        Array.isArray(value.columns) &&
+        value.columns.every((column) => typeof column === "string") &&
+        Array.isArray(value.rows) &&
+        value.rows.every(isDatasetRow)
+    );
+}
+
+function loadStoredDatasets() {
+    try {
+        const raw = window.localStorage.getItem(TOOLS_DATASETS_KEY);
+        if (!raw) return [];
+        const parsed = JSON.parse(raw) as unknown;
+        return Array.isArray(parsed) ? parsed.filter(isStoredDataset).slice(0, TOOLS_DATASET_LIMIT) : [];
+    } catch {
+        return [];
+    }
+}
+
+function saveStoredDatasets(entries: ToolDataset[]) {
+    try {
+        window.localStorage.setItem(TOOLS_DATASETS_KEY, JSON.stringify(entries.slice(0, TOOLS_DATASET_LIMIT)));
+    } catch {
+        // localStorage may be unavailable in restricted browser contexts
+    }
+}
+
+function csvCell(value: ToolDatasetCell) {
+    const text = value === null ? "" : String(value);
+    return /[",\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+}
+
+function buildDatasetCsv(dataset: ToolDataset) {
+    const header = dataset.columns.map(csvCell).join(",");
+    const rows = dataset.rows.map((row) => dataset.columns.map((column) => csvCell(row[column] ?? null)).join(","));
+    return [header, ...rows].join("\r\n");
+}
+
+export function formatDatasetDownloadDate(createdAt: string, timeZone?: string) {
+    const date = new Date(createdAt);
+    if (Number.isNaN(date.getTime())) return createdAt.slice(0, 10) || "dataset";
+
+    const options: Intl.DateTimeFormatOptions = {
+        day: "2-digit",
+        month: "2-digit",
+        year: "numeric",
+    };
+    if (timeZone) options.timeZone = timeZone;
+
+    const parts = new Intl.DateTimeFormat("en", options).formatToParts(date);
+    const year = parts.find((part) => part.type === "year")?.value ?? "0000";
+    const month = parts.find((part) => part.type === "month")?.value ?? "00";
+    const day = parts.find((part) => part.type === "day")?.value ?? "00";
+    return `${year}-${month}-${day}`;
+}
+
+function downloadDatasetCsv(dataset: ToolDataset) {
+    const blob = new Blob([buildDatasetCsv(dataset)], { type: "text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = `${dataset.method}-${formatDatasetDownloadDate(dataset.createdAt)}.csv`;
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+    URL.revokeObjectURL(url);
+}
+
+function formatDatasetCell(value: ToolDatasetCell | undefined) {
+    if (value === undefined || value === null) return "";
+    return String(value);
+}
+
+function DatasetPreviewTable({ columns, rows, maxRows = 8 }: DatasetTableData & { maxRows?: number }) {
+    const visibleRows = rows.slice(0, maxRows);
+
+    return (
+        <div className="tools-dataset-table-wrap">
+            <table className="tools-dataset-table">
+                <thead>
+                    <tr>
+                        {columns.map((column) => (
+                            <th key={column}>{column}</th>
+                        ))}
+                    </tr>
+                </thead>
+                <tbody>
+                    {visibleRows.map((row, index) => (
+                        <tr key={`${index}-${columns.map((column) => formatDatasetCell(row[column])).join("|")}`}>
+                            {columns.map((column) => (
+                                <td key={column}>{formatDatasetCell(row[column])}</td>
+                            ))}
+                        </tr>
+                    ))}
+                </tbody>
+            </table>
+        </div>
+    );
+}
+
 export function ToolsPage() {
     const { selectedAccount } = useAccountContext();
     const [methods, setMethods] = useState<string[]>([]);
@@ -100,6 +295,9 @@ export function ToolsPage() {
     const [message, setMessage] = useState("Load API metadata before running probes.");
     const [busy, setBusy] = useState<"load" | "run" | "mcp-connect" | "mcp-disconnect" | undefined>();
     const [historyEntries, setHistoryEntries] = useState<ToolProbeHistoryEntry[]>(() => loadStoredHistory());
+    const [datasets, setDatasets] = useState<ToolDataset[]>(() => loadStoredDatasets());
+    const [activeDatasetId, setActiveDatasetId] = useState("");
+    const [lastProbeResult, setLastProbeResult] = useState<LastProbeResult | undefined>();
 
     const selectedMcpStatus = selectedAccount ? mcpStatus[selectedAccount.accountId] : undefined;
     const selectedMcpConnected = Boolean(selectedMcpStatus?.connected);
@@ -107,6 +305,11 @@ export function ToolsPage() {
     const statusCounts = useMemo(() => countStatuses(methods, methodStatus), [methodStatus, methods]);
     const methodIsReadOnly = isReadOnlyMethod(selectedMethod);
     const mcpToolCount = selectedMcpStatus?.toolCount ?? mcpTools.length;
+    const probeDatasetPreview = useMemo(
+        () => (lastProbeResult ? buildDatasetRows(lastProbeResult.response) : undefined),
+        [lastProbeResult],
+    );
+    const activeDataset = datasets.find((dataset) => dataset.id === activeDatasetId) ?? datasets[0];
 
     const filteredMethods = useMemo(() => {
         const query = methodSearch.trim().toLowerCase();
@@ -191,6 +394,12 @@ export function ToolsPage() {
             const result = await toolsApi.callMethod(selectedAccount.accountId, selectedMethod, args);
             const nextResponseText = safeJson(result);
             setResponseText(nextResponseText);
+            setLastProbeResult({
+                accountId: selectedAccount.accountId,
+                accountLabel: selectedAccount.displayName || selectedAccount.accountId,
+                method: selectedMethod,
+                response: result,
+            });
             addHistoryEntry({
                 id: makeHistoryId(),
                 accountId: selectedAccount.accountId,
@@ -206,6 +415,7 @@ export function ToolsPage() {
         } catch (error) {
             const nextMessage = errorMessage(error);
             setMessage(nextMessage);
+            setLastProbeResult(undefined);
             addHistoryEntry({
                 id: makeHistoryId(),
                 accountId: selectedAccount.accountId,
@@ -269,6 +479,12 @@ export function ToolsPage() {
         setMethodSearch("");
         setArgsText(safeJson(entry.args));
         setResponseText(safeJson(entry.response));
+        setLastProbeResult({
+            accountId: entry.accountId,
+            accountLabel: entry.accountLabel,
+            method: entry.method,
+            response: entry.response,
+        });
         setMessage(`Loaded history entry for ${entry.method}.`);
     }
 
@@ -276,6 +492,32 @@ export function ToolsPage() {
         setHistoryEntries([]);
         saveStoredHistory([]);
         setMessage("Probe history cleared.");
+    }
+
+    function saveResponseAsDataset() {
+        if (!lastProbeResult || !probeDatasetPreview) {
+            setMessage("Probe response does not contain tabular data.");
+            return;
+        }
+
+        const dataset: ToolDataset = {
+            id: makeDatasetId(),
+            accountId: lastProbeResult.accountId,
+            accountLabel: lastProbeResult.accountLabel,
+            method: lastProbeResult.method,
+            title: `${lastProbeResult.method} · ${probeDatasetPreview.rows.length} rows`,
+            createdAt: new Date().toISOString(),
+            columns: probeDatasetPreview.columns,
+            rows: probeDatasetPreview.rows,
+        };
+
+        setDatasets((current) => {
+            const next = [dataset, ...current].slice(0, TOOLS_DATASET_LIMIT);
+            saveStoredDatasets(next);
+            return next;
+        });
+        setActiveDatasetId(dataset.id);
+        setMessage(`Dataset saved from ${lastProbeResult.method}.`);
     }
 
     return (
@@ -380,8 +622,86 @@ export function ToolsPage() {
                             <a className="legacy-link tools-legacy-link" href="/docs">
                                 Open Swagger docs
                             </a>
+                            <Button
+                                icon={<Database size={16} />}
+                                onClick={saveResponseAsDataset}
+                                disabled={!probeDatasetPreview}
+                            >
+                                Save response as dataset
+                            </Button>
                         </div>
+                        {probeDatasetPreview ? (
+                            <div className="tools-dataset-probe-preview" aria-label="Probe dataset preview">
+                                <div>
+                                    <strong>Tabular preview</strong>
+                                    <span>
+                                        {probeDatasetPreview.rows.length} rows · {probeDatasetPreview.columns.length} columns
+                                    </span>
+                                </div>
+                                <DatasetPreviewTable
+                                    columns={probeDatasetPreview.columns}
+                                    rows={probeDatasetPreview.rows}
+                                    maxRows={5}
+                                />
+                            </div>
+                        ) : null}
                         <pre className="tools-response">{responseText || "No probe response yet."}</pre>
+                    </div>
+                </Panel>
+
+                <Panel
+                    title="Local datasets"
+                    description={`${datasets.length} saved dataset${datasets.length === 1 ? "" : "s"} on this browser.`}
+                    actions={
+                        activeDataset ? (
+                            <Button icon={<Download size={16} />} onClick={() => downloadDatasetCsv(activeDataset)}>
+                                Download dataset CSV
+                            </Button>
+                        ) : undefined
+                    }
+                >
+                    <div className="tools-dataset-layout">
+                        <div className="tools-dataset-list" aria-label="Local datasets">
+                            {datasets.length ? (
+                                datasets.map((dataset) => (
+                                    <button
+                                        key={dataset.id}
+                                        type="button"
+                                        className={`tools-dataset-row ${dataset.id === activeDataset?.id ? "active" : ""}`}
+                                        onClick={() => setActiveDatasetId(dataset.id)}
+                                    >
+                                        <Database size={15} aria-hidden="true" />
+                                        <span>
+                                            <strong>{dataset.method}</strong>
+                                            <small>
+                                                {dataset.rows.length} rows · {dataset.accountLabel}
+                                            </small>
+                                        </span>
+                                    </button>
+                                ))
+                            ) : (
+                                <div className="events-empty-state">
+                                    <Database size={18} aria-hidden="true" />
+                                    <span>No local datasets yet.</span>
+                                </div>
+                            )}
+                        </div>
+
+                        {activeDataset ? (
+                            <div className="tools-dataset-preview-card">
+                                <header>
+                                    <div>
+                                        <strong>{activeDataset.title}</strong>
+                                        <span>
+                                            {activeDataset.columns.length} columns ·{" "}
+                                            {new Date(activeDataset.createdAt).toLocaleString("vi-VN")}
+                                        </span>
+                                    </div>
+                                    <Badge tone="info">{activeDataset.method}</Badge>
+                                </header>
+                                <DatasetPreviewTable columns={activeDataset.columns} rows={activeDataset.rows} maxRows={12} />
+                            </div>
+                        ) : null}
                     </div>
                 </Panel>
 
