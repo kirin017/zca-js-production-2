@@ -56,7 +56,7 @@ describe("AccountsPage", () => {
         renderAccountsPage();
 
         expect(await screen.findByRole("heading", { name: "Account Operations Hub" })).toBeInTheDocument();
-        expect(screen.getByText("3 tổng")).toBeInTheDocument();
+        expect(await screen.findByText("3 tổng")).toBeInTheDocument();
         expect(screen.getByText("2 online")).toBeInTheDocument();
         expect(screen.getByText("1 offline")).toBeInTheDocument();
         expect(screen.getByText("2 đã lưu")).toBeInTheDocument();
@@ -320,5 +320,28 @@ describe("AccountsPage", () => {
             ),
         );
         expect(await screen.findByText("Chưa có log bot cho tài khoản này.")).toBeInTheDocument();
+    });
+
+    it("shows backend snapshot export links without calling export routes on render", async () => {
+        const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+            const url = String(input);
+            if (url === "/accounts") return ok(accounts);
+            if (url === "/proxies") return ok([]);
+            return ok([]);
+        });
+        vi.stubGlobal("fetch", fetchMock);
+
+        renderAccountsPage();
+
+        expect(await screen.findByRole("heading", { name: "Xuất dữ liệu" })).toBeInTheDocument();
+        expect(screen.getByRole("link", { name: "Xuất bạn bè CSV" })).toHaveAttribute(
+            "href",
+            "/ui/accounts/manage/bot-active/export?target=friends&format=csv",
+        );
+        expect(screen.getByRole("link", { name: "Xuất nhóm JSON" })).toHaveAttribute(
+            "href",
+            "/ui/accounts/manage/bot-active/export?target=groups&format=json",
+        );
+        expect(fetchMock.mock.calls.some(([url]) => String(url).includes("/export?target="))).toBe(false);
     });
 });

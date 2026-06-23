@@ -6,6 +6,86 @@ artifacts.
 
 Date: 2026-06-23
 
+## UI Next Account Snapshot Export
+
+Date: 2026-06-24
+
+## Request Summary
+
+Continue integrating legacy account operations into `/ui-next` by exposing backend exports for synced friends and groups.
+
+## Implementation Summary
+
+- Added `buildAccountExportUrl` for `/ui/accounts/manage/:accountId/export?target=friends|groups&format=csv|json`.
+- Added a `Xuất dữ liệu` panel to `AccountsPage` with explicit friends/groups CSV and JSON links.
+- Kept backend snapshot export separate from the existing local account summary JSON export.
+- Ensured the export route is not fetched on render; the route is reached only if the operator clicks a download link.
+- Added responsive grid styles for the four export actions.
+- Tightened an existing account summary test to wait for loaded account data instead of the static page heading.
+
+## Files Changed
+
+- `ui-next/src/features/accounts/accountOperationsApi.ts`
+- `ui-next/src/features/accounts/accountOperationsApi.test.ts`
+- `ui-next/src/features/accounts/AccountsPage.tsx`
+- `ui-next/src/features/accounts/AccountsPage.test.tsx`
+- `ui-next/src/styles.css`
+- `docs/FRONTEND_AUDIT.md`
+- `docs/FRONTEND_FINAL_REPORT.md`
+- `docs/frontend-qa/ui-next-account-export-desktop-1440.png`
+- `docs/frontend-qa/ui-next-account-export-tablet-768.png`
+- `docs/frontend-qa/ui-next-account-export-mobile-390.png`
+
+## Validation Status
+
+- TDD check failed first because `buildAccountExportUrl` and the `Xuất dữ liệu` panel did not exist, then passed after
+  implementation.
+- Full `ui-next` tests passed with 27 files and 143 tests.
+- UI-next build/typecheck, repo lint, and full repo build passed.
+- Main server on `http://localhost:3324` was already serving `/ui-next` with HTTP 200.
+- Browser QA mocked `/accounts`, `/proxies`, and guarded the export route to prove it was not called during render.
+- Desktop 1440x900, tablet 768x1024, and mobile 390x844 passed with no page-level horizontal overflow or clipped text.
+
+## Commands Run And Results
+
+- `npm --prefix ui-next run test -- src/features/accounts/accountOperationsApi.test.ts src/features/accounts/AccountsPage.test.tsx -t "export"`:
+  failed first, then passed.
+- `npm --prefix ui-next run test -- src/features/accounts src/app/App.test.tsx`: passed, 7 files and 32 tests.
+- `npm --prefix ui-next run test`: passed, 27 files and 143 tests.
+- `npm --prefix ui-next run build`: passed.
+- `bun run lint`: passed.
+- `bun run build`: passed; regenerated `src/apis.ts`.
+
+## Browser QA Evidence
+
+- Route checked: `http://localhost:3324/ui-next?qa=account-export-2026-06-24` -> `Tài khoản`.
+- Mocked routes only:
+  - `GET /accounts`
+  - `GET /proxies`
+  - guarded `/ui/accounts/manage/:accountId/export?...` to count accidental calls
+- Verified states:
+  - `Xuất dữ liệu` panel visible
+  - `Xuất bạn bè CSV` href was `/ui/accounts/manage/bot-active/export?target=friends&format=csv`
+  - `Xuất nhóm JSON` href was `/ui/accounts/manage/bot-active/export?target=groups&format=json`
+  - export route call count stayed `0` during render
+  - console warnings/errors: `0`
+- Screenshot evidence:
+  - `docs/frontend-qa/ui-next-account-export-desktop-1440.png`
+  - `docs/frontend-qa/ui-next-account-export-tablet-768.png`
+  - `docs/frontend-qa/ui-next-account-export-mobile-390.png`
+
+## Accessibility And Production Checks
+
+- Export actions are semantic links with visible text and download icons.
+- Links wrap to one column on mobile and retain tap-sized dimensions.
+- No real export download, QR scan, bot action, or credentialed Zalo API call was run during automated QA.
+
+## Known Limitations
+
+- Backend export still requires synced friends/groups data; if the snapshot is missing, the existing backend route
+  returns its current error message.
+- This slice exposes downloads only; it does not render the full friend/group table in UI Next.
+
 ## UI Next Account Bot Runtime
 
 Date: 2026-06-24

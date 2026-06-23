@@ -60,6 +60,10 @@ export type SyncAccountInput = {
     targets: ManagedAccountSyncTarget[];
 };
 
+export type AccountExportTarget = "friends" | "groups";
+
+export type AccountExportFormat = "csv" | "json";
+
 export type ManagedBotStatus = {
     running?: boolean;
     processedMessages?: number;
@@ -89,6 +93,11 @@ export function buildAccountQrLoginUrl(accountId: string, proxyUrl?: string): st
     const query = params.toString();
 
     return `/accounts/${encodeURIComponent(accountId)}/login/qr${query ? `?${query}` : ""}`;
+}
+
+export function buildAccountExportUrl(accountId: string, target: AccountExportTarget, format: AccountExportFormat): string {
+    const params = new URLSearchParams({ target, format });
+    return `/ui/accounts/manage/${encodeURIComponent(accountId)}/export?${params.toString()}`;
 }
 
 export const accountOperationsApi = {

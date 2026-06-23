@@ -3,6 +3,26 @@
 This file satisfies the local frontend audit skill requirement. Current guidance is kept in this file and
 `docs/DESIGN_SYSTEM_NOTES.md`; superseded frontend reports were moved to `docs/archive/legacy-reports/`.
 
+## UI Next Account Snapshot Export Addendum
+
+Date: 2026-06-24
+
+Requested scope: continue closing `/ui-next` account parity by exposing legacy friend/group snapshot exports.
+
+Current state:
+
+- Legacy `/ui` can download synced friends or groups through
+  `/ui/accounts/manage/:accountId/export?target=friends|groups&format=csv|json`.
+- `/ui-next` only exports a compact local account JSON summary and does not expose the backend snapshot export.
+- Export should be an explicit download action and must not call the export route while rendering the account page.
+
+Implementation direction:
+
+- Add a small URL builder for account manager export links with encoded account ID and query parameters.
+- Add a compact `Xuất dữ liệu` panel in `AccountsPage` with friends/groups CSV and JSON links.
+- Keep local summary export separate from backend snapshot export.
+- Use responsive grid styles so the four export actions wrap cleanly on mobile.
+
 ## UI Next Account Bot Runtime Addendum
 
 Date: 2026-06-24

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { accountOperationsApi, buildAccountQrLoginUrl } from "./accountOperationsApi";
+import { accountOperationsApi, buildAccountExportUrl, buildAccountQrLoginUrl } from "./accountOperationsApi";
 
 afterEach(() => {
     vi.restoreAllMocks();
@@ -27,6 +27,15 @@ describe("accountOperationsApi", () => {
         expect(buildAccountQrLoginUrl("bot/1")).toBe("/accounts/bot%2F1/login/qr");
         expect(buildAccountQrLoginUrl("bot/1", "http://proxy.local:8080")).toBe(
             "/accounts/bot%2F1/login/qr?proxyUrl=http%3A%2F%2Fproxy.local%3A8080",
+        );
+    });
+
+    it("builds account manager export URLs for synced friends and groups", () => {
+        expect(buildAccountExportUrl("bot/1", "friends", "csv")).toBe(
+            "/ui/accounts/manage/bot%2F1/export?target=friends&format=csv",
+        );
+        expect(buildAccountExportUrl("bot/1", "groups", "json")).toBe(
+            "/ui/accounts/manage/bot%2F1/export?target=groups&format=json",
         );
     });
 

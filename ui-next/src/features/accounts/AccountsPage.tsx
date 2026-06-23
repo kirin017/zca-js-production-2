@@ -14,6 +14,7 @@ import {
 } from "./accountHubModel";
 import {
     accountOperationsApi,
+    buildAccountExportUrl,
     type ManagedBotLog,
     type ManagedBotStatus,
     type ManagedAccountSnapshot,
@@ -38,6 +39,13 @@ const syncTargetOptions: Array<{ id: ManagedAccountSyncTarget; label: string }> 
     { id: "friends", label: "Bạn bè" },
     { id: "groups", label: "Nhóm" },
 ];
+
+const exportOptions = [
+    { target: "friends", format: "csv", label: "Xuất bạn bè CSV" },
+    { target: "friends", format: "json", label: "Xuất bạn bè JSON" },
+    { target: "groups", format: "csv", label: "Xuất nhóm CSV" },
+    { target: "groups", format: "json", label: "Xuất nhóm JSON" },
+] as const;
 
 function accountTone(account: AccountSummary) {
     if (account.active) return "success";
@@ -663,6 +671,36 @@ export function AccountsPage() {
                                     </article>
                                 </div>
                             ) : null}
+                        </div>
+                    </Panel>
+
+                    <Panel
+                        title="Xuất dữ liệu"
+                        description="Tải snapshot bạn bè hoặc nhóm đã đồng bộ từ backend account manager."
+                    >
+                        <div className="account-export-grid">
+                            {exportOptions.map((option) => (
+                                <a
+                                    key={`${option.target}-${option.format}`}
+                                    className={`ui-button ui-button-secondary account-export-link${
+                                        selectedAccount ? "" : " disabled"
+                                    }`}
+                                    href={
+                                        selectedAccount
+                                            ? buildAccountExportUrl(selectedAccount.accountId, option.target, option.format)
+                                            : "#"
+                                    }
+                                    aria-disabled={!selectedAccount}
+                                    onClick={(event) => {
+                                        if (!selectedAccount) event.preventDefault();
+                                    }}
+                                >
+                                    <span className="ui-button-icon">
+                                        <Download size={16} aria-hidden="true" />
+                                    </span>
+                                    <span>{option.label}</span>
+                                </a>
+                            ))}
                         </div>
                     </Panel>
 
