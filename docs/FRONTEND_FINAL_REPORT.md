@@ -6,6 +6,79 @@ artifacts.
 
 Date: 2026-06-23
 
+## UI Next Target Group Import Workflow
+
+## Request Summary
+
+Continue closing parity gaps in `/ui-next` by adding target-group import to `Chiến dịch -> Nguồn nhóm`, so operators
+can create a new nhóm đích and map source groups without returning to the old console.
+
+## Implementation Summary
+
+- Added typed UI-next support for `POST /phase1/invite-target-groups/import`.
+- Added a target-group import block with ID, name, cluster, link, and link-enabled controls.
+- Updated the local target list from the import response so new target groups immediately appear in mapping selectors.
+- Rendered a compact public target-group list while keeping internal CDTET targets hidden.
+- Kept the target import form responsive and aligned with the existing Source Groups workbench pattern.
+
+## Files Changed
+
+- `ui-next/src/features/campaigns/campaignApi.ts`
+- `ui-next/src/features/campaigns/campaignApi.test.ts`
+- `ui-next/src/features/campaigns/campaignTypes.ts`
+- `ui-next/src/features/campaigns/workbenches/SourceGroupsWorkbench.tsx`
+- `ui-next/src/features/campaigns/workbenches/SourceGroupsWorkbench.test.tsx`
+- `ui-next/src/styles.css`
+- `docs/FRONTEND_AUDIT.md`
+- `docs/FRONTEND_FINAL_REPORT.md`
+- `docs/frontend-qa/ui-next-target-groups-import-desktop-1440.png`
+- `docs/frontend-qa/ui-next-target-groups-import-tablet-768.png`
+- `docs/frontend-qa/ui-next-target-groups-import-mobile-390.png`
+
+## Validation Status
+
+- Targeted TDD checks failed first against missing `importTargetGroups` and missing target-group form controls, then
+  passed with 13 tests.
+- Full UI test suite passed with 27 files and 105 tests.
+- Browser QA mocked source/target group endpoints, exercised target import, verified the import request body, and
+  selected the new target group in the source mapping selector.
+- Desktop 1440x900, tablet 768x1024, and mobile 390x844 passed with no console warnings/errors, no page-level
+  horizontal overflow, no undersized controls, visible import confirmation, and internal CDTET target text hidden.
+
+## Commands Run And Results
+
+- `npm --prefix ui-next run test -- src/features/campaigns/campaignApi.test.ts src/features/campaigns/workbenches/SourceGroupsWorkbench.test.tsx`: failed first, then passed with 13 tests.
+- `npm --prefix ui-next run test`: passed, 27 files and 105 tests.
+- `npm --prefix ui-next run build`: passed; includes UI Next typecheck.
+- `bun run lint`: passed.
+- `bun run build`: passed.
+
+## Browser QA Evidence
+
+- Route checked: `http://localhost:3324/ui-next` -> `Chiến dịch` -> `Nguồn nhóm`.
+- Verified target import request:
+  - `POST /phase1/invite-target-groups/import` with one `rows` item containing `target_group_id`,
+    `target_group_name`, `canonical_cluster`, `target_link`, and `is_link_enabled`.
+- Screenshot evidence:
+  - `docs/frontend-qa/ui-next-target-groups-import-desktop-1440.png`
+  - `docs/frontend-qa/ui-next-target-groups-import-tablet-768.png`
+  - `docs/frontend-qa/ui-next-target-groups-import-mobile-390.png`
+
+## Accessibility And Production Checks
+
+- Import controls use visible labels.
+- Import action is a semantic button with an upload icon from the existing icon set.
+- The source mapping selector receives the newly imported target without rendering internal CDTET targets.
+- The target form stacks on mobile, and the wide source review table remains bounded by the table wrapper.
+
+## Known Limitations
+
+- Browser QA used mocked source/target endpoints; no live target group data was mutated.
+- Bulk JSON import remains available in the legacy console/backend route, while this slice adds the single-row operator
+  import flow in `/ui-next`.
+
+Date: 2026-06-23
+
 ## UI Next Source Group Management Workflow
 
 ## Request Summary

@@ -188,4 +188,55 @@ describe("SourceGroupsWorkbench", () => {
         expect(patchBodies[0]).toMatchObject({ source_group_name: "Nguon Khong Link Sua" });
         expect(patchBodies[0]).not.toHaveProperty("source_group_link");
     });
+
+    it("imports a target group and makes it available for source mapping", async () => {
+        let targetList = [...targets];
+        const importedTarget = {
+            target_group_id: "tg_new",
+            target_group_name: "Nhom Moi",
+            canonical_cluster: "GR ĂN LÀNH - SỐNG KHỎE",
+            target_link: "https://zalo.me/g/new-target",
+            is_link_enabled: true,
+        };
+        const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+            const url = String(input);
+            if (url === "/phase1/invite-source-groups" && init?.method !== "POST") return ok([sourceGroup]);
+            if (url === "/phase1/invite-target-groups") return ok(targetList);
+            if (url === "/phase1/invite-target-groups/import" && init?.method === "POST") {
+                expect(JSON.parse(String(init.body))).toEqual({
+                    rows: [
+                        {
+                            target_group_id: "tg_new",
+                            target_group_name: "Nhom Moi",
+                            canonical_cluster: "GR ĂN LÀNH - SỐNG KHỎE",
+                            target_link: "https://zalo.me/g/new-target",
+                            is_link_enabled: true,
+                        },
+                    ],
+                });
+                targetList = [...targets, importedTarget];
+                return ok({ imported: 1, ready: 1, not_ready: 0, groups: targetList });
+            }
+            return ok([]);
+        });
+        vi.stubGlobal("fetch", fetchMock);
+
+        const user = userEvent.setup();
+        render(<SourceGroupsWorkbench />);
+
+        expect(await screen.findByText("Nguon An Lanh")).toBeInTheDocument();
+        fireEvent.change(screen.getByLabelText("ID nhóm đích"), { target: { value: "tg_new" } });
+        fireEvent.change(screen.getByLabelText("Tên nhóm đích"), { target: { value: "Nhom Moi" } });
+        await user.selectOptions(screen.getByLabelText("Cụm nhóm đích"), "GR ĂN LÀNH - SỐNG KHỎE");
+        fireEvent.change(screen.getByLabelText("Link nhóm đích"), { target: { value: "https://zalo.me/g/new-target" } });
+        await user.click(screen.getByRole("button", { name: "Import nhóm đích" }));
+
+        await waitFor(() => {
+            expect(screen.getByText(/Đã import 1 nhóm đích/i)).toBeInTheDocument();
+        });
+        expect(screen.getAllByText("Nhom Moi").length).toBeGreaterThan(0);
+        expect(screen.queryByText("CDTET Noi Bo")).not.toBeInTheDocument();
+        await user.selectOptions(screen.getByLabelText("Mapping nhóm đích"), "tg_new");
+        expect(screen.getByLabelText("Mapping nhóm đích")).toHaveValue("tg_new");
+    });
 });

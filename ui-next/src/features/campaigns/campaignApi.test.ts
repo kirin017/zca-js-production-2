@@ -77,6 +77,54 @@ describe("campaignApi", () => {
         );
     });
 
+    it("imports target groups through the existing bulk route", async () => {
+        const fetchMock = vi.fn(
+            async () =>
+                new Response(
+                    JSON.stringify({
+                        ok: true,
+                        data: {
+                            imported: 1,
+                            ready: 1,
+                            not_ready: 0,
+                            groups: [{ target_group_id: "tg_new", target_group_name: "Nhom Moi" }],
+                        },
+                    }),
+                ),
+        );
+        vi.stubGlobal("fetch", fetchMock);
+
+        await campaignApi.importTargetGroups({
+            rows: [
+                {
+                    target_group_id: "tg_new",
+                    target_group_name: "Nhom Moi",
+                    canonical_cluster: "GR ĂN LÀNH - SỐNG KHỎE",
+                    target_link: "https://zalo.me/g/new-target",
+                    is_link_enabled: true,
+                },
+            ],
+        });
+
+        expect(fetchMock).toHaveBeenCalledWith(
+            "/phase1/invite-target-groups/import",
+            expect.objectContaining({
+                method: "POST",
+                body: JSON.stringify({
+                    rows: [
+                        {
+                            target_group_id: "tg_new",
+                            target_group_name: "Nhom Moi",
+                            canonical_cluster: "GR ĂN LÀNH - SỐNG KHỎE",
+                            target_link: "https://zalo.me/g/new-target",
+                            is_link_enabled: true,
+                        },
+                    ],
+                }),
+            }),
+        );
+    });
+
     it("generates content review rows through the new review route", async () => {
         const fetchMock = vi.fn(
             async () =>

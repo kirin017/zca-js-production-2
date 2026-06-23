@@ -7,6 +7,8 @@ import type {
     InviteCandidate,
     InviteSourceGroup,
     InviteTargetGroup,
+    InviteTargetGroupImportRequest,
+    InviteTargetGroupImportResult,
     MessageCampaignDryRunRequest,
     MessageCampaignDryRunResult,
     Phase1Dashboard,
@@ -18,6 +20,12 @@ export const campaignApi = {
     sourceGroups: () => apiRequest<InviteSourceGroup[]>("/phase1/invite-source-groups"),
 
     targetGroups: () => apiRequest<InviteTargetGroup[]>("/phase1/invite-target-groups"),
+
+    importTargetGroups: (body: InviteTargetGroupImportRequest) =>
+        apiRequest<InviteTargetGroupImportResult>("/phase1/invite-target-groups/import", {
+            method: "POST",
+            body,
+        }),
 
     createSourceGroup: (body: Partial<InviteSourceGroup>) =>
         apiRequest<{ group: InviteSourceGroup; groups: InviteSourceGroup[] }>("/phase1/invite-source-groups", {

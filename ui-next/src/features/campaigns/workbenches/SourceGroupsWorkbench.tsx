@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Pencil, Plus, RefreshCcw, Save, Trash2, X } from "lucide-react";
+import { Pencil, Plus, RefreshCcw, Save, Trash2, UploadCloud, X } from "lucide-react";
 import { ApiError } from "../../../shared/api/client";
 import { Badge, Button, Panel, TableWrap } from "../../../shared/ui";
 import { campaignApi } from "../campaignApi";
@@ -10,6 +10,12 @@ type SourceGroupStatus = NonNullable<InviteSourceGroup["status"]>;
 
 const SOURCE_GROUP_STATUSES: SourceGroupStatus[] = ["active", "needs_review", "paused", "rejected"];
 const SOURCE_GROUP_PRIORITIES = ["High", "Medium", "Side pool", "Exclude"] as const;
+const INVITE_TARGET_CLUSTERS = [
+    "GR SĂN SALE",
+    "GR KIẾM TIỀN",
+    "GR ĂN LÀNH - SỐNG KHỎE",
+    "GR LIÊN MINH / ĐIỂM BÁN / CHỦ SHOP",
+] as const;
 const DEFAULT_STATUS: SourceGroupStatus = "active";
 const DEFAULT_PRIORITY = "Medium";
 
@@ -51,6 +57,11 @@ export function SourceGroupsWorkbench() {
     const [formStatus, setFormStatus] = useState<SourceGroupStatus>(DEFAULT_STATUS);
     const [formPriority, setFormPriority] = useState(DEFAULT_PRIORITY);
     const [targetId, setTargetId] = useState("");
+    const [targetGroupFormId, setTargetGroupFormId] = useState("");
+    const [targetGroupName, setTargetGroupName] = useState("");
+    const [targetCluster, setTargetCluster] = useState("");
+    const [targetLink, setTargetLink] = useState("");
+    const [targetLinkEnabled, setTargetLinkEnabled] = useState(true);
     const [message, setMessage] = useState("Chưa tải nhóm nguồn.");
 
     async function loadGroups(successMessage?: string) {
@@ -93,6 +104,14 @@ export function SourceGroupsWorkbench() {
         setFormStatus(DEFAULT_STATUS);
         setFormPriority(DEFAULT_PRIORITY);
         setTargetId("");
+    }
+
+    function resetTargetForm() {
+        setTargetGroupFormId("");
+        setTargetGroupName("");
+        setTargetCluster("");
+        setTargetLink("");
+        setTargetLinkEnabled(true);
     }
 
     async function saveGroup() {
@@ -153,6 +172,34 @@ export function SourceGroupsWorkbench() {
             setGroups(result.groups);
             if (editingId === group.source_group_id) resetForm();
             setMessage(`Đã xóa nhóm nguồn ${result.source_group_id}.`);
+        } catch (error) {
+            setMessage(errorMessage(error));
+        }
+    }
+
+    async function importTargetGroup() {
+        if (!targetGroupFormId.trim() || !targetGroupName.trim()) {
+            setMessage("Nhập ID và tên nhóm đích trước khi import.");
+            return;
+        }
+
+        try {
+            const result = await campaignApi.importTargetGroups({
+                rows: [
+                    {
+                        target_group_id: targetGroupFormId.trim(),
+                        target_group_name: targetGroupName.trim(),
+                        canonical_cluster: targetCluster || undefined,
+                        target_link: targetLink.trim() || undefined,
+                        is_link_enabled: targetLinkEnabled,
+                    },
+                ],
+            });
+            if (Array.isArray(result.groups)) setTargets(result.groups);
+            resetTargetForm();
+            setMessage(
+                `Đã import ${result.imported} nhóm đích · ready ${result.ready} · chưa sẵn sàng ${result.not_ready}.`,
+            );
         } catch (error) {
             setMessage(errorMessage(error));
         }
@@ -226,6 +273,81 @@ export function SourceGroupsWorkbench() {
                         <Button icon={<RefreshCcw size={16} />} onClick={() => void loadGroups()}>
                             Làm mới
                         </Button>
+                    </div>
+                    <div className="target-group-import-block">
+                        <header>
+                            <h3>Nhóm đích</h3>
+                            <Badge tone="neutral">{publicTargets.length} nhóm có thể map</Badge>
+                        </header>
+                        <div className="target-group-form-grid">
+                            <label>
+                                ID nhóm đích
+                                <input
+                                    value={targetGroupFormId}
+                                    onChange={(event) => setTargetGroupFormId(event.target.value)}
+                                    placeholder="tg_healthy"
+                                />
+                            </label>
+                            <label>
+                                Tên nhóm đích
+                                <input
+                                    value={targetGroupName}
+                                    onChange={(event) => setTargetGroupName(event.target.value)}
+                                    placeholder="Ăn lành mỗi ngày"
+                                />
+                            </label>
+                            <label>
+                                Cụm nhóm đích
+                                <select
+                                    value={targetCluster}
+                                    onChange={(event) => setTargetCluster(event.target.value)}
+                                >
+                                    <option value="">Chọn cụm</option>
+                                    {INVITE_TARGET_CLUSTERS.map((item) => (
+                                        <option key={item} value={item}>
+                                            {item}
+                                        </option>
+                                    ))}
+                                </select>
+                            </label>
+                            <label>
+                                Link nhóm đích
+                                <input
+                                    value={targetLink}
+                                    onChange={(event) => setTargetLink(event.target.value)}
+                                    placeholder="https://zalo.me/g/xxxx"
+                                />
+                            </label>
+                        </div>
+                        <div className="button-row target-group-actions">
+                            <label className="inline-checkbox">
+                                <input
+                                    type="checkbox"
+                                    checked={targetLinkEnabled}
+                                    onChange={(event) => setTargetLinkEnabled(event.target.checked)}
+                                />
+                                <span>Cho phép dùng link mời</span>
+                            </label>
+                            <Button
+                                variant="primary"
+                                icon={<UploadCloud size={16} />}
+                                onClick={() => void importTargetGroup()}
+                            >
+                                Import nhóm đích
+                            </Button>
+                        </div>
+                        {publicTargets.length ? (
+                            <div className="target-group-list" aria-label="Nhóm đích đang dùng">
+                                {publicTargets.slice(0, 8).map((target) => (
+                                    <span key={target.target_group_id} className="target-group-pill">
+                                        <strong>{target.target_group_name || target.target_group_id}</strong>
+                                        <small>{target.canonical_cluster || target.target_group_id}</small>
+                                    </span>
+                                ))}
+                            </div>
+                        ) : (
+                            <p className="muted-text">Chưa có nhóm đích công khai để map.</p>
+                        )}
                     </div>
                 </div>
             </Panel>

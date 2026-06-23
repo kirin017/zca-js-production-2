@@ -30,6 +30,18 @@ export type InviteTargetGroup = {
     canonical_cluster?: string;
     owner_account?: string;
     is_link_enabled?: boolean;
+    traffic_status?: "ready" | "not_ready" | "paused";
+};
+
+export type InviteTargetGroupImportRequest = {
+    rows: Partial<InviteTargetGroup>[];
+};
+
+export type InviteTargetGroupImportResult = {
+    imported: number;
+    ready: number;
+    not_ready: number;
+    groups: InviteTargetGroup[];
 };
 
 export type InviteCandidate = {

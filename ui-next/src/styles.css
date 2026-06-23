@@ -862,7 +862,8 @@ textarea {
 
 .invite-filter-grid,
 .invite-enqueue-grid,
-.source-group-form-grid {
+.source-group-form-grid,
+.target-group-form-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 12px;
@@ -971,6 +972,60 @@ textarea {
 
 .source-group-workbench > .ui-panel:first-child .form-stack {
     max-width: 920px;
+}
+
+.target-group-import-block {
+    display: grid;
+    gap: 12px;
+    border-top: 1px solid var(--border);
+    padding-top: 14px;
+}
+
+.target-group-import-block header,
+.target-group-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.target-group-import-block h3 {
+    margin: 0;
+    font-size: 14px;
+}
+
+.target-group-actions {
+    justify-content: flex-start;
+}
+
+.target-group-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.target-group-pill {
+    display: inline-grid;
+    max-width: 260px;
+    min-height: 42px;
+    gap: 2px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 7px 12px;
+}
+
+.target-group-pill strong,
+.target-group-pill small {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.target-group-pill small {
+    color: var(--muted);
+    font-size: 11px;
 }
 
 .source-group-table {
@@ -1805,7 +1860,8 @@ textarea {
 
     .invite-filter-grid,
     .invite-enqueue-grid,
-    .source-group-form-grid {
+    .source-group-form-grid,
+    .target-group-form-grid {
         grid-template-columns: 1fr;
     }
 

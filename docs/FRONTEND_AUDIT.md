@@ -3,6 +3,33 @@
 This file satisfies the local frontend audit skill requirement. Current guidance is kept in this file and
 `docs/DESIGN_SYSTEM_NOTES.md`; superseded frontend reports were moved to `docs/archive/legacy-reports/`.
 
+## UI Next Target Group Import Addendum
+
+Date: 2026-06-23
+
+Requested scope: continue integrating the remaining legacy Campaign group-management features into `/ui-next`, focused
+on letting operators add target groups before mapping source groups.
+
+Current state:
+
+- `/ui-next` `Chiến dịch -> Nguồn nhóm` can load target groups and map source groups to them, but it cannot create or
+  import new target groups.
+- Legacy `/ui` already has a target-group import form and bulk JSON route backed by
+  `POST /phase1/invite-target-groups/import`.
+- Without target-group import in `/ui-next`, MKT/ops still need the old console before they can review or map newly
+  planned groups.
+
+Implementation direction:
+
+- Add a typed API wrapper for the existing target-group import route.
+- Add a compact target-group import block inside the Source Groups workbench with ID, name, cluster, link, and link
+  enabled controls.
+- Refresh the local target list from the import response so newly imported groups are immediately selectable in source
+  mapping controls.
+- Continue hiding internal CDTET targets from all visible mapping and target-list UI.
+- Keep the form responsive inside the existing panel pattern and keep the source review table horizontally scrollable
+  on narrow screens.
+
 ## UI Next Source Group Management Addendum
 
 Date: 2026-06-23
