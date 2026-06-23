@@ -152,7 +152,11 @@ export type ContentReviewLibraryItem = {
     post_time?: string;
     target_group_name?: string;
     target_group_link?: string;
+    target_audience_note?: string;
     generated_content?: string;
+    source_post_excerpt?: string;
+    source_sheet_row_number?: number;
+    review_note?: string;
     saved_at?: string;
     updated_at?: string;
 };

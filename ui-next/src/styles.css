@@ -1254,6 +1254,29 @@ textarea {
     -webkit-line-clamp: 4;
 }
 
+.content-review-notes {
+    display: grid;
+    gap: 6px;
+    margin: 10px 0 0;
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.content-review-notes div {
+    display: grid;
+    gap: 2px;
+}
+
+.content-review-notes dt {
+    color: var(--text);
+    font-weight: 700;
+}
+
+.content-review-notes dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+
 .content-review-result,
 .content-review-library {
     margin-top: 14px;

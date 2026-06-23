@@ -177,6 +177,53 @@ describe("PostWorkbench", () => {
         expect(screen.getByText("Không có nội dung đã lưu phù hợp.")).toBeInTheDocument();
     });
 
+    it("shows review notes in the saved posting schedule and searches them", async () => {
+        const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+            if (String(input) === "/content-review/library") {
+                return ok([
+                    {
+                        content_id: "content_note",
+                        post_date: "2026-06-24",
+                        post_time: "09:30",
+                        target_group_name: "Nhom Sang",
+                        target_audience_note: "Me bim quan tam bua sang nhanh",
+                        generated_content: "Ban viet sang de MKT check.",
+                        source_post_excerpt: "Bai goc ve bua sang healthy",
+                        source_sheet_row_number: 12,
+                        review_note: "Can them CTA inbox truoc khi dang",
+                        saved_at: "2026-06-23T07:00:00.000Z",
+                    },
+                    {
+                        content_id: "content_plain",
+                        post_date: "2026-06-24",
+                        post_time: "10:30",
+                        target_group_name: "Nhom Khac",
+                        generated_content: "Ban viet khac.",
+                        saved_at: "2026-06-23T08:00:00.000Z",
+                    },
+                ]);
+            }
+            return ok({ rows: [], counts: { generated: 0, saved: 0, skipped: 0, errors: 0 }, updates: [] });
+        });
+        vi.stubGlobal("fetch", fetchMock);
+
+        const user = userEvent.setup();
+        render(<PostWorkbench />);
+
+        await user.click(screen.getByRole("button", { name: /Load library/i }));
+
+        expect(await screen.findByText("Can them CTA inbox truoc khi dang")).toBeInTheDocument();
+        expect(screen.getByText("Me bim quan tam bua sang nhanh")).toBeInTheDocument();
+        expect(screen.getByText("Bai goc ve bua sang healthy")).toBeInTheDocument();
+        expect(screen.getByText("Sheet row 12")).toBeInTheDocument();
+
+        fireEvent.change(screen.getByLabelText("Tìm lịch đăng"), { target: { value: "cta inbox" } });
+
+        expect(screen.getByText("1/2 saved posts")).toBeInTheDocument();
+        expect(screen.getByText("content_note")).toBeInTheDocument();
+        expect(screen.queryByText("content_plain")).not.toBeInTheDocument();
+    });
+
     it("applies saved content to the group post queue composer", async () => {
         const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
             const url = String(input);

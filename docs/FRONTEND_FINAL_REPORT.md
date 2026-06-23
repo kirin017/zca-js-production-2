@@ -6,6 +6,82 @@ artifacts.
 
 Date: 2026-06-23
 
+## UI Next Post Review Notes Workflow
+
+Date: 2026-06-24
+
+## Request Summary
+
+Continue integrating the MKT content-review workflow by showing saved review context that the backend already stores
+with finalized generated posts.
+
+## Implementation Summary
+
+- Extended `ContentReviewLibraryItem` with `review_note`, `target_audience_note`, `source_post_excerpt`, and
+  `source_sheet_row_number`.
+- Added compact note metadata under each saved generated-content preview in `Posting schedule review`.
+- Included the note fields and source sheet row number in the existing schedule search.
+- Kept content-library loading, filter controls, and `Dùng nội dung` queue handoff behavior unchanged.
+
+## Files Changed
+
+- `ui-next/src/features/campaigns/campaignTypes.ts`
+- `ui-next/src/features/campaigns/workbenches/PostWorkbench.tsx`
+- `ui-next/src/features/campaigns/workbenches/PostWorkbench.test.tsx`
+- `ui-next/src/styles.css`
+- `docs/FRONTEND_AUDIT.md`
+- `docs/FRONTEND_FINAL_REPORT.md`
+- `docs/frontend-qa/ui-next-post-review-notes-desktop-1440.png`
+- `docs/frontend-qa/ui-next-post-review-notes-tablet-768.png`
+- `docs/frontend-qa/ui-next-post-review-notes-mobile-390.png`
+
+## Validation Status
+
+- TDD check failed first because saved review notes were not rendered or searchable, then passed after implementation.
+- Full `ui-next` tests passed with 27 files and 135 tests.
+- UI-next build, repo lint, and full repo build passed.
+- Browser QA opened `http://localhost:3324/ui-next?qa=post-review-notes-2026-06-24`, mocked only
+  `/content-review/library` and `/phase1/invite-source-groups`, then exercised `Chiến dịch -> Đăng bài -> Load library`.
+- Browser QA verified review note, audience note, source excerpt, and `Sheet row 12` were visible, and search
+  `cta inbox` narrowed the library to `1/2 saved posts`.
+- Desktop 1440x900, tablet 768x1024, and mobile 390x844 passed with no page-level horizontal overflow.
+
+## Commands Run And Results
+
+- `npm --prefix ui-next run test -- PostWorkbench.test.tsx`: failed first, then passed, 15 tests.
+- `npm --prefix ui-next run test`: passed, 27 files and 135 tests.
+- `npm --prefix ui-next run build`: passed.
+- `bun run lint`: passed.
+- `bun run build`: passed; regenerated `src/apis.ts`.
+
+## Browser QA Evidence
+
+- Route checked: `http://localhost:3324/ui-next` -> `Chiến dịch` -> `Đăng bài`.
+- Verified saved-content metadata:
+  - `Ghi chú`: `Can them CTA inbox truoc khi dang`.
+  - `Audience`: `Me bim quan tam bua sang nhanh`.
+  - `Nguồn`: `Bai goc ve bua sang healthy`.
+  - `Sheet row 12`.
+- Verified search behavior:
+  - Initial library: `2/2 saved posts`.
+  - Search `cta inbox`: `1/2 saved posts`, only `content_note` visible.
+- Screenshot evidence:
+  - `docs/frontend-qa/ui-next-post-review-notes-desktop-1440.png`
+  - `docs/frontend-qa/ui-next-post-review-notes-tablet-768.png`
+  - `docs/frontend-qa/ui-next-post-review-notes-mobile-390.png`
+
+## Accessibility And Production Checks
+
+- Notes render as semantic `dl/dt/dd` metadata inside the content cell.
+- Existing search and date filters remain native labeled inputs.
+- The saved-content table remains inside the existing horizontal scroll wrapper on small screens.
+- Browser console had 0 warnings and 0 errors during the checked workflow.
+
+## Known Limitations
+
+- Notes are read-only in UI-next; editing still happens through the content-review sheet/finalize workflow.
+- Browser QA used mocked saved library rows to avoid depending on current production saved content.
+
 ## UI Next Post Schedule Filters Workflow
 
 Date: 2026-06-24

@@ -67,10 +67,27 @@ function contentScheduleSearchText(item: ContentReviewLibraryItem) {
         item.post_time,
         item.target_group_name,
         item.target_group_link,
+        item.target_audience_note,
         item.generated_content,
+        item.source_post_excerpt,
+        item.source_sheet_row_number,
+        item.review_note,
         item.saved_at,
         item.updated_at,
     ].filter(Boolean).join(" ").toLowerCase();
+}
+
+function contentReviewNoteRows(item: ContentReviewLibraryItem) {
+    return [
+        item.review_note?.trim() ? { label: "Ghi chú", value: item.review_note.trim() } : undefined,
+        item.target_audience_note?.trim()
+            ? { label: "Audience", value: item.target_audience_note.trim() }
+            : undefined,
+        item.source_post_excerpt?.trim() ? { label: "Nguồn", value: item.source_post_excerpt.trim() } : undefined,
+        typeof item.source_sheet_row_number === "number"
+            ? { label: "Sheet row", value: `Sheet row ${item.source_sheet_row_number}` }
+            : undefined,
+    ].filter((row): row is { label: string; value: string } => Boolean(row));
 }
 
 function parseLines(value: string) {
@@ -1206,6 +1223,16 @@ export function PostWorkbench({ onOpenQueueReview }: PostWorkbenchProps) {
                                                         <p className="content-review-copy-preview">
                                                             {item.generated_content?.trim() || "No generated content saved."}
                                                         </p>
+                                                        {contentReviewNoteRows(item).length ? (
+                                                            <dl className="content-review-notes">
+                                                                {contentReviewNoteRows(item).map((note) => (
+                                                                    <div key={`${item.content_id}-${note.label}`}>
+                                                                        <dt>{note.label}</dt>
+                                                                        <dd>{note.value}</dd>
+                                                                    </div>
+                                                                ))}
+                                                            </dl>
+                                                        ) : null}
                                                     </td>
                                                     <td>{formatSavedAt(item.saved_at)}</td>
                                                     <td>

@@ -3,6 +3,28 @@
 This file satisfies the local frontend audit skill requirement. Current guidance is kept in this file and
 `docs/DESIGN_SYSTEM_NOTES.md`; superseded frontend reports were moved to `docs/archive/legacy-reports/`.
 
+## UI Next Post Review Notes Addendum
+
+Date: 2026-06-24
+
+Requested scope: continue improving the MKT saved-content review workflow by surfacing the notes already stored with
+content-review items.
+
+Current state:
+
+- The backend content-review library stores `review_note`, `target_audience_note`, `source_post_excerpt`, and
+  `source_sheet_row_number`.
+- `/ui-next` only shows schedule, group, generated content, saved time, and queue action.
+- MKT reviewers lose useful review context and cannot search by review note without returning to source sheet data.
+
+Implementation direction:
+
+- Extend the UI-next content-review library item type with the stored note fields.
+- Render notes as compact metadata under each saved generated-content preview.
+- Include review note, audience note, source excerpt, and source sheet row number in the existing schedule search.
+- Keep queue behavior and content-library API calls unchanged.
+- Preserve the existing responsive table wrapper on mobile.
+
 ## UI Next Post Schedule Filters Addendum
 
 Date: 2026-06-24
