@@ -3,6 +3,30 @@
 This file satisfies the local frontend audit skill requirement. Current guidance is kept in this file and
 `docs/DESIGN_SYSTEM_NOTES.md`; superseded frontend reports were moved to `docs/archive/legacy-reports/`.
 
+## UI Next Post Library To Queue Addendum
+
+Date: 2026-06-23
+
+Requested scope: continue integrating the saved MKT content review workflow into `/ui-next`, focused on moving an
+approved saved content item into the group-post queue composer without copy/paste.
+
+Current state:
+
+- `/ui-next` `Chiến dịch -> Đăng bài` can load saved content review rows and can create queued `post_group` actions,
+  but the two workflows are still disconnected.
+- Operators must copy generated content from the posting schedule table into the queue composer manually before they
+  can create reviewable posting jobs.
+- The safety boundary from the post queue slice remains important: the Post screen should create queued actions only,
+  not approve or run them.
+
+Implementation direction:
+
+- Add a per-row action to the saved posting schedule table.
+- Copy the saved `generated_content` into `Nội dung đăng nhóm` and default `Campaign đăng bài` to `content_id` only
+  when the campaign field is still empty.
+- Keep group selection explicit so an operator still chooses the Zalo source group before queue creation.
+- Keep the added table action responsive by preserving the horizontal table wrapper on tablet and mobile.
+
 ## UI Next Post Group Queue Addendum
 
 Date: 2026-06-23

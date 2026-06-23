@@ -6,6 +6,82 @@ artifacts.
 
 Date: 2026-06-23
 
+## UI Next Post Library To Queue Workflow
+
+## Request Summary
+
+Continue closing `/ui-next` posting workflow gaps by letting MKT-approved saved content feed the group-post queue
+composer directly.
+
+## Implementation Summary
+
+- Added a `Dùng nội dung` action to each saved content review schedule row.
+- Clicking the action copies the row's saved `generated_content` into `Nội dung đăng nhóm`.
+- The same action defaults `Campaign đăng bài` to the saved `content_id` only when the campaign field is empty.
+- Kept the workflow queue-only: the operator still selects groups and explicitly creates queued `post_group` actions;
+  no approve or run route is called.
+- Widened the schedule table minimum width so the new action column remains scannable inside the existing responsive
+  scroll wrapper.
+
+## Files Changed
+
+- `ui-next/src/features/campaigns/workbenches/PostWorkbench.tsx`
+- `ui-next/src/features/campaigns/workbenches/PostWorkbench.test.tsx`
+- `ui-next/src/styles.css`
+- `docs/FRONTEND_AUDIT.md`
+- `docs/FRONTEND_FINAL_REPORT.md`
+- `docs/superpowers/plans/2026-06-23-ui-next-post-library-to-queue.md`
+- `docs/frontend-qa/ui-next-post-library-queue-desktop-1440.png`
+- `docs/frontend-qa/ui-next-post-library-queue-tablet-768.png`
+- `docs/frontend-qa/ui-next-post-library-queue-mobile-390.png`
+
+## Validation Status
+
+- Targeted TDD check failed first because `Dùng nội dung content_review_1` did not exist, then passed after the UI
+  action was implemented.
+- Full UI test suite passed with 27 files and 108 tests.
+- Browser QA mocked accounts, source groups, saved content library, and action queue creation. The flow loaded the
+  saved library, applied `content_review_1`, selected `src_1`, and created queued `post_group` actions with the saved
+  message.
+- Desktop 1440x900, tablet 768x1024, and mobile 390x844 passed with no console errors/warnings, no page-level
+  horizontal overflow, visible schedule action, visible selected group state, and visible queue confirmation.
+
+## Commands Run And Results
+
+- `npm --prefix ui-next run test -- PostWorkbench.test.tsx -t "applies saved content"`: failed first, then passed.
+- `npm --prefix ui-next run test`: passed, 27 files and 108 tests.
+- `npm --prefix ui-next run build`: passed; includes UI Next typecheck.
+- `bun run lint`: passed.
+- `bun run build`: passed.
+
+## Browser QA Evidence
+
+- Route checked: `http://localhost:3324/ui-next` -> `Chiến dịch` -> `Đăng bài`.
+- Verified queue request payload:
+  - `POST /phase1/action-queue` with `type: "post_group"`, `target_type: "group"`, `target_id: "src_1"`,
+    `campaign_id: "content_review_1"`, and `payload.message: "Noi dung da duyet cho MKT."`.
+- Verified no calls to `/phase1/action-queue/run-next` or action approve routes.
+- Screenshot evidence:
+  - `docs/frontend-qa/ui-next-post-library-queue-desktop-1440.png`
+  - `docs/frontend-qa/ui-next-post-library-queue-tablet-768.png`
+  - `docs/frontend-qa/ui-next-post-library-queue-mobile-390.png`
+
+## Accessibility And Production Checks
+
+- The new schedule action is a semantic button with an explicit accessible label including the `content_id`.
+- Existing form labels continue to drive the account, campaign, message, attachment, and group controls.
+- The schedule table remains inside `.data-table-wrap`, so the added action column scrolls horizontally on narrow
+  screens instead of widening the page.
+- Loading, empty, and error states for the library remain unchanged; saved rows now have an explicit action state.
+
+## Known Limitations
+
+- Browser QA used mocked endpoints; no live Zalo post action was created or run.
+- This slice does not auto-match saved target group links to source groups; group selection remains explicit.
+- Queue approval/running remains in `Chiến dịch -> Hàng đợi/Kiểm lỗi`.
+
+Date: 2026-06-23
+
 ## UI Next Post Group Queue Workflow
 
 ## Request Summary

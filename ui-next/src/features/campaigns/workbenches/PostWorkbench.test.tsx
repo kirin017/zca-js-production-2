@@ -122,6 +122,45 @@ describe("PostWorkbench", () => {
         expect(earlyRow?.compareDocumentPosition(lateRow as Node)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
     });
 
+    it("applies saved content to the group post queue composer", async () => {
+        const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+            const url = String(input);
+            if (url === "/phase1/invite-source-groups") {
+                return ok([
+                    {
+                        source_group_id: "src_1",
+                        source_group_name: "Nhom An Lanh",
+                        source_account: "bot_1",
+                    },
+                ]);
+            }
+            if (url === "/content-review/library") {
+                return ok([
+                    {
+                        content_id: "content_review_1",
+                        post_date: "2026-06-24",
+                        post_time: "09:30",
+                        target_group_name: "Nhom An Lanh",
+                        generated_content: "Noi dung da duyet cho MKT.",
+                        saved_at: "2026-06-23T07:00:00.000Z",
+                    },
+                ]);
+            }
+            return ok({ rows: [], counts: { generated: 0, saved: 0, skipped: 0, errors: 0 }, updates: [] });
+        });
+        vi.stubGlobal("fetch", fetchMock);
+
+        const user = userEvent.setup();
+        render(<PostWorkbench />);
+
+        await user.click(screen.getByRole("button", { name: /Load library/i }));
+        await user.click(await screen.findByRole("button", { name: "Dùng nội dung content_review_1" }));
+
+        expect(screen.getByLabelText("Nội dung đăng nhóm")).toHaveValue("Noi dung da duyet cho MKT.");
+        expect(screen.getByLabelText("Campaign đăng bài")).toHaveValue("content_review_1");
+        expect(screen.getByText(/Đã đưa content_review_1 vào nội dung đăng nhóm/i)).toBeInTheDocument();
+    });
+
     it("creates queued post_group actions for selected groups without running them", async () => {
         const createdBodies: unknown[] = [];
         const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {

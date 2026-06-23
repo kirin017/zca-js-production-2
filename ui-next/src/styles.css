@@ -931,12 +931,12 @@ textarea {
 }
 
 .content-review-schedule-table {
-    min-width: 860px;
+    min-width: 980px;
 }
 
 .content-review-schedule-table th:nth-child(3),
 .content-review-schedule-table td:nth-child(3) {
-    width: 42%;
+    width: 38%;
 }
 
 .invite-filter-grid,

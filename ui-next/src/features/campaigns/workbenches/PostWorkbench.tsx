@@ -249,6 +249,18 @@ export function PostWorkbench() {
         }
     }
 
+    function applyContentToPostQueue(item: ContentReviewLibraryItem) {
+        const content = item.generated_content?.trim();
+        if (!content) {
+            setPostQueueMessage("Nội dung đã lưu đang trống.");
+            return;
+        }
+
+        setPostMessage(content);
+        setPostCampaignId((current) => (current.trim() ? current : item.content_id));
+        setPostQueueMessage(`Đã đưa ${item.content_id} vào nội dung đăng nhóm.`);
+    }
+
     return (
         <section className="workbench-grid post-workbench-grid">
             <Panel title="Đăng bài" description="Workbook -> schedule row -> rendered preview -> queue post.">
@@ -504,6 +516,7 @@ export function PostWorkbench() {
                                         <th>Group</th>
                                         <th>Content</th>
                                         <th>Saved</th>
+                                        <th>Queue</th>
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -528,6 +541,15 @@ export function PostWorkbench() {
                                                 </p>
                                             </td>
                                             <td>{formatSavedAt(item.saved_at)}</td>
+                                            <td>
+                                                <Button
+                                                    icon={<ListPlus size={16} />}
+                                                    onClick={() => applyContentToPostQueue(item)}
+                                                    aria-label={`Dùng nội dung ${item.content_id}`}
+                                                >
+                                                    Dùng nội dung
+                                                </Button>
+                                            </td>
                                         </tr>
                                     ))}
                                 </tbody>
