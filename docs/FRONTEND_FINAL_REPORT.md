@@ -6,6 +6,91 @@ artifacts.
 
 Date: 2026-06-23
 
+## UI Next API & Tools Hub
+
+## Request Summary
+
+Continue moving legacy `/ui` functionality into `/ui-next` by replacing the `API/Công cụ` placeholder with a safe API
+metadata, method-status, MCP-tool, and read-only probe surface.
+
+## Implementation Summary
+
+- Added typed Tools API helpers for `/openapi.json`, `/method-status`, `/ui/mcp/status`, `/ui/mcp/tools`, and
+  `/api/:accountId/:method`.
+- Added OpenAPI method extraction from the generic proxy enum.
+- Added read-only method gating that blocks write and sensitive methods in `/ui-next`.
+- Added `API & Tools Hub` page with method catalog, method-status badges, selected-account read-only probe panel, MCP
+  tool browser, empty/error states, and Swagger fallback link.
+- Wired `API/Công cụ` top-nav route to the new page instead of the placeholder.
+- Added `/openapi.json` to the Vite proxy for local `ui-next` dev.
+- Added responsive Tools CSS and fixed mobile method-row clipping found during visual QA.
+
+## Files Changed
+
+- `ui-next/src/features/tools/toolsTypes.ts`
+- `ui-next/src/features/tools/toolsApi.ts`
+- `ui-next/src/features/tools/toolsApi.test.ts`
+- `ui-next/src/features/tools/ToolsPage.tsx`
+- `ui-next/src/features/tools/ToolsPage.test.tsx`
+- `ui-next/src/app/App.tsx`
+- `ui-next/src/app/App.test.tsx`
+- `ui-next/src/styles.css`
+- `ui-next/vite.config.ts`
+- `docs/FRONTEND_AUDIT.md`
+- `docs/FRONTEND_FINAL_REPORT.md`
+- `docs/frontend-qa/ui-next-tools-hub-desktop-1440.png`
+- `docs/frontend-qa/ui-next-tools-hub-tablet-768.png`
+- `docs/frontend-qa/ui-next-tools-hub-mobile-390.png`
+
+## Routes And States Checked
+
+- Temporary current-code server: `http://localhost:3334`.
+- `GET http://localhost:3334/ui-next`: 200.
+- `/ui-next` -> `API/Công cụ` top-nav route.
+- Method catalog load from live `/openapi.json`.
+- Method status load from live `/method-status`.
+- MCP disconnected empty state without 404 console errors.
+- Read-only probe and write-method block behavior through component/API tests.
+
+## Commands Run And Results
+
+- `npm --prefix ui-next run test -- src/features/tools/toolsApi.test.ts src/features/tools/ToolsPage.test.tsx`: failed
+  first against missing implementation, then passed with 4 tests.
+- `npm --prefix ui-next run test`: passed, 23 files and 86 tests.
+- `npm --prefix ui-next run build`: passed; includes UI Next typecheck.
+- `bun run lint`: passed.
+- `bun run build`: passed.
+
+## Browser QA Status
+
+- Playwright MCP opened `http://localhost:3334/ui-next`, clicked `API/Công cụ`, and verified `API & Tools Hub` rendered
+  instead of the legacy placeholder.
+- Desktop 1440x900: passed; no horizontal overflow and method catalog/probe/MCP panels rendered.
+- Tablet 768x1024: passed; `document.scrollWidth` matched client width.
+- Mobile 390x844: passed; `document.scrollWidth` matched client width and method rows had 0 clipped rows after fix.
+- Console result: 0 errors and 0 warnings after suppressing the unnecessary `/ui/mcp/tools` 404 fetch when MCP is not
+  connected.
+- Screenshot evidence:
+  - `docs/frontend-qa/ui-next-tools-hub-desktop-1440.png`
+  - `docs/frontend-qa/ui-next-tools-hub-tablet-768.png`
+  - `docs/frontend-qa/ui-next-tools-hub-mobile-390.png`
+
+## Accessibility And Production Checks
+
+- Search fields, JSON args textarea, and MCP tool search use visible labels.
+- Method rows, refresh, and run-probe actions are semantic buttons.
+- Write methods are visibly blocked and the run button is disabled.
+- Response and schema payloads wrap inside scrollable `pre` blocks.
+
+## Known Limitations
+
+- Browser QA did not run a live API probe against Zalo; mocked tests cover the request body and response rendering.
+- `/ui-next` only permits read-only probes in this increment. Write methods remain available through approved legacy or
+  campaign workflows.
+- MCP connect/disconnect management remains in the AI/legacy surfaces; this page only reads existing tool metadata.
+
+Date: 2026-06-23
+
 ## UI Next Events Monitor
 
 ## Request Summary

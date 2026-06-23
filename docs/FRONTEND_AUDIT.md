@@ -3,6 +3,28 @@
 This file satisfies the local frontend audit skill requirement. Current guidance is kept in this file and
 `docs/DESIGN_SYSTEM_NOTES.md`; superseded frontend reports were moved to `docs/archive/legacy-reports/`.
 
+## UI Next API & Tools Hub Addendum
+
+Date: 2026-06-23
+
+Requested scope: continue integrating old/main-console workflows into `/ui-next` until the new app is usable for daily
+operations.
+
+Current state:
+
+- `/ui-next` top navigation still sends `API/Công cụ` to a placeholder with a fallback link to `/ui`.
+- Backend already exposes OpenAPI metadata at `/openapi.json`, method health at `/method-status`, generic API proxy at
+  `/api/:accountId/:method`, and MCP tool metadata under `/ui/mcp/*`.
+- Legacy UI can run many direct API methods, including write methods; the new console needs a safer first slice that
+  does not make destructive calls by default.
+
+Implementation direction:
+
+- Add a focused `API & Tools Hub` page to `/ui-next`.
+- Load API method metadata, method status, MCP readiness, and MCP tool schemas when available.
+- Allow explicit probes only for read-only methods and block write/sensitive methods in the new UI.
+- Keep Swagger docs and legacy UI as fallback surfaces for advanced or write-oriented operations.
+
 ## UI Next Events Monitor Addendum
 
 Date: 2026-06-23

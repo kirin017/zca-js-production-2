@@ -12,6 +12,7 @@ export default defineConfig({
             "/content-review": "http://localhost:3324",
             "/payos": "http://localhost:3324",
             "/api": "http://localhost:3324",
+            "/openapi.json": "http://localhost:3324",
             "/ui/chat": "http://localhost:3324",
             "/ui/llm": "http://localhost:3324",
             "/ui/mcp": "http://localhost:3324",

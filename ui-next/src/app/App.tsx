@@ -5,6 +5,7 @@ import { AiPage } from "../features/ai/AiPage";
 import { CampaignPage } from "../features/campaigns/CampaignPage";
 import { EventsPage } from "../features/events/EventsPage";
 import { MessagesPage } from "../features/messages/MessagesPage";
+import { ToolsPage } from "../features/tools/ToolsPage";
 import type { AppRouteId } from "./routes";
 import { AppShell } from "./shell/AppShell";
 
@@ -27,6 +28,10 @@ function renderRoute(activeRoute: AppRouteId) {
 
     if (activeRoute === "events") {
         return <EventsPage />;
+    }
+
+    if (activeRoute === "tools") {
+        return <ToolsPage />;
     }
 
     return (

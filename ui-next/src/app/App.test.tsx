@@ -46,15 +46,41 @@ describe("App account shell", () => {
         expect(screen.getByText(/Đang chọn Bot Two/i)).toBeInTheDocument();
     });
 
-    it("shows a legacy fallback link for still-unmigrated modules", async () => {
-        vi.stubGlobal("fetch", vi.fn(async () => ok([])));
+    it("opens the API tools hub instead of the legacy placeholder", async () => {
+        vi.stubGlobal(
+            "fetch",
+            vi.fn(async (input: RequestInfo | URL) => {
+                const url = String(input);
+                if (url === "/accounts") return ok(accounts);
+                if (url === "/openapi.json") {
+                    return new Response(
+                        JSON.stringify({
+                            paths: {
+                                "/api/{accountId}/{method}": {
+                                    post: {
+                                        parameters: [
+                                            { name: "method", schema: { enum: ["getOwnId", "sendMessage"] } },
+                                        ],
+                                    },
+                                },
+                            },
+                        }),
+                    );
+                }
+                if (url === "/method-status") return ok({});
+                if (url === "/ui/mcp/status") return ok({});
+                if (url.startsWith("/ui/mcp/tools")) return new Response(JSON.stringify([]));
+                return ok([]);
+            }),
+        );
 
         const user = userEvent.setup();
         render(<App />);
 
         await user.click(screen.getByRole("button", { name: "API/Công cụ" }));
 
-        expect(screen.getByRole("link", { name: /Mở trong UI cũ/i })).toHaveAttribute("href", "/ui");
+        expect(await screen.findByRole("heading", { name: "API & Tools Hub" })).toBeInTheDocument();
+        expect(screen.queryByRole("heading", { name: "Module đang được chuẩn bị" })).not.toBeInTheDocument();
     });
 
     it("opens the messages module instead of the legacy placeholder", async () => {

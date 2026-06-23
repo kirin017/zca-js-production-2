@@ -1,0 +1,95 @@
+import { ApiError, apiRequest } from "../../shared/api/client";
+import type { McpStatusMap, McpTool, MethodStatusMap, OpenApiSpec } from "./toolsTypes";
+
+const WRITE_PREFIXES = [
+    "send",
+    "create",
+    "update",
+    "delete",
+    "add",
+    "remove",
+    "accept",
+    "reject",
+    "undo",
+    "block",
+    "unblock",
+    "change",
+    "leave",
+    "join",
+    "invite",
+    "enable",
+    "disable",
+    "disperse",
+    "upgrade",
+    "vote",
+    "lock",
+    "share",
+] as const;
+
+const SENSITIVE_READ_METHODS = new Set(["custom", "getContext", "getCookie", "getQR"]);
+
+async function rawJson<T>(path: string): Promise<T> {
+    const response = await fetch(path, { headers: { Accept: "application/json" } });
+    let json: unknown;
+    try {
+        json = await response.json();
+    } catch {
+        throw new ApiError(`Invalid JSON response from ${path}`, response.status);
+    }
+
+    if (!response.ok) {
+        const error =
+            json && typeof json === "object" && "error" in json ? String((json as { error?: unknown }).error) : response.statusText;
+        throw new ApiError(error || "Request failed", response.status, json);
+    }
+
+    return json as T;
+}
+
+function getRecord(value: unknown): Record<string, unknown> | undefined {
+    return value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : undefined;
+}
+
+function getGenericMethodEnum(spec: OpenApiSpec) {
+    const paths = getRecord(spec.paths);
+    const generic = getRecord(paths?.["/api/{accountId}/{method}"]);
+    const post = getRecord(generic?.post);
+    const parameters = Array.isArray(post?.parameters) ? post.parameters : [];
+    for (const parameter of parameters) {
+        const record = getRecord(parameter);
+        if (record?.name !== "method") continue;
+        const schema = getRecord(record.schema);
+        const values = Array.isArray(schema?.enum) ? schema.enum : [];
+        return values.filter((value): value is string => typeof value === "string");
+    }
+    return [];
+}
+
+export function extractApiMethods(spec: OpenApiSpec) {
+    const enumMethods = getGenericMethodEnum(spec);
+    if (enumMethods.length) return [...new Set(enumMethods)].sort((left, right) => left.localeCompare(right));
+
+    const paths = Object.keys(spec.paths ?? {});
+    return paths
+        .map((path) => path.match(/^\/api\/\{accountId\}\/([^/{]+)$/)?.[1])
+        .filter((method): method is string => Boolean(method))
+        .sort((left, right) => left.localeCompare(right));
+}
+
+export function isReadOnlyMethod(method: string) {
+    if (SENSITIVE_READ_METHODS.has(method)) return false;
+    if (WRITE_PREFIXES.some((prefix) => method.startsWith(prefix))) return false;
+    return /^(get|fetch|find|search|parse|lastOnline|keepAlive)/.test(method);
+}
+
+export const toolsApi = {
+    openApi: () => rawJson<OpenApiSpec>("/openapi.json"),
+    methodStatus: () => apiRequest<MethodStatusMap>("/method-status"),
+    mcpStatus: () => apiRequest<McpStatusMap>("/ui/mcp/status"),
+    mcpTools: (accountId: string) => rawJson<McpTool[]>(`/ui/mcp/tools?accountId=${encodeURIComponent(accountId)}`),
+    callMethod: (accountId: string, method: string, args: unknown[]) =>
+        apiRequest<unknown>(`/api/${encodeURIComponent(accountId)}/${encodeURIComponent(method)}`, {
+            method: "POST",
+            body: { args },
+        }),
+};
