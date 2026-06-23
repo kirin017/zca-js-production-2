@@ -3,6 +3,25 @@
 This file satisfies the local frontend audit skill requirement. Current guidance is kept in this file and
 `docs/DESIGN_SYSTEM_NOTES.md`; superseded frontend reports were moved to `docs/archive/legacy-reports/`.
 
+## UI Next Message Draft Panel Addendum
+
+Date: 2026-06-23
+
+Requested scope: add a safe draft-and-preview workflow to `/ui-next` `Tin nhắn`.
+
+Current state:
+
+- The messages module has stored conversation review and a local session-only draft textarea.
+- Drafts do not persist across reloads.
+- The composer does not separate template selection, editing, preview, warning review, and saving.
+
+Implementation direction:
+
+- Add server-side current draft persistence by `accountId:threadType:threadId`.
+- Replace the local textarea with a right-panel `Draft hiện tại` stepper.
+- Keep templates mocked in the frontend for this increment.
+- Keep all warnings non-blocking and avoid any real send or queue action.
+
 ## UI Next Messages Inbox Addendum
 
 Date: 2026-06-22

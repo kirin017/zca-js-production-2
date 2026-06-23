@@ -481,9 +481,63 @@ textarea {
 }
 
 .messages-ops-column input[type="checkbox"] {
-    width: auto;
-    min-height: 18px;
+    width: 32px;
+    min-height: 32px;
     align-self: flex-start;
+    accent-color: var(--primary);
+    cursor: pointer;
+    padding: 0;
+}
+
+.message-draft-panel {
+    min-width: 0;
+}
+
+.message-draft-steps {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.message-draft-steps li {
+    min-width: 0;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: rgba(22, 32, 51, 0.72);
+    color: var(--muted);
+    padding: 8px 10px;
+    font-size: 12px;
+    overflow-wrap: anywhere;
+}
+
+.message-draft-preview,
+.message-draft-checklist {
+    min-width: 0;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: rgba(11, 16, 25, 0.86);
+    padding: 12px;
+}
+
+.message-draft-preview p,
+.message-draft-checklist p,
+.message-draft-checklist li {
+    overflow-wrap: anywhere;
+    line-height: 1.5;
+}
+
+.message-draft-preview p,
+.message-draft-checklist ul,
+.message-draft-checklist p {
+    margin: 8px 0 0;
+}
+
+.message-draft-checklist ul {
+    color: var(--warning);
+    padding-left: 18px;
 }
 
 .message-timeline {
@@ -703,6 +757,10 @@ textarea {
 
     .messages-page .button-row .ui-button {
         width: 100%;
+    }
+
+    .message-draft-steps {
+        grid-template-columns: 1fr;
     }
 }
 
