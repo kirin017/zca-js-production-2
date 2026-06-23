@@ -148,6 +148,9 @@ export function EventsPage() {
     const [events, setEvents] = useState<ListenerLogEntry[]>([]);
     const [eventSaveStatuses, setEventSaveStatuses] = useState<Record<string, EventSaveStatus>>({});
     const [eventCrmStatuses, setEventCrmStatuses] = useState<Record<string, EventCrmStatus>>({});
+    const [manualCrmEventId, setManualCrmEventId] = useState("");
+    const [manualCrmAccountId, setManualCrmAccountId] = useState("");
+    const [manualCrmStatus, setManualCrmStatus] = useState<EventCrmStatus | undefined>();
     const [enabledTypes, setEnabledTypes] = useState<Set<ListenerEventType>>(() => new Set(DEFAULT_ENABLED_TYPES));
 
     const visibleEvents = useMemo(
@@ -175,6 +178,10 @@ export function EventsPage() {
         if (!sourceRef.current || !connectedAccountId || connectedAccountId === selectedAccount?.accountId) return;
         disconnectListener("Account changed. Listener stopped.");
     }, [connectedAccountId, disconnectListener, selectedAccount?.accountId]);
+
+    useEffect(() => {
+        setManualCrmAccountId(selectedAccount?.accountId ?? "");
+    }, [selectedAccount?.accountId]);
 
     function recordEvent(type: ListenerEventType, event: Event) {
         const rawData = "data" in event ? String((event as MessageEvent).data ?? "") : "";
@@ -298,6 +305,23 @@ export function EventsPage() {
         }
     }
 
+    async function syncManualCrmEvent() {
+        const eventId = manualCrmEventId.trim();
+        const accountId = manualCrmAccountId.trim();
+        if (!eventId || !accountId) {
+            setManualCrmStatus({ status: "error", message: "Nhập event ID và account ID trước khi đồng bộ CRM." });
+            return;
+        }
+
+        setManualCrmStatus({ status: "loading", message: "Đang đồng bộ CRM thủ công..." });
+        try {
+            await syncListenerEventToCrm({ event_id: eventId, account_id: accountId });
+            setManualCrmStatus({ status: "success", message: `Đã đồng bộ CRM thủ công: ${eventId}` });
+        } catch (error) {
+            setManualCrmStatus({ status: "error", message: error instanceof Error ? error.message : String(error) });
+        }
+    }
+
     return (
         <div className="events-page">
             <header className="campaign-hero events-hero">
@@ -365,6 +389,51 @@ export function EventsPage() {
                                     <span>{EVENT_LABELS[type]}</span>
                                 </label>
                             ))}
+                        </div>
+                        <div className="events-manual-crm-card">
+                            <div>
+                                <strong>Đồng bộ CRM thủ công</strong>
+                                <span>Dùng event ID đã lưu trong Phase 1 khi không có event trong live log.</span>
+                            </div>
+                            <div className="events-manual-crm-grid">
+                                <label>
+                                    Event ID CRM
+                                    <input
+                                        value={manualCrmEventId}
+                                        onChange={(event) => setManualCrmEventId(event.target.value)}
+                                        placeholder="evt_xxx"
+                                    />
+                                </label>
+                                <label>
+                                    Account ID CRM
+                                    <input
+                                        value={manualCrmAccountId}
+                                        onChange={(event) => setManualCrmAccountId(event.target.value)}
+                                        placeholder={selectedAccount?.accountId ?? "bot1"}
+                                    />
+                                </label>
+                            </div>
+                            <Button
+                                variant="primary"
+                                icon={<RefreshCcw size={16} aria-hidden="true" />}
+                                disabled={
+                                    manualCrmStatus?.status === "loading" ||
+                                    !manualCrmEventId.trim() ||
+                                    !manualCrmAccountId.trim()
+                                }
+                                onClick={() => void syncManualCrmEvent()}
+                            >
+                                {manualCrmStatus?.status === "loading" ? "Đang đồng bộ CRM" : "Đồng bộ CRM thủ công"}
+                            </Button>
+                            {manualCrmStatus ? (
+                                <span
+                                    className={
+                                        manualCrmStatus.status === "error" ? "validation-danger" : "validation-success"
+                                    }
+                                >
+                                    {manualCrmStatus.message}
+                                </span>
+                            ) : null}
                         </div>
                         <a className="legacy-link events-legacy-link" href="/ui">
                             Advanced listener in UI cũ

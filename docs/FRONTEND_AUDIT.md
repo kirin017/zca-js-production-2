@@ -3,6 +3,28 @@
 This file satisfies the local frontend audit skill requirement. Current guidance is kept in this file and
 `docs/DESIGN_SYSTEM_NOTES.md`; superseded frontend reports were moved to `docs/archive/legacy-reports/`.
 
+## UI Next Events Manual ZaloCRM Sync Addendum
+
+Date: 2026-06-24
+
+Requested scope: continue reducing `/ui` fallback dependence by moving the legacy manual ZaloCRM sync form into
+`/ui-next` Events Monitor.
+
+Current state:
+
+- Legacy `/ui` Phase 1 exposes a manual `event_id` + `account_id` form for `POST /phase1/zalo-crm/sync-conversation`.
+- `/ui-next` Events Monitor can save captured listener events to Phase 1 and sync those saved event cards to ZaloCRM.
+- Operators still need legacy `/ui` when they already have a Phase 1 event ID but the event is not present in the live
+  `/ui-next` listener log.
+
+Implementation direction:
+
+- Reuse the existing typed `syncListenerEventToCrm` wrapper.
+- Add a compact manual CRM sync form inside the Events listener control panel.
+- Default account ID to the selected account, while still allowing operators to edit it for historical events.
+- Keep the action explicit. Opening Events Monitor must not call the CRM sync route.
+- Verify with mocked accounts, mocked CRM sync route, and responsive browser QA.
+
 ## UI Next Tools Zalo MCP Controls Addendum
 
 Date: 2026-06-24

@@ -1846,6 +1846,39 @@ textarea {
     accent-color: var(--primary);
 }
 
+.events-manual-crm-card {
+    display: grid;
+    min-width: 0;
+    gap: 12px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.035);
+    padding: 12px;
+}
+
+.events-manual-crm-card > div:first-child {
+    display: grid;
+    gap: 4px;
+}
+
+.events-manual-crm-card strong,
+.events-manual-crm-card span {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.events-manual-crm-card > div:first-child span {
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.45;
+}
+
+.events-manual-crm-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+}
+
 .events-legacy-link {
     margin-top: 0;
 }
@@ -2433,6 +2466,7 @@ textarea {
     .ai-layout,
     .events-status-grid,
     .events-layout,
+    .events-manual-crm-grid,
     .tools-status-grid,
     .tools-layout,
     .tools-mcp-list,

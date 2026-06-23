@@ -6,6 +6,64 @@ artifacts.
 
 Date: 2026-06-23
 
+## UI Next Events Manual ZaloCRM Sync
+
+Date: 2026-06-24
+
+## Request Summary
+
+Continue integrating legacy listener/CRM operations into `/ui-next` by letting operators manually sync an existing
+Phase 1 event ID to ZaloCRM from Events Monitor.
+
+## Implementation Summary
+
+- Added a manual `Event ID CRM` + `Account ID CRM` form to the Events listener control panel.
+- Reused `syncListenerEventToCrm` for `POST /phase1/zalo-crm/sync-conversation`.
+- Defaulted the manual account ID to the selected account while allowing edits for historical events.
+- Kept the action explicit: opening Events Monitor does not call the CRM sync route.
+- Preserved the existing per-event save/sync flow for live listener cards.
+
+## Files Changed
+
+- `ui-next/src/features/events/EventsPage.tsx`
+- `ui-next/src/features/events/EventsPage.test.tsx`
+- `ui-next/src/styles.css`
+- `docs/FRONTEND_AUDIT.md`
+- `docs/FRONTEND_FINAL_REPORT.md`
+- `docs/frontend-qa/ui-next-events-manual-crm-sync-desktop-1440.png`
+- `docs/frontend-qa/ui-next-events-manual-crm-sync-tablet-768.png`
+- `docs/frontend-qa/ui-next-events-manual-crm-sync-mobile-390.png`
+
+## Validation Status
+
+- TDD check failed first because the manual CRM sync fields did not exist, then passed after implementation.
+- Focused manual CRM sync test passed with 1 test.
+- Full Events tests passed with 2 files and 8 tests.
+- Full `ui-next` tests passed with 28 files and 155 tests.
+- UI-next build/typecheck passed.
+- Repo lint and full repo build passed.
+- Browser QA passed at 1440x900, 768x1024, and 390x844.
+- Browser QA verified opening Events Monitor did not call CRM sync, account ID defaulted to the selected account, entering
+  an event ID and clicking `Đồng bộ CRM thủ công` created exactly one `POST /phase1/zalo-crm/sync-conversation`, no
+  horizontal overflow appeared, and console warnings/errors were `0`.
+
+## Browser QA Evidence
+
+- Route checked: `http://localhost:3324/ui-next?qa=events-manual-crm-sync-2026-06-24` -> `Sự kiện`.
+- Runtime mock intercepted:
+  - `GET /accounts`
+  - `POST /phase1/zalo-crm/sync-conversation`
+- Verified message: `Đã đồng bộ CRM thủ công: evt_manual_browser`.
+- Screenshot evidence:
+  - `docs/frontend-qa/ui-next-events-manual-crm-sync-desktop-1440.png`
+  - `docs/frontend-qa/ui-next-events-manual-crm-sync-tablet-768.png`
+  - `docs/frontend-qa/ui-next-events-manual-crm-sync-mobile-390.png`
+
+## Known Limitations
+
+- `/phase1/zalo-crm/sync-conversation` still depends on backend CRM environment configuration. Without
+  `ZALOCRM_BASE_URL`, the backend returns 424 unless mock sync is explicitly allowed.
+
 ## UI Next Tools Zalo MCP Controls
 
 Date: 2026-06-24

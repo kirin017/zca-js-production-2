@@ -189,6 +189,43 @@ describe("EventsPage", () => {
         expect(screen.getByText("Đã đồng bộ CRM: evt_saved_1")).toBeInTheDocument();
     });
 
+    it("syncs a manual event ID to ZaloCRM only after operator click", async () => {
+        const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+            const url = String(input);
+            if (url === "/accounts") return ok([account]);
+            if (url === "/phase1/zalo-crm/sync-conversation" && init?.method === "POST") {
+                expect(JSON.parse(String(init.body))).toEqual({
+                    event_id: "evt_manual_1",
+                    account_id: "bot1",
+                });
+                return ok({
+                    synced: true,
+                    event_id: "evt_manual_1",
+                });
+            }
+            return ok([]);
+        });
+        vi.stubGlobal("fetch", fetchMock);
+        vi.stubGlobal("EventSource", MockEventSource);
+
+        const user = userEvent.setup();
+        render(<App />);
+
+        await user.click(screen.getByRole("button", { name: "Sự kiện" }));
+
+        expect(fetchMock.mock.calls.some(([url]) => String(url) === "/phase1/zalo-crm/sync-conversation")).toBe(false);
+        expect(await screen.findByLabelText("Event ID CRM")).toHaveValue("");
+        expect(screen.getByLabelText("Account ID CRM")).toHaveValue("bot1");
+
+        await user.type(screen.getByLabelText("Event ID CRM"), "evt_manual_1");
+        await user.click(screen.getByRole("button", { name: "Đồng bộ CRM thủ công" }));
+
+        await waitFor(() =>
+            expect(fetchMock.mock.calls.some(([url]) => String(url) === "/phase1/zalo-crm/sync-conversation")).toBe(true),
+        );
+        expect(screen.getByText("Đã đồng bộ CRM thủ công: evt_manual_1")).toBeInTheDocument();
+    });
+
     it("disconnects and closes the active EventSource", async () => {
         mockFetch();
         vi.stubGlobal("EventSource", MockEventSource);
