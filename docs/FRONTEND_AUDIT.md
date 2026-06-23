@@ -3,6 +3,29 @@
 This file satisfies the local frontend audit skill requirement. Current guidance is kept in this file and
 `docs/DESIGN_SYSTEM_NOTES.md`; superseded frontend reports were moved to `docs/archive/legacy-reports/`.
 
+## UI Next Message Queue Creation Addendum
+
+Date: 2026-06-24
+
+Requested scope: continue closing the legacy message campaign parity gap by letting `/ui-next` create safe review
+queue items after a personalized message dry-run.
+
+Current state:
+
+- Legacy `/ui` can submit `POST /phase1/message-campaigns` without dry-run to create queued message actions for review.
+- `/ui-next` can now dry-run message campaigns with UID placeholder rows and attachments, but it still stops before
+  creating the review queue.
+- Operators need a single flow to generate copy, check rendered variables, and create queued actions for MKT review
+  without approving or sending messages automatically.
+
+Implementation direction:
+
+- Add a typed queue creation API wrapper for `POST /phase1/message-campaigns`.
+- Reuse the same validated request body as dry-run, including `template_rows` and `attachment_paths`.
+- Force `dry_run: false` and `auto_approve: false` in the UI Next client so the created actions stay review-only.
+- Add a secondary command in `Chiến dịch -> Nhắn tin` for creating the review queue.
+- Render the queue result beside the dry-run preview and verify no approve or run-next routes are called.
+
 ## UI Next Message Placeholder Rows Addendum
 
 Date: 2026-06-24

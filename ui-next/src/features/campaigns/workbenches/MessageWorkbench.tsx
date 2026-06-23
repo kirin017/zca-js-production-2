@@ -2,7 +2,11 @@ import { useMemo, useState } from "react";
 import { ApiError } from "../../../shared/api/client";
 import { Badge, Button, Panel, TableWrap } from "../../../shared/ui";
 import { campaignApi } from "../campaignApi";
-import type { MessageCampaignDryRunResult } from "../campaignTypes";
+import type {
+    MessageCampaignDryRunRequest,
+    MessageCampaignDryRunResult,
+    MessageCampaignQueueResult,
+} from "../campaignTypes";
 import { parseTemplateRowsText, templateVariableLookup, unresolvedTemplateTokens } from "./workbenchUtils";
 
 function errorMessage(error: unknown) {
@@ -33,6 +37,7 @@ export function MessageWorkbench() {
     const [templateRowsText, setTemplateRowsText] = useState("zalo_uid\tTên nhóm\tGhi chú\n");
     const [attachmentPathsText, setAttachmentPathsText] = useState("");
     const [result, setResult] = useState<MessageCampaignDryRunResult | undefined>();
+    const [queueResult, setQueueResult] = useState<MessageCampaignQueueResult | undefined>();
     const [message, setMessage] = useState("Nhập audience và chạy dry-run trước khi tạo queue.");
     const [busy, setBusy] = useState(false);
     const parsedTemplateRows = useMemo(() => parseTemplateRowsText(templateRowsText), [templateRowsText]);
@@ -52,7 +57,7 @@ export function MessageWorkbench() {
     };
     const unresolved = unresolvedTemplateTokens(template, sampleTemplateVariables);
 
-    async function runDryRun() {
+    function buildMessageCampaignRequest(): MessageCampaignDryRunRequest | undefined {
         const uids = parseLines(uidsText);
         const effectiveUids = uids.length ? uids : rowUids;
         const accountIds = parseLines(accountIdsText);
@@ -74,22 +79,50 @@ export function MessageWorkbench() {
             return;
         }
 
+        return {
+            campaign_id: campaignId.trim(),
+            message: template.trim(),
+            uids: effectiveUids,
+            ...(accountIds.length ? { account_ids: accountIds } : {}),
+            limit: numberValue(limit),
+            per_account_limit: numberValue(perAccountLimit),
+            ...(attachmentPaths.length ? { attachment_paths: attachmentPaths } : {}),
+            ...(parsedTemplateRows.rows.length ? { template_rows: parsedTemplateRows.rows } : {}),
+        };
+    }
+
+    async function runDryRun() {
+        const request = buildMessageCampaignRequest();
+        if (!request) return;
+
         setBusy(true);
         try {
-            const nextResult = await campaignApi.dryRunMessageCampaign({
-                campaign_id: campaignId.trim(),
-                message: template.trim(),
-                uids: effectiveUids,
-                ...(accountIds.length ? { account_ids: accountIds } : {}),
-                limit: numberValue(limit),
-                per_account_limit: numberValue(perAccountLimit),
-                ...(attachmentPaths.length ? { attachment_paths: attachmentPaths } : {}),
-                ...(parsedTemplateRows.rows.length ? { template_rows: parsedTemplateRows.rows } : {}),
-            });
+            const nextResult = await campaignApi.dryRunMessageCampaign(request);
             setResult(nextResult);
+            setQueueResult(undefined);
             setMessage(
-                `Dry-run selected ${nextResult.selected ?? 0} of ${nextResult.unique_targets ?? effectiveUids.length} unique targets.`,
+                `Dry-run selected ${nextResult.selected ?? 0} of ${nextResult.unique_targets ?? request.uids.length} unique targets.`,
             );
+        } catch (error) {
+            setMessage(errorMessage(error));
+        } finally {
+            setBusy(false);
+        }
+    }
+
+    async function createMessageCampaignQueue() {
+        const request = buildMessageCampaignRequest();
+        if (!request) return;
+        if (unresolved.length) {
+            setMessage(`Còn placeholder chưa có dữ liệu: ${unresolved.map((key) => `{{${key}}}`).join(" ")}`);
+            return;
+        }
+
+        setBusy(true);
+        try {
+            const nextResult = await campaignApi.createMessageCampaign(request);
+            setQueueResult(nextResult);
+            setMessage(`Đã tạo ${nextResult.enqueued ?? nextResult.actions?.length ?? 0} job nhắn tin chờ duyệt.`);
         } catch (error) {
             setMessage(errorMessage(error));
         } finally {
@@ -176,9 +209,14 @@ export function MessageWorkbench() {
                             placeholder={"D:/assets/post-a.png\nD:/assets/post-b.png"}
                         />
                     </label>
-                    <Button variant="primary" onClick={runDryRun} disabled={busy}>
-                        Dry-run campaign
-                    </Button>
+                    <div className="button-row">
+                        <Button variant="primary" onClick={runDryRun} disabled={busy}>
+                            Dry-run campaign
+                        </Button>
+                        <Button onClick={createMessageCampaignQueue} disabled={busy}>
+                            Tạo hàng đợi chờ duyệt
+                        </Button>
+                    </div>
                 </div>
             </Panel>
             <Panel title="Preview & validation" description={message}>
@@ -242,6 +280,25 @@ export function MessageWorkbench() {
                                 <p className="muted-text">No rendered preview returned.</p>
                             )}
                         </div>
+                    </div>
+                ) : null}
+                {queueResult ? (
+                    <div className="message-campaign-rendered-preview">
+                        <article>
+                            <strong>Hàng đợi chờ duyệt</strong>
+                            <p>
+                                Đã tạo {queueResult.enqueued ?? queueResult.actions?.length ?? 0} job cho campaign{" "}
+                                {queueResult.campaign_id}.
+                            </p>
+                            {queueResult.actions?.length ? (
+                                <span>
+                                    {queueResult.actions
+                                        .slice(0, 5)
+                                        .map((action) => `${action.action_id}: ${action.status}`)
+                                        .join(" · ")}
+                                </span>
+                            ) : null}
+                        </article>
                     </div>
                 ) : null}
             </Panel>

@@ -238,6 +238,23 @@ export type MessageCampaignDryRunRequest = {
     template_rows?: Record<string, string>[];
 };
 
+export type MessageCampaignQueueResult = {
+    campaign_id: string;
+    requested?: number;
+    unique_targets?: number;
+    selected?: number;
+    skipped_duplicate?: number;
+    skipped_prior_outreach?: number;
+    skipped_own_id?: number;
+    not_assigned?: number;
+    accounts?: MessageCampaignAccountPlan[];
+    rendered_preview?: MessageCampaignRenderedPreview[];
+    attachments?: string[];
+    enqueued?: number;
+    actions?: ActionQueueItem[];
+    auto_approve?: boolean;
+};
+
 export type MessageCampaignAccountPlan = {
     account_id: string;
     assigned?: number;

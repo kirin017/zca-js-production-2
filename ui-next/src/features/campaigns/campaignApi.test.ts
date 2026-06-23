@@ -232,6 +232,49 @@ describe("campaignApi", () => {
         );
     });
 
+    it("creates a message campaign queue without auto-approving actions", async () => {
+        const fetchMock = vi.fn(
+            async () =>
+                new Response(
+                    JSON.stringify({
+                        ok: true,
+                        data: { campaign_id: "mkt_june", enqueued: 1, actions: [{ action_id: "act_1", status: "queued" }] },
+                    }),
+                ),
+        );
+        vi.stubGlobal("fetch", fetchMock);
+
+        await campaignApi.createMessageCampaign({
+            campaign_id: "mkt_june",
+            message: "Xin chao",
+            uids: ["123"],
+            account_ids: ["bot1"],
+            limit: 1,
+            per_account_limit: 1,
+            attachment_paths: ["D:/assets/post.png"],
+            template_rows: [{ zalo_uid: "123", "Tên nhóm": "STARLAKE" }],
+        });
+
+        expect(fetchMock).toHaveBeenCalledWith(
+            "/phase1/message-campaigns",
+            expect.objectContaining({
+                method: "POST",
+                body: JSON.stringify({
+                    campaign_id: "mkt_june",
+                    message: "Xin chao",
+                    uids: ["123"],
+                    account_ids: ["bot1"],
+                    limit: 1,
+                    per_account_limit: 1,
+                    attachment_paths: ["D:/assets/post.png"],
+                    template_rows: [{ zalo_uid: "123", "Tên nhóm": "STARLAKE" }],
+                    dry_run: false,
+                    auto_approve: false,
+                }),
+            }),
+        );
+    });
+
     it("updates an invite candidate message before queueing", async () => {
         const fetchMock = vi.fn(
             async () =>

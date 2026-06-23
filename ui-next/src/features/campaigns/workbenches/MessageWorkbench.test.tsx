@@ -144,4 +144,84 @@ describe("MessageWorkbench", () => {
         expect(screen.getByText("Tin cho STARLAKE - Ưu tiên deal sáng - 123")).toBeInTheDocument();
         expect(screen.getByText(/Attachments: 2/i)).toBeInTheDocument();
     });
+
+    it("creates queued message campaign actions for review without auto-approval", async () => {
+        const bodies: unknown[] = [];
+        const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+            if (String(input) === "/phase1/message-campaigns") {
+                const body = JSON.parse(String(init?.body));
+                bodies.push(body);
+                if (body.dry_run) {
+                    return ok({
+                        mode: "dry_run",
+                        campaign_id: "mkt_queue",
+                        requested: 1,
+                        unique_targets: 1,
+                        selected: 1,
+                        skipped_duplicate: 0,
+                        skipped_prior_outreach: 0,
+                        skipped_own_id: 0,
+                        not_assigned: 0,
+                        accounts: [{ account_id: "bot1", assigned: 1, campaign_capacity: 20 }],
+                        rendered_preview: [
+                            {
+                                uid: "123",
+                                account_id: "bot1",
+                                message: "Tin cho STARLAKE",
+                                unresolved: [],
+                            },
+                        ],
+                    });
+                }
+                return ok({
+                    campaign_id: "mkt_queue",
+                    selected: 1,
+                    enqueued: 1,
+                    actions: [{ action_id: "act_1", status: "queued", target_id: "123" }],
+                });
+            }
+            if (String(input).includes("/phase1/message-campaigns/")) {
+                throw new Error("approval endpoint must not be called");
+            }
+            if (String(input).includes("/phase1/action-queue/run-next")) {
+                throw new Error("run endpoint must not be called");
+            }
+            return ok({});
+        });
+        vi.stubGlobal("fetch", fetchMock);
+
+        const user = userEvent.setup();
+        render(<MessageWorkbench />);
+
+        fireEvent.change(screen.getByLabelText(/Campaign ID/i), { target: { value: "mkt_queue" } });
+        fireEvent.change(screen.getByLabelText(/Account IDs/i), { target: { value: "bot1" } });
+        fireEvent.change(screen.getByLabelText(/Template/i), { target: { value: "Tin cho {{Tên nhóm}}" } });
+        fireEvent.change(screen.getByLabelText(/UID placeholder rows CSV\/TSV\/JSON/i), {
+            target: { value: "zalo_uid\tTên nhóm\n123\tSTARLAKE" },
+        });
+
+        await user.click(screen.getByRole("button", { name: /Dry-run campaign/i }));
+        await waitFor(() => {
+            expect(screen.getByText("Tin cho STARLAKE")).toBeInTheDocument();
+        });
+
+        await user.click(screen.getByRole("button", { name: /Tạo hàng đợi chờ duyệt/i }));
+
+        await waitFor(() => {
+            expect(screen.getByText(/Đã tạo 1 job nhắn tin chờ duyệt/i)).toBeInTheDocument();
+        });
+        expect(bodies[0]).toEqual(expect.objectContaining({ dry_run: true }));
+        expect(bodies[0]).not.toHaveProperty("auto_approve");
+        expect(bodies[1]).toEqual(
+            expect.objectContaining({
+                campaign_id: "mkt_queue",
+                message: "Tin cho {{Tên nhóm}}",
+                uids: ["123"],
+                account_ids: ["bot1"],
+                template_rows: [{ zalo_uid: "123", "Tên nhóm": "STARLAKE" }],
+                dry_run: false,
+                auto_approve: false,
+            }),
+        );
+    });
 });

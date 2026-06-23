@@ -6,6 +6,92 @@ artifacts.
 
 Date: 2026-06-23
 
+## UI Next Message Queue Creation Workflow
+
+Date: 2026-06-24
+
+## Request Summary
+
+Continue integrating legacy message campaign behavior into `/ui-next` by adding a safe queue creation step after the
+personalized dry-run workflow.
+
+## Implementation Summary
+
+- Added `campaignApi.createMessageCampaign()` for the existing `POST /phase1/message-campaigns` backend route.
+- Forced queue creation requests from UI Next to include `dry_run: false` and `auto_approve: false`.
+- Reused the dry-run request builder so queue creation carries the same campaign ID, UID audience, account IDs,
+  limits, `template_rows`, and `attachment_paths`.
+- Added `Tạo hàng đợi chờ duyệt` to `Chiến dịch -> Nhắn tin`.
+- Rendered the returned queue count and first action statuses in the preview panel after queue creation.
+
+## Files Changed
+
+- `ui-next/src/features/campaigns/campaignApi.ts`
+- `ui-next/src/features/campaigns/campaignApi.test.ts`
+- `ui-next/src/features/campaigns/campaignTypes.ts`
+- `ui-next/src/features/campaigns/workbenches/MessageWorkbench.tsx`
+- `ui-next/src/features/campaigns/workbenches/MessageWorkbench.test.tsx`
+- `docs/FRONTEND_AUDIT.md`
+- `docs/FRONTEND_FINAL_REPORT.md`
+- `docs/frontend-qa/ui-next-message-queue-create-desktop-1440.png`
+- `docs/frontend-qa/ui-next-message-queue-create-tablet-768.png`
+- `docs/frontend-qa/ui-next-message-queue-create-mobile-390.png`
+
+## Validation Status
+
+- Targeted API TDD check failed first because `campaignApi.createMessageCampaign` did not exist, then passed after
+  implementation.
+- Targeted workbench TDD check failed first because `Tạo hàng đợi chờ duyệt` did not exist, then passed after
+  implementation.
+- Browser QA opened `http://localhost:3324/ui-next`, selected `Chiến dịch -> Nhắn tin`, mocked only message campaign
+  and action-run endpoints, dry-ran one UID placeholder row, then created the review queue.
+- Browser QA verified two message campaign requests: the first with `dry_run: true`, the second with `dry_run: false`
+  and `auto_approve: false`.
+- Browser QA verified no approve endpoint calls and no `/phase1/action-queue/run-next` calls.
+- Desktop 1440x900, tablet 768x1024, and mobile 390x844 showed the rendered preview and queue result with no
+  page-level horizontal overflow, no clipped controls, and zero console warnings/errors.
+
+## Commands Run And Results
+
+- `npm --prefix ui-next run test -- campaignApi.test.ts -t "creates a message campaign queue"`: failed first, then
+  passed.
+- `npm --prefix ui-next run test -- MessageWorkbench.test.tsx -t "creates queued message campaign"`: failed first, then
+  passed.
+- `npm --prefix ui-next run test -- MessageWorkbench.test.tsx`: passed, 3 tests.
+- `npm --prefix ui-next run test -- campaignApi.test.ts`: passed, 11 tests.
+- `npm --prefix ui-next run test`: passed, 27 files and 120 tests.
+- `npm --prefix ui-next run build`: passed; includes UI Next typecheck and Vite production build.
+- `bun run lint`: passed.
+- `bun run build`: passed; regenerated `src/apis.ts` with no content diff.
+
+## Browser QA Evidence
+
+- Route checked: `http://localhost:3324/ui-next` -> `Chiến dịch` -> `Nhắn tin`.
+- Verified request body:
+  - Dry-run request keeps `dry_run: true` and does not include `auto_approve`.
+  - Queue request sends `dry_run: false` and `auto_approve: false`.
+  - Queue request keeps `uids: ["123"]`, `template_rows` with `Tên nhóm: STARLAKE`, and
+    `attachment_paths: ["D:/assets/post-a.png"]`.
+- Verified rendered preview text: `Tin cho STARLAKE`.
+- Verified queue confirmation: `Đã tạo 1 job nhắn tin chờ duyệt` and `act_1: queued`.
+- Screenshot evidence:
+  - `docs/frontend-qa/ui-next-message-queue-create-desktop-1440.png`
+  - `docs/frontend-qa/ui-next-message-queue-create-tablet-768.png`
+  - `docs/frontend-qa/ui-next-message-queue-create-mobile-390.png`
+
+## Accessibility And Production Checks
+
+- The new queue command is a native button with visible text and disabled state tied to the existing busy state.
+- Existing visible labels are reused for all request inputs.
+- Queue creation is blocked when unresolved placeholders remain.
+- The queue result uses the existing preview card structure and wraps cleanly on mobile.
+
+## Known Limitations
+
+- This slice creates review queue items only. Approving and running message queue actions remains in the existing
+  `Hàng đợi/Kiểm lỗi` workflow until a later UI Next parity slice migrates those controls into the message workbench.
+- Browser QA used mocked endpoint responses; no real Zalo message send or queue mutation was executed.
+
 ## UI Next Message Placeholder Rows Workflow
 
 Date: 2026-06-24

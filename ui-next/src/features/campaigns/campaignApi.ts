@@ -11,6 +11,7 @@ import type {
     InviteTargetGroupImportRequest,
     InviteTargetGroupImportResult,
     MessageCampaignDryRunRequest,
+    MessageCampaignQueueResult,
     MessageCampaignDryRunResult,
     Phase1Dashboard,
     TemplateSheetRowsRequest,
@@ -120,5 +121,11 @@ export const campaignApi = {
         apiRequest<MessageCampaignDryRunResult>("/phase1/message-campaigns", {
             method: "POST",
             body: { ...body, dry_run: true },
+        }),
+
+    createMessageCampaign: (body: MessageCampaignDryRunRequest) =>
+        apiRequest<MessageCampaignQueueResult>("/phase1/message-campaigns", {
+            method: "POST",
+            body: { ...body, dry_run: false, auto_approve: false },
         }),
 };
