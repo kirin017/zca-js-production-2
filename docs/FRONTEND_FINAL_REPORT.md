@@ -6,6 +6,56 @@ artifacts.
 
 Date: 2026-06-23
 
+## UI Next Tools Dataset Delete
+
+Date: 2026-06-24
+
+## Request Summary
+
+Continue integrating the legacy Data workspace into `/ui-next` by letting operators remove stale local datasets without
+clearing browser storage manually.
+
+## Implementation Summary
+
+- Added `Delete selected dataset` to the Local datasets panel.
+- Deleting removes only the active dataset from `zca_ui_next_tools_datasets_v1`.
+- After deleting the last dataset, the panel returns to the empty state and hides CSV download.
+- Reused the existing destructive button variant and local dataset persistence helpers.
+
+## Files Changed
+
+- `ui-next/src/features/tools/ToolsPage.tsx`
+- `ui-next/src/features/tools/ToolsPage.test.tsx`
+- `docs/FRONTEND_AUDIT.md`
+- `docs/FRONTEND_FINAL_REPORT.md`
+- `docs/frontend-qa/ui-next-tools-dataset-delete-desktop-1440.png`
+- `docs/frontend-qa/ui-next-tools-dataset-delete-tablet-768.png`
+- `docs/frontend-qa/ui-next-tools-dataset-delete-mobile-390.png`
+
+## Validation Status
+
+- TDD check failed first because `Delete selected dataset` did not exist, then passed after implementation.
+- Focused Tools tests passed with 1 file and 6 tests.
+- Full `ui-next` tests passed with 28 files and 162 tests.
+- UI-next build/typecheck passed.
+- Browser QA passed at 1440x900, 768x1024, and 390x844 with no horizontal overflow.
+- Browser QA verified delete button visibility, dataset empty state after deletion, localStorage value `[]`, hidden CSV
+  download button, and `0` console/page errors.
+
+## Browser QA Evidence
+
+- Route checked: `http://localhost:3324/ui-next?qa=tools-dataset-delete-*` -> `API/Công cụ`.
+- Runtime mock intercepted `GET /accounts`, `GET /openapi.json`, `GET /method-status`, `GET /ui/mcp/status`, and
+  `POST /api/bot-ai/getAllGroups`.
+- Screenshot evidence:
+  - `docs/frontend-qa/ui-next-tools-dataset-delete-desktop-1440.png`
+  - `docs/frontend-qa/ui-next-tools-dataset-delete-tablet-768.png`
+  - `docs/frontend-qa/ui-next-tools-dataset-delete-mobile-390.png`
+
+## Known Limitations
+
+- Dataset deletion is still browser-local. Shared/backend dataset persistence remains a separate legacy parity item.
+
 ## UI Next Tools Local Datasets
 
 Date: 2026-06-24

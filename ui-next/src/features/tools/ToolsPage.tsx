@@ -520,6 +520,19 @@ export function ToolsPage() {
         setMessage(`Dataset saved from ${lastProbeResult.method}.`);
     }
 
+    function deleteActiveDataset() {
+        if (!activeDataset) return;
+        const deletedMethod = activeDataset.method;
+
+        setDatasets((current) => {
+            const next = current.filter((dataset) => dataset.id !== activeDataset.id);
+            saveStoredDatasets(next);
+            setActiveDatasetId(next[0]?.id ?? "");
+            return next;
+        });
+        setMessage(`Dataset ${deletedMethod} deleted.`);
+    }
+
     return (
         <div className="tools-page">
             <header className="campaign-hero tools-hero">
@@ -654,9 +667,14 @@ export function ToolsPage() {
                     description={`${datasets.length} saved dataset${datasets.length === 1 ? "" : "s"} on this browser.`}
                     actions={
                         activeDataset ? (
-                            <Button icon={<Download size={16} />} onClick={() => downloadDatasetCsv(activeDataset)}>
-                                Download dataset CSV
-                            </Button>
+                            <>
+                                <Button icon={<Download size={16} />} onClick={() => downloadDatasetCsv(activeDataset)}>
+                                    Download dataset CSV
+                                </Button>
+                                <Button variant="danger" icon={<Trash2 size={16} />} onClick={deleteActiveDataset}>
+                                    Delete selected dataset
+                                </Button>
+                            </>
                         ) : undefined
                     }
                 >

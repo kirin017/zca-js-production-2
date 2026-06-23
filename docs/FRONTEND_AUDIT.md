@@ -3,6 +3,27 @@
 This file satisfies the local frontend audit skill requirement. Current guidance is kept in this file and
 `docs/DESIGN_SYSTEM_NOTES.md`; superseded frontend reports were moved to `docs/archive/legacy-reports/`.
 
+## UI Next Tools Dataset Delete Addendum
+
+Date: 2026-06-24
+
+Requested scope: continue closing the legacy Data workspace parity gap by letting operators remove stale local datasets
+from `/ui-next` Tools.
+
+Current state:
+
+- Legacy `/ui` Data exposes an active dataset delete action.
+- `/ui-next` Tools can save, preview, and export local probe datasets, but stale datasets accumulate until browser
+  storage is manually cleared.
+
+Implementation direction:
+
+- Add a destructive `Delete selected dataset` action beside CSV download.
+- Remove only the selected dataset from the UI Next localStorage dataset list.
+- Return the panel to the empty state when the last dataset is deleted.
+- Verify save -> delete behavior, hidden download action after delete, console health, and desktop/tablet/mobile
+  responsiveness.
+
 ## UI Next Tools Local Datasets Addendum
 
 Date: 2026-06-24

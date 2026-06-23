@@ -193,6 +193,13 @@ describe("ToolsPage", () => {
         expect(createObjectURL).toHaveBeenCalled();
         expect(clickDownload).toHaveBeenCalled();
         expect(revokeObjectURL).toHaveBeenCalledWith("blob:dataset");
+
+        await user.click(screen.getByRole("button", { name: "Delete selected dataset" }));
+
+        expect(await screen.findByText("Dataset getAllGroups deleted.")).toBeInTheDocument();
+        expect(within(datasets).getByText("No local datasets yet.")).toBeInTheDocument();
+        expect(screen.queryByRole("button", { name: /Download dataset CSV/i })).not.toBeInTheDocument();
+        expect(localStorage.getItem("zca_ui_next_tools_datasets_v1")).not.toContain("Group 2");
     });
 
     it("connects and disconnects Zalo MCP for the selected account without auto-running on render", async () => {
