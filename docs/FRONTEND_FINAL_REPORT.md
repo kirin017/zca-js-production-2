@@ -6,6 +6,61 @@ artifacts.
 
 Date: 2026-06-23
 
+## UI Next Tools Phase 1 Dataset Loader
+
+Date: 2026-06-24
+
+## Request Summary
+
+Continue integrating legacy Data workspace functionality into `/ui-next` by adding a read-only loader for Phase 1
+action queue data so Marketing can review queued actions from the Tools dataset workspace.
+
+## Implementation Summary
+
+- Added a Phase 1 dataset loader section to the Local datasets panel.
+- Added `Hàng đợi thao tác`, backed by `GET /phase1/action-queue`.
+- Reused the existing dataset normalization, localStorage persistence, preview table, CSV download, and delete flow.
+- Kept the new loader read-only and client-side; it does not create, approve, or run queue actions.
+- Adjusted the saved probe dataset title so row counts are not duplicated in the dataset list.
+
+## Files Changed
+
+- `ui-next/src/features/tools/ToolsPage.tsx`
+- `ui-next/src/features/tools/toolsApi.ts`
+- `ui-next/src/features/tools/ToolsPage.test.tsx`
+- `ui-next/src/styles.css`
+- `docs/FRONTEND_AUDIT.md`
+- `docs/FRONTEND_FINAL_REPORT.md`
+- `docs/frontend-qa/ui-next-tools-phase1-action-queue-desktop-1440.png`
+- `docs/frontend-qa/ui-next-tools-phase1-action-queue-tablet-768.png`
+- `docs/frontend-qa/ui-next-tools-phase1-action-queue-mobile-390.png`
+
+## Validation Status
+
+- TDD check failed first because `Load Phase 1 action queue dataset` did not exist, then passed after implementation.
+- Focused Tools tests passed with 1 file and 7 tests.
+- Full `ui-next` tests passed with 28 files and 163 tests.
+- UI Next build/typecheck passed.
+- Browser QA passed at 1440x900, 768x1024, and 390x844 with no horizontal page overflow.
+- Browser console capture returned `0` warnings/errors during the Tools action queue loader workflow.
+
+## Browser QA Evidence
+
+- Route checked: `http://localhost:3324/ui-next?qa=tools-phase1-action-queue-*` -> `API/Công cụ`.
+- Runtime mock returned one action queue row for `GET /phase1/action-queue` because the existing Playwright context had
+  a prior fetch mock installed.
+- Verified loader success message, `Hàng đợi thao tác` dataset row, `action_id` table column, `act_browser_qa_1` cell,
+  and `zca_ui_next_tools_datasets_v1` persistence.
+- Screenshot evidence:
+  - `docs/frontend-qa/ui-next-tools-phase1-action-queue-desktop-1440.png`
+  - `docs/frontend-qa/ui-next-tools-phase1-action-queue-tablet-768.png`
+  - `docs/frontend-qa/ui-next-tools-phase1-action-queue-mobile-390.png`
+
+## Known Limitations
+
+- This slice only adds the Phase 1 action queue loader. Legacy quick loaders for phone leads, group candidates, group
+  members, and conversation events remain follow-up parity work.
+
 ## UI Next Tools Dataset Delete
 
 Date: 2026-06-24

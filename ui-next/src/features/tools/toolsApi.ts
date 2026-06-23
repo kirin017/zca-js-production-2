@@ -101,4 +101,5 @@ export const toolsApi = {
             method: "POST",
             body: { args },
         }),
+    phase1Dataset: (path: string) => apiRequest<unknown[]>(`/phase1/${path}`),
 };

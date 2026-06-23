@@ -202,6 +202,42 @@ describe("ToolsPage", () => {
         expect(localStorage.getItem("zca_ui_next_tools_datasets_v1")).not.toContain("Group 2");
     });
 
+    it("loads the Phase 1 action queue as a local dataset", async () => {
+        const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+            const url = String(input);
+            if (url === "/accounts") return ok([account]);
+            if (url === "/openapi.json") return raw(openApi);
+            if (url === "/method-status") return ok({ getAllGroups: { status: "ok" }, getOwnId: { status: "ok" } });
+            if (url === "/ui/mcp/status") return ok({ bot1: { connected: false, toolCount: 0 } });
+            if (url === "/phase1/action-queue") {
+                return ok([
+                    {
+                        action_id: "act_1",
+                        type: "send_message",
+                        status: "queued",
+                        target_id: "uid_1",
+                    },
+                ]);
+            }
+            return ok([]);
+        });
+        vi.stubGlobal("fetch", fetchMock);
+
+        const user = userEvent.setup();
+        render(<App />);
+
+        await user.click(screen.getByRole("button", { name: "API/Công cụ" }));
+        await user.click(await screen.findByRole("button", { name: "Load Phase 1 action queue dataset" }));
+
+        expect(await screen.findByText("Dataset loaded from Hàng đợi thao tác.")).toBeInTheDocument();
+        const datasets = screen.getByLabelText("Local datasets");
+        expect(within(datasets).getByText(/Hàng đợi thao tác/i)).toBeInTheDocument();
+        expect(within(datasets).getByText(/1 rows/i)).toBeInTheDocument();
+        expect(screen.getAllByText("action_id").length).toBeGreaterThan(0);
+        expect(screen.getAllByText("act_1").length).toBeGreaterThan(0);
+        expect(localStorage.getItem("zca_ui_next_tools_datasets_v1")).toContain("act_1");
+    });
+
     it("connects and disconnects Zalo MCP for the selected account without auto-running on render", async () => {
         let connected = false;
         const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {

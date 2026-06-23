@@ -3,6 +3,31 @@
 This file satisfies the local frontend audit skill requirement. Current guidance is kept in this file and
 `docs/DESIGN_SYSTEM_NOTES.md`; superseded frontend reports were moved to `docs/archive/legacy-reports/`.
 
+## UI Next Tools Phase 1 Dataset Loader Addendum
+
+Date: 2026-06-24
+
+Requested scope: continue closing the legacy Data workspace parity gap by letting operators pull reviewed Phase 1
+campaign data directly into `/ui-next` Tools without copying from legacy `/ui`.
+
+Current state:
+
+- Legacy `/ui` Data exposes quick Phase 1 dataset loaders, including the action queue.
+- `/ui-next` Tools can save, preview, export, and delete local probe datasets, but it cannot import Phase 1 datasets
+  directly.
+- The action queue is a safe first loader because the operation is read-only and supports Marketing review before real
+  sending/posting work.
+
+Implementation direction:
+
+- Add a read-only Phase 1 dataset loader section inside the Local datasets panel.
+- Start with `Hàng đợi thao tác`, backed by `GET /phase1/action-queue`.
+- Normalize the returned rows through the existing local dataset table builder and persist under the existing UI Next
+  dataset storage key.
+- Keep this slice client-side/read-only. Other Phase 1 quick loaders remain separate follow-up work.
+- Verify the loader, localStorage persistence, table preview, console health, and responsive behavior at 1440x900,
+  768x1024, and 390x844.
+
 ## UI Next Tools Dataset Delete Addendum
 
 Date: 2026-06-24

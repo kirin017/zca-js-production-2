@@ -26,6 +26,16 @@ const TOOLS_DATASET_LIMIT = 20;
 const TOOLS_DATASET_ROW_LIMIT = 500;
 const TOOLS_DATASET_COLUMN_LIMIT = 30;
 
+const PHASE1_DATASET_LOADERS = [
+    {
+        id: "actionQueue",
+        label: "Hàng đợi thao tác",
+        path: "action-queue",
+        method: "phase1_actionQueue",
+        ariaLabel: "Load Phase 1 action queue dataset",
+    },
+] as const;
+
 type ToolDatasetCell = string | number | boolean | null;
 
 type ToolDatasetRow = Record<string, ToolDatasetCell>;
@@ -298,6 +308,7 @@ export function ToolsPage() {
     const [datasets, setDatasets] = useState<ToolDataset[]>(() => loadStoredDatasets());
     const [activeDatasetId, setActiveDatasetId] = useState("");
     const [lastProbeResult, setLastProbeResult] = useState<LastProbeResult | undefined>();
+    const [loadingDatasetId, setLoadingDatasetId] = useState("");
 
     const selectedMcpStatus = selectedAccount ? mcpStatus[selectedAccount.accountId] : undefined;
     const selectedMcpConnected = Boolean(selectedMcpStatus?.connected);
@@ -505,7 +516,7 @@ export function ToolsPage() {
             accountId: lastProbeResult.accountId,
             accountLabel: lastProbeResult.accountLabel,
             method: lastProbeResult.method,
-            title: `${lastProbeResult.method} · ${probeDatasetPreview.rows.length} rows`,
+            title: lastProbeResult.method,
             createdAt: new Date().toISOString(),
             columns: probeDatasetPreview.columns,
             rows: probeDatasetPreview.rows,
@@ -518,6 +529,41 @@ export function ToolsPage() {
         });
         setActiveDatasetId(dataset.id);
         setMessage(`Dataset saved from ${lastProbeResult.method}.`);
+    }
+
+    async function loadPhase1Dataset(loader: (typeof PHASE1_DATASET_LOADERS)[number]) {
+        setLoadingDatasetId(loader.id);
+        try {
+            const result = await toolsApi.phase1Dataset(loader.path);
+            const table = buildDatasetRows(result);
+            if (!table) {
+                setMessage(`${loader.label} has no tabular rows.`);
+                return;
+            }
+
+            const dataset: ToolDataset = {
+                id: makeDatasetId(),
+                accountId: "phase1",
+                accountLabel: "Phase 1",
+                method: loader.method,
+                title: loader.label,
+                createdAt: new Date().toISOString(),
+                columns: table.columns,
+                rows: table.rows,
+            };
+
+            setDatasets((current) => {
+                const next = [dataset, ...current].slice(0, TOOLS_DATASET_LIMIT);
+                saveStoredDatasets(next);
+                return next;
+            });
+            setActiveDatasetId(dataset.id);
+            setMessage(`Dataset loaded from ${loader.label}.`);
+        } catch (error) {
+            setMessage(errorMessage(error));
+        } finally {
+            setLoadingDatasetId("");
+        }
     }
 
     function deleteActiveDataset() {
@@ -679,30 +725,51 @@ export function ToolsPage() {
                     }
                 >
                     <div className="tools-dataset-layout">
-                        <div className="tools-dataset-list" aria-label="Local datasets">
-                            {datasets.length ? (
-                                datasets.map((dataset) => (
-                                    <button
-                                        key={dataset.id}
-                                        type="button"
-                                        className={`tools-dataset-row ${dataset.id === activeDataset?.id ? "active" : ""}`}
-                                        onClick={() => setActiveDatasetId(dataset.id)}
-                                    >
-                                        <Database size={15} aria-hidden="true" />
-                                        <span>
-                                            <strong>{dataset.method}</strong>
-                                            <small>
-                                                {dataset.rows.length} rows · {dataset.accountLabel}
-                                            </small>
-                                        </span>
-                                    </button>
-                                ))
-                            ) : (
-                                <div className="events-empty-state">
-                                    <Database size={18} aria-hidden="true" />
-                                    <span>No local datasets yet.</span>
+                        <div className="tools-dataset-sidebar">
+                            <div className="tools-phase1-dataset-loader">
+                                <div>
+                                    <strong>Phase 1 datasets</strong>
+                                    <span>Import read-only campaign data into this local workspace.</span>
                                 </div>
-                            )}
+                                <div className="tools-phase1-dataset-actions">
+                                    {PHASE1_DATASET_LOADERS.map((loader) => (
+                                        <Button
+                                            key={loader.id}
+                                            icon={<Database size={16} />}
+                                            onClick={() => void loadPhase1Dataset(loader)}
+                                            disabled={loadingDatasetId === loader.id}
+                                            aria-label={loader.ariaLabel}
+                                        >
+                                            {loadingDatasetId === loader.id ? "Loading" : loader.label}
+                                        </Button>
+                                    ))}
+                                </div>
+                            </div>
+                            <div className="tools-dataset-list" aria-label="Local datasets">
+                                {datasets.length ? (
+                                    datasets.map((dataset) => (
+                                        <button
+                                            key={dataset.id}
+                                            type="button"
+                                            className={`tools-dataset-row ${dataset.id === activeDataset?.id ? "active" : ""}`}
+                                            onClick={() => setActiveDatasetId(dataset.id)}
+                                        >
+                                            <Database size={15} aria-hidden="true" />
+                                            <span>
+                                                <strong>{dataset.title}</strong>
+                                                <small>
+                                                    {dataset.rows.length} rows · {dataset.accountLabel}
+                                                </small>
+                                            </span>
+                                        </button>
+                                    ))
+                                ) : (
+                                    <div className="events-empty-state">
+                                        <Database size={18} aria-hidden="true" />
+                                        <span>No local datasets yet.</span>
+                                    </div>
+                                )}
+                            </div>
                         </div>
 
                         {activeDataset ? (

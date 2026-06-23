@@ -2319,7 +2319,10 @@ textarea {
 
 .tools-dataset-probe-preview,
 .tools-dataset-layout,
+.tools-dataset-sidebar,
 .tools-dataset-list,
+.tools-phase1-dataset-loader,
+.tools-phase1-dataset-actions,
 .tools-dataset-preview-card {
     min-width: 0;
 }
@@ -2373,6 +2376,44 @@ textarea {
     display: grid;
     align-content: start;
     gap: 8px;
+}
+
+.tools-dataset-sidebar {
+    display: grid;
+    align-content: start;
+    gap: 10px;
+}
+
+.tools-phase1-dataset-loader {
+    display: grid;
+    gap: 10px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.03);
+    padding: 12px;
+}
+
+.tools-phase1-dataset-loader strong,
+.tools-phase1-dataset-loader span {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.tools-phase1-dataset-loader span {
+    display: block;
+    margin-top: 3px;
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.tools-phase1-dataset-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.tools-phase1-dataset-actions .ui-button {
+    flex: 1 1 150px;
 }
 
 .tools-dataset-row {
