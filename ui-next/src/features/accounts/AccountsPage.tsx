@@ -12,7 +12,13 @@ import {
     getAccountSummary,
     type AccountFilter,
 } from "./accountHubModel";
-import { accountOperationsApi, type ProxyEntry } from "./accountOperationsApi";
+import {
+    accountOperationsApi,
+    type ManagedAccountSnapshot,
+    type ManagedAccountSyncSource,
+    type ManagedAccountSyncTarget,
+    type ProxyEntry,
+} from "./accountOperationsApi";
 import type { AccountSummary } from "./accountTypes";
 
 type ActionStatus = "idle" | "loading" | "success" | "error";
@@ -23,6 +29,12 @@ const filters: Array<{ id: AccountFilter; label: string }> = [
     { id: "offline", label: "Offline" },
     { id: "stored", label: "Đã lưu" },
     { id: "proxied", label: "Proxy" },
+];
+
+const syncTargetOptions: Array<{ id: ManagedAccountSyncTarget; label: string }> = [
+    { id: "status", label: "Trạng thái" },
+    { id: "friends", label: "Bạn bè" },
+    { id: "groups", label: "Nhóm" },
 ];
 
 function accountTone(account: AccountSummary) {
@@ -61,6 +73,13 @@ function proxyLabel(proxy: ProxyEntry) {
     return proxy.label && proxy.label !== proxy.id ? `${proxy.label} · ${proxy.url}` : `${proxy.id} · ${proxy.url}`;
 }
 
+function actionTone(status: ActionStatus) {
+    if (status === "success") return "success";
+    if (status === "error") return "danger";
+    if (status === "loading") return "info";
+    return "neutral";
+}
+
 function downloadAccountJson(account: AccountSummary) {
     const payload = buildAccountExportPayload(account);
     const json = JSON.stringify(payload, null, 2);
@@ -89,6 +108,13 @@ export function AccountsPage() {
     const [newProxyId, setNewProxyId] = useState("");
     const [newProxyUrl, setNewProxyUrl] = useState("");
     const [newProxyLabel, setNewProxyLabel] = useState("");
+    const [syncSource, setSyncSource] = useState<ManagedAccountSyncSource>("api");
+    const [syncTargets, setSyncTargets] = useState<Set<ManagedAccountSyncTarget>>(
+        () => new Set(["status", "friends", "groups"]),
+    );
+    const [syncStatus, setSyncStatus] = useState<ActionStatus>("idle");
+    const [syncMessage, setSyncMessage] = useState("Chưa đồng bộ snapshot trong phiên này.");
+    const [syncSnapshot, setSyncSnapshot] = useState<ManagedAccountSnapshot | undefined>();
 
     const summary = useMemo(() => getAccountSummary(accounts), [accounts]);
     const visibleAccounts = useMemo(() => filterAccounts(accounts, { filter, query }), [accounts, filter, query]);
@@ -126,6 +152,28 @@ export function AccountsPage() {
     useEffect(() => {
         setSelectedProxyUrl(selectedAccount?.proxyUrl ?? "");
     }, [selectedAccount?.accountId, selectedAccount?.proxyUrl]);
+
+    useEffect(() => {
+        setSyncSnapshot(undefined);
+        setSyncStatus("idle");
+        setSyncMessage("Chưa đồng bộ snapshot trong phiên này.");
+    }, [selectedAccount?.accountId]);
+
+    function toggleSyncTarget(target: ManagedAccountSyncTarget) {
+        setSyncTargets((currentTargets) => {
+            const nextTargets = new Set(currentTargets);
+            if (nextTargets.has(target)) {
+                nextTargets.delete(target);
+            } else {
+                nextTargets.add(target);
+            }
+            return nextTargets;
+        });
+    }
+
+    function selectedSyncTargets() {
+        return syncTargetOptions.map((option) => option.id).filter((target) => syncTargets.has(target));
+    }
 
     async function handleRefresh() {
         setActionStatus("loading");
@@ -229,6 +277,36 @@ export function AccountsPage() {
         } catch (proxyError) {
             setProxyStatus("error");
             setProxyMessage(errorMessage(proxyError));
+        }
+    }
+
+    async function handleSyncAccount() {
+        if (!selectedAccount) {
+            setSyncStatus("error");
+            setSyncMessage("Chọn tài khoản trước khi đồng bộ.");
+            return;
+        }
+
+        const targets = selectedSyncTargets();
+        if (!targets.length) {
+            setSyncStatus("error");
+            setSyncMessage("Chọn ít nhất một mục đồng bộ.");
+            return;
+        }
+
+        setSyncStatus("loading");
+        try {
+            const snapshot = await accountOperationsApi.syncAccount(selectedAccount.accountId, {
+                source: syncSource,
+                targets,
+            });
+            setSyncSnapshot(snapshot);
+            await refreshAccounts();
+            setSyncStatus("success");
+            setSyncMessage(`Đã đồng bộ snapshot cho ${selectedAccount.accountId}.`);
+        } catch (syncError) {
+            setSyncStatus("error");
+            setSyncMessage(errorMessage(syncError));
         }
     }
 
@@ -404,6 +482,70 @@ export function AccountsPage() {
                             <a className="legacy-link" href="/ui">
                                 Mở workflow tài khoản trong UI cũ
                             </a>
+                        </div>
+                    </Panel>
+
+                    <Panel
+                        title="Đồng bộ dữ liệu"
+                        description={syncMessage}
+                        actions={<Badge tone={actionTone(syncStatus)}>{syncSource.toUpperCase()}</Badge>}
+                    >
+                        <div className="form-stack account-sync-panel">
+                            <label>
+                                Nguồn đồng bộ
+                                <select
+                                    value={syncSource}
+                                    disabled={!selectedAccount || syncStatus === "loading"}
+                                    onChange={(event) => setSyncSource(event.target.value as ManagedAccountSyncSource)}
+                                >
+                                    <option value="api">API</option>
+                                    <option value="mcp">MCP</option>
+                                </select>
+                            </label>
+                            <div className="account-sync-targets" aria-label="Mục đồng bộ">
+                                {syncTargetOptions.map((target) => (
+                                    <label key={target.id}>
+                                        <input
+                                            type="checkbox"
+                                            checked={syncTargets.has(target.id)}
+                                            disabled={syncStatus === "loading"}
+                                            onChange={() => toggleSyncTarget(target.id)}
+                                        />
+                                        <span>{target.label}</span>
+                                    </label>
+                                ))}
+                            </div>
+                            <Button
+                                type="button"
+                                variant="primary"
+                                icon={<RefreshCcw size={16} aria-hidden="true" />}
+                                disabled={!selectedAccount || syncStatus === "loading"}
+                                onClick={() => void handleSyncAccount()}
+                            >
+                                {syncStatus === "loading" ? "Đang đồng bộ" : "Đồng bộ snapshot"}
+                            </Button>
+                            {syncSnapshot ? (
+                                <div className="account-sync-result" aria-label="Kết quả đồng bộ">
+                                    <article>
+                                        <span>Trạng thái</span>
+                                        <strong>
+                                            {syncSnapshot.lastStatus?.message ??
+                                                (syncSnapshot.lastStatus ? "Đã cập nhật trạng thái" : "Chưa đồng bộ")}
+                                        </strong>
+                                        <small>{formatTime(syncSnapshot.lastStatus?.checkedAt)}</small>
+                                    </article>
+                                    <article>
+                                        <span>Bạn bè</span>
+                                        <strong>{syncSnapshot.friends?.total ?? 0} bạn bè</strong>
+                                        <small>{formatTime(syncSnapshot.friends?.syncedAt)}</small>
+                                    </article>
+                                    <article>
+                                        <span>Nhóm</span>
+                                        <strong>{syncSnapshot.groups?.total ?? 0} nhóm</strong>
+                                        <small>{formatTime(syncSnapshot.groups?.syncedAt)}</small>
+                                    </article>
+                                </div>
+                            ) : null}
                         </div>
                     </Panel>
 

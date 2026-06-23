@@ -3,6 +3,27 @@
 This file satisfies the local frontend audit skill requirement. Current guidance is kept in this file and
 `docs/DESIGN_SYSTEM_NOTES.md`; superseded frontend reports were moved to `docs/archive/legacy-reports/`.
 
+## UI Next Account Snapshot Sync Addendum
+
+Date: 2026-06-24
+
+Requested scope: continue closing `/ui-next` account parity by adding explicit account snapshot sync controls.
+
+Current state:
+
+- Legacy `/ui` can sync account status, friends, and groups through `/ui/accounts/manage/:accountId/sync`.
+- `/ui-next` `Tài khoản` can inspect accounts, manage proxies, remove accounts, export a compact local JSON summary,
+  and QR-relogin, but cannot refresh richer account snapshot data.
+- Sync can call credentialed Zalo APIs, so it must never run on page render or account selection.
+
+Implementation direction:
+
+- Add a typed wrapper for `/ui/accounts/manage/:accountId/sync`.
+- Add a compact `Đồng bộ dữ liệu` panel in `AccountsPage` with source selection, target checkboxes, and one explicit
+  sync button.
+- Show synced status/friends/groups totals from the returned snapshot.
+- Keep errors inline and keep all sync calls behind operator click only.
+
 ## UI Next Account Proxy Management Addendum
 
 Date: 2026-06-24

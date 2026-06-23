@@ -172,4 +172,60 @@ describe("AccountsPage", () => {
         );
         expect(await screen.findByText("Đã cập nhật proxy cho bot-active.")).toBeInTheDocument();
     });
+
+    it("syncs account snapshots only after an explicit operator click", async () => {
+        const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+            const url = String(input);
+            if (url === "/accounts") return ok(accounts);
+            if (url === "/proxies") return ok([]);
+            if (url === "/ui/accounts/manage/bot-active/sync" && init?.method === "POST") {
+                return ok({
+                    accountId: "bot-active",
+                    lastStatus: {
+                        ok: true,
+                        message: "Tài khoản hoạt động bình thường",
+                        checkedAt: "2026-06-24T01:00:00.000Z",
+                        source: "api",
+                    },
+                    friends: {
+                        total: 12,
+                        syncedAt: "2026-06-24T01:00:00.000Z",
+                        source: "api",
+                        items: [],
+                    },
+                    groups: {
+                        total: 4,
+                        syncedAt: "2026-06-24T01:00:00.000Z",
+                        source: "api",
+                        items: [],
+                    },
+                });
+            }
+            return ok([]);
+        });
+        vi.stubGlobal("fetch", fetchMock);
+        const user = userEvent.setup();
+
+        renderAccountsPage();
+
+        expect(await screen.findByRole("heading", { name: "Đồng bộ dữ liệu" })).toBeInTheDocument();
+        expect(fetchMock.mock.calls.some(([url]) => String(url) === "/ui/accounts/manage/bot-active/sync")).toBe(
+            false,
+        );
+
+        await user.click(screen.getByRole("button", { name: "Đồng bộ snapshot" }));
+
+        await waitFor(() =>
+            expect(fetchMock).toHaveBeenCalledWith(
+                "/ui/accounts/manage/bot-active/sync",
+                expect.objectContaining({
+                    method: "POST",
+                    body: JSON.stringify({ source: "api", targets: ["status", "friends", "groups"] }),
+                }),
+            ),
+        );
+        expect(await screen.findByText("Tài khoản hoạt động bình thường")).toBeInTheDocument();
+        expect(screen.getByText("12 bạn bè")).toBeInTheDocument();
+        expect(screen.getByText("4 nhóm")).toBeInTheDocument();
+    });
 });

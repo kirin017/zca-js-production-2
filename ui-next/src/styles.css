@@ -526,6 +526,66 @@ textarea {
     min-width: 0;
 }
 
+.account-sync-panel,
+.account-sync-targets,
+.account-sync-result {
+    min-width: 0;
+}
+
+.account-sync-targets,
+.account-sync-result {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+}
+
+.account-sync-targets label,
+.account-sync-result article {
+    min-width: 0;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: rgba(22, 32, 51, 0.72);
+}
+
+.account-sync-targets label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px;
+}
+
+.account-sync-targets input {
+    flex: 0 0 auto;
+    width: 18px;
+    height: 18px;
+    min-height: 18px;
+    accent-color: var(--primary);
+}
+
+.account-sync-targets span {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.account-sync-result article {
+    display: grid;
+    gap: 4px;
+    padding: 10px 12px;
+}
+
+.account-sync-result span,
+.account-sync-result strong,
+.account-sync-result small {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.account-sync-result span,
+.account-sync-result small {
+    color: var(--muted);
+    font-size: 12px;
+}
+
 .account-qr-image {
     width: min(240px, 100%);
     border: 1px solid var(--border);
@@ -2093,6 +2153,8 @@ textarea {
 @media (max-width: 760px) {
     .account-summary-grid,
     .account-detail-grid,
+    .account-sync-targets,
+    .account-sync-result,
     .account-proxy-form,
     .goal-grid,
     .workbench-grid,

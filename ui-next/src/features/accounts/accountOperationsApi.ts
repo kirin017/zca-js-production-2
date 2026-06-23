@@ -27,6 +27,39 @@ export type ApplyProxyResponse = {
     proxyUrl?: string | null;
 };
 
+export type ManagedAccountSyncSource = "api" | "mcp";
+
+export type ManagedAccountSyncTarget = "status" | "friends" | "groups";
+
+export type ManagedAccountStatus = {
+    ok?: boolean;
+    message?: string;
+    checkedAt?: string;
+    source?: ManagedAccountSyncSource;
+};
+
+export type ManagedAccountSyncList = {
+    total?: number;
+    syncedAt?: string;
+    source?: ManagedAccountSyncSource;
+    items?: unknown[];
+};
+
+export type ManagedAccountSnapshot = {
+    accountId: string;
+    displayName?: string;
+    ownId?: string;
+    proxyUrl?: string | null;
+    lastStatus?: ManagedAccountStatus;
+    friends?: ManagedAccountSyncList;
+    groups?: ManagedAccountSyncList;
+};
+
+export type SyncAccountInput = {
+    source: ManagedAccountSyncSource;
+    targets: ManagedAccountSyncTarget[];
+};
+
 export function buildAccountQrLoginUrl(accountId: string, proxyUrl?: string): string {
     const params = new URLSearchParams();
     if (proxyUrl) params.set("proxyUrl", proxyUrl);
@@ -50,6 +83,11 @@ export const accountOperationsApi = {
         apiRequest<ApplyProxyResponse>(`/ui/accounts/manage/${encodeURIComponent(accountId)}/proxy`, {
             method: "POST",
             body: { proxyUrl: proxyUrl ?? "" },
+        }),
+    syncAccount: (accountId: string, input: SyncAccountInput) =>
+        apiRequest<ManagedAccountSnapshot>(`/ui/accounts/manage/${encodeURIComponent(accountId)}/sync`, {
+            method: "POST",
+            body: input,
         }),
     remove: (accountId: string) =>
         apiRequest<RemoveAccountResponse>(`/accounts/${encodeURIComponent(accountId)}`, {

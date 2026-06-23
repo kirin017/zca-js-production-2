@@ -6,6 +6,94 @@ artifacts.
 
 Date: 2026-06-23
 
+## UI Next Account Snapshot Sync
+
+Date: 2026-06-24
+
+## Request Summary
+
+Continue integrating legacy account operations into `/ui-next` by adding explicit account snapshot sync controls for
+status, friends, and groups.
+
+## Implementation Summary
+
+- Added a typed `/ui/accounts/manage/:accountId/sync` wrapper with API/MCP source and status/friends/groups targets.
+- Added a `Đồng bộ dữ liệu` panel to `AccountsPage` with source selection, target checkboxes, and one explicit sync
+  button.
+- Rendered the returned status message plus synced friends/groups totals in the account operations hub.
+- Kept credential-sensitive sync work behind an operator click; selecting an account or rendering the page does not
+  call sync.
+- Added responsive styles for sync target controls and result cards.
+
+## Files Changed
+
+- `ui-next/src/features/accounts/accountOperationsApi.ts`
+- `ui-next/src/features/accounts/accountOperationsApi.test.ts`
+- `ui-next/src/features/accounts/AccountsPage.tsx`
+- `ui-next/src/features/accounts/AccountsPage.test.tsx`
+- `ui-next/src/styles.css`
+- `docs/FRONTEND_AUDIT.md`
+- `docs/FRONTEND_FINAL_REPORT.md`
+- `docs/frontend-qa/ui-next-account-sync-desktop-1440.png`
+- `docs/frontend-qa/ui-next-account-sync-tablet-768.png`
+- `docs/frontend-qa/ui-next-account-sync-mobile-390.png`
+
+## Validation Status
+
+- TDD check failed first because `accountOperationsApi.syncAccount` and the `Đồng bộ dữ liệu` panel did not exist,
+  then passed after implementation.
+- Full `ui-next` tests passed with 27 files and 139 tests.
+- UI-next build/typecheck, repo lint, and full repo build passed.
+- Main server on `http://localhost:3324` was already serving `/ui-next` with HTTP 200.
+- Browser QA mocked `/accounts`, `/proxies`, and `/ui/accounts/manage/:accountId/sync`, then exercised
+  `Tài khoản -> Đồng bộ dữ liệu`.
+- Browser QA confirmed sync call count stayed `0` until the explicit `Đồng bộ snapshot` click and became `1` after
+  click.
+- Desktop 1440x900, tablet 768x1024, and mobile 390x844 passed with no page-level horizontal overflow or clipped text.
+
+## Commands Run And Results
+
+- `npm --prefix ui-next run test -- src/features/accounts/accountOperationsApi.test.ts src/features/accounts/AccountsPage.test.tsx -t "syncs"`:
+  failed first, then passed.
+- `npm --prefix ui-next run test -- src/features/accounts src/app/App.test.tsx`: passed, 7 files and 28 tests.
+- `npm --prefix ui-next run test`: passed, 27 files and 139 tests.
+- `npm --prefix ui-next run build`: passed.
+- `bun run lint`: passed.
+- `bun run build`: passed; regenerated `src/apis.ts`.
+
+## Browser QA Evidence
+
+- Route checked: `http://localhost:3324/ui-next?qa=account-sync-2026-06-24` -> `Tài khoản`.
+- Mocked routes only:
+  - `GET /accounts`
+  - `GET /proxies`
+  - `POST /ui/accounts/manage/:accountId/sync`
+- Verified states:
+  - `Đồng bộ dữ liệu` panel visible
+  - sync route not called before explicit click
+  - status message `Tài khoản hoạt động bình thường` visible after click
+  - totals `12 bạn bè` and `4 nhóm` visible after click
+  - console warnings/errors: `0`
+- Screenshot evidence:
+  - `docs/frontend-qa/ui-next-account-sync-desktop-1440.png`
+  - `docs/frontend-qa/ui-next-account-sync-tablet-768.png`
+  - `docs/frontend-qa/ui-next-account-sync-mobile-390.png`
+
+## Accessibility And Production Checks
+
+- Source selector and sync target checkboxes use native labeled controls.
+- Sync action is a semantic button with icon and visible text.
+- Result cards wrap long status text and collapse to one column on mobile.
+- The browser skill's Node runtime was not exposed in this session, so visual QA used Playwright MCP fallback.
+- No credentialed Zalo API call, QR scan, or real account sync was run during automated QA.
+
+## Known Limitations
+
+- Real account sync still depends on stored credentials and the backend's existing API/MCP behavior; backend errors are
+  shown inline in the panel.
+- The UI displays the latest snapshot returned in the current session; durable snapshot persistence remains backend
+  responsibility.
+
 ## UI Next Account Proxy Management
 
 Date: 2026-06-24

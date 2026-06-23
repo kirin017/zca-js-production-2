@@ -86,4 +86,42 @@ describe("accountOperationsApi", () => {
             }),
         );
     });
+
+    it("syncs managed account snapshots through the account manager route", async () => {
+        const fetchMock = vi.fn(async () =>
+            new Response(
+                JSON.stringify({
+                    ok: true,
+                    data: {
+                        accountId: "bot/1",
+                        lastStatus: {
+                            ok: true,
+                            message: "Tài khoản hoạt động bình thường",
+                            checkedAt: "2026-06-24T01:00:00.000Z",
+                            source: "mcp",
+                        },
+                        friends: { total: 12, syncedAt: "2026-06-24T01:00:00.000Z", source: "mcp", items: [] },
+                        groups: { total: 4, syncedAt: "2026-06-24T01:00:00.000Z", source: "mcp", items: [] },
+                    },
+                }),
+            ),
+        );
+        vi.stubGlobal("fetch", fetchMock);
+
+        await expect(
+            accountOperationsApi.syncAccount("bot/1", { source: "mcp", targets: ["status", "groups"] }),
+        ).resolves.toMatchObject({
+            accountId: "bot/1",
+            lastStatus: { ok: true, source: "mcp" },
+            friends: { total: 12 },
+            groups: { total: 4 },
+        });
+        expect(fetchMock).toHaveBeenCalledWith(
+            "/ui/accounts/manage/bot%2F1/sync",
+            expect.objectContaining({
+                method: "POST",
+                body: JSON.stringify({ source: "mcp", targets: ["status", "groups"] }),
+            }),
+        );
+    });
 });
