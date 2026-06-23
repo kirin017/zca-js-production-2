@@ -6,8 +6,13 @@ import type {
     MessageCampaignDryRunRequest,
     MessageCampaignDryRunResult,
     MessageCampaignQueueResult,
+    QueueWorkbenchFilters,
 } from "../campaignTypes";
 import { parseTemplateRowsText, templateVariableLookup, unresolvedTemplateTokens } from "./workbenchUtils";
+
+type MessageWorkbenchProps = {
+    onOpenQueueReview?: (filters: QueueWorkbenchFilters) => void;
+};
 
 function errorMessage(error: unknown) {
     return error instanceof ApiError ? error.message : String(error);
@@ -27,7 +32,7 @@ function uidFromTemplateRow(row: Record<string, string>) {
     return uidKeys.map((key) => templateVariableLookup(row, key)?.trim()).find(Boolean);
 }
 
-export function MessageWorkbench() {
+export function MessageWorkbench({ onOpenQueueReview }: MessageWorkbenchProps) {
     const [campaignId, setCampaignId] = useState("");
     const [uidsText, setUidsText] = useState("");
     const [accountIdsText, setAccountIdsText] = useState("");
@@ -297,6 +302,21 @@ export function MessageWorkbench() {
                                         .map((action) => `${action.action_id}: ${action.status}`)
                                         .join(" · ")}
                                 </span>
+                            ) : null}
+                            {onOpenQueueReview ? (
+                                <div className="button-row">
+                                    <Button
+                                        onClick={() =>
+                                            onOpenQueueReview({
+                                                campaignId: queueResult.campaign_id,
+                                                type: "send_message",
+                                                status: "queued",
+                                            })
+                                        }
+                                    >
+                                        Mở hàng đợi kiểm lỗi
+                                    </Button>
+                                </div>
                             ) : null}
                         </article>
                     </div>

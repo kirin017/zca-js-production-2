@@ -3,6 +3,28 @@
 This file satisfies the local frontend audit skill requirement. Current guidance is kept in this file and
 `docs/DESIGN_SYSTEM_NOTES.md`; superseded frontend reports were moved to `docs/archive/legacy-reports/`.
 
+## UI Next Message Queue Handoff Addendum
+
+Date: 2026-06-24
+
+Requested scope: continue closing the message campaign parity gap by making the safe review queue immediately usable
+after creating message campaign actions in `/ui-next`.
+
+Current state:
+
+- `/ui-next` can create queued message campaign actions with `auto_approve: false`.
+- The existing `Hàng đợi/Kiểm lỗi` workbench can filter, approve, inspect JSON, and run actions, but operators must
+  manually switch screens and re-enter campaign filters after creating a queue.
+- Legacy `/ui` keeps message campaign creation and queue review close together with campaign-level controls.
+
+Implementation direction:
+
+- Keep execution in the existing queue review workbench rather than adding send/run controls to the message form.
+- Add a handoff action after queue creation that opens `Hàng đợi/Kiểm lỗi`.
+- Preload queue filters for the created campaign with status `queued` and type `send_message`.
+- Keep direct clicks on the `Hàng đợi/Kiểm lỗi` goal card as a broad, unfiltered queue view.
+- Verify the handoff does not call approve or run-next automatically.
+
 ## UI Next Message Queue Creation Addendum
 
 Date: 2026-06-24

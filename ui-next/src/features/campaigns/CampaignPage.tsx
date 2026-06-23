@@ -1,5 +1,5 @@
 import { useState } from "react";
-import type { CampaignGoalId } from "./campaignTypes";
+import type { CampaignGoalId, QueueWorkbenchFilters } from "./campaignTypes";
 import { GoalCards } from "./GoalCards";
 import { InviteWorkbench } from "./workbenches/InviteWorkbench";
 import { MessageWorkbench } from "./workbenches/MessageWorkbench";
@@ -7,16 +7,32 @@ import { PostWorkbench } from "./workbenches/PostWorkbench";
 import { QueueWorkbench } from "./workbenches/QueueWorkbench";
 import { SourceGroupsWorkbench } from "./workbenches/SourceGroupsWorkbench";
 
-function renderWorkbench(goal: CampaignGoalId) {
+type CampaignWorkbenchOptions = {
+    queueFilters: QueueWorkbenchFilters;
+    openQueueReview: (filters: QueueWorkbenchFilters) => void;
+};
+
+function renderWorkbench(goal: CampaignGoalId, options: CampaignWorkbenchOptions) {
     if (goal === "source-groups") return <SourceGroupsWorkbench />;
     if (goal === "invites") return <InviteWorkbench />;
     if (goal === "post") return <PostWorkbench />;
-    if (goal === "messages") return <MessageWorkbench />;
-    return <QueueWorkbench />;
+    if (goal === "messages") return <MessageWorkbench onOpenQueueReview={options.openQueueReview} />;
+    return <QueueWorkbench initialFilters={options.queueFilters} />;
 }
 
 export function CampaignPage() {
     const [activeGoal, setActiveGoal] = useState<CampaignGoalId>("source-groups");
+    const [queueFilters, setQueueFilters] = useState<QueueWorkbenchFilters>({});
+
+    function selectGoal(goal: CampaignGoalId) {
+        if (goal === "queue") setQueueFilters({});
+        setActiveGoal(goal);
+    }
+
+    function openQueueReview(filters: QueueWorkbenchFilters) {
+        setQueueFilters(filters);
+        setActiveGoal("queue");
+    }
 
     return (
         <div className="campaign-page">
@@ -25,8 +41,8 @@ export function CampaignPage() {
                 <h1>Chiến dịch</h1>
                 <p>Chọn mục tiêu trước, sau đó làm việc trong setup và preview/validation rõ ràng.</p>
             </header>
-            <GoalCards activeGoal={activeGoal} onSelect={setActiveGoal} />
-            {renderWorkbench(activeGoal)}
+            <GoalCards activeGoal={activeGoal} onSelect={selectGoal} />
+            {renderWorkbench(activeGoal, { queueFilters, openQueueReview })}
         </div>
     );
 }

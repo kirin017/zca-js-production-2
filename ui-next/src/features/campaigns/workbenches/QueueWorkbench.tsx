@@ -3,7 +3,7 @@ import { CheckCircle2, Code2, Play, RefreshCw } from "lucide-react";
 import { ApiError } from "../../../shared/api/client";
 import { Badge, Button, Panel, TableWrap } from "../../../shared/ui";
 import { campaignApi } from "../campaignApi";
-import type { ActionQueueItem } from "../campaignTypes";
+import type { ActionQueueItem, QueueWorkbenchFilters } from "../campaignTypes";
 import { filterQueueItems } from "./workbenchUtils";
 
 function errorMessage(error: unknown) {
@@ -28,13 +28,17 @@ function summarizeResult(value: unknown) {
     return JSON.stringify(value).slice(0, 120);
 }
 
-export function QueueWorkbench() {
+type QueueWorkbenchProps = {
+    initialFilters?: QueueWorkbenchFilters;
+};
+
+export function QueueWorkbench({ initialFilters = {} }: QueueWorkbenchProps) {
     const [items, setItems] = useState<ActionQueueItem[]>([]);
-    const [status, setStatus] = useState("");
-    const [accountId, setAccountId] = useState("");
-    const [campaignId, setCampaignId] = useState("");
-    const [type, setType] = useState("");
-    const [search, setSearch] = useState("");
+    const [status, setStatus] = useState(initialFilters.status ?? "");
+    const [accountId, setAccountId] = useState(initialFilters.accountId ?? "");
+    const [campaignId, setCampaignId] = useState(initialFilters.campaignId ?? "");
+    const [type, setType] = useState(initialFilters.type ?? "");
+    const [search, setSearch] = useState(initialFilters.search ?? "");
     const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
     const [detailId, setDetailId] = useState("");
     const [message, setMessage] = useState("Tải hàng đợi để kiểm lỗi và chạy từng account.");

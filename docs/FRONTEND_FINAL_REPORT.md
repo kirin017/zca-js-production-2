@@ -6,6 +6,91 @@ artifacts.
 
 Date: 2026-06-23
 
+## UI Next Message Queue Handoff Workflow
+
+Date: 2026-06-24
+
+## Request Summary
+
+Continue making the new campaign UI usable end-to-end by linking message campaign queue creation directly into the
+existing queue review workflow.
+
+## Implementation Summary
+
+- Added shared queue filter state in `CampaignPage`.
+- Added `Mở hàng đợi kiểm lỗi` after a message campaign queue is created.
+- Opening the handoff switches to `Hàng đợi/Kiểm lỗi` with `campaignId`, `status: queued`, and `type: send_message`
+  preloaded.
+- Kept manual clicks on the `Hàng đợi/Kiểm lỗi` goal card as an unfiltered broad queue view.
+- Did not add approve/run behavior to the message form; review and execution stay in the queue workbench.
+
+## Files Changed
+
+- `ui-next/src/features/campaigns/CampaignPage.tsx`
+- `ui-next/src/features/campaigns/CampaignPage.test.tsx`
+- `ui-next/src/features/campaigns/campaignTypes.ts`
+- `ui-next/src/features/campaigns/workbenches/MessageWorkbench.tsx`
+- `ui-next/src/features/campaigns/workbenches/QueueWorkbench.tsx`
+- `docs/FRONTEND_AUDIT.md`
+- `docs/FRONTEND_FINAL_REPORT.md`
+- `docs/frontend-qa/ui-next-message-queue-handoff-desktop-1440.png`
+- `docs/frontend-qa/ui-next-message-queue-handoff-tablet-768.png`
+- `docs/frontend-qa/ui-next-message-queue-handoff-mobile-390.png`
+
+## Validation Status
+
+- Targeted TDD check failed first because `Mở hàng đợi kiểm lỗi` did not exist after queue creation, then passed after
+  implementation.
+- Browser QA opened `http://localhost:3324/ui-next`, selected `Chiến dịch -> Nhắn tin`, dry-ran a UID placeholder row,
+  created a safe message queue, clicked `Mở hàng đợi kiểm lỗi`, and verified the queue screen filters.
+- Browser QA verified `Campaign ID = mkt_queue`, `Lọc loại = send_message`, `Lọc trạng thái = queued`, `act_msg`
+  visible, and unrelated `act_post` hidden.
+- Browser QA verified no approve calls and no `/phase1/action-queue/run-next` calls during handoff.
+- Desktop 1440x900, tablet 768x1024, and mobile 390x844 passed with no page-level horizontal overflow, no clipped
+  controls, visible queue filters, and zero console warnings/errors.
+
+## Commands Run And Results
+
+- `npm --prefix ui-next run test -- CampaignPage.test.tsx -t "opens the queue workbench filtered"`: failed first, then
+  passed.
+- `npm --prefix ui-next run test -- CampaignPage.test.tsx`: passed, 3 tests.
+- `npm --prefix ui-next run test -- MessageWorkbench.test.tsx`: passed, 3 tests.
+- `npm --prefix ui-next run test -- QueueWorkbench.test.tsx`: passed, 2 tests.
+- `npm --prefix ui-next run test`: passed, 27 files and 121 tests.
+- `npm --prefix ui-next run build`: passed; includes UI Next typecheck and Vite production build.
+- `bun run lint`: passed.
+- `bun run build`: passed; regenerated `src/apis.ts` with no content diff.
+
+## Browser QA Evidence
+
+- Route checked: `http://localhost:3324/ui-next` -> `Chiến dịch` -> `Nhắn tin` -> `Mở hàng đợi kiểm lỗi`.
+- Verified request body:
+  - Dry-run request keeps `dry_run: true`.
+  - Queue request sends `dry_run: false` and `auto_approve: false`.
+- Verified queue filter state:
+  - `Campaign ID`: `mkt_queue`.
+  - `Lọc trạng thái`: `queued`.
+  - `Lọc loại`: `send_message`.
+- Verified table state: `act_msg` visible and `act_post` hidden.
+- Screenshot evidence:
+  - `docs/frontend-qa/ui-next-message-queue-handoff-desktop-1440.png`
+  - `docs/frontend-qa/ui-next-message-queue-handoff-tablet-768.png`
+  - `docs/frontend-qa/ui-next-message-queue-handoff-mobile-390.png`
+
+## Accessibility And Production Checks
+
+- The handoff is a native button with visible Vietnamese label text.
+- Queue review form controls keep visible labels and focusable native inputs/selects.
+- The mobile queue table remains inside the existing table scroll wrapper, avoiding page-level horizontal overflow.
+- The handoff does not execute destructive send behavior; approval/run controls remain isolated in queue review.
+
+## Known Limitations
+
+- This slice improves handoff into queue review only. Campaign-level approve-all and run-next-by-campaign routes still
+  exist only in the legacy UI/backend path unless a later slice intentionally adds them to UI Next with explicit safety
+  confirmation.
+- Browser QA used mocked endpoint responses; no real Zalo message send or queue mutation was executed.
+
 ## UI Next Message Queue Creation Workflow
 
 Date: 2026-06-24

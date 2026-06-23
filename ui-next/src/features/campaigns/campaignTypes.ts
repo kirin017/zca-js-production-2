@@ -98,6 +98,14 @@ export type ActionQueueCreateRequest = {
     payload?: Record<string, unknown>;
 };
 
+export type QueueWorkbenchFilters = {
+    status?: string;
+    accountId?: string;
+    campaignId?: string;
+    type?: string;
+    search?: string;
+};
+
 export type ContentReviewRawRow = {
     rowNumber: number;
     values: Record<string, unknown>;
