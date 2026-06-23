@@ -851,6 +851,41 @@ textarea {
     min-width: 560px;
 }
 
+.content-review-schedule-table {
+    min-width: 860px;
+}
+
+.content-review-schedule-table th:nth-child(3),
+.content-review-schedule-table td:nth-child(3) {
+    width: 42%;
+}
+
+.content-review-schedule-table strong {
+    display: block;
+    white-space: nowrap;
+}
+
+.content-review-group-link {
+    color: var(--primary);
+    overflow-wrap: anywhere;
+    text-decoration: none;
+}
+
+.content-review-group-link:hover {
+    text-decoration: underline;
+}
+
+.content-review-copy-preview {
+    display: -webkit-box;
+    margin: 0;
+    overflow: hidden;
+    color: var(--text);
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 4;
+}
+
 .content-review-result,
 .content-review-library {
     margin-top: 14px;

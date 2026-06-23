@@ -3,6 +3,28 @@
 This file satisfies the local frontend audit skill requirement. Current guidance is kept in this file and
 `docs/DESIGN_SYSTEM_NOTES.md`; superseded frontend reports were moved to `docs/archive/legacy-reports/`.
 
+## UI Next Content Review Schedule Addendum
+
+Date: 2026-06-23
+
+Requested scope: continue integrating old/main-console workflows into `/ui-next` until the new app is usable for daily
+operations, with MKT able to check generated posts before real posting.
+
+Current state:
+
+- `Chiến dịch -> Đăng bài` can generate and finalize Sheet rows through `/content-review/*`.
+- Saved library items already include `post_date`, `post_time`, group, link, generated content, and saved timestamps.
+- The UI library table only shows content ID, group, and saved time, so MKT cannot scan the posting calendar or review
+  copy by scheduled day/time.
+
+Implementation direction:
+
+- Add a schedule-oriented saved content review table inside the existing `MKT content review` flow.
+- Sort saved content by `post_date` and `post_time`, with incomplete schedule metadata at the end.
+- Show scheduled date/time, target group/link, saved timestamp, and generated content preview without creating any
+  Zalo post queue action.
+- Keep the table responsive with horizontal scroll and no nested card layout.
+
 ## UI Next Tools Probe History Addendum
 
 Date: 2026-06-23

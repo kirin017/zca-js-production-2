@@ -81,4 +81,44 @@ describe("PostWorkbench", () => {
         expect(await screen.findByText("content_review_1")).toBeInTheDocument();
         expect(screen.getByText("Nhom A")).toBeInTheDocument();
     });
+
+    it("shows saved content as a posting schedule for MKT review", async () => {
+        const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+            if (String(input) === "/content-review/library") {
+                return ok([
+                    {
+                        content_id: "content_late",
+                        post_date: "2026-06-25",
+                        post_time: "15:00",
+                        target_group_name: "Nhom Chieu",
+                        generated_content: "Ban viet chieu de MKT check.",
+                        saved_at: "2026-06-23T08:00:00.000Z",
+                    },
+                    {
+                        content_id: "content_early",
+                        post_date: "2026-06-24",
+                        post_time: "09:30",
+                        target_group_name: "Nhom Sang",
+                        generated_content: "Ban viet sang de MKT check.",
+                        saved_at: "2026-06-23T07:00:00.000Z",
+                    },
+                ]);
+            }
+            return ok({ rows: [], counts: { generated: 0, saved: 0, skipped: 0, errors: 0 }, updates: [] });
+        });
+        vi.stubGlobal("fetch", fetchMock);
+
+        const user = userEvent.setup();
+        render(<PostWorkbench />);
+
+        await user.click(screen.getByRole("button", { name: /Load library/i }));
+
+        expect(await screen.findByText("Posting schedule review")).toBeInTheDocument();
+        expect(screen.getByText("2026-06-24 · 09:30")).toBeInTheDocument();
+        expect(screen.getByText("Ban viet sang de MKT check.")).toBeInTheDocument();
+
+        const earlyRow = screen.getByText("content_early").closest("tr");
+        const lateRow = screen.getByText("content_late").closest("tr");
+        expect(earlyRow?.compareDocumentPosition(lateRow as Node)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    });
 });

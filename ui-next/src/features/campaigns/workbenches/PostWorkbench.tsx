@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { BookOpenCheck, Library, Save, WandSparkles } from "lucide-react";
+import { CalendarClock, Library, Save, WandSparkles } from "lucide-react";
 import { ApiError } from "../../../shared/api/client";
 import { Badge, Button, Panel } from "../../../shared/ui";
 import { campaignApi } from "../campaignApi";
@@ -18,6 +18,26 @@ function errorMessage(error: unknown) {
 function formatCellValue(update: ContentReviewCellUpdate) {
     if (typeof update.value === "boolean") return update.value ? "TRUE" : "FALSE";
     return update.value;
+}
+
+function scheduleSortKey(item: ContentReviewLibraryItem) {
+    const date = item.post_date?.trim();
+    const time = item.post_time?.trim();
+    if (!date) return `9999-12-31 ${time || "99:99"} ${item.content_id}`;
+    return `${date} ${time || "99:99"} ${item.content_id}`;
+}
+
+function formatSchedule(item: ContentReviewLibraryItem) {
+    const date = item.post_date?.trim();
+    const time = item.post_time?.trim();
+    if (date && time) return `${date} · ${time}`;
+    if (date) return date;
+    if (time) return time;
+    return "-";
+}
+
+function formatSavedAt(value: string | undefined) {
+    return value?.trim() || "-";
 }
 
 const defaultContentReviewRows = `${CONTENT_REVIEW_REQUIRED_HEADERS.join("\t")}\n`;
@@ -39,6 +59,10 @@ export function PostWorkbench() {
     const unresolved = unresolvedTemplateTokens(draft);
     const parsedContentRows = useMemo(() => parseContentReviewRowsFromText(contentRowsText), [contentRowsText]);
     const contentSummary = useMemo(() => summarizeContentReviewRows(parsedContentRows.rows), [parsedContentRows.rows]);
+    const contentReviewSchedule = useMemo(
+        () => [...contentLibrary].sort((left, right) => scheduleSortKey(left).localeCompare(scheduleSortKey(right))),
+        [contentLibrary],
+    );
 
     async function loadWorkbook() {
         if (!sheetUrl.trim()) {
@@ -281,24 +305,41 @@ export function PostWorkbench() {
                 ) : null}
                 <div className="content-review-library">
                     <h3>
-                        <BookOpenCheck size={16} /> Saved library
+                        <CalendarClock size={16} /> Posting schedule review
                     </h3>
-                    {contentLibrary.length ? (
+                    {contentReviewSchedule.length ? (
                         <div className="data-table-wrap">
-                            <table className="data-table content-review-table">
+                            <table className="data-table content-review-table content-review-schedule-table">
                                 <thead>
                                     <tr>
-                                        <th>ID</th>
+                                        <th>Schedule</th>
                                         <th>Group</th>
+                                        <th>Content</th>
                                         <th>Saved</th>
                                     </tr>
                                 </thead>
                                 <tbody>
-                                    {contentLibrary.slice(0, 10).map((item) => (
+                                    {contentReviewSchedule.slice(0, 20).map((item) => (
                                         <tr key={item.content_id}>
-                                            <td>{item.content_id}</td>
-                                            <td>{item.target_group_name || "-"}</td>
-                                            <td>{item.saved_at || "-"}</td>
+                                            <td>
+                                                <strong>{formatSchedule(item)}</strong>
+                                                <span>{item.content_id}</span>
+                                            </td>
+                                            <td>
+                                                {item.target_group_link ? (
+                                                    <a className="content-review-group-link" href={item.target_group_link}>
+                                                        {item.target_group_name || item.target_group_link}
+                                                    </a>
+                                                ) : (
+                                                    (item.target_group_name ?? "-")
+                                                )}
+                                            </td>
+                                            <td>
+                                                <p className="content-review-copy-preview">
+                                                    {item.generated_content?.trim() || "No generated content saved."}
+                                                </p>
+                                            </td>
+                                            <td>{formatSavedAt(item.saved_at)}</td>
                                         </tr>
                                     ))}
                                 </tbody>

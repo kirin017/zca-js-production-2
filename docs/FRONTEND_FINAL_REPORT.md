@@ -6,6 +6,78 @@ artifacts.
 
 Date: 2026-06-23
 
+## UI Next Content Review Schedule
+
+## Request Summary
+
+Continue making `/ui-next` usable for the MKT content workflow by letting the team review saved generated posts by
+scheduled posting date and time before any real Zalo posting.
+
+## Implementation Summary
+
+- Replaced the saved-content library table with a schedule-oriented review table.
+- Sorted saved content by `post_date` and `post_time`, with incomplete schedule metadata falling to the end.
+- Displayed schedule, content ID, target group/link, generated content preview, and saved timestamp.
+- Kept the workflow review-only: no post queue or Zalo send action is created from this table.
+- Added responsive table styling so the schedule table scrolls inside its wrapper on tablet/mobile without page
+  overflow.
+
+## Files Changed
+
+- `ui-next/src/features/campaigns/workbenches/PostWorkbench.tsx`
+- `ui-next/src/features/campaigns/workbenches/PostWorkbench.test.tsx`
+- `ui-next/src/styles.css`
+- `docs/FRONTEND_AUDIT.md`
+- `docs/FRONTEND_FINAL_REPORT.md`
+- `docs/frontend-qa/ui-next-content-review-schedule-desktop-1440.png`
+- `docs/frontend-qa/ui-next-content-review-schedule-tablet-768.png`
+- `docs/frontend-qa/ui-next-content-review-schedule-mobile-390.png`
+
+## Routes And States Checked
+
+- Temporary current-code server: `http://localhost:3334`.
+- `GET http://localhost:3334/ui-next`: 200.
+- `/ui-next` -> `Chiến dịch` -> `Đăng bài`.
+- Mocked `/content-review/library` response with two saved content items in unsorted order.
+- `Load library` workflow rendered the schedule table, date/time, content preview, and sorted the earlier post first.
+
+## Commands Run And Results
+
+- `npm --prefix ui-next run test -- src/features/campaigns/workbenches/PostWorkbench.test.tsx`: failed first against
+  the missing schedule table, then passed with 3 tests.
+- `npm --prefix ui-next run test`: passed, 23 files and 88 tests.
+- `npm --prefix ui-next run build`: passed; includes UI Next typecheck.
+- `bun run lint`: passed.
+- `bun run build`: passed.
+
+## Browser QA Status
+
+- Playwright MCP opened `http://localhost:3334/ui-next`, selected `Đăng bài`, mocked the saved content library, clicked
+  `Load library`, and verified `Posting schedule review`.
+- Desktop 1440x900: passed; no console warnings/errors, no overflow elements, no clipped buttons.
+- Tablet 768x1024: passed; no console warnings/errors, table scroll stayed inside `.data-table-wrap`.
+- Mobile 390x844: passed; no console warnings/errors, table scroll stayed inside `.data-table-wrap`.
+- Screenshot evidence:
+  - `docs/frontend-qa/ui-next-content-review-schedule-desktop-1440.png`
+  - `docs/frontend-qa/ui-next-content-review-schedule-tablet-768.png`
+  - `docs/frontend-qa/ui-next-content-review-schedule-mobile-390.png`
+
+## Accessibility And Production Checks
+
+- `Load library` remains a semantic button.
+- Target group links are semantic anchors when a saved item has `target_group_link`.
+- Long group links and generated content wrap inside table cells.
+- The wide table intentionally scrolls inside its wrapper instead of forcing horizontal page overflow.
+
+## Known Limitations
+
+- This table reviews saved generated content only; it does not yet provide shared assignment/comment workflow for MKT.
+- Browser QA mocked `/content-review/library`; backend route behavior is covered by existing route/API tests and the
+  UI test verifies rendering/sorting behavior.
+- Real Zalo posting remains separate from this review table and still requires explicit queue/post workflows.
+
+Date: 2026-06-23
+
 ## UI Next Tools Probe History
 
 ## Request Summary
