@@ -3,6 +3,28 @@
 This file satisfies the local frontend audit skill requirement. Current guidance is kept in this file and
 `docs/DESIGN_SYSTEM_NOTES.md`; superseded frontend reports were moved to `docs/archive/legacy-reports/`.
 
+## UI Next AI OpenRouter Advanced Config Addendum
+
+Date: 2026-06-24
+
+Requested scope: continue reducing `/ui` fallback dependence by moving OpenRouter advanced routing config into
+`/ui-next` AI Operations.
+
+Current state:
+
+- Backend already accepts `referer`, `appTitle`, and `openRouter` routing config in `PUT /ui/llm/config`.
+- Legacy `/ui` exposes HTTP Referer, App title, OpenRouter order/only, fallback, data collection, require parameters,
+  and ZDR controls.
+- `/ui-next` AI Operations only exposes provider, model, base URL, API key, temperature, and max tokens.
+
+Implementation direction:
+
+- Load advanced OpenRouter fields from `GET /ui/llm/config`.
+- Add compact controls in the existing Provider config panel.
+- Save advanced fields through the existing `aiApi.saveConfig()` path.
+- Parse CSV provider lists into arrays and preserve explicit boolean choices for fallback, require parameters, and ZDR.
+- Verify save payloads with tests and browser QA without writing real LLM config.
+
 ## UI Next AI OpenRouter Key Usage Addendum
 
 Date: 2026-06-24

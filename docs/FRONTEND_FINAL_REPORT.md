@@ -6,6 +6,62 @@ artifacts.
 
 Date: 2026-06-23
 
+## UI Next AI OpenRouter Advanced Config
+
+Date: 2026-06-24
+
+## Request Summary
+
+Continue integrating legacy AI operations into `/ui-next` by exposing OpenRouter advanced routing settings in AI
+Operations.
+
+## Implementation Summary
+
+- Added Provider config controls for HTTP Referer, App title, OpenRouter order, OpenRouter only, fallback, data
+  collection, require parameters, and ZDR.
+- Loaded existing advanced config from `GET /ui/llm/config`.
+- Saved advanced config through the existing `PUT /ui/llm/config` path.
+- Parsed comma-separated provider lists into arrays and preserved explicit boolean routing flags.
+- Kept browser QA writes mocked so the real LLM config was not changed.
+
+## Files Changed
+
+- `ui-next/src/features/ai/AiPage.tsx`
+- `ui-next/src/features/ai/AiPage.test.tsx`
+- `ui-next/src/styles.css`
+- `docs/FRONTEND_AUDIT.md`
+- `docs/FRONTEND_FINAL_REPORT.md`
+- `docs/frontend-qa/ui-next-ai-openrouter-advanced-desktop-1440.png`
+- `docs/frontend-qa/ui-next-ai-openrouter-advanced-tablet-768.png`
+- `docs/frontend-qa/ui-next-ai-openrouter-advanced-mobile-390.png`
+
+## Validation Status
+
+- TDD check failed first because advanced OpenRouter labels were missing, then passed after implementation.
+- Focused AI page tests passed with 1 file and 5 tests.
+- Full `ui-next` tests passed with 28 files and 158 tests.
+- UI-next build/typecheck passed.
+- Repo lint and full repo build passed.
+- Browser QA passed at 1440x900, 768x1024, and 390x844.
+- Browser QA verified the saved payload contained `referer`, `appTitle`, `openRouter.order`, `openRouter.only`,
+  `allowFallbacks`, `dataCollection`, `requireParameters`, and `zdr`, with no horizontal overflow, no clipped buttons,
+  and console warnings/errors at `0`.
+
+## Browser QA Evidence
+
+- Route checked: `http://localhost:3324/ui-next?qa=openrouter-advanced-*` -> `AI`.
+- Runtime mock intercepted `GET/PUT /ui/llm/config`, `GET /ui/llm/usage?limit=50`, and `GET /ui/mcp/status`.
+- Verified saved values: `https://mkt.example`, `Marketing Bot`, `openai, anthropic`, `allow`, `requireParameters:
+  true`, `zdr: false`.
+- Screenshot evidence:
+  - `docs/frontend-qa/ui-next-ai-openrouter-advanced-desktop-1440.png`
+  - `docs/frontend-qa/ui-next-ai-openrouter-advanced-tablet-768.png`
+  - `docs/frontend-qa/ui-next-ai-openrouter-advanced-mobile-390.png`
+
+## Known Limitations
+
+- The backend preserves stored `referer` and `appTitle` when blank strings are submitted, matching legacy behavior.
+
 ## UI Next AI OpenRouter Key Usage
 
 Date: 2026-06-24

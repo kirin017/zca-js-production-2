@@ -42,6 +42,19 @@ function defaultBaseUrl(provider: LlmProvider) {
     return "https://openrouter.ai/api/v1";
 }
 
+function parseCsvList(value: string) {
+    return value
+        .split(",")
+        .map((item) => item.trim())
+        .filter(Boolean);
+}
+
+function optionalBoolean(value: string): boolean | undefined {
+    if (value === "true") return true;
+    if (value === "false") return false;
+    return undefined;
+}
+
 function providerLabel(provider?: LlmProvider) {
     if (provider === "openai") return "OpenAI";
     if (provider === "ollama") return "Ollama";
@@ -94,6 +107,14 @@ export function AiPage() {
     const [apiKey, setApiKey] = useState("");
     const [temperature, setTemperature] = useState("0.2");
     const [maxTokens, setMaxTokens] = useState("");
+    const [referer, setReferer] = useState("");
+    const [appTitle, setAppTitle] = useState("");
+    const [openRouterOrder, setOpenRouterOrder] = useState("");
+    const [openRouterOnly, setOpenRouterOnly] = useState("");
+    const [openRouterFallback, setOpenRouterFallback] = useState("");
+    const [openRouterDataCollection, setOpenRouterDataCollection] = useState("");
+    const [openRouterRequireParameters, setOpenRouterRequireParameters] = useState(false);
+    const [openRouterZdr, setOpenRouterZdr] = useState(false);
     const [message, setMessage] = useState("Load AI config before running content generation.");
     const [busy, setBusy] = useState<"load" | "save" | "delete" | "chat" | "keyUsage" | undefined>();
     const [chatPrompt, setChatPrompt] = useState("");
@@ -127,6 +148,16 @@ export function AiPage() {
         setBaseUrl(next.baseUrl ?? defaultBaseUrl(next.provider));
         setTemperature(String(next.temperature ?? 0.2));
         setMaxTokens(next.maxTokens ? String(next.maxTokens) : "");
+        setReferer(next.referer ?? "");
+        setAppTitle(next.appTitle ?? "");
+        setOpenRouterOrder((next.openRouter?.order ?? []).join(", "));
+        setOpenRouterOnly((next.openRouter?.only ?? []).join(", "));
+        setOpenRouterFallback(
+            typeof next.openRouter?.allowFallbacks === "boolean" ? String(next.openRouter.allowFallbacks) : "",
+        );
+        setOpenRouterDataCollection(next.openRouter?.dataCollection ?? "");
+        setOpenRouterRequireParameters(Boolean(next.openRouter?.requireParameters));
+        setOpenRouterZdr(Boolean(next.openRouter?.zdr));
         setApiKey("");
     }
 
@@ -163,6 +194,19 @@ export function AiPage() {
                 apiKey: apiKey.trim() || undefined,
                 temperature: Number(temperature),
                 maxTokens: maxTokens.trim() ? Number(maxTokens) : null,
+                referer: referer.trim(),
+                appTitle: appTitle.trim(),
+                openRouter: {
+                    order: parseCsvList(openRouterOrder),
+                    only: parseCsvList(openRouterOnly),
+                    allowFallbacks: optionalBoolean(openRouterFallback),
+                    dataCollection:
+                        openRouterDataCollection === "allow" || openRouterDataCollection === "deny"
+                            ? openRouterDataCollection
+                            : undefined,
+                    requireParameters: openRouterRequireParameters,
+                    zdr: openRouterZdr,
+                },
             });
             applyConfig(next);
             setMessage("Config saved.");
@@ -329,6 +373,83 @@ export function AiPage() {
                                 Max tokens
                                 <input value={maxTokens} onChange={(event) => setMaxTokens(event.target.value)} inputMode="numeric" />
                             </label>
+                        </div>
+                        <div className="ai-advanced-config">
+                            <div className="ai-section-title">OpenRouter routing</div>
+                            <div className="ai-config-grid">
+                                <label>
+                                    HTTP Referer
+                                    <input
+                                        value={referer}
+                                        onChange={(event) => setReferer(event.target.value)}
+                                        placeholder="http://localhost:3000"
+                                    />
+                                </label>
+                                <label>
+                                    App title
+                                    <input
+                                        value={appTitle}
+                                        onChange={(event) => setAppTitle(event.target.value)}
+                                        placeholder="ZCA-JS Bot"
+                                    />
+                                </label>
+                                <label>
+                                    OpenRouter order
+                                    <input
+                                        value={openRouterOrder}
+                                        onChange={(event) => setOpenRouterOrder(event.target.value)}
+                                        placeholder="openai, deepinfra/turbo"
+                                    />
+                                </label>
+                                <label>
+                                    OpenRouter only
+                                    <input
+                                        value={openRouterOnly}
+                                        onChange={(event) => setOpenRouterOnly(event.target.value)}
+                                        placeholder="azure, openai"
+                                    />
+                                </label>
+                                <label>
+                                    Fallback
+                                    <select
+                                        value={openRouterFallback}
+                                        onChange={(event) => setOpenRouterFallback(event.target.value)}
+                                    >
+                                        <option value="">OpenRouter default</option>
+                                        <option value="true">Allow fallback</option>
+                                        <option value="false">Lock selected provider</option>
+                                    </select>
+                                </label>
+                                <label>
+                                    Data collection
+                                    <select
+                                        value={openRouterDataCollection}
+                                        onChange={(event) => setOpenRouterDataCollection(event.target.value)}
+                                    >
+                                        <option value="">Default</option>
+                                        <option value="deny">Deny</option>
+                                        <option value="allow">Allow</option>
+                                    </select>
+                                </label>
+                            </div>
+                            <div className="ai-checkbox-grid">
+                                <label className="inline-checkbox ai-checkbox-field">
+                                    <input
+                                        type="checkbox"
+                                        checked={openRouterRequireParameters}
+                                        onChange={(event) => setOpenRouterRequireParameters(event.target.checked)}
+                                    />
+                                    Require parameters
+                                </label>
+                                <label className="inline-checkbox ai-checkbox-field">
+                                    <input
+                                        type="checkbox"
+                                        checked={openRouterZdr}
+                                        onChange={(event) => setOpenRouterZdr(event.target.checked)}
+                                    />
+                                    ZDR only
+                                </label>
+                            </div>
                         </div>
                         <div className="button-row ai-actions">
                             <Button variant="primary" icon={<KeyRound size={16} />} onClick={saveConfig} disabled={busy === "save"}>

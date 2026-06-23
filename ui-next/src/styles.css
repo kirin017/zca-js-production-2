@@ -1677,6 +1677,33 @@ textarea {
     gap: 12px;
 }
 
+.ai-advanced-config {
+    display: grid;
+    gap: 12px;
+    border-top: 1px solid var(--border);
+    padding-top: 14px;
+}
+
+.ai-section-title {
+    color: var(--text);
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.ai-checkbox-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.ai-checkbox-field {
+    min-height: 38px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.03);
+    padding: 8px 10px;
+}
+
 .ai-actions {
     flex-wrap: wrap;
 }
@@ -2541,7 +2568,8 @@ textarea {
     .tools-status-grid,
     .tools-layout,
     .tools-mcp-list,
-    .ai-config-grid {
+    .ai-config-grid,
+    .ai-checkbox-grid {
         grid-template-columns: 1fr;
     }
 

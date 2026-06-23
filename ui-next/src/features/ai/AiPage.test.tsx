@@ -145,6 +145,104 @@ describe("AiPage", () => {
         );
     });
 
+    it("loads and saves OpenRouter advanced routing config", async () => {
+        const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+            const url = String(input);
+            if (url === "/accounts") return ok([account]);
+            if (url === "/phase1/invite-source-groups") return ok([]);
+            if (url === "/ui/llm/config" && init?.method !== "PUT") {
+                return ok({
+                    provider: "openrouter",
+                    model: "openai/gpt-oss-120b:free",
+                    baseUrl: "https://openrouter.ai/api/v1",
+                    hasKey: true,
+                    keySource: "stored",
+                    referer: "http://localhost:3324",
+                    appTitle: "ZCA Legacy",
+                    temperature: 0.2,
+                    openRouter: {
+                        order: ["openai"],
+                        only: ["deepinfra/turbo"],
+                        allowFallbacks: true,
+                        dataCollection: "deny",
+                        requireParameters: false,
+                        zdr: true,
+                    },
+                });
+            }
+            if (url === "/ui/llm/config" && init?.method === "PUT") {
+                expect(JSON.parse(String(init.body))).toMatchObject({
+                    provider: "openrouter",
+                    referer: "https://mkt.example",
+                    appTitle: "Marketing Bot",
+                    openRouter: {
+                        order: ["openai", "anthropic"],
+                        only: ["openai"],
+                        allowFallbacks: false,
+                        dataCollection: "allow",
+                        requireParameters: true,
+                        zdr: false,
+                    },
+                });
+                return ok({
+                    provider: "openrouter",
+                    model: "openai/gpt-oss-120b:free",
+                    baseUrl: "https://openrouter.ai/api/v1",
+                    hasKey: true,
+                    keySource: "stored",
+                    referer: "https://mkt.example",
+                    appTitle: "Marketing Bot",
+                    temperature: 0.2,
+                    openRouter: {
+                        order: ["openai", "anthropic"],
+                        only: ["openai"],
+                        allowFallbacks: false,
+                        dataCollection: "allow",
+                        requireParameters: true,
+                        zdr: false,
+                    },
+                });
+            }
+            if (url.startsWith("/ui/llm/usage")) {
+                return ok({
+                    totals: { requests: 0, failures: 0, totalTokens: 0 },
+                    today: { requests: 0, failures: 0, totalTokens: 0 },
+                    byProvider: {},
+                    recent: [],
+                });
+            }
+            if (url === "/ui/mcp/status") return ok({});
+            return ok({});
+        });
+        vi.stubGlobal("fetch", fetchMock);
+
+        const user = userEvent.setup();
+        render(<App />);
+        await user.click(screen.getByRole("button", { name: "AI" }));
+
+        await screen.findByRole("heading", { name: "AI Operations" });
+        expect(screen.getByLabelText(/HTTP Referer/i)).toHaveValue("http://localhost:3324");
+        expect(screen.getByLabelText(/App title/i)).toHaveValue("ZCA Legacy");
+        expect(screen.getByLabelText(/OpenRouter order/i)).toHaveValue("openai");
+        expect(screen.getByLabelText(/OpenRouter only/i)).toHaveValue("deepinfra/turbo");
+        expect(screen.getByLabelText(/Fallback/i)).toHaveValue("true");
+        expect(screen.getByLabelText(/Data collection/i)).toHaveValue("deny");
+        expect(screen.getByLabelText(/Require parameters/i)).not.toBeChecked();
+        expect(screen.getByLabelText(/ZDR only/i)).toBeChecked();
+
+        fireEvent.change(screen.getByLabelText(/HTTP Referer/i), { target: { value: "https://mkt.example" } });
+        fireEvent.change(screen.getByLabelText(/App title/i), { target: { value: "Marketing Bot" } });
+        fireEvent.change(screen.getByLabelText(/OpenRouter order/i), { target: { value: "openai, anthropic" } });
+        fireEvent.change(screen.getByLabelText(/OpenRouter only/i), { target: { value: "openai" } });
+        await user.selectOptions(screen.getByLabelText(/Fallback/i), "false");
+        await user.selectOptions(screen.getByLabelText(/Data collection/i), "allow");
+        await user.click(screen.getByLabelText(/Require parameters/i));
+        await user.click(screen.getByLabelText(/ZDR only/i));
+        await user.click(screen.getByRole("button", { name: /Save config/i }));
+
+        await waitFor(() => expect(screen.getByText(/Config saved/i)).toBeInTheDocument());
+    });
+
     it("resets LLM usage only after an explicit confirmation", async () => {
         const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
             const url = String(input);
