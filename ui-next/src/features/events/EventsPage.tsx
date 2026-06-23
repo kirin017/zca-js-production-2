@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { PlugZap, Radio, Save, Square, Trash2 } from "lucide-react";
+import { PlugZap, Radio, RefreshCcw, Save, Square, Trash2 } from "lucide-react";
 import { Badge, Button, Panel } from "../../shared/ui";
 import { useAccountContext } from "../accounts/AccountContext";
-import { saveListenerEventToPhase1, type Phase1ListenerEventPayload } from "./eventsApi";
+import { saveListenerEventToPhase1, syncListenerEventToCrm, type Phase1ListenerEventPayload } from "./eventsApi";
 import {
     LISTENER_EVENT_TYPES,
     type ListenerConnectionState,
@@ -32,7 +32,9 @@ const EVENT_LABELS: Record<ListenerEventType, string> = {
 const DEFAULT_ENABLED_TYPES = LISTENER_EVENT_TYPES.filter((type) => type !== "ping");
 const SYSTEM_EVENT_TYPES = new Set<ListenerEventType>(["connected", "disconnected", "error", "ping", "ready"]);
 
-type EventSaveStatus = { status: "loading" | "success" | "error"; message: string };
+type SavedPhase1Event = { event_id: string; account_id: string };
+type EventSaveStatus = { status: "loading" | "success" | "error"; message: string; savedEvent?: SavedPhase1Event };
+type EventCrmStatus = { status: "loading" | "success" | "error"; message: string };
 
 function connectionLabel(state: ListenerConnectionState) {
     if (state === "connecting") return "Connecting";
@@ -145,6 +147,7 @@ export function EventsPage() {
     );
     const [events, setEvents] = useState<ListenerLogEntry[]>([]);
     const [eventSaveStatuses, setEventSaveStatuses] = useState<Record<string, EventSaveStatus>>({});
+    const [eventCrmStatuses, setEventCrmStatuses] = useState<Record<string, EventCrmStatus>>({});
     const [enabledTypes, setEnabledTypes] = useState<Set<ListenerEventType>>(() => new Set(DEFAULT_ENABLED_TYPES));
 
     const visibleEvents = useMemo(
@@ -250,12 +253,45 @@ export function EventsPage() {
             });
             const result = await saveListenerEventToPhase1(payload);
             const savedId = result.event?.event_id ?? "unknown";
+            const savedEvent =
+                result.event?.event_id && result.event?.account_id
+                    ? { event_id: result.event.event_id, account_id: result.event.account_id }
+                    : undefined;
             setEventSaveStatuses((current) => ({
                 ...current,
-                [event.id]: { status: "success", message: `Đã lưu Phase 1: ${savedId}` },
+                [event.id]: { status: "success", message: `Đã lưu Phase 1: ${savedId}`, savedEvent },
             }));
         } catch (error) {
             setEventSaveStatuses((current) => ({
+                ...current,
+                [event.id]: { status: "error", message: error instanceof Error ? error.message : String(error) },
+            }));
+        }
+    }
+
+    async function syncEventToCrm(event: ListenerLogEntry) {
+        const savedEvent = eventSaveStatuses[event.id]?.savedEvent;
+        if (!savedEvent) {
+            setEventCrmStatuses((current) => ({
+                ...current,
+                [event.id]: { status: "error", message: "Lưu Phase 1 trước khi đồng bộ CRM." },
+            }));
+            return;
+        }
+
+        setEventCrmStatuses((current) => ({
+            ...current,
+            [event.id]: { status: "loading", message: "Đang đồng bộ CRM..." },
+        }));
+
+        try {
+            await syncListenerEventToCrm(savedEvent);
+            setEventCrmStatuses((current) => ({
+                ...current,
+                [event.id]: { status: "success", message: `Đã đồng bộ CRM: ${savedEvent.event_id}` },
+            }));
+        } catch (error) {
+            setEventCrmStatuses((current) => ({
                 ...current,
                 [event.id]: { status: "error", message: error instanceof Error ? error.message : String(error) },
             }));
@@ -339,41 +375,69 @@ export function EventsPage() {
                 <Panel title="Live event log" description="Newest events stay at the top. Payloads are capped to 100 entries.">
                     <div className="events-log-scroll" aria-label="Listener event log">
                         {visibleEvents.length ? (
-                            visibleEvents.map((event) => (
-                                <article key={event.id} className={`events-event-card events-event-${event.type}`}>
-                                    <header>
-                                        <span className="events-event-type">{event.type}</span>
-                                        <time dateTime={event.receivedAt}>
-                                            {new Date(event.receivedAt).toLocaleTimeString("vi-VN")}
-                                        </time>
-                                    </header>
-                                    <p>{summarizePayload(event.payload)}</p>
-                                    <pre>{stringifyPayload(event.payload)}</pre>
-                                    {!SYSTEM_EVENT_TYPES.has(event.type) ? (
-                                        <div className="events-event-actions">
-                                            <Button
-                                                icon={<Save size={16} aria-hidden="true" />}
-                                                disabled={eventSaveStatuses[event.id]?.status === "loading"}
-                                                onClick={() => void saveEventToPhase1(event)}
-                                                aria-label={`Lưu Phase 1 ${event.type}`}
-                                            >
-                                                {eventSaveStatuses[event.id]?.status === "loading" ? "Đang lưu" : "Lưu Phase 1"}
-                                            </Button>
-                                            {eventSaveStatuses[event.id] ? (
-                                                <span
-                                                    className={
-                                                        eventSaveStatuses[event.id].status === "error"
-                                                            ? "validation-danger"
-                                                            : "validation-success"
-                                                    }
+                            visibleEvents.map((event) => {
+                                const saveStatus = eventSaveStatuses[event.id];
+                                const crmStatus = eventCrmStatuses[event.id];
+                                const crmDisabled =
+                                    !saveStatus?.savedEvent ||
+                                    saveStatus.status === "loading" ||
+                                    crmStatus?.status === "loading";
+
+                                return (
+                                    <article key={event.id} className={`events-event-card events-event-${event.type}`}>
+                                        <header>
+                                            <span className="events-event-type">{event.type}</span>
+                                            <time dateTime={event.receivedAt}>
+                                                {new Date(event.receivedAt).toLocaleTimeString("vi-VN")}
+                                            </time>
+                                        </header>
+                                        <p>{summarizePayload(event.payload)}</p>
+                                        <pre>{stringifyPayload(event.payload)}</pre>
+                                        {!SYSTEM_EVENT_TYPES.has(event.type) ? (
+                                            <div className="events-event-actions">
+                                                <Button
+                                                    icon={<Save size={16} aria-hidden="true" />}
+                                                    disabled={saveStatus?.status === "loading"}
+                                                    onClick={() => void saveEventToPhase1(event)}
+                                                    aria-label={`Lưu Phase 1 ${event.type}`}
                                                 >
-                                                    {eventSaveStatuses[event.id].message}
-                                                </span>
-                                            ) : null}
-                                        </div>
-                                    ) : null}
-                                </article>
-                            ))
+                                                    {saveStatus?.status === "loading" ? "Đang lưu" : "Lưu Phase 1"}
+                                                </Button>
+                                                <Button
+                                                    icon={<RefreshCcw size={16} aria-hidden="true" />}
+                                                    disabled={crmDisabled}
+                                                    onClick={() => void syncEventToCrm(event)}
+                                                    aria-label={`Đồng bộ CRM ${event.type}`}
+                                                >
+                                                    {crmStatus?.status === "loading" ? "Đang sync CRM" : "Đồng bộ CRM"}
+                                                </Button>
+                                                {saveStatus ? (
+                                                    <span
+                                                        className={
+                                                            saveStatus.status === "error"
+                                                                ? "validation-danger"
+                                                                : "validation-success"
+                                                        }
+                                                    >
+                                                        {saveStatus.message}
+                                                    </span>
+                                                ) : null}
+                                                {crmStatus ? (
+                                                    <span
+                                                        className={
+                                                            crmStatus.status === "error"
+                                                                ? "validation-danger"
+                                                                : "validation-success"
+                                                        }
+                                                    >
+                                                        {crmStatus.message}
+                                                    </span>
+                                                ) : null}
+                                            </div>
+                                        ) : null}
+                                    </article>
+                                );
+                            })
                         ) : (
                             <div className="events-empty-state">
                                 <Radio size={18} aria-hidden="true" />

@@ -6,6 +6,69 @@ artifacts.
 
 Date: 2026-06-23
 
+## UI Next Events ZaloCRM Sync
+
+Date: 2026-06-24
+
+## Request Summary
+
+Continue integrating legacy listener operations into `/ui-next` by letting operators explicitly sync saved listener
+events into ZaloCRM from Events Monitor.
+
+## Implementation Summary
+
+- Added `syncListenerEventToCrm` for `POST /phase1/zalo-crm/sync-conversation`.
+- Added per-event `Đồng bộ CRM` actions for business listener events.
+- Kept the CRM action disabled until `Lưu Phase 1` returns a saved `event_id` and `account_id`.
+- Kept the action explicit: incoming SSE events do not auto-save, auto-sync, enqueue, send, or run anything.
+- System events such as `ready`, `ping`, `connected`, `disconnected`, and `error` stay display-only.
+
+## Files Changed
+
+- `ui-next/src/features/events/eventsApi.ts`
+- `ui-next/src/features/events/eventsApi.test.ts`
+- `ui-next/src/features/events/EventsPage.tsx`
+- `ui-next/src/features/events/EventsPage.test.tsx`
+- `docs/FRONTEND_AUDIT.md`
+- `docs/FRONTEND_FINAL_REPORT.md`
+- `docs/frontend-qa/ui-next-events-crm-sync-desktop-1440.png`
+- `docs/frontend-qa/ui-next-events-crm-sync-tablet-768.png`
+- `docs/frontend-qa/ui-next-events-crm-sync-mobile-390.png`
+
+## Validation Status
+
+- TDD check failed first because `syncListenerEventToCrm` and the `Đồng bộ CRM` button did not exist, then passed after
+  implementation.
+- Focused Events CRM sync tests passed with 2 tests.
+- Full Events tests passed with 2 files and 7 tests.
+- Full `ui-next` tests passed with 28 files and 152 tests.
+- UI-next build/typecheck passed.
+- Repo lint and full repo build passed.
+- Browser QA passed at 1440x900, 768x1024, and 390x844.
+- Browser QA verified an incoming `group_event` did not auto-save or auto-sync, `Lưu Phase 1` created exactly one POST,
+  `Đồng bộ CRM` stayed disabled until the saved event returned, CRM sync created exactly one POST with `event_id` and
+  `account_id`, system event `ready` did not expose save/sync actions, no horizontal overflow appeared, and console
+  warnings/errors were `0`.
+
+## Browser QA Evidence
+
+- Route checked: `http://localhost:3324/ui-next?qa=events-crm-sync-2026-06-24` -> `Sự kiện`.
+- Runtime mock intercepted:
+  - `GET /accounts`
+  - `new EventSource("/api/bot-events/listen")`
+  - `POST /phase1/webhooks/zalo-event`
+  - `POST /phase1/zalo-crm/sync-conversation`
+- Verified messages: `Đã lưu Phase 1: evt_saved_browser` and `Đã đồng bộ CRM: evt_saved_browser`.
+- Screenshot evidence:
+  - `docs/frontend-qa/ui-next-events-crm-sync-desktop-1440.png`
+  - `docs/frontend-qa/ui-next-events-crm-sync-tablet-768.png`
+  - `docs/frontend-qa/ui-next-events-crm-sync-mobile-390.png`
+
+## Known Limitations
+
+- `/phase1/zalo-crm/sync-conversation` still depends on backend CRM environment configuration. Without
+  `ZALOCRM_BASE_URL`, the backend returns 424 unless mock sync is explicitly allowed.
+
 ## UI Next Events Phase1 Save
 
 Date: 2026-06-24

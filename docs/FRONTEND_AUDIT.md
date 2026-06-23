@@ -3,6 +3,28 @@
 This file satisfies the local frontend audit skill requirement. Current guidance is kept in this file and
 `docs/DESIGN_SYSTEM_NOTES.md`; superseded frontend reports were moved to `docs/archive/legacy-reports/`.
 
+## UI Next Events ZaloCRM Sync Addendum
+
+Date: 2026-06-24
+
+Requested scope: continue reducing `/ui` fallback dependence by adding the legacy listener-event ZaloCRM sync action to
+`/ui-next` Events Monitor.
+
+Current state:
+
+- Legacy `/ui` can save a listener event into Phase 1 and then call `POST /phase1/zalo-crm/sync-conversation`.
+- `/ui-next` can capture listener events and save business events to `POST /phase1/webhooks/zalo-event`.
+- `/ui-next` does not yet expose the follow-up CRM sync action, so operators must return to legacy UI for that step.
+
+Implementation direction:
+
+- Add a typed wrapper for `POST /phase1/zalo-crm/sync-conversation`.
+- Keep CRM sync explicit per event. Receiving a live event must not auto-save, auto-sync, enqueue, send, or run anything.
+- Enable the CRM sync action only after the event has been saved and the saved Phase 1 event has an `event_id` and
+  `account_id`.
+- Show per-event loading/success/error state inline for both save and sync actions.
+- Verify the workflow with mocked EventSource, mocked Phase 1 save, mocked CRM sync, and responsive browser QA.
+
 ## UI Next Events Phase1 Save Addendum
 
 Date: 2026-06-24
