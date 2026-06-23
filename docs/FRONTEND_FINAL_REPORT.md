@@ -6,6 +6,85 @@ artifacts.
 
 Date: 2026-06-23
 
+## UI Next Message Placeholder Rows Workflow
+
+Date: 2026-06-24
+
+## Request Summary
+
+Continue integrating legacy campaign tools into `/ui-next` by adding per-UID spreadsheet placeholder rows and
+attachment paths to the safe message-campaign dry-run workflow.
+
+## Implementation Summary
+
+- Added UID placeholder rows to `Chiến dịch -> Nhắn tin`, using the shared CSV/TSV/JSON parser.
+- Let the dry-run use `zalo_uid` or `uid` values from placeholder rows when the manual UID list is empty.
+- Sent parsed rows as `template_rows` and attachment paths as `attachment_paths` to `POST /phase1/message-campaigns`.
+- Treated parsed row headers as valid frontend template variables so `{{Tên nhóm}}`, `{{Ghi chú}}`, and similar sheet
+  headers no longer show as unresolved before dry-run.
+- Displayed returned attachment count and paths in the dry-run preview panel.
+
+## Files Changed
+
+- `ui-next/src/features/campaigns/campaignTypes.ts`
+- `ui-next/src/features/campaigns/workbenches/MessageWorkbench.tsx`
+- `ui-next/src/features/campaigns/workbenches/MessageWorkbench.test.tsx`
+- `docs/FRONTEND_AUDIT.md`
+- `docs/FRONTEND_FINAL_REPORT.md`
+- `docs/frontend-qa/ui-next-message-placeholder-attachments-desktop-1440.png`
+- `docs/frontend-qa/ui-next-message-placeholder-attachments-tablet-768.png`
+- `docs/frontend-qa/ui-next-message-placeholder-attachments-mobile-390.png`
+
+## Validation Status
+
+- Targeted TDD check failed first because `UID placeholder rows CSV/TSV/JSON` did not exist, then passed after
+  implementation.
+- `MessageWorkbench.test.tsx` passed with 2 tests.
+- UI Next build/typecheck passed before browser QA.
+- Browser QA opened `http://localhost:3324/ui-next`, selected `Chiến dịch -> Nhắn tin`, mocked only
+  `/phase1/message-campaigns`, pasted one UID row, left UID list empty, added two attachment paths, and verified the
+  dry-run request body and rendered preview.
+- Desktop 1440x900, tablet 768x1024, and mobile 390x844 passed with no page-level horizontal overflow, no clipped
+  controls, visible placeholder-row state, visible attachment state, and zero console warnings/errors.
+
+## Commands Run And Results
+
+- `npm --prefix ui-next run test -- MessageWorkbench.test.tsx -t "UID placeholder rows"`: failed first, then passed.
+- `npm --prefix ui-next run test -- MessageWorkbench.test.tsx`: passed, 2 tests.
+- `npm --prefix ui-next run test`: passed, 27 files and 118 tests.
+- `npm --prefix ui-next run build`: passed; includes UI Next typecheck.
+- `bun run lint`: passed.
+- `bun run build`: passed.
+
+## Browser QA Evidence
+
+- Route checked: `http://localhost:3324/ui-next` -> `Chiến dịch` -> `Nhắn tin`.
+- Verified request body:
+  - `uids: ["123"]` derived from the `zalo_uid` placeholder row.
+  - `template_rows` containing `zalo_uid`, `Tên nhóm`, and `Ghi chú`.
+  - `attachment_paths` containing `D:/assets/post-a.png` and `D:/assets/post-b.png`.
+  - `dry_run: true`.
+- Verified rendered preview text: `Tin cho STARLAKE - Ưu tiên deal sáng - 123`.
+- Verified attachment preview text: `Attachments: 2`.
+- Verified no approve or action-run API calls.
+- Screenshot evidence:
+  - `docs/frontend-qa/ui-next-message-placeholder-attachments-desktop-1440.png`
+  - `docs/frontend-qa/ui-next-message-placeholder-attachments-tablet-768.png`
+  - `docs/frontend-qa/ui-next-message-placeholder-attachments-mobile-390.png`
+
+## Accessibility And Production Checks
+
+- New UID rows and attachment controls use visible native labels.
+- Parse errors are visible before the dry-run request is sent.
+- The dry-run button remains the only command in this slice; no queue approval or send execution was added.
+- The new placeholder block reuses existing workbench panel styling and wraps cleanly on mobile.
+
+## Known Limitations
+
+- This slice extends dry-run only. Creating, approving, and running message-campaign queues in `/ui-next` remains a
+  separate parity step.
+- Browser QA used mocked endpoint responses; no real Zalo message send or queue mutation was executed.
+
 ## UI Next Post Sheet URL Import Workflow
 
 Date: 2026-06-24

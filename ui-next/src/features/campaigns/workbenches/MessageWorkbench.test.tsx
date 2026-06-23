@@ -71,4 +71,77 @@ describe("MessageWorkbench", () => {
         expect(accountRow?.textContent).toContain("2");
         expect(screen.getByText("Xin chao An")).toBeInTheDocument();
     });
+
+    it("dry-runs a message campaign with UID placeholder rows and attachments", async () => {
+        const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+            if (String(input) === "/phase1/message-campaigns") {
+                expect(JSON.parse(String(init?.body))).toEqual({
+                    campaign_id: "mkt_sheet",
+                    message: "Tin cho {{Tên nhóm}} - {{Ghi chú}} - {{zalo_uid}}",
+                    uids: ["123"],
+                    account_ids: ["bot1"],
+                    limit: 100,
+                    per_account_limit: 20,
+                    attachment_paths: ["D:/assets/post-a.png", "D:/assets/post-b.png"],
+                    template_rows: [
+                        {
+                            zalo_uid: "123",
+                            "Tên nhóm": "STARLAKE",
+                            "Ghi chú": "Ưu tiên deal sáng",
+                        },
+                    ],
+                    dry_run: true,
+                });
+                return ok({
+                    mode: "dry_run",
+                    campaign_id: "mkt_sheet",
+                    requested: 1,
+                    unique_targets: 1,
+                    selected: 1,
+                    skipped_duplicate: 0,
+                    skipped_prior_outreach: 0,
+                    skipped_own_id: 0,
+                    not_assigned: 0,
+                    accounts: [{ account_id: "bot1", assigned: 1, campaign_capacity: 20 }],
+                    rendered_preview: [
+                        {
+                            uid: "123",
+                            account_id: "bot1",
+                            message: "Tin cho STARLAKE - Ưu tiên deal sáng - 123",
+                            unresolved: [],
+                        },
+                    ],
+                    attachments: ["D:/assets/post-a.png", "D:/assets/post-b.png"],
+                });
+            }
+            return ok({});
+        });
+        vi.stubGlobal("fetch", fetchMock);
+
+        const user = userEvent.setup();
+        render(<MessageWorkbench />);
+
+        fireEvent.change(screen.getByLabelText(/Campaign ID/i), { target: { value: "mkt_sheet" } });
+        fireEvent.change(screen.getByLabelText(/Account IDs/i), { target: { value: "bot1" } });
+        fireEvent.change(screen.getByLabelText(/Template/i), {
+            target: { value: "Tin cho {{Tên nhóm}} - {{Ghi chú}} - {{zalo_uid}}" },
+        });
+        fireEvent.change(screen.getByLabelText(/UID placeholder rows CSV\/TSV\/JSON/i), {
+            target: { value: "zalo_uid\tTên nhóm\tGhi chú\n123\tSTARLAKE\tƯu tiên deal sáng" },
+        });
+        fireEvent.change(screen.getByLabelText(/Attachment paths/i), {
+            target: { value: "D:/assets/post-a.png\nD:/assets/post-b.png" },
+        });
+
+        expect(screen.getByText("Template đã sẵn sàng dry-run.")).toBeInTheDocument();
+        expect(screen.getByText(/1 UID row/i)).toBeInTheDocument();
+
+        await user.click(screen.getByRole("button", { name: /Dry-run campaign/i }));
+
+        await waitFor(() => {
+            expect(screen.getAllByText(/Selected 1 of 1 unique targets/i).length).toBeGreaterThan(0);
+        });
+        expect(screen.getByText("Tin cho STARLAKE - Ưu tiên deal sáng - 123")).toBeInTheDocument();
+        expect(screen.getByText(/Attachments: 2/i)).toBeInTheDocument();
+    });
 });

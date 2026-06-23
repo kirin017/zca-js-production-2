@@ -234,6 +234,8 @@ export type MessageCampaignDryRunRequest = {
     account_ids?: string[];
     limit?: number;
     per_account_limit?: number;
+    attachment_paths?: string[];
+    template_rows?: Record<string, string>[];
 };
 
 export type MessageCampaignAccountPlan = {
@@ -261,4 +263,5 @@ export type MessageCampaignDryRunResult = {
     not_assigned?: number;
     accounts?: MessageCampaignAccountPlan[];
     rendered_preview?: MessageCampaignRenderedPreview[];
+    attachments?: string[];
 };

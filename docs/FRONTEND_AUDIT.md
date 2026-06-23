@@ -3,6 +3,31 @@
 This file satisfies the local frontend audit skill requirement. Current guidance is kept in this file and
 `docs/DESIGN_SYSTEM_NOTES.md`; superseded frontend reports were moved to `docs/archive/legacy-reports/`.
 
+## UI Next Message Placeholder Rows Addendum
+
+Date: 2026-06-24
+
+Requested scope: continue closing the legacy campaign parity gap by moving per-UID spreadsheet placeholder rows and
+message attachments from legacy `/ui` into `/ui-next` message dry-run.
+
+Current state:
+
+- Legacy `/ui` supports `Dữ liệu placeholder theo UID` and attachment paths in the message campaign form, sending
+  `template_rows` and `attachment_paths` to `POST /phase1/message-campaigns`.
+- `/ui-next` can dry-run a basic message campaign, but it cannot validate spreadsheet headers such as `{{Tên nhóm}}`
+  or `{{Ghi chú}}`, and it cannot include attachment paths in the dry-run request.
+- Operators still need legacy `/ui` to check personalized direct-message campaigns prepared from a spreadsheet before
+  moving toward queue creation.
+
+Implementation direction:
+
+- Reuse the existing CSV/TSV/JSON placeholder parser in `workbenchUtils`.
+- Add a compact UID placeholder block to `Chiến dịch -> Nhắn tin`.
+- Derive the UID audience from `zalo_uid` or `uid` rows when the manual UID list is empty.
+- Send `template_rows` and `attachment_paths` with the dry-run request.
+- Treat parsed row headers as valid template variables in frontend validation and show returned attachment count in
+  preview.
+
 ## UI Next Post Sheet URL Import Addendum
 
 Date: 2026-06-24

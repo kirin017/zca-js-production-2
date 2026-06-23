@@ -1,9 +1,9 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { ApiError } from "../../../shared/api/client";
 import { Badge, Button, Panel, TableWrap } from "../../../shared/ui";
 import { campaignApi } from "../campaignApi";
 import type { MessageCampaignDryRunResult } from "../campaignTypes";
-import { unresolvedTemplateTokens } from "./workbenchUtils";
+import { parseTemplateRowsText, templateVariableLookup, unresolvedTemplateTokens } from "./workbenchUtils";
 
 function errorMessage(error: unknown) {
     return error instanceof ApiError ? error.message : String(error);
@@ -18,6 +18,11 @@ function numberValue(value: string) {
     return Number.isFinite(parsed) && parsed > 0 ? parsed : undefined;
 }
 
+function uidFromTemplateRow(row: Record<string, string>) {
+    const uidKeys = ["zalo_uid", "uid", "target_id", "targetId", "user_id", "userId"];
+    return uidKeys.map((key) => templateVariableLookup(row, key)?.trim()).find(Boolean);
+}
+
 export function MessageWorkbench() {
     const [campaignId, setCampaignId] = useState("");
     const [uidsText, setUidsText] = useState("");
@@ -25,24 +30,47 @@ export function MessageWorkbench() {
     const [limit, setLimit] = useState("100");
     const [perAccountLimit, setPerAccountLimit] = useState("20");
     const [template, setTemplate] = useState("Chào {{first_name}}, mình gửi bạn thông tin nhóm phù hợp.");
+    const [templateRowsText, setTemplateRowsText] = useState("zalo_uid\tTên nhóm\tGhi chú\n");
+    const [attachmentPathsText, setAttachmentPathsText] = useState("");
     const [result, setResult] = useState<MessageCampaignDryRunResult | undefined>();
     const [message, setMessage] = useState("Nhập audience và chạy dry-run trước khi tạo queue.");
     const [busy, setBusy] = useState(false);
-    const unresolved = unresolvedTemplateTokens(template);
+    const parsedTemplateRows = useMemo(() => parseTemplateRowsText(templateRowsText), [templateRowsText]);
+    const rowUids = useMemo(
+        () => Array.from(new Set(parsedTemplateRows.rows.map(uidFromTemplateRow).filter((uid): uid is string => Boolean(uid)))),
+        [parsedTemplateRows.rows],
+    );
+    const sampleTemplateVariables = {
+        salutation: "anh/chị",
+        gender: "unknown",
+        gender_code: "unknown",
+        name: "Tên Zalo",
+        first_name: "Tên",
+        zalo_uid: rowUids[0] ?? "zalo_uid",
+        uid: rowUids[0] ?? "uid",
+        ...(parsedTemplateRows.rows[0] ?? {}),
+    };
+    const unresolved = unresolvedTemplateTokens(template, sampleTemplateVariables);
 
     async function runDryRun() {
         const uids = parseLines(uidsText);
+        const effectiveUids = uids.length ? uids : rowUids;
         const accountIds = parseLines(accountIdsText);
+        const attachmentPaths = parseLines(attachmentPathsText);
         if (!campaignId.trim()) {
             setMessage("Nhập Campaign ID trước khi dry-run.");
             return;
         }
-        if (!uids.length) {
-            setMessage("Nhập ít nhất một UID để dry-run.");
+        if (!effectiveUids.length) {
+            setMessage("Nhập UID list hoặc placeholder rows có cột zalo_uid/uid để dry-run.");
             return;
         }
         if (!template.trim()) {
             setMessage("Nhập nội dung template trước khi dry-run.");
+            return;
+        }
+        if (parsedTemplateRows.error) {
+            setMessage(`Dữ liệu placeholder theo UID lỗi: ${parsedTemplateRows.error}`);
             return;
         }
 
@@ -51,14 +79,16 @@ export function MessageWorkbench() {
             const nextResult = await campaignApi.dryRunMessageCampaign({
                 campaign_id: campaignId.trim(),
                 message: template.trim(),
-                uids,
+                uids: effectiveUids,
                 ...(accountIds.length ? { account_ids: accountIds } : {}),
                 limit: numberValue(limit),
                 per_account_limit: numberValue(perAccountLimit),
+                ...(attachmentPaths.length ? { attachment_paths: attachmentPaths } : {}),
+                ...(parsedTemplateRows.rows.length ? { template_rows: parsedTemplateRows.rows } : {}),
             });
             setResult(nextResult);
             setMessage(
-                `Dry-run selected ${nextResult.selected ?? 0} of ${nextResult.unique_targets ?? uids.length} unique targets.`,
+                `Dry-run selected ${nextResult.selected ?? 0} of ${nextResult.unique_targets ?? effectiveUids.length} unique targets.`,
             );
         } catch (error) {
             setMessage(errorMessage(error));
@@ -84,6 +114,31 @@ export function MessageWorkbench() {
                             placeholder={"1234567890\n2345678901"}
                         />
                     </label>
+                    <div className="post-template-data-block">
+                        <header>
+                            <h3>Dữ liệu placeholder theo UID</h3>
+                            <Badge tone={parsedTemplateRows.rows.length ? "info" : "neutral"}>
+                                {parsedTemplateRows.rows.length} UID row{parsedTemplateRows.rows.length === 1 ? "" : "s"}
+                            </Badge>
+                        </header>
+                        <label>
+                            UID placeholder rows CSV/TSV/JSON
+                            <textarea
+                                value={templateRowsText}
+                                onChange={(event) => setTemplateRowsText(event.target.value)}
+                                rows={4}
+                                spellCheck={false}
+                                placeholder={"zalo_uid\tTên nhóm\tGhi chú\n1234567890\tSTARLAKE\tƯu tiên deal sáng"}
+                            />
+                        </label>
+                        {parsedTemplateRows.error ? (
+                            <div className="validation-danger">Dữ liệu placeholder lỗi: {parsedTemplateRows.error}</div>
+                        ) : (
+                            <p className="muted-text">
+                                Có thể để trống UID list nếu dữ liệu có cột zalo_uid hoặc uid.
+                            </p>
+                        )}
+                    </div>
                     <label>
                         Account IDs
                         <textarea
@@ -112,6 +167,15 @@ export function MessageWorkbench() {
                         Template
                         <textarea value={template} onChange={(event) => setTemplate(event.target.value)} rows={7} />
                     </label>
+                    <label>
+                        Attachment paths
+                        <textarea
+                            value={attachmentPathsText}
+                            onChange={(event) => setAttachmentPathsText(event.target.value)}
+                            rows={3}
+                            placeholder={"D:/assets/post-a.png\nD:/assets/post-b.png"}
+                        />
+                    </label>
                     <Button variant="primary" onClick={runDryRun} disabled={busy}>
                         Dry-run campaign
                     </Button>
@@ -134,6 +198,11 @@ export function MessageWorkbench() {
                         <p className="muted-text">
                             Selected {result.selected ?? 0} of {result.unique_targets ?? 0} unique targets.
                         </p>
+                        {result.attachments?.length ? (
+                            <p className="muted-text">
+                                Attachments: {result.attachments.length} · {result.attachments.slice(0, 3).join(", ")}
+                            </p>
+                        ) : null}
                         {result.accounts?.length ? (
                             <TableWrap>
                                 <table className="data-table message-campaign-table">
