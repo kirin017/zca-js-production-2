@@ -12,6 +12,7 @@ import accountManagerRouter from "./routes/account-manager.ts";
 import messagesRouter from "./routes/messages.ts";
 import payosRouter from "./routes/payos.ts";
 import phase1Router from "./routes/zalo-phase1.ts";
+import contentReviewRouter from "./routes/content-review.ts";
 import { UI_HTML } from "./ui.ts";
 import {
     getChatToolStatus,
@@ -143,6 +144,7 @@ app.route("/api", proxyRouter);
 app.route("/api", listenRouter);
 app.route("/ui/accounts/manage", accountManagerRouter);
 app.route("/messages", messagesRouter);
+app.route("/content-review", contentReviewRouter);
 app.route("/payos", payosRouter);
 app.route("/phase1", phase1Router);
 
@@ -966,6 +968,7 @@ app.get("/", (c) =>
         docs: "/docs",
         accounts: "/accounts",
         messages: "/messages/{accountId}",
+        contentReview: "/content-review/library",
         phase1: "/phase1/dashboard",
     }),
 );
