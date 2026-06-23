@@ -78,4 +78,32 @@ describe("toolsApi", () => {
             }),
         );
     });
+
+    it("publishes a selected dataset to the shared server workspace", async () => {
+        const dataset = {
+            accountId: "phase1",
+            accountLabel: "Phase 1",
+            method: "phase1_phoneLeads",
+            title: "Khách SĐT",
+            createdAt: "2026-06-24T00:00:00.000Z",
+            columns: ["phone", "name"],
+            rows: [{ phone: "0901000001", name: "Lead One" }],
+        };
+        const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+            const url = String(input);
+            if (url === "/ui/tools/datasets") {
+                expect(init).toMatchObject({ method: "POST" });
+                expect(JSON.parse(String(init?.body))).toEqual(dataset);
+                return ok({ ...dataset, id: "shared_1", publishedAt: "2026-06-24T00:01:00.000Z" });
+            }
+            return ok({});
+        });
+        vi.stubGlobal("fetch", fetchMock);
+
+        await expect(toolsApi.publishDataset(dataset)).resolves.toMatchObject({
+            id: "shared_1",
+            title: "Khách SĐT",
+            rows: [{ phone: "0901000001", name: "Lead One" }],
+        });
+    });
 });

@@ -11,6 +11,7 @@ import {
     ShieldAlert,
     Trash2,
     Unplug,
+    UploadCloud,
     Wrench,
 } from "lucide-react";
 import { ApiError } from "../../shared/api/client";
@@ -331,7 +332,7 @@ export function ToolsPage() {
     const [argsText, setArgsText] = useState("[]");
     const [responseText, setResponseText] = useState("");
     const [message, setMessage] = useState("Load API metadata before running probes.");
-    const [busy, setBusy] = useState<"load" | "run" | "mcp-connect" | "mcp-disconnect" | undefined>();
+    const [busy, setBusy] = useState<"load" | "run" | "mcp-connect" | "mcp-disconnect" | "publish-dataset" | undefined>();
     const [historyEntries, setHistoryEntries] = useState<ToolProbeHistoryEntry[]>(() => loadStoredHistory());
     const [datasets, setDatasets] = useState<ToolDataset[]>(() => loadStoredDatasets());
     const [activeDatasetId, setActiveDatasetId] = useState("");
@@ -594,6 +595,27 @@ export function ToolsPage() {
         }
     }
 
+    async function publishActiveDataset() {
+        if (!activeDataset) return;
+        setBusy("publish-dataset");
+        try {
+            await toolsApi.publishDataset({
+                accountId: activeDataset.accountId,
+                accountLabel: activeDataset.accountLabel,
+                method: activeDataset.method,
+                title: activeDataset.title,
+                createdAt: activeDataset.createdAt,
+                columns: activeDataset.columns,
+                rows: activeDataset.rows,
+            });
+            setMessage(`Shared dataset published: ${activeDataset.title}.`);
+        } catch (error) {
+            setMessage(errorMessage(error));
+        } finally {
+            setBusy(undefined);
+        }
+    }
+
     function deleteActiveDataset() {
         if (!activeDataset) return;
         const deletedMethod = activeDataset.method;
@@ -742,6 +764,13 @@ export function ToolsPage() {
                     actions={
                         activeDataset ? (
                             <>
+                                <Button
+                                    icon={<UploadCloud size={16} />}
+                                    onClick={() => void publishActiveDataset()}
+                                    disabled={busy === "publish-dataset"}
+                                >
+                                    {busy === "publish-dataset" ? "Publishing" : "Publish shared dataset"}
+                                </Button>
                                 <Button icon={<Download size={16} />} onClick={() => downloadDatasetCsv(activeDataset)}>
                                     Download dataset CSV
                                 </Button>

@@ -13,6 +13,7 @@ import messagesRouter from "./routes/messages.ts";
 import payosRouter from "./routes/payos.ts";
 import phase1Router from "./routes/zalo-phase1.ts";
 import contentReviewRouter from "./routes/content-review.ts";
+import toolDatasetsRouter from "./routes/tool-datasets.ts";
 import { UI_HTML } from "./ui.ts";
 import {
     getChatToolStatus,
@@ -147,6 +148,7 @@ app.route("/messages", messagesRouter);
 app.route("/content-review", contentReviewRouter);
 app.route("/payos", payosRouter);
 app.route("/phase1", phase1Router);
+app.route("/ui/tools/datasets", toolDatasetsRouter);
 
 app.get("/method-status", (c) => c.json({ ok: true, data: loadMethodStatus() }));
 app.post("/method-status", async (c) => {

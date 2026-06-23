@@ -6,6 +6,67 @@ artifacts.
 
 Date: 2026-06-23
 
+## UI Next Tools Shared Dataset Publish
+
+Date: 2026-06-24
+
+## Request Summary
+
+Continue moving legacy Data workflow capability into `/ui-next` by letting an operator publish a selected local Tools
+dataset to a shared server-backed review workspace for team handoff.
+
+## Implementation Summary
+
+- Added `POST /ui/tools/datasets` and `GET /ui/tools/datasets`.
+- Persisted shared Tools datasets in `DATA_DIR/ui-tool-datasets.json`, separate from the main store schema.
+- Added `Publish shared dataset` to the Local datasets panel when a dataset is selected.
+- Reused the existing local dataset shape, table extraction, and row/column limits.
+- Kept the action review-only. Publishing a dataset does not approve, run, send, invite, or post anything.
+
+## Files Changed
+
+- `server/src/app.ts`
+- `server/src/routes/tool-datasets.ts`
+- `scripts/check-ui-tool-datasets-routes.ts`
+- `ui-next/src/features/tools/ToolsPage.tsx`
+- `ui-next/src/features/tools/ToolsPage.test.tsx`
+- `ui-next/src/features/tools/toolsApi.ts`
+- `ui-next/src/features/tools/toolsApi.test.ts`
+- `docs/FRONTEND_AUDIT.md`
+- `docs/FRONTEND_FINAL_REPORT.md`
+- `docs/frontend-qa/ui-next-tools-shared-dataset-publish-desktop-1440.png`
+- `docs/frontend-qa/ui-next-tools-shared-dataset-publish-tablet-768.png`
+- `docs/frontend-qa/ui-next-tools-shared-dataset-publish-mobile-390.png`
+
+## Validation Status
+
+- TDD checks failed first because `toolsApi.publishDataset`, `Publish shared dataset`, and `/ui/tools/datasets` did not
+  exist, then passed after implementation.
+- Focused Tools tests passed with 2 files and 13 tests.
+- Full `ui-next` tests passed with 28 files and 166 tests.
+- UI Next build/typecheck passed.
+- `node --experimental-strip-types scripts/check-ui-tool-datasets-routes.ts` passed; Node printed its existing
+  experimental SQLite warning while importing the app.
+- `bun run vercel:build-server`, `bun run build`, and `bun run lint` passed when run sequentially. A parallel lint/build
+  attempt failed earlier because `bun run build` deletes `dist`; the sequential rerun is the authoritative result.
+- Browser QA passed at 1440x900, 768x1024, and 390x844 with no horizontal page overflow and no console warnings/errors.
+
+## Browser QA Evidence
+
+- Route checked on a temporary current-code server: `http://localhost:3335/ui-next?qa=tools-shared-dataset-publish-*`
+  -> `API/Công cụ`.
+- Seeded one local dataset, clicked `Publish shared dataset`, and verified `GET /ui/tools/datasets` returned the
+  persisted shared dataset with phone `0901000001`.
+- Screenshot evidence:
+  - `docs/frontend-qa/ui-next-tools-shared-dataset-publish-desktop-1440.png`
+  - `docs/frontend-qa/ui-next-tools-shared-dataset-publish-tablet-768.png`
+  - `docs/frontend-qa/ui-next-tools-shared-dataset-publish-mobile-390.png`
+
+## Known Limitations
+
+- UI Next can publish shared datasets but does not yet list/open shared datasets from the server. That is the next
+  parity step for team review.
+
 ## UI Next Tools Phase 1 Quick Loaders
 
 Date: 2026-06-24

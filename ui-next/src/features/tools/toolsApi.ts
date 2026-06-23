@@ -82,6 +82,21 @@ export function isReadOnlyMethod(method: string) {
     return /^(get|fetch|find|search|parse|lastOnline|keepAlive)/.test(method);
 }
 
+export type SharedToolDatasetInput = {
+    accountId: string;
+    accountLabel: string;
+    method: string;
+    title: string;
+    createdAt: string;
+    columns: string[];
+    rows: Record<string, string | number | boolean | null>[];
+};
+
+export type SharedToolDataset = SharedToolDatasetInput & {
+    id: string;
+    publishedAt: string;
+};
+
 export const toolsApi = {
     openApi: () => rawJson<OpenApiSpec>("/openapi.json"),
     methodStatus: () => apiRequest<MethodStatusMap>("/method-status"),
@@ -102,4 +117,9 @@ export const toolsApi = {
             body: { args },
         }),
     phase1Dataset: (path: string) => apiRequest<unknown[]>(`/phase1/${path}`),
+    publishDataset: (dataset: SharedToolDatasetInput) =>
+        apiRequest<SharedToolDataset>("/ui/tools/datasets", {
+            method: "POST",
+            body: dataset,
+        }),
 };

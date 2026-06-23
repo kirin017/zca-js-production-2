@@ -3,6 +3,28 @@
 This file satisfies the local frontend audit skill requirement. Current guidance is kept in this file and
 `docs/DESIGN_SYSTEM_NOTES.md`; superseded frontend reports were moved to `docs/archive/legacy-reports/`.
 
+## UI Next Tools Shared Dataset Publish Addendum
+
+Date: 2026-06-24
+
+Requested scope: continue making `/ui-next` usable for Marketing review by letting operators publish a selected local
+Tools dataset to a shared server-backed workspace.
+
+Current state:
+
+- `/ui-next` Tools can save, preview, export, delete, and load Phase 1 datasets locally in the browser.
+- Local browser datasets are not visible to another teammate or another browser session.
+- MKT review still needs a shared handoff surface before real posting/sending workflows.
+
+Implementation direction:
+
+- Add a read-only review-oriented server route at `/ui/tools/datasets`.
+- Store published datasets in a separate JSON file under `DATA_DIR`, without changing the main store schema.
+- Add a `Publish shared dataset` action for the active local dataset.
+- Keep publish separate from queue approval, sends, invites, and posts.
+- Verify API wrapper behavior, route persistence, browser publish workflow, console health, and responsive layout at
+  1440x900, 768x1024, and 390x844.
+
 ## UI Next Tools Phase 1 Quick Loaders Addendum
 
 Date: 2026-06-24

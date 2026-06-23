@@ -1,0 +1,55 @@
+import assert from "node:assert/strict";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
+const dataDir = mkdtempSync(join(tmpdir(), "zca-ui-tool-datasets-"));
+process.env.DATA_DIR = dataDir;
+
+try {
+    const app = (await import("../server/src/app.ts")).default;
+    const dataset = {
+        accountId: "phase1",
+        accountLabel: "Phase 1",
+        method: "phase1_phoneLeads",
+        title: "Khách SĐT",
+        createdAt: "2026-06-24T00:00:00.000Z",
+        columns: ["phone", "name"],
+        rows: [{ phone: "0901000001", name: "Lead One" }],
+    };
+
+    let response = await app.request("/ui/tools/datasets");
+    assert.equal(response.status, 200);
+    let json = await response.json();
+    assert.deepEqual(json, { ok: true, data: [] });
+
+    response = await app.request("/ui/tools/datasets", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(dataset),
+    });
+    assert.equal(response.status, 200);
+    json = await response.json();
+    assert.equal(json.ok, true);
+    assert.equal(json.data.title, "Khách SĐT");
+    assert.equal(json.data.rows[0].phone, "0901000001");
+    assert.equal(typeof json.data.id, "string");
+    assert.equal(typeof json.data.publishedAt, "string");
+
+    response = await app.request("/ui/tools/datasets");
+    json = await response.json();
+    assert.equal(json.ok, true);
+    assert.equal(json.data.length, 1);
+    assert.equal(json.data[0].title, "Khách SĐT");
+
+    response = await app.request("/ui/tools/datasets", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ title: "Missing rows", rows: [] }),
+    });
+    assert.equal(response.status, 400);
+
+    console.log("ui tool dataset route checks passed");
+} finally {
+    rmSync(dataDir, { recursive: true, force: true });
+}

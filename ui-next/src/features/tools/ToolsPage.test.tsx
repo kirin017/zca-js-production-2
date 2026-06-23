@@ -202,6 +202,46 @@ describe("ToolsPage", () => {
         expect(localStorage.getItem("zca_ui_next_tools_datasets_v1")).not.toContain("Group 2");
     });
 
+    it("publishes the selected local dataset to the shared review workspace", async () => {
+        const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+            const url = String(input);
+            if (url === "/accounts") return ok([account]);
+            if (url === "/openapi.json") return raw(openApi);
+            if (url === "/method-status") return ok({ getAllGroups: { status: "ok" }, getOwnId: { status: "ok" } });
+            if (url === "/ui/mcp/status") return ok({ bot1: { connected: false, toolCount: 0 } });
+            if (url === "/api/bot1/getAllGroups") {
+                return ok([{ group_id: "g1", group_name: "Group 1", total_member: 12 }]);
+            }
+            if (url === "/ui/tools/datasets" && init?.method === "POST") {
+                const body = JSON.parse(String(init.body));
+                expect(body).toMatchObject({
+                    accountId: "bot1",
+                    accountLabel: "Bot One",
+                    method: "getAllGroups",
+                    title: "getAllGroups",
+                    columns: ["group_id", "group_name", "total_member"],
+                    rows: [{ group_id: "g1", group_name: "Group 1", total_member: 12 }],
+                });
+                return ok({ ...body, id: "shared_dataset_1", publishedAt: "2026-06-24T00:00:00.000Z" });
+            }
+            return ok([]);
+        });
+        vi.stubGlobal("fetch", fetchMock);
+
+        const user = userEvent.setup();
+        render(<App />);
+
+        await user.click(screen.getByRole("button", { name: "API/Công cụ" }));
+        fireEvent.change(await screen.findByLabelText(/Search methods/i), { target: { value: "getAllGroups" } });
+        await user.click(await screen.findByRole("button", { name: /getAllGroups/i }));
+        await user.click(screen.getByRole("button", { name: /Run read-only probe/i }));
+        await user.click(await screen.findByRole("button", { name: "Save response as dataset" }));
+        await user.click(await screen.findByRole("button", { name: "Publish shared dataset" }));
+
+        expect(await screen.findByText("Shared dataset published: getAllGroups.")).toBeInTheDocument();
+        expect(fetchMock.mock.calls.some(([url]) => String(url) === "/ui/tools/datasets")).toBe(true);
+    });
+
     it("loads the Phase 1 action queue as a local dataset", async () => {
         const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
             const url = String(input);
