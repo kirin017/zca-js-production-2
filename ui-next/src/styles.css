@@ -415,6 +415,115 @@ textarea {
     min-width: 0;
 }
 
+.accounts-page {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.accounts-hero {
+    min-width: 0;
+}
+
+.account-summary-grid {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.account-stat {
+    min-width: 0;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--surface);
+    padding: 14px;
+}
+
+.account-stat strong,
+.account-stat span {
+    display: block;
+    overflow-wrap: anywhere;
+}
+
+.account-stat strong {
+    font-size: 22px;
+}
+
+.account-stat span {
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.4;
+}
+
+.accounts-layout {
+    display: grid;
+    grid-template-columns: minmax(280px, 0.85fr) minmax(0, 1.15fr);
+    align-items: start;
+    gap: 16px;
+}
+
+.accounts-column,
+.accounts-column > .ui-panel,
+.accounts-column .ui-panel-header > div,
+.accounts-column .ui-panel-body,
+.accounts-column .form-stack {
+    min-width: 0;
+}
+
+.accounts-page .ui-panel-header {
+    align-items: flex-start;
+}
+
+.accounts-page .button-row,
+.account-filter-row {
+    flex-wrap: wrap;
+}
+
+.accounts-list-column .account-button-main strong,
+.accounts-list-column .account-button-main span {
+    overflow: visible;
+    text-overflow: clip;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+.accounts-list-column .ui-badge {
+    flex: 0 0 auto;
+    white-space: nowrap;
+}
+
+.account-detail-grid {
+    display: grid;
+    grid-template-columns: minmax(120px, 0.4fr) minmax(0, 1fr);
+    gap: 10px 12px;
+}
+
+.account-detail-grid span,
+.account-detail-grid strong,
+.account-confirm-panel p {
+    min-width: 0;
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+
+.account-detail-grid span {
+    color: var(--muted);
+}
+
+.account-confirm-panel,
+.account-qr-panel {
+    min-width: 0;
+}
+
+.account-qr-image {
+    width: min(240px, 100%);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: white;
+    padding: 8px;
+}
+
 .messages-layout {
     display: grid;
     min-width: 0;
@@ -727,8 +836,18 @@ textarea {
 }
 
 @media (max-width: 1180px) {
+    .account-summary-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
     .goal-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 980px) {
+    .accounts-layout {
+        grid-template-columns: 1fr;
     }
 }
 
@@ -742,10 +861,16 @@ textarea {
 }
 
 @media (max-width: 760px) {
+    .account-summary-grid,
+    .account-detail-grid,
     .goal-grid,
     .workbench-grid,
     .messages-layout {
         grid-template-columns: 1fr;
+    }
+
+    .account-filter-row .ui-button {
+        width: 100%;
     }
 
     .messages-layout {

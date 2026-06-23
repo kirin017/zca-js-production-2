@@ -3,6 +3,27 @@
 This file satisfies the local frontend audit skill requirement. Current guidance is kept in this file and
 `docs/DESIGN_SYSTEM_NOTES.md`; superseded frontend reports were moved to `docs/archive/legacy-reports/`.
 
+## UI Next Account Operations Hub Addendum
+
+Date: 2026-06-23
+
+Requested scope: migrate `/ui-next` `Tài khoản` from fallback route into a safe account operations hub.
+
+Current state:
+
+- `/ui-next` has shared account context in the shell, but the `Tài khoản` top-nav route still falls back to legacy
+  `/ui`.
+- Operators can see selected account state globally but cannot inspect, filter, or run account actions inside
+  `/ui-next`.
+- QR/relogin and remove-account workflows need explicit safety states before they can move out of legacy UI.
+
+Implementation direction:
+
+- Add a focused React account hub that consumes `AccountProvider`.
+- Keep QR/relogin explicit-start only; never start credential flows on render.
+- Add confirmation before remove-account actions.
+- Preserve `/ui` fallback for any account operation not migrated with tests and browser QA.
+
 ## UI Next Message Draft Panel Addendum
 
 Date: 2026-06-23
