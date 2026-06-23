@@ -23,6 +23,20 @@ function chatStream(content: string) {
     );
 }
 
+function chatEventStream(events: unknown[]) {
+    return new Response(
+        new ReadableStream({
+            start(controller) {
+                controller.enqueue(
+                    new TextEncoder().encode(events.map((event) => `data: ${JSON.stringify(event)}`).join("\n\n")),
+                );
+                controller.close();
+            },
+        }),
+        { headers: { "Content-Type": "text/event-stream" } },
+    );
+}
+
 const account = { accountId: "bot1", displayName: "Bot One", active: true, ownId: "111" };
 
 afterEach(() => {
@@ -143,6 +157,58 @@ describe("AiPage", () => {
                 }),
             ),
         );
+    });
+
+    it("renders tool call and tool result events from chat stream", async () => {
+        const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+            const url = String(input);
+            if (url === "/accounts") return ok([account]);
+            if (url === "/phase1/invite-source-groups") return ok([]);
+            if (url === "/ui/llm/config") {
+                return ok({
+                    provider: "openrouter",
+                    model: "openai/gpt-oss-120b:free",
+                    baseUrl: "https://openrouter.ai/api/v1",
+                    hasKey: true,
+                    keySource: "stored",
+                    temperature: 0.2,
+                    openRouter: {},
+                });
+            }
+            if (url.startsWith("/ui/llm/usage")) {
+                return ok({
+                    totals: { requests: 0, failures: 0, totalTokens: 0 },
+                    today: { requests: 0, failures: 0, totalTokens: 0 },
+                    byProvider: {},
+                    recent: [],
+                });
+            }
+            if (url === "/ui/mcp/status") return ok({ bot1: { connected: true, toolCount: 1 } });
+            if (url === "/ui/chat") {
+                return chatEventStream([
+                    { type: "tool_call", name: "sendMessage", args: { threadId: "group-1", message: "Xin chao" } },
+                    { type: "tool_result", name: "sendMessage", result: "ok", durationMs: 33 },
+                    { type: "llm_done", message: { role: "assistant", content: "Da gui tin nhan." } },
+                ]);
+            }
+            return ok({});
+        });
+        vi.stubGlobal("fetch", fetchMock);
+
+        const user = userEvent.setup();
+        render(<App />);
+        await user.click(screen.getByRole("button", { name: "AI" }));
+
+        await screen.findByRole("heading", { name: "AI Operations" });
+        fireEvent.change(screen.getByLabelText(/Chat prompt/i), { target: { value: "Gui tin cho nhom" } });
+        await user.click(screen.getByRole("button", { name: /Send chat/i }));
+
+        expect(await screen.findByText("Da gui tin nhan.")).toBeInTheDocument();
+        expect(screen.getByText("Tool events")).toBeInTheDocument();
+        expect(screen.getAllByText("sendMessage").length).toBeGreaterThan(0);
+        expect(screen.getByText(/group-1/i)).toBeInTheDocument();
+        expect(screen.getByText(/33ms/i)).toBeInTheDocument();
+        expect(screen.getByText("ok")).toBeInTheDocument();
     });
 
     it("loads and saves OpenRouter advanced routing config", async () => {

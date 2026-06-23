@@ -3,6 +3,28 @@
 This file satisfies the local frontend audit skill requirement. Current guidance is kept in this file and
 `docs/DESIGN_SYSTEM_NOTES.md`; superseded frontend reports were moved to `docs/archive/legacy-reports/`.
 
+## UI Next AI Chat Tool Events Addendum
+
+Date: 2026-06-24
+
+Requested scope: continue reducing `/ui` fallback dependence by showing MCP/tool-call debug events returned by
+`/ui/chat` inside `/ui-next` AI Operations.
+
+Current state:
+
+- Backend `/ui/chat` streams `tool_call`, `tool_result`, `llm_done`, and `error` events.
+- Legacy `/ui` renders tool call/result blocks during chat agent runs.
+- `/ui-next` AI Operations only shows the user/assistant messages and event count, so operators cannot inspect tool
+  calls without returning to legacy `/ui`.
+
+Implementation direction:
+
+- Capture `tool_call`, `tool_result`, and `error` events from the existing `aiApi.chat()` stream result.
+- Render a compact tool event timeline below the chat log with event type, tool name, payload/result, and duration.
+- Clear stale tool events before each new send.
+- Keep this as display-only; no direct tool execution is added in this slice.
+- Verify with mocked SSE chat events and responsive browser QA.
+
 ## UI Next AI OpenRouter Advanced Config Addendum
 
 Date: 2026-06-24

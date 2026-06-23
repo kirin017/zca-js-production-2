@@ -5,6 +5,7 @@ import { Badge, Button, Panel } from "../../shared/ui";
 import { useAccountContext } from "../accounts/AccountContext";
 import { aiApi } from "./aiApi";
 import type {
+    AiChatEvent,
     AiChatMessage,
     LlmProvider,
     LlmRuntimeConfig,
@@ -94,6 +95,42 @@ function getOpenRouterKeyRows(payload: OpenRouterKeyUsage | undefined) {
         .filter((row) => row.value);
 }
 
+function getChatToolEvents(events: AiChatEvent[]) {
+    return events.filter((event) => event.type === "tool_call" || event.type === "tool_result" || event.type === "error");
+}
+
+function chatEventLabel(event: AiChatEvent) {
+    if (event.type === "tool_call") return "Tool call";
+    if (event.type === "tool_result") return "Tool result";
+    return "Error";
+}
+
+function chatEventTone(event: AiChatEvent): "danger" | "success" | "info" {
+    if (event.type === "error") return "danger";
+    if (event.type === "tool_result") return "success";
+    return "info";
+}
+
+function chatEventName(event: AiChatEvent) {
+    return typeof event.name === "string" && event.name.trim() ? event.name : event.type ?? "event";
+}
+
+function chatEventPayload(event: AiChatEvent) {
+    const value =
+        event.type === "tool_call"
+            ? event.args
+            : event.type === "tool_result"
+              ? event.result
+              : event.error ?? event.message ?? event.content;
+    if (typeof value === "string") return value;
+    if (value === undefined || value === null) return "";
+    return JSON.stringify(value, null, 2);
+}
+
+function chatEventDuration(event: AiChatEvent) {
+    return typeof event.durationMs === "number" && Number.isFinite(event.durationMs) ? `${event.durationMs}ms` : "";
+}
+
 export function AiPage() {
     const { selectedAccount } = useAccountContext();
     const [config, setConfig] = useState<LlmRuntimeConfig | undefined>();
@@ -119,6 +156,7 @@ export function AiPage() {
     const [busy, setBusy] = useState<"load" | "save" | "delete" | "chat" | "keyUsage" | undefined>();
     const [chatPrompt, setChatPrompt] = useState("");
     const [chatMessages, setChatMessages] = useState<AiChatMessage[]>([]);
+    const [chatToolEvents, setChatToolEvents] = useState<AiChatEvent[]>([]);
     const [confirmResetUsage, setConfirmResetUsage] = useState(false);
 
     const selectedMcpStatus = selectedAccount ? mcpStatus[selectedAccount.accountId] : undefined;
@@ -275,12 +313,14 @@ export function AiPage() {
         const userMessage: AiChatMessage = { role: "user", content: prompt };
         const nextMessages = [...chatMessages, userMessage];
         setChatMessages(nextMessages);
+        setChatToolEvents([]);
         setChatPrompt("");
         setBusy("chat");
         try {
             const events = await aiApi.chat({ accountId: selectedAccount.accountId, messages: nextMessages });
             const assistantText = getAssistantText(events);
             const errorEvent = events.find((event) => event.type === "error" && event.error);
+            setChatToolEvents(getChatToolEvents(events));
             if (errorEvent?.error) throw new Error(String(errorEvent.error));
             if (assistantText) {
                 setChatMessages([...nextMessages, { role: "assistant", content: assistantText }]);
@@ -583,6 +623,25 @@ export function AiPage() {
                                 </div>
                             )}
                         </div>
+                        {chatToolEvents.length ? (
+                            <div className="ai-tool-events" aria-label="AI tool events">
+                                <div className="ai-section-title">Tool events</div>
+                                {chatToolEvents.map((event, index) => {
+                                    const payload = chatEventPayload(event);
+                                    const duration = chatEventDuration(event);
+                                    return (
+                                        <div key={`${event.type}-${index}`} className="ai-tool-event">
+                                            <div className="ai-tool-event-header">
+                                                <Badge tone={chatEventTone(event)}>{chatEventLabel(event)}</Badge>
+                                                <strong>{chatEventName(event)}</strong>
+                                                {duration ? <span>{duration}</span> : null}
+                                            </div>
+                                            {payload ? <pre>{payload}</pre> : null}
+                                        </div>
+                                    );
+                                })}
+                            </div>
+                        ) : null}
                     </div>
                 </Panel>
             </section>

@@ -1835,6 +1835,53 @@ textarea {
     background: rgba(45, 212, 191, 0.08);
 }
 
+.ai-tool-events {
+    display: grid;
+    gap: 10px;
+}
+
+.ai-tool-event {
+    display: grid;
+    gap: 8px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.03);
+    padding: 10px;
+}
+
+.ai-tool-event-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+}
+
+.ai-tool-event-header strong {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    font-size: 13px;
+}
+
+.ai-tool-event-header span:last-child {
+    margin-left: auto;
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: 12px;
+}
+
+.ai-tool-event pre {
+    max-height: 220px;
+    margin: 0;
+    overflow: auto;
+    border-radius: 8px;
+    background: rgba(0, 0, 0, 0.18);
+    padding: 10px;
+    color: var(--text);
+    font-size: 12px;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
 .ai-empty-state {
     display: flex;
     align-items: center;

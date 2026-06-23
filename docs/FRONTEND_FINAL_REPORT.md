@@ -6,6 +6,61 @@ artifacts.
 
 Date: 2026-06-23
 
+## UI Next AI Chat Tool Events
+
+Date: 2026-06-24
+
+## Request Summary
+
+Continue integrating legacy AI chat diagnostics into `/ui-next` by showing tool call and tool result events returned by
+`/ui/chat`.
+
+## Implementation Summary
+
+- Added a `Tool events` timeline to Chat smoke.
+- Captured `tool_call`, `tool_result`, and `error` events from the existing streamed chat response.
+- Rendered event type, tool name, JSON payload/result, and duration.
+- Cleared stale tool events before each new chat send.
+- Kept the change display-only; no direct tool execution UI was added.
+
+## Files Changed
+
+- `ui-next/src/features/ai/AiPage.tsx`
+- `ui-next/src/features/ai/AiPage.test.tsx`
+- `ui-next/src/styles.css`
+- `docs/FRONTEND_AUDIT.md`
+- `docs/FRONTEND_FINAL_REPORT.md`
+- `docs/frontend-qa/ui-next-ai-tool-events-desktop-1440.png`
+- `docs/frontend-qa/ui-next-ai-tool-events-tablet-768.png`
+- `docs/frontend-qa/ui-next-ai-tool-events-mobile-390.png`
+
+## Validation Status
+
+- TDD check failed first because `Tool events` was not rendered, then passed after implementation.
+- Focused AI page tests passed with 1 file and 6 tests.
+- Full `ui-next` tests passed with 28 files and 159 tests.
+- UI-next build/typecheck passed after fixing the missing `AiChatEvent` type import.
+- Repo lint and full repo build passed.
+- Browser QA passed at 1440x900, 768x1024, and 390x844.
+- Browser QA verified mocked `tool_call` and `tool_result` stream events rendered `sendMessage`, `group-1`, `ok`, and
+  `33ms`, with no horizontal overflow, no clipped buttons, and console warnings/errors at `0`.
+
+## Browser QA Evidence
+
+- Route checked: `http://localhost:3324/ui-next?qa=ai-tool-events-*` -> `AI`.
+- Runtime mock intercepted `GET /ui/llm/config`, `GET /ui/llm/usage?limit=50`, `GET /ui/mcp/status`, and `POST
+  /ui/chat`.
+- Verified message: `Da gui tin nhan.`.
+- Screenshot evidence:
+  - `docs/frontend-qa/ui-next-ai-tool-events-desktop-1440.png`
+  - `docs/frontend-qa/ui-next-ai-tool-events-tablet-768.png`
+  - `docs/frontend-qa/ui-next-ai-tool-events-mobile-390.png`
+
+## Known Limitations
+
+- The timeline shows events from the current chat run only; persistent multi-session chat history remains a separate
+  legacy parity item.
+
 ## UI Next AI OpenRouter Advanced Config
 
 Date: 2026-06-24
