@@ -6,6 +6,88 @@ artifacts.
 
 Date: 2026-06-23
 
+## UI Next AI Operations
+
+## Request Summary
+
+Continue moving legacy `/ui` functionality into `/ui-next` by replacing the `AI` placeholder with a usable operations
+surface for LLM configuration, usage visibility, MCP readiness, and a selected-account chat smoke test.
+
+## Implementation Summary
+
+- Added typed AI API wrappers for `/ui/llm/config`, `/ui/llm/usage`, `/ui/llm/key`, `/ui/mcp/status`, and `/ui/chat`.
+- Added SSE `data:` parsing for the existing `/ui/chat` response format.
+- Added `AI Operations` page with provider/model/base URL/API key form, usage summary, MCP readiness, legacy advanced
+  MCP link, and a selected-account chat smoke panel.
+- Wired the `AI` top-nav route to the new page instead of the placeholder fallback.
+- Added responsive AI layout CSS for desktop two-column panels and mobile single-column controls.
+
+## Files Changed
+
+- `ui-next/src/features/ai/aiTypes.ts`
+- `ui-next/src/features/ai/aiApi.ts`
+- `ui-next/src/features/ai/aiApi.test.ts`
+- `ui-next/src/features/ai/AiPage.tsx`
+- `ui-next/src/features/ai/AiPage.test.tsx`
+- `ui-next/src/app/App.tsx`
+- `ui-next/src/app/App.test.tsx`
+- `ui-next/src/styles.css`
+- `docs/FRONTEND_AUDIT.md`
+- `docs/FRONTEND_FINAL_REPORT.md`
+- `docs/frontend-qa/ui-next-ai-operations-desktop-1440.png`
+- `docs/frontend-qa/ui-next-ai-operations-tablet-768.png`
+- `docs/frontend-qa/ui-next-ai-operations-mobile-390.png`
+
+## Routes And States Checked
+
+- Temporary current-code server: `http://localhost:3334`.
+- `GET http://localhost:3334/ui-next`: 200.
+- `/ui-next` -> `AI` top-nav route.
+- AI config load state with live `/ui/llm/config`.
+- Usage summary with live `/ui/llm/usage`.
+- MCP readiness with live `/ui/mcp/status`.
+- Form labels and chat prompt controls in desktop, tablet, and mobile layouts.
+
+## Commands Run And Results
+
+- `npm --prefix ui-next run test -- src/features/ai/aiApi.test.ts src/features/ai/AiPage.test.tsx`: passed, 6 tests.
+- `npm --prefix ui-next run test`: passed, 20 files and 79 tests.
+- `npm --prefix ui-next run typecheck`: passed.
+- `npm --prefix ui-next run build`: passed.
+- `bun run lint`: passed.
+- `bun run build`: passed.
+
+## Browser QA Status
+
+- Playwright MCP opened `http://localhost:3334/ui-next`, clicked `AI`, and verified the new page rendered instead of the
+  legacy placeholder.
+- Desktop 1440x900: passed; provider config, usage/readiness, and chat smoke panels rendered without console
+  warnings/errors.
+- Tablet 768x1024: passed; `document.scrollWidth` stayed at 768.
+- Mobile 390x844: passed; `document.scrollWidth` stayed at 390 and no overflowing elements were detected.
+- Console result: 0 errors and 0 warnings across checked states.
+- Screenshot evidence:
+  - `docs/frontend-qa/ui-next-ai-operations-desktop-1440.png`
+  - `docs/frontend-qa/ui-next-ai-operations-tablet-768.png`
+  - `docs/frontend-qa/ui-next-ai-operations-mobile-390.png`
+
+## Accessibility And Production Checks
+
+- Provider, model, base URL, API key, temperature, max-token, and chat prompt fields use visible labels.
+- Save, refresh, delete-key, and send-chat actions are semantic buttons with icon+text labels.
+- Empty chat, missing-key, selected-account, MCP disconnected, loading, save, delete, and chat busy states are represented
+  in tests or browser QA.
+- Live Save/Delete key actions were not clicked during browser QA to avoid modifying real server configuration; request
+  bodies and UI state are covered by component/API tests.
+
+## Known Limitations
+
+- The page provides a basic chat smoke test, not the full legacy MCP tool-call inspector/history UI.
+- Real successful chat requires a valid LLM key; the live checked state had no API key.
+- Advanced MCP tool details remain available through the `/ui` fallback link in this increment.
+
+Date: 2026-06-23
+
 ## UI Next Content Review Workbench
 
 ## Request Summary

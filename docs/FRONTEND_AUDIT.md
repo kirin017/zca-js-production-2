@@ -3,6 +3,28 @@
 This file satisfies the local frontend audit skill requirement. Current guidance is kept in this file and
 `docs/DESIGN_SYSTEM_NOTES.md`; superseded frontend reports were moved to `docs/archive/legacy-reports/`.
 
+## UI Next AI Operations Addendum
+
+Date: 2026-06-23
+
+Requested scope: continue integrating old/main-console workflows into `/ui-next` until the new app is usable for daily
+operations.
+
+Current state:
+
+- `/ui-next` top navigation still sends `AI` to a placeholder with a fallback link to `/ui`.
+- Backend routes already expose LLM provider config, usage totals, OpenRouter key checks, MCP status, and streaming chat
+  through `/ui/llm/*`, `/ui/mcp/*`, and `/ui/chat`.
+- The content-review workflow now depends on a working LLM key, but operators cannot configure or verify that key from
+  `/ui-next`.
+
+Implementation direction:
+
+- Add a focused `AI Operations` page to `/ui-next`.
+- Start with provider config, usage summary, MCP readiness, and a basic selected-account chat smoke workflow.
+- Keep destructive actions explicit: deleting keys and resetting usage need clear operator intent.
+- Preserve the legacy `/ui` fallback for advanced MCP/tool-history details not migrated in this increment.
+
 ## UI Next Content Review Addendum
 
 Date: 2026-06-23

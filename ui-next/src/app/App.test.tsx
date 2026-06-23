@@ -46,13 +46,13 @@ describe("App account shell", () => {
         expect(screen.getByText(/Đang chọn Bot Two/i)).toBeInTheDocument();
     });
 
-    it("shows a legacy fallback link for unmigrated modules", async () => {
+    it("shows a legacy fallback link for still-unmigrated modules", async () => {
         vi.stubGlobal("fetch", vi.fn(async () => ok([])));
 
         const user = userEvent.setup();
         render(<App />);
 
-        await user.click(screen.getByRole("button", { name: "AI" }));
+        await user.click(screen.getByRole("button", { name: "Sự kiện" }));
 
         expect(screen.getByRole("link", { name: /Mở trong UI cũ/i })).toHaveAttribute("href", "/ui");
     });

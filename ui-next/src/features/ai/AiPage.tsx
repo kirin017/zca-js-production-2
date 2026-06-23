@@ -1,0 +1,329 @@
+import { useEffect, useMemo, useState } from "react";
+import { Bot, KeyRound, RefreshCcw, Send, Trash2 } from "lucide-react";
+import { ApiError } from "../../shared/api/client";
+import { Badge, Button, Panel } from "../../shared/ui";
+import { useAccountContext } from "../accounts/AccountContext";
+import { aiApi } from "./aiApi";
+import type { AiChatMessage, LlmProvider, LlmRuntimeConfig, LlmUsageSummary, McpStatusMap } from "./aiTypes";
+
+const providerOptions: LlmProvider[] = ["openrouter", "openai", "ollama"];
+
+function errorMessage(error: unknown) {
+    return error instanceof ApiError ? error.message : String(error);
+}
+
+function emptyUsage(): LlmUsageSummary {
+    return {
+        totals: { requests: 0, failures: 0, totalTokens: 0 },
+        today: { requests: 0, failures: 0, totalTokens: 0 },
+        byProvider: {},
+        recent: [],
+    };
+}
+
+function defaultBaseUrl(provider: LlmProvider) {
+    if (provider === "openai") return "https://api.openai.com/v1";
+    if (provider === "ollama") return "https://ollama.com/api";
+    return "https://openrouter.ai/api/v1";
+}
+
+function providerLabel(provider?: LlmProvider) {
+    if (provider === "openai") return "OpenAI";
+    if (provider === "ollama") return "Ollama";
+    return "OpenRouter";
+}
+
+function getAssistantText(events: Awaited<ReturnType<typeof aiApi.chat>>) {
+    const done = [...events].reverse().find((event) => event.type === "llm_done" && event.message?.content);
+    if (done?.message?.content) return done.message.content;
+    const deltas = events
+        .filter((event) => event.type === "llm_delta" && typeof event.content === "string")
+        .map((event) => String(event.content));
+    return deltas.join("").trim();
+}
+
+export function AiPage() {
+    const { selectedAccount } = useAccountContext();
+    const [config, setConfig] = useState<LlmRuntimeConfig | undefined>();
+    const [usage, setUsage] = useState<LlmUsageSummary>(emptyUsage);
+    const [mcpStatus, setMcpStatus] = useState<McpStatusMap>({});
+    const [provider, setProvider] = useState<LlmProvider>("openrouter");
+    const [model, setModel] = useState("");
+    const [baseUrl, setBaseUrl] = useState(defaultBaseUrl("openrouter"));
+    const [apiKey, setApiKey] = useState("");
+    const [temperature, setTemperature] = useState("0.2");
+    const [maxTokens, setMaxTokens] = useState("");
+    const [message, setMessage] = useState("Load AI config before running content generation.");
+    const [busy, setBusy] = useState<"load" | "save" | "delete" | "chat" | undefined>();
+    const [chatPrompt, setChatPrompt] = useState("");
+    const [chatMessages, setChatMessages] = useState<AiChatMessage[]>([]);
+
+    const selectedMcpStatus = selectedAccount ? mcpStatus[selectedAccount.accountId] : undefined;
+    const hasKey = Boolean(config?.hasKey);
+
+    const statusTone = useMemo(() => {
+        if (!config) return "neutral";
+        if (!config.hasKey) return "warning";
+        return "success";
+    }, [config]);
+
+    function applyConfig(next: LlmRuntimeConfig) {
+        setConfig(next);
+        setProvider(next.provider);
+        setModel(next.model ?? "");
+        setBaseUrl(next.baseUrl ?? defaultBaseUrl(next.provider));
+        setTemperature(String(next.temperature ?? 0.2));
+        setMaxTokens(next.maxTokens ? String(next.maxTokens) : "");
+        setApiKey("");
+    }
+
+    async function loadAiState() {
+        setBusy("load");
+        try {
+            const [nextConfig, nextUsage, nextMcp] = await Promise.all([
+                aiApi.config(),
+                aiApi.usage(50),
+                aiApi.mcpStatus(),
+            ]);
+            applyConfig(nextConfig);
+            setUsage(nextUsage);
+            setMcpStatus(nextMcp);
+            setMessage("AI config loaded.");
+        } catch (error) {
+            setMessage(errorMessage(error));
+        } finally {
+            setBusy(undefined);
+        }
+    }
+
+    useEffect(() => {
+        void loadAiState();
+    }, []);
+
+    async function saveConfig() {
+        setBusy("save");
+        try {
+            const next = await aiApi.saveConfig({
+                provider,
+                model: model.trim(),
+                baseUrls: { [provider]: baseUrl.trim() },
+                apiKey: apiKey.trim() || undefined,
+                temperature: Number(temperature),
+                maxTokens: maxTokens.trim() ? Number(maxTokens) : null,
+            });
+            applyConfig(next);
+            setMessage("Config saved.");
+        } catch (error) {
+            setMessage(errorMessage(error));
+        } finally {
+            setBusy(undefined);
+        }
+    }
+
+    async function deleteKey() {
+        setBusy("delete");
+        try {
+            const next = await aiApi.deleteKey(provider);
+            applyConfig(next);
+            setMessage(`Deleted ${providerLabel(provider)} API key.`);
+        } catch (error) {
+            setMessage(errorMessage(error));
+        } finally {
+            setBusy(undefined);
+        }
+    }
+
+    async function sendChat() {
+        const prompt = chatPrompt.trim();
+        if (!prompt) {
+            setMessage("Enter a chat prompt before sending.");
+            return;
+        }
+        if (!selectedAccount) {
+            setMessage("Select an active account before running AI chat.");
+            return;
+        }
+
+        const userMessage: AiChatMessage = { role: "user", content: prompt };
+        const nextMessages = [...chatMessages, userMessage];
+        setChatMessages(nextMessages);
+        setChatPrompt("");
+        setBusy("chat");
+        try {
+            const events = await aiApi.chat({ accountId: selectedAccount.accountId, messages: nextMessages });
+            const assistantText = getAssistantText(events);
+            const errorEvent = events.find((event) => event.type === "error" && event.error);
+            if (errorEvent?.error) throw new Error(String(errorEvent.error));
+            if (assistantText) {
+                setChatMessages([...nextMessages, { role: "assistant", content: assistantText }]);
+            }
+            setMessage(`Chat returned ${events.length} event${events.length === 1 ? "" : "s"}.`);
+        } catch (error) {
+            setMessage(errorMessage(error));
+        } finally {
+            setBusy(undefined);
+        }
+    }
+
+    return (
+        <div className="ai-page">
+            <header className="campaign-hero ai-hero">
+                <p className="eyebrow">AI runtime</p>
+                <h1>AI Operations</h1>
+                <p>Configure the LLM used by content review, inspect usage, and run a selected-account chat smoke.</p>
+            </header>
+
+            <section className="ai-status-grid" aria-label="AI status summary">
+                <div className="metric-card">
+                    <span>Provider</span>
+                    <strong>{providerLabel(config?.provider ?? provider)}</strong>
+                    <Badge tone={statusTone}>{hasKey ? `Key ${config?.keySource ?? "stored"}` : "No API key"}</Badge>
+                </div>
+                <div className="metric-card">
+                    <span>Usage today</span>
+                    <strong>{usage.today.requests} requests</strong>
+                    <small>{usage.today.totalTokens} tokens</small>
+                </div>
+                <div className="metric-card">
+                    <span>MCP tools</span>
+                    <strong>{selectedMcpStatus?.toolCount ?? 0} tools</strong>
+                    <small>{selectedMcpStatus?.connected ? "Connected" : "Not connected"}</small>
+                </div>
+            </section>
+
+            <section className="ai-layout">
+                <Panel
+                    title="Provider config"
+                    description={message}
+                    actions={<Badge tone={statusTone}>{hasKey ? "Ready" : "Needs key"}</Badge>}
+                >
+                    <div className="form-stack">
+                        <div className="ai-config-grid">
+                            <label>
+                                Provider
+                                <select
+                                    value={provider}
+                                    onChange={(event) => {
+                                        const nextProvider = event.target.value as LlmProvider;
+                                        setProvider(nextProvider);
+                                        setBaseUrl(defaultBaseUrl(nextProvider));
+                                    }}
+                                >
+                                    {providerOptions.map((option) => (
+                                        <option key={option} value={option}>
+                                            {providerLabel(option)}
+                                        </option>
+                                    ))}
+                                </select>
+                            </label>
+                            <label>
+                                Model
+                                <input value={model} onChange={(event) => setModel(event.target.value)} />
+                            </label>
+                            <label>
+                                Base URL
+                                <input value={baseUrl} onChange={(event) => setBaseUrl(event.target.value)} />
+                            </label>
+                            <label>
+                                API key
+                                <input
+                                    value={apiKey}
+                                    onChange={(event) => setApiKey(event.target.value)}
+                                    placeholder={config?.keyLabel || "Paste a new key to update"}
+                                    type="password"
+                                />
+                            </label>
+                            <label>
+                                Temperature
+                                <input
+                                    value={temperature}
+                                    onChange={(event) => setTemperature(event.target.value)}
+                                    inputMode="decimal"
+                                />
+                            </label>
+                            <label>
+                                Max tokens
+                                <input value={maxTokens} onChange={(event) => setMaxTokens(event.target.value)} inputMode="numeric" />
+                            </label>
+                        </div>
+                        <div className="button-row ai-actions">
+                            <Button variant="primary" icon={<KeyRound size={16} />} onClick={saveConfig} disabled={busy === "save"}>
+                                Save config
+                            </Button>
+                            <Button icon={<RefreshCcw size={16} />} onClick={loadAiState} disabled={busy === "load"}>
+                                Refresh AI
+                            </Button>
+                            <Button variant="danger" icon={<Trash2 size={16} />} onClick={deleteKey} disabled={busy === "delete"}>
+                                Delete key
+                            </Button>
+                        </div>
+                    </div>
+                </Panel>
+
+                <Panel title="Usage & readiness" description={`${usage.totals.requests} requests total.`}>
+                    <div className="ai-readiness-list">
+                        <div>
+                            <span>Total requests</span>
+                            <strong>{usage.totals.requests}</strong>
+                        </div>
+                        <div>
+                            <span>Failures</span>
+                            <strong>{usage.totals.failures}</strong>
+                        </div>
+                        <div>
+                            <span>Total tokens</span>
+                            <strong>{usage.totals.totalTokens}</strong>
+                        </div>
+                        <div>
+                            <span>Selected account</span>
+                            <strong>{selectedAccount?.displayName || selectedAccount?.accountId || "No account"}</strong>
+                        </div>
+                    </div>
+                    <a className="legacy-link ai-legacy-link" href="/ui">
+                        Advanced MCP in UI cũ
+                    </a>
+                </Panel>
+
+                <Panel
+                    title="Chat smoke"
+                    description={
+                        selectedAccount
+                            ? `Sending as ${selectedAccount.displayName || selectedAccount.accountId}.`
+                            : "Select an account before testing chat."
+                    }
+                    actions={<Badge tone={selectedAccount ? "success" : "warning"}>{selectedAccount ? "Account ready" : "No account"}</Badge>}
+                >
+                    <div className="form-stack">
+                        <label>
+                            Chat prompt
+                            <textarea
+                                value={chatPrompt}
+                                onChange={(event) => setChatPrompt(event.target.value)}
+                                rows={4}
+                                placeholder="Ask a short operational question..."
+                            />
+                        </label>
+                        <Button variant="primary" icon={<Send size={16} />} onClick={sendChat} disabled={busy === "chat"}>
+                            Send chat
+                        </Button>
+                        <div className="ai-chat-log" aria-label="AI chat log">
+                            {chatMessages.length ? (
+                                chatMessages.map((item, index) => (
+                                    <div key={`${item.role}-${index}`} className={`ai-chat-message ai-chat-${item.role}`}>
+                                        <span>{item.role}</span>
+                                        <p>{item.content}</p>
+                                    </div>
+                                ))
+                            ) : (
+                                <div className="ai-empty-state">
+                                    <Bot size={18} aria-hidden="true" />
+                                    <span>No chat run yet.</span>
+                                </div>
+                            )}
+                        </div>
+                    </div>
+                </Panel>
+            </section>
+        </div>
+    );
+}

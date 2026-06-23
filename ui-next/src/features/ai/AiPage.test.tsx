@@ -1,0 +1,147 @@
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { App } from "../../app/App";
+
+function ok(data: unknown) {
+    return new Response(JSON.stringify({ ok: true, data }));
+}
+
+function chatStream(content: string) {
+    return new Response(
+        new ReadableStream({
+            start(controller) {
+                controller.enqueue(
+                    new TextEncoder().encode(
+                        `data: {"type":"llm_done","message":{"role":"assistant","content":"${content}"}}\n\n`,
+                    ),
+                );
+                controller.close();
+            },
+        }),
+        { headers: { "Content-Type": "text/event-stream" } },
+    );
+}
+
+const account = { accountId: "bot1", displayName: "Bot One", active: true, ownId: "111" };
+
+afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+});
+
+describe("AiPage", () => {
+    it("opens AI operations instead of the legacy placeholder", async () => {
+        vi.stubGlobal(
+            "fetch",
+            vi.fn(async (input: RequestInfo | URL) => {
+                const url = String(input);
+                if (url === "/accounts") return ok([account]);
+                if (url === "/phase1/invite-source-groups") return ok([]);
+                if (url === "/ui/llm/config") {
+                    return ok({
+                        provider: "openrouter",
+                        model: "openai/gpt-oss-120b:free",
+                        baseUrl: "https://openrouter.ai/api/v1",
+                        hasKey: false,
+                        keySource: "none",
+                        temperature: 0.2,
+                        openRouter: {},
+                    });
+                }
+                if (url.startsWith("/ui/llm/usage")) {
+                    return ok({
+                        totals: { requests: 3, failures: 1, totalTokens: 120 },
+                        today: { requests: 1, failures: 0, totalTokens: 40 },
+                        byProvider: {},
+                        recent: [],
+                    });
+                }
+                if (url === "/ui/mcp/status") return ok({ bot1: { connected: true, toolCount: 7 } });
+                return ok({});
+            }),
+        );
+
+        const user = userEvent.setup();
+        render(<App />);
+        await user.click(screen.getByRole("button", { name: "AI" }));
+
+        expect(await screen.findByRole("heading", { name: "AI Operations" })).toBeInTheDocument();
+        expect(screen.queryByRole("heading", { name: "Module đang được chuẩn bị" })).not.toBeInTheDocument();
+        expect(await screen.findByText(/3 requests/i)).toBeInTheDocument();
+        expect(await screen.findByText(/7 tools/i)).toBeInTheDocument();
+    });
+
+    it("saves provider config and runs a selected-account chat smoke", async () => {
+        const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+            const url = String(input);
+            if (url === "/accounts") return ok([account]);
+            if (url === "/phase1/invite-source-groups") return ok([]);
+            if (url === "/ui/llm/config" && init?.method !== "PUT") {
+                return ok({
+                    provider: "openrouter",
+                    model: "openai/gpt-oss-120b:free",
+                    baseUrl: "https://openrouter.ai/api/v1",
+                    hasKey: false,
+                    keySource: "none",
+                    temperature: 0.2,
+                    openRouter: {},
+                });
+            }
+            if (url === "/ui/llm/config" && init?.method === "PUT") {
+                expect(JSON.parse(String(init.body))).toMatchObject({
+                    provider: "openai",
+                    model: "gpt-4o-mini",
+                    apiKey: "sk-test",
+                });
+                return ok({
+                    provider: "openai",
+                    model: "gpt-4o-mini",
+                    baseUrl: "https://api.openai.com/v1",
+                    hasKey: true,
+                    keySource: "stored",
+                    temperature: 0.2,
+                    openRouter: {},
+                });
+            }
+            if (url.startsWith("/ui/llm/usage")) {
+                return ok({
+                    totals: { requests: 0, failures: 0, totalTokens: 0 },
+                    today: { requests: 0, failures: 0, totalTokens: 0 },
+                    byProvider: {},
+                    recent: [],
+                });
+            }
+            if (url === "/ui/mcp/status") return ok({});
+            if (url === "/ui/chat") return chatStream("Tra loi tu AI");
+            return ok({});
+        });
+        vi.stubGlobal("fetch", fetchMock);
+
+        const user = userEvent.setup();
+        render(<App />);
+        await user.click(screen.getByRole("button", { name: "AI" }));
+
+        await screen.findByRole("heading", { name: "AI Operations" });
+        await user.selectOptions(screen.getByLabelText(/Provider/i), "openai");
+        fireEvent.change(screen.getByLabelText(/Model/i), { target: { value: "gpt-4o-mini" } });
+        fireEvent.change(screen.getByLabelText(/API key/i), { target: { value: "sk-test" } });
+        await user.click(screen.getByRole("button", { name: /Save config/i }));
+
+        await waitFor(() => expect(screen.getByText(/Config saved/i)).toBeInTheDocument());
+
+        fireEvent.change(screen.getByLabelText(/Chat prompt/i), { target: { value: "Xin chao" } });
+        await user.click(screen.getByRole("button", { name: /Send chat/i }));
+
+        expect(await screen.findByText("Tra loi tu AI")).toBeInTheDocument();
+        await waitFor(() =>
+            expect(fetchMock).toHaveBeenCalledWith(
+                "/ui/chat",
+                expect.objectContaining({
+                    method: "POST",
+                    body: expect.stringContaining('"accountId":"bot1"'),
+                }),
+            ),
+        );
+    });
+});

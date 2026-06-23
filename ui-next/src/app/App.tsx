@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { AccountProvider } from "../features/accounts/AccountContext";
 import { AccountsPage } from "../features/accounts/AccountsPage";
+import { AiPage } from "../features/ai/AiPage";
 import { CampaignPage } from "../features/campaigns/CampaignPage";
 import { MessagesPage } from "../features/messages/MessagesPage";
 import type { AppRouteId } from "./routes";
@@ -17,6 +18,10 @@ function renderRoute(activeRoute: AppRouteId) {
 
     if (activeRoute === "messages") {
         return <MessagesPage />;
+    }
+
+    if (activeRoute === "ai") {
+        return <AiPage />;
     }
 
     return (
