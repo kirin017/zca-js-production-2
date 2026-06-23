@@ -3,6 +3,28 @@
 This file satisfies the local frontend audit skill requirement. Current guidance is kept in this file and
 `docs/DESIGN_SYSTEM_NOTES.md`; superseded frontend reports were moved to `docs/archive/legacy-reports/`.
 
+## UI Next Post Queue Handoff Addendum
+
+Date: 2026-06-24
+
+Requested scope: continue closing legacy post workflow parity by letting `/ui-next` open the filtered queue review
+immediately after creating queued group-post actions.
+
+Current state:
+
+- `/ui-next` can create `post_group` actions with `status: queued` through the existing action queue API.
+- Operators still have to manually switch to `Hàng đợi/Kiểm lỗi` and re-enter `campaign/type/status` filters after
+  queue creation.
+- Message and invite workflows now have safe queue handoffs, so `Đăng bài` should follow the same review pattern.
+
+Implementation direction:
+
+- Store created `post_group` action results from `createAction`.
+- Add `Mở hàng đợi post` only after at least one queue action is created.
+- Pass `campaignId`, `type: post_group`, and returned/fallback `status: queued` to the existing Queue workbench.
+- Keep all execution controls in Queue workbench. The post screen must not approve, run, or send actions.
+- Verify unrelated message actions are hidden by the queue filter and `/run-next` is not called.
+
 ## UI Next Invite Queue Handoff Addendum
 
 Date: 2026-06-24

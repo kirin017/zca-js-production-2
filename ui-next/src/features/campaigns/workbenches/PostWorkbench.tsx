@@ -1,13 +1,15 @@
 import { useEffect, useMemo, useState } from "react";
-import { CalendarClock, Library, ListPlus, RefreshCcw, Save, WandSparkles } from "lucide-react";
+import { CalendarClock, Library, ListChecks, ListPlus, RefreshCcw, Save, WandSparkles } from "lucide-react";
 import { ApiError } from "../../../shared/api/client";
 import { Badge, Button, Panel } from "../../../shared/ui";
 import { campaignApi } from "../campaignApi";
 import type {
+    ActionQueueItem,
     ContentReviewBatchResult,
     ContentReviewCellUpdate,
     ContentReviewLibraryItem,
     InviteSourceGroup,
+    QueueWorkbenchFilters,
     TemplateWorkbookGroup,
     TemplateWorkbookPlan,
     TemplateWorkbookScheduleRow,
@@ -24,6 +26,10 @@ import {
     templateVariableLookup,
     unresolvedTemplateTokens,
 } from "./workbenchUtils";
+
+type PostWorkbenchProps = {
+    onOpenQueueReview?: (filters: QueueWorkbenchFilters) => void;
+};
 
 function errorMessage(error: unknown) {
     return error instanceof ApiError ? error.message : String(error);
@@ -250,10 +256,21 @@ function templateRowsToTsv(headers: string[], rows: Record<string, string>[]) {
     ].join("\n");
 }
 
+function postQueueFiltersFromActions(actions: ActionQueueItem[], fallbackCampaignId: string): QueueWorkbenchFilters {
+    const action = actions.find((item) => item.type === "post_group") ?? actions[0];
+    const campaignId = action?.campaign_id || fallbackCampaignId;
+
+    return {
+        ...(campaignId ? { campaignId } : {}),
+        type: "post_group",
+        status: action?.status || "queued",
+    };
+}
+
 const defaultContentReviewRows = `${CONTENT_REVIEW_REQUIRED_HEADERS.join("\t")}\n`;
 const defaultPostTemplateRows = "Nhóm Zalo final\tCTA/chuyển đổi\n";
 
-export function PostWorkbench() {
+export function PostWorkbench({ onOpenQueueReview }: PostWorkbenchProps) {
     const [sheetUrl, setSheetUrl] = useState("");
     const [message, setMessage] = useState("Load workbook trước khi queue bài đăng.");
     const [draft, setDraft] = useState("[DEAL HÔM NAY] {{tên sản phẩm}} - giá {{giá deal}}");
@@ -277,6 +294,7 @@ export function PostWorkbench() {
     const [postTemplateSheetMessage, setPostTemplateSheetMessage] = useState("Paste dữ liệu hoặc nạp từ Sheet public.");
     const [postQueueMessage, setPostQueueMessage] = useState("Tải nhóm trước khi tạo hàng đợi đăng bài.");
     const [postQueueBusy, setPostQueueBusy] = useState(false);
+    const [lastPostQueueFilters, setLastPostQueueFilters] = useState<QueueWorkbenchFilters | undefined>();
     const [contentRowsText, setContentRowsText] = useState(defaultContentReviewRows);
     const [contentReviewMessage, setContentReviewMessage] = useState("Paste rows copied from Google Sheet.");
     const [contentReviewResult, setContentReviewResult] = useState<ContentReviewBatchResult | undefined>();
@@ -420,6 +438,8 @@ export function PostWorkbench() {
         setPostQueueBusy(true);
         let created = 0;
         const errors: string[] = [];
+        const createdActions: ActionQueueItem[] = [];
+        const campaignId = postCampaignId.trim();
         try {
             for (const groupId of selectedPostGroupIds) {
                 try {
@@ -430,12 +450,12 @@ export function PostWorkbench() {
                         parsedPostTemplateRows.rows,
                         postTemplateMatchColumn,
                     );
-                    await campaignApi.createAction({
+                    const action = await campaignApi.createAction({
                         type: "post_group",
                         account_id: accountId,
                         target_type: "group",
                         target_id: groupId,
-                        campaign_id: postCampaignId.trim() || undefined,
+                        campaign_id: campaignId || undefined,
                         payload: {
                             message: postText,
                             attachments,
@@ -444,12 +464,16 @@ export function PostWorkbench() {
                                 : {}),
                         },
                     });
+                    createdActions.push(action);
                     created += 1;
                 } catch (error) {
                     if (errors.length < 3) errors.push(`${groupId}: ${errorMessage(error)}`);
                 }
             }
             const suffix = errors.length ? ` Lỗi ${errors.length}: ${errors.join(" | ")}` : "";
+            setLastPostQueueFilters(
+                createdActions.length ? postQueueFiltersFromActions(createdActions, campaignId) : undefined,
+            );
             setPostQueueMessage(`Đã tạo ${created} job đăng bài chờ duyệt.${suffix}`);
         } finally {
             setPostQueueBusy(false);
@@ -843,7 +867,10 @@ export function PostWorkbench() {
                                 Campaign đăng bài
                                 <input
                                     value={postCampaignId}
-                                    onChange={(event) => setPostCampaignId(event.target.value)}
+                                    onChange={(event) => {
+                                        setPostCampaignId(event.target.value);
+                                        setLastPostQueueFilters(undefined);
+                                    }}
                                     placeholder="post_health_june"
                                 />
                             </label>
@@ -911,6 +938,15 @@ export function PostWorkbench() {
                             >
                                 Tạo hàng đợi chờ duyệt
                             </Button>
+                            {onOpenQueueReview && lastPostQueueFilters ? (
+                                <Button
+                                    icon={<ListChecks size={16} />}
+                                    onClick={() => onOpenQueueReview(lastPostQueueFilters)}
+                                    disabled={postQueueBusy}
+                                >
+                                    Mở hàng đợi post
+                                </Button>
+                            ) : null}
                         </div>
                         <p className="muted-text">{postQueueMessage}</p>
                     </div>

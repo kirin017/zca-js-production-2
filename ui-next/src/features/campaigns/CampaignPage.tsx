@@ -15,7 +15,7 @@ type CampaignWorkbenchOptions = {
 function renderWorkbench(goal: CampaignGoalId, options: CampaignWorkbenchOptions) {
     if (goal === "source-groups") return <SourceGroupsWorkbench />;
     if (goal === "invites") return <InviteWorkbench onOpenQueueReview={options.openQueueReview} />;
-    if (goal === "post") return <PostWorkbench />;
+    if (goal === "post") return <PostWorkbench onOpenQueueReview={options.openQueueReview} />;
     if (goal === "messages") return <MessageWorkbench onOpenQueueReview={options.openQueueReview} />;
     return <QueueWorkbench initialFilters={options.queueFilters} />;
 }

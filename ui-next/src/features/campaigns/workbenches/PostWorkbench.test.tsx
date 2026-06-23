@@ -746,4 +746,64 @@ describe("PostWorkbench", () => {
             expect.anything(),
         );
     });
+
+    it("opens queue review after creating post_group actions", async () => {
+        const openQueueReview = vi.fn();
+        const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+            const url = String(input);
+            if (url === "/phase1/invite-source-groups") {
+                return ok([
+                    {
+                        source_group_id: "src_match",
+                        source_group_name: "Nhom An Lanh",
+                        source_account: "bot_1",
+                    },
+                ]);
+            }
+            if (url === "/phase1/action-queue" && init?.method === "POST") {
+                const body = JSON.parse(String(init.body));
+                expect(body).toMatchObject({
+                    type: "post_group",
+                    account_id: "bot_1",
+                    target_type: "group",
+                    target_id: "src_match",
+                    campaign_id: "post_june",
+                });
+                return ok({
+                    action_id: "act_post",
+                    type: "post_group",
+                    status: "queued",
+                    account_id: "bot_1",
+                    campaign_id: "post_june",
+                    target_type: "group",
+                    target_id: "src_match",
+                });
+            }
+            if (url.includes("/run-next")) {
+                throw new Error(`Post queue handoff must not run actions: ${url}`);
+            }
+            return ok({ rows: [], counts: { generated: 0, saved: 0, skipped: 0, errors: 0 }, updates: [] });
+        });
+        vi.stubGlobal("fetch", fetchMock);
+
+        const user = userEvent.setup();
+        render(<PostWorkbench onOpenQueueReview={openQueueReview} />);
+
+        expect(await screen.findByText("Nhom An Lanh")).toBeInTheDocument();
+        fireEvent.change(screen.getByLabelText("Tài khoản đăng"), { target: { value: "bot_1" } });
+        fireEvent.change(screen.getByLabelText("Campaign đăng bài"), { target: { value: "post_june" } });
+        fireEvent.change(screen.getByLabelText("Nội dung đăng nhóm"), { target: { value: "Bai dang cho nhom" } });
+        await user.click(screen.getByLabelText("Chọn nhóm src_match"));
+        await user.click(screen.getByRole("button", { name: "Tạo hàng đợi chờ duyệt" }));
+
+        expect(await screen.findByText(/Đã tạo 1 job đăng bài chờ duyệt/i)).toBeInTheDocument();
+        await user.click(screen.getByRole("button", { name: /Mở hàng đợi post/i }));
+
+        expect(openQueueReview).toHaveBeenCalledWith({
+            campaignId: "post_june",
+            type: "post_group",
+            status: "queued",
+        });
+        expect(fetchMock).not.toHaveBeenCalledWith(expect.stringContaining("/run-next"), expect.anything());
+    });
 });

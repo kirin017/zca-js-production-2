@@ -209,4 +209,89 @@ describe("CampaignPage", () => {
         expect(screen.queryByText("act_post")).not.toBeInTheDocument();
         expect(fetchMock).not.toHaveBeenCalledWith(expect.stringContaining("/run-next"), expect.anything());
     });
+
+    it("opens the queue workbench filtered to created post_group actions", async () => {
+        const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+            const url = String(input);
+            if (url === "/phase1/invite-source-groups") {
+                return ok([
+                    {
+                        source_group_id: "src_post",
+                        source_group_name: "Nhom Dang Bai",
+                        source_account: "bot_1",
+                    },
+                ]);
+            }
+            if (url === "/phase1/action-queue" && init?.method === "POST") {
+                const body = JSON.parse(String(init.body));
+                expect(body).toMatchObject({
+                    type: "post_group",
+                    account_id: "bot_1",
+                    target_type: "group",
+                    target_id: "src_post",
+                    campaign_id: "post_june",
+                });
+                return ok({
+                    action_id: "act_post",
+                    type: "post_group",
+                    status: "queued",
+                    account_id: "bot_1",
+                    campaign_id: "post_june",
+                    target_type: "group",
+                    target_id: "src_post",
+                });
+            }
+            if (url === "/phase1/action-queue") {
+                return ok([
+                    {
+                        action_id: "act_post",
+                        type: "post_group",
+                        status: "queued",
+                        account_id: "bot_1",
+                        campaign_id: "post_june",
+                        target_type: "group",
+                        target_id: "src_post",
+                    },
+                    {
+                        action_id: "act_msg",
+                        type: "send_message",
+                        status: "queued",
+                        account_id: "bot_1",
+                        campaign_id: "mkt_queue",
+                        target_type: "user",
+                        target_id: "123",
+                    },
+                ]);
+            }
+            if (url.includes("/run-next")) {
+                throw new Error(`Post queue handoff must not run actions: ${url}`);
+            }
+            return ok([]);
+        });
+        vi.stubGlobal("fetch", fetchMock);
+
+        const user = userEvent.setup();
+        render(<CampaignPage />);
+
+        await user.click(screen.getByRole("button", { name: /Đăng bài/i }));
+        expect(await screen.findByText("Nhom Dang Bai")).toBeInTheDocument();
+        fireEvent.change(screen.getByLabelText("Tài khoản đăng"), { target: { value: "bot_1" } });
+        fireEvent.change(screen.getByLabelText("Campaign đăng bài"), { target: { value: "post_june" } });
+        fireEvent.change(screen.getByLabelText("Nội dung đăng nhóm"), { target: { value: "Bai dang cho nhom" } });
+        await user.click(screen.getByLabelText("Chọn nhóm src_post"));
+        await user.click(screen.getByRole("button", { name: "Tạo hàng đợi chờ duyệt" }));
+
+        expect(await screen.findByText(/Đã tạo 1 job đăng bài chờ duyệt/i)).toBeInTheDocument();
+        await user.click(screen.getByRole("button", { name: /Mở hàng đợi post/i }));
+
+        expect(await screen.findByRole("heading", { name: "Hàng đợi/Kiểm lỗi" })).toBeInTheDocument();
+        expect(screen.getByLabelText(/Campaign ID/i)).toHaveValue("post_june");
+        expect(screen.getByLabelText(/Lọc loại/i)).toHaveValue("post_group");
+        expect(screen.getByLabelText(/Lọc trạng thái/i)).toHaveValue("queued");
+        await waitFor(() => {
+            expect(screen.getByText("act_post")).toBeInTheDocument();
+        });
+        expect(screen.queryByText("act_msg")).not.toBeInTheDocument();
+        expect(fetchMock).not.toHaveBeenCalledWith(expect.stringContaining("/run-next"), expect.anything());
+    });
 });

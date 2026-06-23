@@ -6,6 +6,91 @@ artifacts.
 
 Date: 2026-06-23
 
+## UI Next Post Queue Handoff Workflow
+
+Date: 2026-06-24
+
+## Request Summary
+
+Continue integrating the legacy group-post workflow into `/ui-next` by opening the filtered queue review immediately
+after creating queued `post_group` actions.
+
+## Implementation Summary
+
+- Added an optional queue handoff callback to `PostWorkbench`.
+- Stored created `post_group` action results returned by `campaignApi.createAction`.
+- Added `Mở hàng đợi post`, shown only after at least one post action is created.
+- Connected `CampaignPage` so `Đăng bài` can open the existing Queue workbench with `campaignId`, `type: post_group`,
+  and `status: queued`.
+- Kept approval and execution out of the post composer; the workflow does not call `/run-next`.
+
+## Files Changed
+
+- `ui-next/src/features/campaigns/CampaignPage.tsx`
+- `ui-next/src/features/campaigns/CampaignPage.test.tsx`
+- `ui-next/src/features/campaigns/workbenches/PostWorkbench.tsx`
+- `ui-next/src/features/campaigns/workbenches/PostWorkbench.test.tsx`
+- `docs/FRONTEND_AUDIT.md`
+- `docs/FRONTEND_FINAL_REPORT.md`
+- `docs/frontend-qa/ui-next-post-queue-handoff-desktop-1440.png`
+- `docs/frontend-qa/ui-next-post-queue-handoff-tablet-768.png`
+- `docs/frontend-qa/ui-next-post-queue-handoff-mobile-390.png`
+
+## Validation Status
+
+- Targeted TDD check failed first because `Mở hàng đợi post` did not exist, then passed after implementation.
+- Campaign page integration test failed first because `PostWorkbench` was not receiving the queue callback, then passed
+  after wiring `CampaignPage`.
+- Full `ui-next` tests passed with 27 files and 133 tests.
+- Browser QA opened `http://localhost:3324/ui-next?qa=post-queue-handoff-2026-06-24`, mocked source groups and queue
+  APIs in-tab, then exercised `Đăng bài -> Tạo hàng đợi chờ duyệt -> Mở hàng đợi post`.
+- Browser QA verified `Campaign ID = post_june`, `Lọc loại = post_group`, `Lọc trạng thái = queued`, visible row
+  `act_post`, hidden unrelated row `act_msg`, and zero `/run-next` calls.
+- Desktop 1440x900, tablet 768x1024, and mobile 390x844 passed with no page-level horizontal overflow.
+
+## Commands Run And Results
+
+- `npm --prefix ui-next run test -- PostWorkbench.test.tsx`: failed first on the new handoff test, then passed.
+- `npm --prefix ui-next run test -- CampaignPage.test.tsx`: failed first on the new integration test, then passed.
+- `npm --prefix ui-next run test -- PostWorkbench.test.tsx CampaignPage.test.tsx`: passed, 18 tests.
+- `npm --prefix ui-next run test`: passed, 27 files and 133 tests.
+- `npm --prefix ui-next run build`: passed.
+- `bun run lint`: passed.
+- `bun run build`: passed; regenerated `src/apis.ts`.
+
+## Browser QA Evidence
+
+- Route checked: `http://localhost:3324/ui-next` -> `Chiến dịch` -> `Đăng bài` -> `Mở hàng đợi post`.
+- Verified create-action body:
+  - `type: post_group`.
+  - `account_id: bot_1`.
+  - `target_id: src_post`.
+  - `campaign_id: post_june`.
+  - `payload.message: Bai dang cho nhom`.
+- Verified Queue filters:
+  - `Campaign ID`: `post_june`.
+  - `Lọc loại`: `post_group`.
+  - `Lọc trạng thái`: `queued`.
+  - Visible table row: `act_post`.
+  - Hidden unrelated row: `act_msg`.
+- Screenshot evidence:
+  - `docs/frontend-qa/ui-next-post-queue-handoff-desktop-1440.png`
+  - `docs/frontend-qa/ui-next-post-queue-handoff-tablet-768.png`
+  - `docs/frontend-qa/ui-next-post-queue-handoff-mobile-390.png`
+
+## Accessibility And Production Checks
+
+- `Mở hàng đợi post` is a native button with visible text and a lucide icon.
+- The post composer keeps labeled inputs for account, campaign, group search, message, and attachments.
+- Queue filters remain labeled native inputs/selects after handoff.
+- The queue table remains inside the existing responsive horizontal table wrapper on mobile.
+- Browser console had 0 warnings and 0 errors during the checked workflow.
+
+## Known Limitations
+
+- Browser QA used mocked source group and queue responses to avoid creating real Zalo post actions.
+- This slice only opens the queue review. Approving and running post actions remain explicit Queue workbench actions.
+
 ## UI Next Invite Queue Handoff Workflow
 
 Date: 2026-06-24
