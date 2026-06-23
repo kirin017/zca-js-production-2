@@ -3,6 +3,29 @@
 This file satisfies the local frontend audit skill requirement. Current guidance is kept in this file and
 `docs/DESIGN_SYSTEM_NOTES.md`; superseded frontend reports were moved to `docs/archive/legacy-reports/`.
 
+## UI Next Queue Filtered Selection Addendum
+
+Date: 2026-06-24
+
+Requested scope: continue making `/ui-next` queue review usable after message campaign handoff by removing the need to
+find the table header checkbox before bulk review.
+
+Current state:
+
+- `/ui-next` can open `Hàng đợi/Kiểm lỗi` with campaign/type/status filters after creating a message queue.
+- Operators can approve selected queued actions, but selecting all currently filtered rows requires using the table
+  header checkbox, which is easy to miss on mobile and after horizontal table scrolling.
+- Legacy `/ui` has campaign-level queue controls; UI Next should preserve safety while making the filtered review path
+  efficient.
+
+Implementation direction:
+
+- Add `Chọn kết quả lọc` and `Bỏ chọn` controls to the existing queue bulk panel.
+- Reuse the already filtered visible action IDs instead of adding new backend behavior.
+- Keep approval explicit through the existing `Duyệt đã chọn` button.
+- Verify selecting filtered rows does not include hidden campaign/type/status results.
+- Verify this selection flow does not call run-next or send anything.
+
 ## UI Next Message Queue Handoff Addendum
 
 Date: 2026-06-24

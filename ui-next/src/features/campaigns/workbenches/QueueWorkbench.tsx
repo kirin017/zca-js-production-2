@@ -213,6 +213,12 @@ export function QueueWorkbench({ initialFilters = {} }: QueueWorkbenchProps) {
                     </div>
                     <div className="queue-bulk-panel">
                         <Badge tone={selectedCount ? "info" : "neutral"}>{selectedCount} đã chọn</Badge>
+                        <Button onClick={() => toggleVisible(true)} disabled={!visibleIds.length}>
+                            Chọn kết quả lọc
+                        </Button>
+                        <Button onClick={() => toggleVisible(false)} disabled={!selectedCount}>
+                            Bỏ chọn
+                        </Button>
                         <Button icon={<CheckCircle2 size={16} aria-hidden="true" />} onClick={approveSelected}>
                             Duyệt đã chọn
                         </Button>

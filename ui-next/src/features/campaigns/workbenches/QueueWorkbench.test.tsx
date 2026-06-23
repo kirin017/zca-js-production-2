@@ -139,4 +139,50 @@ describe("QueueWorkbench", () => {
             );
         });
     });
+
+    it("selects only filtered queue actions before bulk approval", async () => {
+        const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+            const url = String(input);
+            if (url === "/phase1/action-queue") return ok(queueItems);
+            if (url === "/phase1/action-queue/act_queued/approve") {
+                expect(JSON.parse(String(init?.body))).toEqual({});
+                return ok({ ...queueItems[0], status: "approved" });
+            }
+            if (url.includes("/approve")) {
+                throw new Error(`Unexpected approve call: ${url}`);
+            }
+            return ok({});
+        });
+        vi.stubGlobal("fetch", fetchMock);
+
+        const user = userEvent.setup();
+        render(
+            <QueueWorkbench
+                initialFilters={{ campaignId: "camp_june", status: "queued", type: "send_message" }}
+            />,
+        );
+
+        expect(await screen.findByText("act_queued")).toBeInTheDocument();
+        expect(screen.queryByText("act_approved")).not.toBeInTheDocument();
+        expect(screen.queryByText("act_failed")).not.toBeInTheDocument();
+
+        await user.click(screen.getByRole("button", { name: /Chọn kết quả lọc/i }));
+        expect(screen.getByText("1 đã chọn")).toBeInTheDocument();
+
+        await user.click(screen.getByRole("button", { name: /Duyệt đã chọn/i }));
+
+        await waitFor(() => {
+            expect(fetchMock).toHaveBeenCalledWith(
+                "/phase1/action-queue/act_queued/approve",
+                expect.objectContaining({
+                    method: "POST",
+                    body: JSON.stringify({}),
+                }),
+            );
+        });
+        expect(fetchMock).not.toHaveBeenCalledWith(
+            "/phase1/action-queue/run-next",
+            expect.objectContaining({ method: "POST" }),
+        );
+    });
 });

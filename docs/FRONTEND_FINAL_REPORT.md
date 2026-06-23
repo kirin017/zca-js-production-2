@@ -6,6 +6,80 @@ artifacts.
 
 Date: 2026-06-23
 
+## UI Next Queue Filtered Selection Workflow
+
+Date: 2026-06-24
+
+## Request Summary
+
+Continue making the new queue review usable by adding a visible way to select the currently filtered queue actions
+before bulk approval.
+
+## Implementation Summary
+
+- Added `Chọn kết quả lọc` to the queue bulk panel.
+- Added `Bỏ chọn` beside the existing selected-count badge and `Duyệt đã chọn` action.
+- Reused the existing filtered `visibleIds` list so hidden campaign/type/status results are not selected.
+- Kept bulk approval explicit; selecting filtered rows does not approve or run anything by itself.
+- Kept execution behavior unchanged: running still requires existing per-action or account run-next controls.
+
+## Files Changed
+
+- `ui-next/src/features/campaigns/workbenches/QueueWorkbench.tsx`
+- `ui-next/src/features/campaigns/workbenches/QueueWorkbench.test.tsx`
+- `docs/FRONTEND_AUDIT.md`
+- `docs/FRONTEND_FINAL_REPORT.md`
+- `docs/frontend-qa/ui-next-queue-select-filtered-desktop-1440.png`
+- `docs/frontend-qa/ui-next-queue-select-filtered-tablet-768.png`
+- `docs/frontend-qa/ui-next-queue-select-filtered-mobile-390.png`
+
+## Validation Status
+
+- Targeted TDD check failed first because `Chọn kết quả lọc` did not exist, then passed after implementation.
+- Browser QA opened `http://localhost:3324/ui-next`, selected `Chiến dịch -> Hàng đợi/Kiểm lỗi`, mocked queue rows,
+  filtered to `Campaign ID = mkt_queue`, `Lọc trạng thái = queued`, and `Lọc loại = send_message`.
+- Browser QA verified `Chọn kết quả lọc` selected only `act_msg`, did not include hidden `act_post`, and `Duyệt đã chọn`
+  called only `/phase1/action-queue/act_msg/approve`.
+- Browser QA verified no `/phase1/action-queue/run-next` calls during selection or approval.
+- Desktop 1440x900, tablet 768x1024, and mobile 390x844 passed with no page-level horizontal overflow, no clipped
+  controls, visible bulk controls, and zero console warnings/errors.
+
+## Commands Run And Results
+
+- `npm --prefix ui-next run test -- QueueWorkbench.test.tsx -t "selects only filtered"`: failed first, then passed.
+- `npm --prefix ui-next run test -- QueueWorkbench.test.tsx`: passed, 3 tests.
+- `npm --prefix ui-next run test`: passed, 27 files and 122 tests.
+- `npm --prefix ui-next run build`: passed; includes UI Next typecheck and Vite production build.
+- `bun run lint`: passed.
+- `bun run build`: passed; regenerated `src/apis.ts` with no content diff.
+
+## Browser QA Evidence
+
+- Route checked: `http://localhost:3324/ui-next` -> `Chiến dịch` -> `Hàng đợi/Kiểm lỗi`.
+- Verified filter state:
+  - `Campaign ID`: `mkt_queue`.
+  - `Lọc trạng thái`: `queued`.
+  - `Lọc loại`: `send_message`.
+- Verified selection state: `Chọn kết quả lọc` selected one visible action and `Bỏ chọn` remained available.
+- Verified approval state: `Đã duyệt 1/1 action đã chọn.` after approving.
+- Screenshot evidence:
+  - `docs/frontend-qa/ui-next-queue-select-filtered-desktop-1440.png`
+  - `docs/frontend-qa/ui-next-queue-select-filtered-tablet-768.png`
+  - `docs/frontend-qa/ui-next-queue-select-filtered-mobile-390.png`
+
+## Accessibility And Production Checks
+
+- New controls are native buttons with visible Vietnamese labels.
+- Disabled state is used when there are no visible rows or no selected rows.
+- The buttons live in the existing queue bulk panel, so they stay accessible before the wide table on mobile.
+- The selection flow does not call execution endpoints.
+
+## Known Limitations
+
+- This slice improves selecting and approving filtered review rows. It does not add direct campaign-level run controls
+  from the legacy UI; those should require a separate explicit safety design if added later.
+- Browser QA used mocked endpoint responses; no real Zalo send or queue mutation was executed.
+
 ## UI Next Message Queue Handoff Workflow
 
 Date: 2026-06-24
