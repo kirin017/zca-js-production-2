@@ -1,9 +1,20 @@
 import { useEffect, useState } from "react";
-import { Ban, CheckCircle2, Edit3, Eye, ListPlus, RefreshCcw, Save } from "lucide-react";
+import { Ban, CheckCircle2, Edit3, Eye, ListChecks, ListPlus, RefreshCcw, Save } from "lucide-react";
 import { ApiError } from "../../../shared/api/client";
 import { Badge, Button, Panel, TableWrap } from "../../../shared/ui";
 import { campaignApi } from "../campaignApi";
-import type { InviteCandidate, InviteSourceGroup, InviteTargetGroup } from "../campaignTypes";
+import type { InviteCandidate, InviteSourceGroup, InviteTargetGroup, QueueWorkbenchFilters } from "../campaignTypes";
+
+type InviteWorkbenchProps = {
+    onOpenQueueReview?: (filters: QueueWorkbenchFilters) => void;
+};
+
+type InviteQueueAction = {
+    campaign_id?: unknown;
+    campaignId?: unknown;
+    status?: unknown;
+    type?: unknown;
+};
 
 function errorMessage(error: unknown) {
     return error instanceof ApiError ? error.message : String(error);
@@ -55,7 +66,29 @@ function uniqueClusters(sourceGroups: InviteSourceGroup[], targetGroups: InviteT
     ).sort((left, right) => left.localeCompare(right));
 }
 
-export function InviteWorkbench() {
+function firstInviteQueueAction(result: Record<string, unknown>) {
+    const actions = result.actions;
+    if (!Array.isArray(actions)) return undefined;
+    return actions.find((action): action is InviteQueueAction => Boolean(action) && typeof action === "object");
+}
+
+function inviteQueueFiltersFromResult(result: Record<string, unknown>, fallbackCampaignId: string): QueueWorkbenchFilters {
+    const action = firstInviteQueueAction(result);
+    const campaignId =
+        (typeof action?.campaign_id === "string" && action.campaign_id)
+        || (typeof action?.campaignId === "string" && action.campaignId)
+        || fallbackCampaignId;
+    const type = typeof action?.type === "string" && action.type ? action.type : "send_message";
+    const status = typeof action?.status === "string" && action.status ? action.status : "approved";
+
+    return {
+        ...(campaignId ? { campaignId } : {}),
+        type,
+        status,
+    };
+}
+
+export function InviteWorkbench({ onOpenQueueReview }: InviteWorkbenchProps) {
     const [campaignId, setCampaignId] = useState("");
     const [statusFilter, setStatusFilter] = useState("");
     const [limit, setLimit] = useState("100");
@@ -77,6 +110,7 @@ export function InviteWorkbench() {
     const [busy, setBusy] = useState(false);
     const [sourceGroups, setSourceGroups] = useState<InviteSourceGroup[]>([]);
     const [targetGroups, setTargetGroups] = useState<InviteTargetGroup[]>([]);
+    const [lastInviteQueueFilters, setLastInviteQueueFilters] = useState<QueueWorkbenchFilters | undefined>();
 
     async function loadCandidates(successMessage?: string) {
         try {
@@ -312,6 +346,9 @@ export function InviteWorkbench() {
                 jitter_ms: Math.max(0, Number(enqueueJitterMs) || 0),
             });
             const enqueued = typeof result.enqueued === "number" ? result.enqueued : 0;
+            setLastInviteQueueFilters(
+                enqueued > 0 ? inviteQueueFiltersFromResult(result, campaignId.trim()) : undefined,
+            );
             await loadCandidates(`Đã xếp hàng ${enqueued} action approved; chưa chạy gửi.`);
         } catch (error) {
             setMessage(errorMessage(error));
@@ -342,7 +379,10 @@ export function InviteWorkbench() {
                         Campaign ID
                         <input
                             value={campaignId}
-                            onChange={(event) => setCampaignId(event.target.value)}
+                            onChange={(event) => {
+                                setCampaignId(event.target.value);
+                                setLastInviteQueueFilters(undefined);
+                            }}
                             placeholder="invite_pull_june"
                         />
                     </label>
@@ -514,6 +554,15 @@ export function InviteWorkbench() {
                     <Button variant="primary" icon={<ListPlus size={16} />} onClick={enqueueApproved} disabled={busy}>
                         Xếp hàng approved
                     </Button>
+                    {onOpenQueueReview && lastInviteQueueFilters ? (
+                        <Button
+                            icon={<ListChecks size={16} />}
+                            onClick={() => onOpenQueueReview(lastInviteQueueFilters)}
+                            disabled={busy}
+                        >
+                            Mở hàng đợi invite
+                        </Button>
+                    ) : null}
                 </div>
                 <TableWrap>
                     <table className="data-table invite-review-table">

@@ -6,6 +6,91 @@ artifacts.
 
 Date: 2026-06-23
 
+## UI Next Invite Queue Handoff Workflow
+
+Date: 2026-06-24
+
+## Request Summary
+
+Continue integrating the legacy invite workflow into `/ui-next` by letting operators open the filtered queue review
+immediately after enqueueing approved invite candidates.
+
+## Implementation Summary
+
+- Added an optional queue handoff callback to `InviteWorkbench`.
+- After `/phase1/invite-candidates/enqueue-approved` returns at least one action, the workbench stores queue filters
+  derived from the response action.
+- Added `Mở hàng đợi invite`, which opens `Hàng đợi/Kiểm lỗi` with `campaignId`, `type: send_message`, and
+  `status: approved`.
+- Connected `CampaignPage` so the invite workbench can reuse the existing Queue workbench handoff.
+- Kept execution out of the invite screen; the workflow does not call `/run-next`.
+
+## Files Changed
+
+- `ui-next/src/features/campaigns/CampaignPage.tsx`
+- `ui-next/src/features/campaigns/CampaignPage.test.tsx`
+- `ui-next/src/features/campaigns/workbenches/InviteWorkbench.tsx`
+- `ui-next/src/features/campaigns/workbenches/InviteWorkbench.test.tsx`
+- `docs/FRONTEND_AUDIT.md`
+- `docs/FRONTEND_FINAL_REPORT.md`
+- `docs/frontend-qa/ui-next-invite-queue-handoff-desktop-1440.png`
+- `docs/frontend-qa/ui-next-invite-queue-handoff-tablet-768.png`
+- `docs/frontend-qa/ui-next-invite-queue-handoff-mobile-390.png`
+
+## Validation Status
+
+- Targeted TDD check failed first because `Mở hàng đợi invite` did not exist, then passed after implementation.
+- Campaign page integration test failed first because `InviteWorkbench` was not receiving the queue callback, then
+  passed after wiring `CampaignPage`.
+- Full `ui-next` tests passed with 27 files and 131 tests.
+- Browser QA opened `http://localhost:3324/ui-next?qa=invite-queue-handoff-2026-06-24`, mocked the invite enqueue and
+  queue APIs in-tab, and exercised `Kéo thành viên -> Xếp hàng approved -> Mở hàng đợi invite`.
+- Browser QA verified `Campaign ID = invite_june`, `Lọc loại = send_message`, `Lọc trạng thái = approved`,
+  visible row `act_invite`, hidden row `act_post`, and zero `/run-next` calls.
+- Desktop 1440x900, tablet 768x1024, and mobile 390x844 passed with no page-level horizontal overflow.
+
+## Commands Run And Results
+
+- `npm --prefix ui-next run test -- InviteWorkbench.test.tsx`: failed first on the new handoff test, then passed.
+- `npm --prefix ui-next run test -- CampaignPage.test.tsx`: failed first on the new integration test, then passed.
+- `npm --prefix ui-next run test -- InviteWorkbench.test.tsx CampaignPage.test.tsx`: passed, 8 tests.
+- `npm --prefix ui-next run test`: passed, 27 files and 131 tests.
+- `npm --prefix ui-next run build`: passed.
+- `bun run lint`: passed.
+- `bun run build`: passed; regenerated `src/apis.ts`.
+
+## Browser QA Evidence
+
+- Route checked: `http://localhost:3324/ui-next` -> `Chiến dịch` -> `Kéo thành viên` -> `Mở hàng đợi invite`.
+- Verified enqueue body:
+  - `campaign_id: invite_june`.
+  - `account_id: bot_1`.
+  - `limit: 10`, `delay_ms: 15000`, `jitter_ms: 5000`.
+- Verified Queue filters:
+  - `Campaign ID`: `invite_june`.
+  - `Lọc loại`: `send_message`.
+  - `Lọc trạng thái`: `approved`.
+  - Visible table row: `act_invite`.
+  - Hidden unrelated row: `act_post`.
+- Screenshot evidence:
+  - `docs/frontend-qa/ui-next-invite-queue-handoff-desktop-1440.png`
+  - `docs/frontend-qa/ui-next-invite-queue-handoff-tablet-768.png`
+  - `docs/frontend-qa/ui-next-invite-queue-handoff-mobile-390.png`
+
+## Accessibility And Production Checks
+
+- `Mở hàng đợi invite` is a native button with visible text and a lucide icon.
+- Queue filters remain labeled native inputs/selects after handoff.
+- The queue table remains inside the existing responsive horizontal table wrapper on mobile.
+- Loading, empty, and success messaging reuse the existing workbench message panel.
+- Browser console had 0 warnings and 0 errors during the checked workflow.
+
+## Known Limitations
+
+- Browser QA used mocked invite and queue responses to avoid creating real queue actions.
+- The handoff follows the current backend behavior where approved invite workflow candidates create `send_message`
+  actions with `approved` status. It does not add `invite_group` execution behavior.
+
 ## UI Next Invite Cluster Mapping Workflow
 
 Date: 2026-06-24

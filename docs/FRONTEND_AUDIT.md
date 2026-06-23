@@ -3,6 +3,31 @@
 This file satisfies the local frontend audit skill requirement. Current guidance is kept in this file and
 `docs/DESIGN_SYSTEM_NOTES.md`; superseded frontend reports were moved to `docs/archive/legacy-reports/`.
 
+## UI Next Invite Queue Handoff Addendum
+
+Date: 2026-06-24
+
+Requested scope: continue closing legacy invite workflow parity by letting operators jump from invite candidate enqueue
+to the filtered queue review in `/ui-next`.
+
+Current state:
+
+- `/ui-next` can review invite candidates and call `/phase1/invite-candidates/enqueue-approved` safely without
+  passing `run: true`.
+- The backend enqueue-approved route creates `send_message` queue actions with `approved` status for invite workflow
+  candidates, while candidate rows move to `queued`.
+- After enqueue, operators still have to manually switch to `Hàng đợi/Kiểm lỗi` and re-enter campaign/type/status
+  filters, which is slow and error-prone during review.
+
+Implementation direction:
+
+- Derive the queue handoff filters from the enqueue response action when available.
+- Fallback to `campaignId` from the form, `type: send_message`, and `status: approved`, matching the current backend
+  invite workflow behavior.
+- Add a `Mở hàng đợi invite` button only after at least one action is enqueued.
+- Reuse the existing Queue workbench and filters; do not add approve/run behavior to the invite workbench.
+- Verify the handoff does not call `/run-next`, and unrelated campaigns/actions are hidden by the queue filters.
+
 ## UI Next Invite Cluster Mapping Addendum
 
 Date: 2026-06-24

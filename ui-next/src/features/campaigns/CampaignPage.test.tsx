@@ -112,4 +112,101 @@ describe("CampaignPage", () => {
         });
         expect(screen.queryByText("act_post")).not.toBeInTheDocument();
     });
+
+    it("opens the queue workbench filtered to enqueued invite workflow actions", async () => {
+        const inviteCandidate = {
+            candidate_id: "inv_queued",
+            recipient_id: "uid_queued",
+            recipient_display_name: "Tran Binh",
+            target_group_id: "tg_healthy",
+            target_group_name: "Nhom An Lanh",
+            target_link: "https://zalo.me/g/healthy",
+            sending_account_id: "bot_1",
+            campaign_id: "invite_june",
+            template_key: "invite_template",
+            message_text: "Chao Binh, minh moi ban vao nhom.",
+            approval_status: "approved",
+            risk_flags: [],
+        };
+        const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+            const url = String(input);
+            if (url === "/phase1/invite-source-groups" || url === "/phase1/invite-target-groups") return ok([]);
+            if (url === "/phase1/invite-candidates?limit=100") return ok([inviteCandidate]);
+            if (url === "/phase1/invite-candidates?campaign_id=invite_june&limit=100") {
+                return ok([{ ...inviteCandidate, action_id: "act_invite", approval_status: "queued" }]);
+            }
+            if (url === "/phase1/invite-candidates/enqueue-approved") {
+                expect(JSON.parse(String(init?.body))).toMatchObject({
+                    campaign_id: "invite_june",
+                    account_id: "bot_1",
+                });
+                return ok({
+                    requested: 1,
+                    enqueued: 1,
+                    actions: [
+                        {
+                            action_id: "act_invite",
+                            type: "send_message",
+                            status: "approved",
+                            account_id: "bot_1",
+                            campaign_id: "invite_june",
+                            target_type: "user",
+                            target_id: "uid_queued",
+                        },
+                    ],
+                    candidates: [{ ...inviteCandidate, action_id: "act_invite", approval_status: "queued" }],
+                    skipped: [],
+                });
+            }
+            if (url === "/phase1/action-queue") {
+                return ok([
+                    {
+                        action_id: "act_invite",
+                        type: "send_message",
+                        status: "approved",
+                        account_id: "bot_1",
+                        campaign_id: "invite_june",
+                        target_type: "user",
+                        target_id: "uid_queued",
+                    },
+                    {
+                        action_id: "act_post",
+                        type: "post_group",
+                        status: "approved",
+                        account_id: "bot_1",
+                        campaign_id: "post_june",
+                        target_type: "group",
+                        target_id: "gid_1",
+                    },
+                ]);
+            }
+            if (url.includes("/run-next")) {
+                throw new Error(`Invite queue handoff must not run actions: ${url}`);
+            }
+            return ok([]);
+        });
+        vi.stubGlobal("fetch", fetchMock);
+
+        const user = userEvent.setup();
+        render(<CampaignPage />);
+
+        await user.click(screen.getByRole("button", { name: /Kéo thành viên/i }));
+        expect(await screen.findByText("Tran Binh")).toBeInTheDocument();
+        fireEvent.change(screen.getByLabelText(/Campaign ID/i), { target: { value: "invite_june" } });
+        fireEvent.change(screen.getByLabelText(/Tài khoản enqueue/i), { target: { value: "bot_1" } });
+
+        await user.click(screen.getByRole("button", { name: /Xếp hàng approved/i }));
+        expect(await screen.findByText(/Đã xếp hàng 1 action approved/i)).toBeInTheDocument();
+        await user.click(screen.getByRole("button", { name: /Mở hàng đợi invite/i }));
+
+        expect(await screen.findByRole("heading", { name: "Hàng đợi/Kiểm lỗi" })).toBeInTheDocument();
+        expect(screen.getByLabelText(/Campaign ID/i)).toHaveValue("invite_june");
+        expect(screen.getByLabelText(/Lọc loại/i)).toHaveValue("send_message");
+        expect(screen.getByLabelText(/Lọc trạng thái/i)).toHaveValue("approved");
+        await waitFor(() => {
+            expect(screen.getByText("act_invite")).toBeInTheDocument();
+        });
+        expect(screen.queryByText("act_post")).not.toBeInTheDocument();
+        expect(fetchMock).not.toHaveBeenCalledWith(expect.stringContaining("/run-next"), expect.anything());
+    });
 });

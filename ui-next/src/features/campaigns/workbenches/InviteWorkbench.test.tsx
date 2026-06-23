@@ -258,4 +258,61 @@ describe("InviteWorkbench", () => {
         );
         expect(fetchMock).not.toHaveBeenCalledWith(expect.stringContaining("/run-next"), expect.anything());
     });
+
+    it("opens queue review for invite workflow actions after enqueue-approved", async () => {
+        const openQueueReview = vi.fn();
+        const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+            const url = String(input);
+            if (url === "/phase1/invite-candidates?limit=100") return ok([approvedCandidate]);
+            if (url === "/phase1/invite-candidates?campaign_id=invite_june&limit=100") {
+                return ok([{ ...approvedCandidate, action_id: "act_invite", approval_status: "queued" }]);
+            }
+            if (url === "/phase1/invite-source-groups" || url === "/phase1/invite-target-groups") return ok([]);
+            if (url === "/phase1/invite-candidates/enqueue-approved") {
+                expect(JSON.parse(String(init?.body))).toMatchObject({
+                    campaign_id: "invite_june",
+                    account_id: "bot_1",
+                });
+                return ok({
+                    requested: 1,
+                    enqueued: 1,
+                    actions: [
+                        {
+                            action_id: "act_invite",
+                            type: "send_message",
+                            status: "approved",
+                            account_id: "bot_1",
+                            campaign_id: "invite_june",
+                        },
+                    ],
+                    candidates: [{ ...approvedCandidate, action_id: "act_invite", approval_status: "queued" }],
+                    skipped: [],
+                });
+            }
+            if (url.includes("/run-next")) {
+                throw new Error(`Invite queue handoff must not run actions: ${url}`);
+            }
+            return ok([]);
+        });
+        vi.stubGlobal("fetch", fetchMock);
+
+        const user = userEvent.setup();
+        render(<InviteWorkbench onOpenQueueReview={openQueueReview} />);
+
+        expect(await screen.findByText("Tran Binh")).toBeInTheDocument();
+        fireEvent.change(screen.getByLabelText(/Campaign ID/i), { target: { value: "invite_june" } });
+        fireEvent.change(screen.getByLabelText(/Tài khoản enqueue/i), { target: { value: "bot_1" } });
+
+        await user.click(screen.getByRole("button", { name: /Xếp hàng approved/i }));
+        expect(await screen.findByText(/Đã xếp hàng 1 action approved/i)).toBeInTheDocument();
+
+        await user.click(screen.getByRole("button", { name: /Mở hàng đợi invite/i }));
+
+        expect(openQueueReview).toHaveBeenCalledWith({
+            campaignId: "invite_june",
+            type: "send_message",
+            status: "approved",
+        });
+        expect(fetchMock).not.toHaveBeenCalledWith(expect.stringContaining("/run-next"), expect.anything());
+    });
 });
