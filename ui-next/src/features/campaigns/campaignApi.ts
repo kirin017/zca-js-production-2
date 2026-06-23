@@ -13,6 +13,7 @@ import type {
     MessageCampaignDryRunRequest,
     MessageCampaignQueueResult,
     MessageCampaignDryRunResult,
+    MessageCampaignStatsResponse,
     Phase1Dashboard,
     TemplateSheetRowsRequest,
     TemplateSheetRowsResult,
@@ -128,4 +129,9 @@ export const campaignApi = {
             method: "POST",
             body: { ...body, dry_run: false, auto_approve: false },
         }),
+
+    messageCampaignStats: (campaignId?: string) =>
+        apiRequest<MessageCampaignStatsResponse>(
+            campaignId ? `/phase1/message-campaigns/${encodeURIComponent(campaignId)}` : "/phase1/message-campaigns",
+        ),
 };

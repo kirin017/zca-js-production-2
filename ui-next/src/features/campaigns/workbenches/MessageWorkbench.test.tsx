@@ -224,4 +224,52 @@ describe("MessageWorkbench", () => {
             }),
         );
     });
+
+    it("loads read-only message campaign stats without approving or running actions", async () => {
+        const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+            const url = String(input);
+            if (url === "/phase1/message-campaigns/mkt_queue") {
+                expect(init?.method).toBe("GET");
+                return ok({
+                    campaign_id: "mkt_queue",
+                    total: 6,
+                    unique_targets: 5,
+                    pending: 3,
+                    sent: 2,
+                    failed: 1,
+                    skipped: 0,
+                    by_status: { queued: 2, approved: 1, success: 2, failed: 1 },
+                    by_account: [
+                        { account_id: "bot1", total: 4, pending: 2, sent: 2, failed: 0 },
+                        { account_id: "bot2", total: 2, pending: 1, sent: 0, failed: 1 },
+                    ],
+                    updated_at: "2026-06-24T08:01:00.000Z",
+                });
+            }
+            if (url.includes("/approve") || url.includes("/run-next") || init?.method === "POST") {
+                throw new Error(`Stats refresh must stay read-only: ${url}`);
+            }
+            return ok({});
+        });
+        vi.stubGlobal("fetch", fetchMock);
+
+        const user = userEvent.setup();
+        render(<MessageWorkbench />);
+
+        fireEvent.change(screen.getByLabelText(/Campaign ID/i), { target: { value: "mkt_queue" } });
+        await user.click(screen.getByRole("button", { name: /Làm mới số liệu/i }));
+
+        const stats = await screen.findByLabelText("Số liệu chiến dịch tin nhắn");
+        expect(within(stats).getByText("mkt_queue")).toBeInTheDocument();
+        expect(within(stats).getByText("5 mục tiêu / 6 action")).toBeInTheDocument();
+        expect(within(stats).getByText("3 đang chờ")).toBeInTheDocument();
+        expect(within(stats).getByText("2 đã gửi")).toBeInTheDocument();
+        expect(within(stats).getByText("1 lỗi")).toBeInTheDocument();
+        expect(within(stats).getByText("bot1")).toBeInTheDocument();
+        expect(within(stats).getByText("2 chờ / 2 gửi / 0 lỗi")).toBeInTheDocument();
+        expect(fetchMock).not.toHaveBeenCalledWith(
+            expect.stringContaining("/phase1/action-queue/run-next"),
+            expect.anything(),
+        );
+    });
 });

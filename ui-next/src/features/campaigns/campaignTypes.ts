@@ -263,6 +263,38 @@ export type MessageCampaignQueueResult = {
     auto_approve?: boolean;
 };
 
+export type MessageCampaignAccountStats = {
+    account_id: string;
+    display_name?: string;
+    total?: number;
+    by_status?: Record<string, number>;
+    pending?: number;
+    sent?: number;
+    failed?: number;
+};
+
+export type MessageCampaignStats = {
+    campaign_id: string;
+    total?: number;
+    unique_targets?: number;
+    by_status?: Record<string, number>;
+    by_account?: MessageCampaignAccountStats[];
+    templates?: Record<string, number>;
+    pending?: number;
+    sent?: number;
+    failed?: number;
+    skipped?: number;
+    created_at?: string;
+    updated_at?: string;
+};
+
+export type MessageCampaignStatsResponse =
+    | MessageCampaignStats
+    | {
+        total_campaigns?: number;
+        campaigns?: MessageCampaignStats[];
+    };
+
 export type MessageCampaignAccountPlan = {
     account_id: string;
     assigned?: number;

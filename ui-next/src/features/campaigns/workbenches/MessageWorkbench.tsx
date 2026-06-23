@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { RefreshCw } from "lucide-react";
 import { ApiError } from "../../../shared/api/client";
 import { Badge, Button, Panel, TableWrap } from "../../../shared/ui";
 import { campaignApi } from "../campaignApi";
@@ -6,6 +7,8 @@ import type {
     MessageCampaignDryRunRequest,
     MessageCampaignDryRunResult,
     MessageCampaignQueueResult,
+    MessageCampaignStats,
+    MessageCampaignStatsResponse,
     QueueWorkbenchFilters,
 } from "../campaignTypes";
 import { parseTemplateRowsText, templateVariableLookup, unresolvedTemplateTokens } from "./workbenchUtils";
@@ -32,6 +35,29 @@ function uidFromTemplateRow(row: Record<string, string>) {
     return uidKeys.map((key) => templateVariableLookup(row, key)?.trim()).find(Boolean);
 }
 
+function isMessageCampaignStats(stats: MessageCampaignStatsResponse): stats is MessageCampaignStats {
+    return "campaign_id" in stats;
+}
+
+function messageCampaignStatsItems(stats?: MessageCampaignStatsResponse): MessageCampaignStats[] {
+    if (!stats) return [];
+    if (isMessageCampaignStats(stats)) return stats.campaign_id ? [stats] : [];
+    return stats.campaigns ?? [];
+}
+
+function selectMessageCampaignStats(stats: MessageCampaignStatsResponse | undefined, campaignId: string) {
+    const campaigns = messageCampaignStatsItems(stats);
+    const normalizedCampaignId = campaignId.trim();
+    if (!normalizedCampaignId) return campaigns[0];
+    return campaigns.find((campaign) => campaign.campaign_id === normalizedCampaignId) ?? campaigns[0];
+}
+
+function formatDateTime(value?: string) {
+    if (!value) return "Chưa có";
+    const parsed = new Date(value);
+    return Number.isNaN(parsed.getTime()) ? value : parsed.toLocaleString("vi-VN");
+}
+
 export function MessageWorkbench({ onOpenQueueReview }: MessageWorkbenchProps) {
     const [campaignId, setCampaignId] = useState("");
     const [uidsText, setUidsText] = useState("");
@@ -43,8 +69,10 @@ export function MessageWorkbench({ onOpenQueueReview }: MessageWorkbenchProps) {
     const [attachmentPathsText, setAttachmentPathsText] = useState("");
     const [result, setResult] = useState<MessageCampaignDryRunResult | undefined>();
     const [queueResult, setQueueResult] = useState<MessageCampaignQueueResult | undefined>();
+    const [campaignStats, setCampaignStats] = useState<MessageCampaignStatsResponse | undefined>();
     const [message, setMessage] = useState("Nhập audience và chạy dry-run trước khi tạo queue.");
     const [busy, setBusy] = useState(false);
+    const [statsBusy, setStatsBusy] = useState(false);
     const parsedTemplateRows = useMemo(() => parseTemplateRowsText(templateRowsText), [templateRowsText]);
     const rowUids = useMemo(
         () => Array.from(new Set(parsedTemplateRows.rows.map(uidFromTemplateRow).filter((uid): uid is string => Boolean(uid)))),
@@ -61,6 +89,7 @@ export function MessageWorkbench({ onOpenQueueReview }: MessageWorkbenchProps) {
         ...(parsedTemplateRows.rows[0] ?? {}),
     };
     const unresolved = unresolvedTemplateTokens(template, sampleTemplateVariables);
+    const selectedCampaignStats = selectMessageCampaignStats(campaignStats, campaignId);
 
     function buildMessageCampaignRequest(): MessageCampaignDryRunRequest | undefined {
         const uids = parseLines(uidsText);
@@ -94,6 +123,24 @@ export function MessageWorkbench({ onOpenQueueReview }: MessageWorkbenchProps) {
             ...(attachmentPaths.length ? { attachment_paths: attachmentPaths } : {}),
             ...(parsedTemplateRows.rows.length ? { template_rows: parsedTemplateRows.rows } : {}),
         };
+    }
+
+    async function refreshCampaignStats() {
+        setStatsBusy(true);
+        try {
+            const nextStats = await campaignApi.messageCampaignStats(campaignId.trim() || undefined);
+            const selectedStats = selectMessageCampaignStats(nextStats, campaignId);
+            setCampaignStats(nextStats);
+            setMessage(
+                selectedStats
+                    ? `Đã tải số liệu campaign ${selectedStats.campaign_id}.`
+                    : "Chưa có hàng đợi chiến dịch tin nhắn.",
+            );
+        } catch (error) {
+            setMessage(errorMessage(error));
+        } finally {
+            setStatsBusy(false);
+        }
     }
 
     async function runDryRun() {
@@ -221,6 +268,13 @@ export function MessageWorkbench({ onOpenQueueReview }: MessageWorkbenchProps) {
                         <Button onClick={createMessageCampaignQueue} disabled={busy}>
                             Tạo hàng đợi chờ duyệt
                         </Button>
+                        <Button
+                            icon={<RefreshCw size={16} aria-hidden="true" />}
+                            onClick={refreshCampaignStats}
+                            disabled={statsBusy}
+                        >
+                            Làm mới số liệu
+                        </Button>
                     </div>
                 </div>
             </Panel>
@@ -230,6 +284,69 @@ export function MessageWorkbench({ onOpenQueueReview }: MessageWorkbenchProps) {
                 ) : (
                     <div className="validation-success">Template đã sẵn sàng dry-run.</div>
                 )}
+                {selectedCampaignStats ? (
+                    <div className="message-campaign-stats" aria-label="Số liệu chiến dịch tin nhắn">
+                        <header>
+                            <div>
+                                <h3>Số liệu chiến dịch</h3>
+                                <p className="muted-text">{selectedCampaignStats.campaign_id}</p>
+                            </div>
+                            <Badge tone={selectedCampaignStats.pending ? "warning" : "success"}>
+                                {selectedCampaignStats.pending ?? 0} đang chờ
+                            </Badge>
+                        </header>
+                        <div className="content-review-summary">
+                            <Badge tone="info">
+                                {selectedCampaignStats.unique_targets ?? 0} mục tiêu / {selectedCampaignStats.total ?? 0} action
+                            </Badge>
+                            <Badge tone={selectedCampaignStats.sent ? "success" : "neutral"}>
+                                {selectedCampaignStats.sent ?? 0} đã gửi
+                            </Badge>
+                            <Badge tone={selectedCampaignStats.failed ? "danger" : "neutral"}>
+                                {selectedCampaignStats.failed ?? 0} lỗi
+                            </Badge>
+                            <Badge tone={selectedCampaignStats.skipped ? "warning" : "neutral"}>
+                                {selectedCampaignStats.skipped ?? 0} bỏ qua
+                            </Badge>
+                        </div>
+                        <p className="muted-text">
+                            queued {selectedCampaignStats.by_status?.queued ?? 0} / approved{" "}
+                            {selectedCampaignStats.by_status?.approved ?? 0} / running{" "}
+                            {selectedCampaignStats.by_status?.running ?? 0} · cập nhật{" "}
+                            {formatDateTime(selectedCampaignStats.updated_at)}
+                        </p>
+                        {selectedCampaignStats.by_account?.length ? (
+                            <TableWrap>
+                                <table className="data-table message-campaign-table">
+                                    <thead>
+                                        <tr>
+                                            <th>Account</th>
+                                            <th>Total</th>
+                                            <th>Trạng thái</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {selectedCampaignStats.by_account.slice(0, 8).map((account) => (
+                                            <tr key={account.account_id}>
+                                                <td>
+                                                    {account.display_name || account.account_id}
+                                                    {account.display_name ? <span>{account.account_id}</span> : null}
+                                                </td>
+                                                <td>{account.total ?? 0}</td>
+                                                <td>
+                                                    {account.pending ?? 0} chờ / {account.sent ?? 0} gửi /{" "}
+                                                    {account.failed ?? 0} lỗi
+                                                </td>
+                                            </tr>
+                                        ))}
+                                    </tbody>
+                                </table>
+                            </TableWrap>
+                        ) : null}
+                    </div>
+                ) : campaignStats ? (
+                    <p className="muted-text">Chưa có hàng đợi chiến dịch tin nhắn.</p>
+                ) : null}
                 {result ? (
                     <div className="message-campaign-preview">
                         <div className="content-review-summary" aria-label="Message campaign dry-run summary">

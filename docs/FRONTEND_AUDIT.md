@@ -3,6 +3,31 @@
 This file satisfies the local frontend audit skill requirement. Current guidance is kept in this file and
 `docs/DESIGN_SYSTEM_NOTES.md`; superseded frontend reports were moved to `docs/archive/legacy-reports/`.
 
+## UI Next Message Campaign Stats Addendum
+
+Date: 2026-06-24
+
+Requested scope: continue integrating safe legacy message-campaign support into `/ui-next` by adding read-only campaign
+stats before operators review or approve queued sends.
+
+Current state:
+
+- Legacy `/ui` can refresh message-campaign stats from `/phase1/message-campaigns` or
+  `/phase1/message-campaigns/:campaignId`.
+- `/ui-next` can dry-run message campaigns, create safe review queues, and open the queue workbench with filters.
+- `/ui-next` still does not show campaign-level totals, pending/sent/failed counts, or per-account stats after a queue
+  exists, so operators must infer queue health from the broad action queue table.
+
+Implementation direction:
+
+- Add a typed read-only API wrapper for message-campaign stats.
+- Add `Làm mới số liệu` to `Chiến dịch -> Nhắn tin`.
+- If a Campaign ID is present, fetch that specific campaign; otherwise fetch the campaign list and show the newest
+  available campaign.
+- Render campaign total targets/actions, pending/sent/failed/skipped counts, status breakdown, updated time, and
+  per-account rows.
+- Keep approve/run campaign-level routes out of this slice. Verify refresh does not call POST, approve, or run-next.
+
 ## UI Next Queue Filter Summary Addendum
 
 Date: 2026-06-24

@@ -6,6 +6,90 @@ artifacts.
 
 Date: 2026-06-23
 
+## UI Next Message Campaign Stats Workflow
+
+Date: 2026-06-24
+
+## Request Summary
+
+Continue integrating legacy message-campaign functionality into `/ui-next` by adding a safe read-only stats panel for
+queued message campaigns.
+
+## Implementation Summary
+
+- Added typed support for `GET /phase1/message-campaigns` and `GET /phase1/message-campaigns/:campaignId`.
+- Added `Làm mới số liệu` in `Chiến dịch -> Nhắn tin`.
+- Rendered campaign total targets/actions, pending/sent/failed/skipped counts, status breakdown, updated time, and
+  per-account stats.
+- Kept the slice read-only. No approve, run-next, or message send behavior was added.
+- Added responsive styling for the stats panel header and reused existing badges/table wrappers.
+
+## Files Changed
+
+- `ui-next/src/features/campaigns/campaignApi.ts`
+- `ui-next/src/features/campaigns/campaignApi.test.ts`
+- `ui-next/src/features/campaigns/campaignTypes.ts`
+- `ui-next/src/features/campaigns/workbenches/MessageWorkbench.tsx`
+- `ui-next/src/features/campaigns/workbenches/MessageWorkbench.test.tsx`
+- `ui-next/src/styles.css`
+- `docs/FRONTEND_AUDIT.md`
+- `docs/FRONTEND_FINAL_REPORT.md`
+- `docs/frontend-qa/ui-next-message-campaign-stats-desktop-1440.png`
+- `docs/frontend-qa/ui-next-message-campaign-stats-tablet-768.png`
+- `docs/frontend-qa/ui-next-message-campaign-stats-mobile-390.png`
+
+## Validation Status
+
+- Targeted TDD checks failed first because `campaignApi.messageCampaignStats` and `Làm mới số liệu` did not exist,
+  then passed after implementation.
+- Browser QA opened `http://localhost:3324/ui-next`, selected `Chiến dịch -> Nhắn tin`, mocked message-campaign stats,
+  entered `Campaign ID = mkt_queue`, and clicked `Làm mới số liệu`.
+- Browser QA verified only `GET /phase1/message-campaigns/mkt_queue` was called.
+- Browser QA verified no POST calls, no `/approve` calls, and no `/run-next` calls during stats refresh.
+- Browser QA verified visible stats: `mkt_queue`, `5 mục tiêu / 6 action`, `3 đang chờ`, `2 đã gửi`, `1 lỗi`, and
+  account rows including `bot1` with `2 chờ / 2 gửi / 0 lỗi`.
+- Empty-state QA verified an empty stats list shows `Chưa có hàng đợi chiến dịch tin nhắn.`
+- Error-state QA verified a mocked stats API failure surfaces `message stats unavailable for QA`; the forced 500 console
+  entry was classified as test-induced, with no unexpected console warnings/errors.
+- Desktop 1440x900, tablet 768x1024, and mobile 390x844 passed with no page-level horizontal overflow and visible stats.
+
+## Commands Run And Results
+
+- `npm --prefix ui-next run test -- campaignApi.test.ts -t "loads message campaign stats"`: failed first, then passed.
+- `npm --prefix ui-next run test -- MessageWorkbench.test.tsx -t "loads read-only message campaign stats"`: failed
+  first, then passed.
+- `npm --prefix ui-next run test -- campaignApi.test.ts MessageWorkbench.test.tsx`: passed, 16 tests.
+- `npm --prefix ui-next run test`: passed, 27 files and 125 tests.
+- `npm --prefix ui-next run build`: initially failed on union narrowing, then passed after adding an explicit type
+  predicate.
+- `bun run lint`: passed.
+- `bun run build`: passed; regenerated `src/apis.ts` with no content diff.
+
+## Browser QA Evidence
+
+- Route checked: `http://localhost:3324/ui-next` -> `Chiến dịch` -> `Nhắn tin`.
+- Verified stats refresh state:
+  - `Campaign ID`: `mkt_queue`.
+  - Endpoint: `GET /phase1/message-campaigns/mkt_queue`.
+  - Write calls: none.
+- Screenshot evidence:
+  - `docs/frontend-qa/ui-next-message-campaign-stats-desktop-1440.png`
+  - `docs/frontend-qa/ui-next-message-campaign-stats-tablet-768.png`
+  - `docs/frontend-qa/ui-next-message-campaign-stats-mobile-390.png`
+
+## Accessibility And Production Checks
+
+- The stats panel has an accessible label: `Số liệu chiến dịch tin nhắn`.
+- Refresh is a native button with a visible label and refresh icon.
+- Campaign input remains a labeled form control.
+- The account stats table stays inside the existing horizontal table wrapper on mobile.
+
+## Known Limitations
+
+- Browser QA used mocked stats responses; no real Zalo send or queue mutation was executed.
+- This slice does not port legacy campaign-level approve/run controls. Those remain intentionally out of scope pending a
+  separate safety design.
+
 ## UI Next Queue Filter Summary Workflow
 
 Date: 2026-06-24

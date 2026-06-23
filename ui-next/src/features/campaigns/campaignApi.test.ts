@@ -275,6 +275,39 @@ describe("campaignApi", () => {
         );
     });
 
+    it("loads message campaign stats for a selected campaign", async () => {
+        const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+            if (String(input) === "/phase1/message-campaigns/mkt_queue") {
+                return new Response(
+                    JSON.stringify({
+                        ok: true,
+                        data: {
+                            campaign_id: "mkt_queue",
+                            total: 6,
+                            unique_targets: 5,
+                            pending: 3,
+                            sent: 2,
+                            failed: 1,
+                            skipped: 0,
+                            by_status: { queued: 2, approved: 1, success: 2, failed: 1 },
+                            by_account: [{ account_id: "bot1", total: 4, pending: 2, sent: 2, failed: 0 }],
+                        },
+                    }),
+                );
+            }
+            return new Response(JSON.stringify({ ok: true, data: {} }));
+        });
+        vi.stubGlobal("fetch", fetchMock);
+
+        await expect(campaignApi.messageCampaignStats("mkt_queue")).resolves.toEqual(
+            expect.objectContaining({ campaign_id: "mkt_queue", total: 6, pending: 3 }),
+        );
+        expect(fetchMock).toHaveBeenCalledWith(
+            "/phase1/message-campaigns/mkt_queue",
+            expect.objectContaining({ method: "GET" }),
+        );
+    });
+
     it("updates an invite candidate message before queueing", async () => {
         const fetchMock = vi.fn(
             async () =>

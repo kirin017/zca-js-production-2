@@ -1278,6 +1278,25 @@ textarea {
     gap: 14px;
 }
 
+.message-campaign-stats {
+    display: grid;
+    gap: 10px;
+    margin-top: 14px;
+}
+
+.message-campaign-stats header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.message-campaign-stats h3,
+.message-campaign-stats p {
+    margin: 0;
+}
+
 .message-campaign-table {
     min-width: 480px;
 }
