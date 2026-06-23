@@ -6,6 +6,89 @@ artifacts.
 
 Date: 2026-06-23
 
+## UI Next Queue Filter Summary Workflow
+
+Date: 2026-06-24
+
+## Request Summary
+
+Continue making the new queue review workflow usable by showing a compact summary of the currently filtered queue
+results before operators select or approve rows.
+
+## Implementation Summary
+
+- Added a `Tóm tắt kết quả lọc` region below the queue bulk controls.
+- Shows `Kết quả lọc X/Y action`, queued count inside the active filter, and failed/blocked count inside the active
+  filter.
+- Reused existing `Badge` styling and the wrapping bulk-panel layout so the controls stay compact on mobile.
+- Left global KPI cards unchanged; they still show whole-queue health, while the new summary explains the filtered
+  table state.
+- Did not add or change any execution behavior. The summary is read-only and does not call approve or run-next.
+
+## Files Changed
+
+- `ui-next/src/features/campaigns/workbenches/QueueWorkbench.tsx`
+- `ui-next/src/features/campaigns/workbenches/QueueWorkbench.test.tsx`
+- `ui-next/src/styles.css`
+- `docs/FRONTEND_AUDIT.md`
+- `docs/FRONTEND_FINAL_REPORT.md`
+- `docs/frontend-qa/ui-next-queue-filter-summary-desktop-1440.png`
+- `docs/frontend-qa/ui-next-queue-filter-summary-tablet-768.png`
+- `docs/frontend-qa/ui-next-queue-filter-summary-mobile-390.png`
+
+## Validation Status
+
+- Targeted TDD check failed first because `Tóm tắt kết quả lọc` did not exist, then passed after implementation.
+- Browser QA opened `http://localhost:3324/ui-next`, selected `Chiến dịch -> Hàng đợi/Kiểm lỗi`, mocked three queue
+  rows, filtered to `Campaign ID = mkt_queue`, `Lọc trạng thái = queued`, and `Lọc loại = send_message`.
+- Browser QA verified summary text: `Kết quả lọc 1/3 action`, `1 queued trong lọc`, and `0 lỗi/chặn trong lọc`.
+- Browser QA verified `act_post` was hidden by the filter, `Chọn kết quả lọc` selected only one visible action, and
+  `Duyệt đã chọn` called only `/phase1/action-queue/act_msg/approve`.
+- Browser QA verified no `/phase1/action-queue/run-next` calls during summary, selection, or approval checks.
+- Empty-state QA verified search with no matching action shows `Kết quả lọc 0/3 action` and `Không có action phù hợp.`
+- Error-state QA verified a mocked queue API failure shows `queue unavailable for QA` and `Kết quả lọc 0/0 action`;
+  the forced 500 console entry was classified as test-induced, with no unexpected console warnings/errors.
+- Desktop 1440x900, tablet 768x1024, and mobile 390x844 passed with no page-level horizontal overflow, visible summary
+  badges, visible bulk controls, and table overflow contained inside `.table-wrap`.
+
+## Commands Run And Results
+
+- `npm --prefix ui-next run test -- QueueWorkbench.test.tsx -t "summarizes filtered"`: failed first, then passed.
+- `npm --prefix ui-next run test -- QueueWorkbench.test.tsx`: passed, 4 tests.
+- `npm --prefix ui-next run test`: passed, 27 files and 123 tests.
+- `npm --prefix ui-next run build`: passed; includes UI Next typecheck and Vite production build.
+- `bun run lint`: passed.
+- `bun run build`: passed; regenerated `src/apis.ts` with no content diff.
+
+## Browser QA Evidence
+
+- Route checked: `http://localhost:3324/ui-next` -> `Chiến dịch` -> `Hàng đợi/Kiểm lỗi`.
+- Verified filter state:
+  - `Campaign ID`: `mkt_queue`.
+  - `Lọc trạng thái`: `queued`.
+  - `Lọc loại`: `send_message`.
+- Verified result summary:
+  - `Kết quả lọc 1/3 action`.
+  - `1 queued trong lọc`.
+  - `0 lỗi/chặn trong lọc`.
+- Screenshot evidence:
+  - `docs/frontend-qa/ui-next-queue-filter-summary-desktop-1440.png`
+  - `docs/frontend-qa/ui-next-queue-filter-summary-tablet-768.png`
+  - `docs/frontend-qa/ui-next-queue-filter-summary-mobile-390.png`
+
+## Accessibility And Production Checks
+
+- The new summary region has an accessible label: `Tóm tắt kết quả lọc`.
+- The visible text uses native badge text, not icon-only controls.
+- Existing labeled form inputs and native buttons remain unchanged.
+- The summary wraps at small widths and stays above the wide queue table on mobile.
+
+## Known Limitations
+
+- Browser QA used mocked endpoint responses; no real Zalo queue mutation or send was executed.
+- The mocked happy-path approval reload kept the test row visually queued because the mock source data stayed static;
+  production behavior depends on the backend returning refreshed action statuses.
+
 ## UI Next Queue Filtered Selection Workflow
 
 Date: 2026-06-24

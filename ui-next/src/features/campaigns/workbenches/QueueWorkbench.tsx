@@ -128,6 +128,12 @@ export function QueueWorkbench({ initialFilters = {} }: QueueWorkbenchProps) {
     const pendingCount = (counts.queued ?? 0) + (counts.approved ?? 0);
     const doneCount = counts.success ?? 0;
     const failedCount = (counts.failed ?? 0) + (counts.blocked ?? 0);
+    const filteredCounts = filtered.reduce<Record<string, number>>((acc, item) => {
+        acc[item.status] = (acc[item.status] ?? 0) + 1;
+        return acc;
+    }, {});
+    const filteredQueuedCount = filteredCounts.queued ?? 0;
+    const filteredIssueCount = (filteredCounts.failed ?? 0) + (filteredCounts.blocked ?? 0);
 
     function toggleSelected(actionId: string, checked: boolean) {
         setSelectedIds((current) => {
@@ -222,6 +228,17 @@ export function QueueWorkbench({ initialFilters = {} }: QueueWorkbenchProps) {
                         <Button icon={<CheckCircle2 size={16} aria-hidden="true" />} onClick={approveSelected}>
                             Duyệt đã chọn
                         </Button>
+                    </div>
+                    <div className="queue-filter-summary" aria-label="Tóm tắt kết quả lọc">
+                        <Badge tone={filtered.length === items.length ? "neutral" : "info"}>
+                            Kết quả lọc {filtered.length}/{items.length} action
+                        </Badge>
+                        <Badge tone={filteredQueuedCount ? "warning" : "neutral"}>
+                            {filteredQueuedCount} queued trong lọc
+                        </Badge>
+                        <Badge tone={filteredIssueCount ? "danger" : "neutral"}>
+                            {filteredIssueCount} lỗi/chặn trong lọc
+                        </Badge>
                     </div>
                     <div className="queue-kpi-grid" aria-label="Tóm tắt hàng đợi">
                         <button type="button" onClick={() => setStatus(status === "queued" ? "" : "queued")}>

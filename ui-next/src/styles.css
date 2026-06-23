@@ -1058,7 +1058,8 @@ textarea {
     width: 28%;
 }
 
-.queue-bulk-panel {
+.queue-bulk-panel,
+.queue-filter-summary {
     display: flex;
     flex-wrap: wrap;
     align-items: center;

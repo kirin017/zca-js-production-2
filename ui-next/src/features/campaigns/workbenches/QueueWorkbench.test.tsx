@@ -53,6 +53,27 @@ afterEach(() => {
 });
 
 describe("QueueWorkbench", () => {
+    it("summarizes filtered queue results separately from global queue totals", async () => {
+        const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+            const url = String(input);
+            if (url === "/phase1/action-queue") return ok(queueItems);
+            return ok({});
+        });
+        vi.stubGlobal("fetch", fetchMock);
+
+        render(
+            <QueueWorkbench
+                initialFilters={{ campaignId: "camp_june", status: "queued", type: "send_message" }}
+            />,
+        );
+
+        const summary = await screen.findByLabelText("Tóm tắt kết quả lọc");
+        expect(within(summary).getByText("Kết quả lọc 1/3 action")).toBeInTheDocument();
+        expect(within(summary).getByText("1 queued trong lọc")).toBeInTheDocument();
+        expect(within(summary).getByText("0 lỗi/chặn trong lọc")).toBeInTheDocument();
+        expect(screen.getByText("1 chờ + 1 đã duyệt")).toBeInTheDocument();
+    });
+
     it("filters queue items, bulk-approves selected queued actions, and opens JSON detail", async () => {
         const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
             const url = String(input);

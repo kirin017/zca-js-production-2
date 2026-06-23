@@ -3,6 +3,32 @@
 This file satisfies the local frontend audit skill requirement. Current guidance is kept in this file and
 `docs/DESIGN_SYSTEM_NOTES.md`; superseded frontend reports were moved to `docs/archive/legacy-reports/`.
 
+## UI Next Queue Filter Summary Addendum
+
+Date: 2026-06-24
+
+Requested scope: continue making `/ui-next` queue review usable after message-campaign handoff and filtered bulk
+selection by making the active filtered result count visible.
+
+Current state:
+
+- `/ui-next` can open `Hàng đợi/Kiểm lỗi` with campaign/type/status filters and select only the currently filtered
+  actions.
+- The KPI cards still summarize the full queue. For example, `Đang chờ` can include hidden post or invite actions
+  while the table is filtered to one message campaign.
+- Operators reviewing a campaign need a compact signal that the table is showing `X/Y` queue actions before selecting
+  or approving.
+
+Implementation direction:
+
+- Add a small `Tóm tắt kết quả lọc` region below the queue bulk controls.
+- Show filtered total versus global total, queued count inside the current filter, and failed/blocked count inside the
+  current filter.
+- Reuse the existing `Badge` pattern and wrapping bulk-panel layout instead of introducing a new component.
+- Keep global KPI cards unchanged so operators can still see total queue health.
+- Verify the summary updates with campaign/type/status/search filters and does not call approve, run-next, or send
+  endpoints by itself.
+
 ## UI Next Queue Filtered Selection Addendum
 
 Date: 2026-06-24
