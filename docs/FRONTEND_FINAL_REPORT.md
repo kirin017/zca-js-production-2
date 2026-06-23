@@ -6,6 +6,79 @@ artifacts.
 
 Date: 2026-06-23
 
+## UI Next Source Group Management Workflow
+
+## Request Summary
+
+Continue closing parity gaps in `/ui-next` by making `Chiến dịch -> Nguồn nhóm` support source-group create/edit,
+quick review updates, target mapping, and delete from the new console.
+
+## Implementation Summary
+
+- Loaded target groups alongside source groups and hid internal CDTET targets from mapping selectors.
+- Added source-group form controls for status, priority, and target mapping.
+- Added row-level quick update controls for status, priority, and mapping, plus explicit edit and delete actions.
+- Added source-group summary badges and a full-width management layout so the table is readable on desktop while
+  remaining horizontally scrollable on tablet/mobile.
+- Added runtime guards so unexpected non-array target/source responses cannot crash the app shell.
+
+## Files Changed
+
+- `ui-next/src/features/campaigns/campaignApi.test.ts`
+- `ui-next/src/features/campaigns/campaignTypes.ts`
+- `ui-next/src/features/campaigns/workbenches/SourceGroupsWorkbench.tsx`
+- `ui-next/src/features/campaigns/workbenches/SourceGroupsWorkbench.test.tsx`
+- `ui-next/src/styles.css`
+- `docs/FRONTEND_AUDIT.md`
+- `docs/FRONTEND_FINAL_REPORT.md`
+- `docs/frontend-qa/ui-next-source-groups-management-desktop-1440.png`
+- `docs/frontend-qa/ui-next-source-groups-management-tablet-768.png`
+- `docs/frontend-qa/ui-next-source-groups-management-mobile-390.png`
+
+## Validation Status
+
+- Targeted TDD checks failed first against missing target labels/row controls and linkless edit handling, then passed
+  with 11 tests.
+- Full UI test suite passed after adding response-shape guards for shell-level fallback mocks.
+- Browser QA mocked source/target group endpoints, exercised create, quick priority/status/mapping updates, edit, and
+  delete.
+- Desktop 1440x900, tablet 768x1024, and mobile 390x844 passed with no console warnings/errors, no page-level
+  horizontal overflow, no undersized controls, and internal CDTET target text hidden.
+
+## Commands Run And Results
+
+- `npm --prefix ui-next run test -- src/features/campaigns/campaignApi.test.ts src/features/campaigns/workbenches/SourceGroupsWorkbench.test.tsx`: failed first, then passed with 11 tests.
+- `npm --prefix ui-next run test`: passed, 27 files and 103 tests.
+- `npm --prefix ui-next run build`: passed; includes UI Next typecheck.
+- `bun run lint`: passed.
+- `bun run build`: passed.
+
+## Browser QA Evidence
+
+- Route checked: `http://localhost:3324/ui-next` -> `Chiến dịch` -> `Nguồn nhóm`.
+- Verified source-group requests:
+  - `POST /phase1/invite-source-groups` with link, name, `status`, `priority`, and `matched_target_group_id`.
+  - `PATCH /phase1/invite-source-groups/src_1` for priority, status, mapping, and edit form updates.
+  - `DELETE /phase1/invite-source-groups/src_1`.
+- Screenshot evidence:
+  - `docs/frontend-qa/ui-next-source-groups-management-desktop-1440.png`
+  - `docs/frontend-qa/ui-next-source-groups-management-tablet-768.png`
+  - `docs/frontend-qa/ui-next-source-groups-management-mobile-390.png`
+
+## Accessibility And Production Checks
+
+- Form fields use visible labels.
+- Row controls use action-specific accessible names such as `Sửa src_1` and `Xóa src_1`.
+- Internal CDTET targets are not rendered in mapping selectors.
+- The wide management table stays bounded by the table wrapper on narrow screens.
+
+## Known Limitations
+
+- Browser QA used mocked source/target endpoints; no live source-group data was mutated.
+- Bulk import/source scoring workflows remain in their existing legacy/backend surfaces.
+
+Date: 2026-06-23
+
 ## UI Next Messages Background Sync Queue
 
 ## Request Summary

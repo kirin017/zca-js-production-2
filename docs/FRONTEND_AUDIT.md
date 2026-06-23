@@ -3,6 +3,30 @@
 This file satisfies the local frontend audit skill requirement. Current guidance is kept in this file and
 `docs/DESIGN_SYSTEM_NOTES.md`; superseded frontend reports were moved to `docs/archive/legacy-reports/`.
 
+## UI Next Source Group Management Addendum
+
+Date: 2026-06-23
+
+Requested scope: continue integrating legacy Campaign source-group management into `/ui-next`, focused on making
+`Chiến dịch -> Nguồn nhóm` usable for operator review and MKT/ops planning without returning to the old console.
+
+Current state:
+
+- `/ui-next` could load and create source groups, but could not edit, delete, quick-update status/priority, or map
+  source groups to target groups.
+- Legacy `/ui` already exposes source-group CRUD controls, priority/status selectors, and target mapping while blocking
+  internal CDTET targets from mapping lists.
+- Without target-group labels and review controls, operators still need the old console to validate source quality
+  before invite or content workflows.
+
+Implementation direction:
+
+- Load source and target groups together and filter internal CDTET targets from selectable mapping options.
+- Add create/edit form fields for status, priority, and target mapping while preserving existing backend CRUD routes.
+- Add review-table quick updates for status, priority, and mapping plus explicit edit/delete row controls.
+- Keep the table inside a horizontal scroll wrapper on tablet/mobile, and make the Source Groups workbench full-width on
+  desktop so source, mapping, metrics, and actions are scannable.
+
 ## UI Next Messages Background Sync Addendum
 
 Date: 2026-06-23

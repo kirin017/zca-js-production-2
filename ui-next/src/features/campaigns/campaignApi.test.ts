@@ -40,6 +40,43 @@ describe("campaignApi", () => {
         );
     });
 
+    it("updates and deletes a source group through existing routes", async () => {
+        const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+            const url = String(input);
+            if (url.includes("src%2F1")) {
+                return new Response(
+                    JSON.stringify({
+                        ok: true,
+                        data: { deleted: true, source_group_id: "src/1", groups: [] },
+                    }),
+                );
+            }
+
+            return new Response(
+                JSON.stringify({
+                    ok: true,
+                    data: { group: { source_group_id: "src/1", priority: "High" }, groups: [] },
+                }),
+            );
+        });
+        vi.stubGlobal("fetch", fetchMock);
+
+        await campaignApi.updateSourceGroup("src/1", { priority: "High", matched_target_group_id: "tg2" });
+        await campaignApi.deleteSourceGroup("src/1");
+
+        expect(fetchMock).toHaveBeenCalledWith(
+            "/phase1/invite-source-groups/src%2F1",
+            expect.objectContaining({
+                method: "PATCH",
+                body: JSON.stringify({ priority: "High", matched_target_group_id: "tg2" }),
+            }),
+        );
+        expect(fetchMock).toHaveBeenCalledWith(
+            "/phase1/invite-source-groups/src%2F1",
+            expect.objectContaining({ method: "DELETE" }),
+        );
+    });
+
     it("generates content review rows through the new review route", async () => {
         const fetchMock = vi.fn(
             async () =>

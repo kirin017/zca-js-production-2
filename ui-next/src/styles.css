@@ -861,7 +861,8 @@ textarea {
 }
 
 .invite-filter-grid,
-.invite-enqueue-grid {
+.invite-enqueue-grid,
+.source-group-form-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 12px;
@@ -958,6 +959,26 @@ textarea {
 
 .queue-review-table {
     min-width: 1180px;
+}
+
+.source-group-filter-row {
+    align-items: end;
+}
+
+.source-group-workbench {
+    grid-template-columns: 1fr;
+}
+
+.source-group-workbench > .ui-panel:first-child .form-stack {
+    max-width: 920px;
+}
+
+.source-group-table {
+    min-width: 1080px;
+}
+
+.source-group-table select {
+    min-width: 150px;
 }
 
 .queue-review-table strong {
@@ -1783,7 +1804,8 @@ textarea {
     }
 
     .invite-filter-grid,
-    .invite-enqueue-grid {
+    .invite-enqueue-grid,
+    .source-group-form-grid {
         grid-template-columns: 1fr;
     }
 

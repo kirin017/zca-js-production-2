@@ -28,6 +28,7 @@ export type InviteTargetGroup = {
     target_group_name?: string;
     target_link?: string;
     canonical_cluster?: string;
+    owner_account?: string;
     is_link_enabled?: boolean;
 };
 
