@@ -6,6 +6,83 @@ artifacts.
 
 Date: 2026-06-23
 
+## UI Next Queue Run Confirmation Workflow
+
+Date: 2026-06-24
+
+## Request Summary
+
+Continue integrating the remaining legacy workflows safely by making `/ui-next` queue execution require a deliberate
+confirmation before any `run-next` call is sent.
+
+## Implementation Summary
+
+- Added a local pending-run state to `QueueWorkbench` for explicit row actions and account `Run next`.
+- Changed row `Chạy` so the first click only arms `Xác nhận chạy {action_id}` and updates the validation message.
+- Changed account `Run next` so the first click only arms `Xác nhận run next` for the typed account ID.
+- Kept the second click on the same target as the only path that posts to `/phase1/action-queue/run-next`.
+- Cleared pending confirmations after queue reloads, successful/failed run attempts, and account input changes.
+
+## Files Changed
+
+- `ui-next/src/features/campaigns/workbenches/QueueWorkbench.tsx`
+- `ui-next/src/features/campaigns/workbenches/QueueWorkbench.test.tsx`
+- `docs/FRONTEND_AUDIT.md`
+- `docs/FRONTEND_FINAL_REPORT.md`
+- `docs/frontend-qa/ui-next-queue-run-confirmation-desktop-1440.png`
+- `docs/frontend-qa/ui-next-queue-run-confirmation-tablet-768.png`
+- `docs/frontend-qa/ui-next-queue-run-confirmation-mobile-390.png`
+
+## Validation Status
+
+- TDD check failed first because one `Chạy act_approved` click still posted to `/run-next`, then passed after adding
+  pending confirmation.
+- Full `ui-next` tests passed with 27 files and 133 tests.
+- UI-next build, repo lint, and full repo build passed.
+- Browser QA opened `http://localhost:3324/ui-next?qa=queue-run-confirmation-2026-06-24`, mocked only the action queue
+  endpoints in-tab, then exercised `Chiến dịch -> Hàng đợi/Kiểm lỗi`.
+- Browser QA verified first clicks made zero new run calls, second clicks posted `{ action_id: "act_approved" }` and
+  `{ account_id: "acc_2" }`, and the buttons reset to the non-confirming labels afterward.
+- Desktop 1440x900, tablet 768x1024, and mobile 390x844 passed with no page-level horizontal overflow.
+
+## Commands Run And Results
+
+- `npm --prefix ui-next run test -- QueueWorkbench.test.tsx`: failed first, then passed.
+- `npm --prefix ui-next run test`: passed, 27 files and 133 tests.
+- `npm --prefix ui-next run build`: passed.
+- `bun run lint`: passed.
+- `bun run build`: passed; regenerated `src/apis.ts`.
+
+## Browser QA Evidence
+
+- Route checked: `http://localhost:3324/ui-next` -> `Chiến dịch` -> `Hàng đợi/Kiểm lỗi`.
+- Verified explicit action flow:
+  - First `Chạy act_approved` click: no `/phase1/action-queue/run-next` call.
+  - Confirmation copy: `Xác nhận chạy act_approved`.
+  - Second `Xác nhận chạy act_approved` click: posted `{ action_id: "act_approved" }`.
+- Verified account flow:
+  - First `Run next` click with `acc_2`: no new `/phase1/action-queue/run-next` call.
+  - Confirmation copy: `Xác nhận run next cho acc_2`.
+  - Second `Xác nhận run next` click: posted `{ account_id: "acc_2" }`.
+- Screenshot evidence:
+  - `docs/frontend-qa/ui-next-queue-run-confirmation-desktop-1440.png`
+  - `docs/frontend-qa/ui-next-queue-run-confirmation-tablet-768.png`
+  - `docs/frontend-qa/ui-next-queue-run-confirmation-mobile-390.png`
+
+## Accessibility And Production Checks
+
+- Confirmation controls remain native buttons with visible text and stable `aria-label` values that include the action
+  ID for row runs.
+- The danger button variant is reused for armed run confirmations instead of introducing a new visual pattern.
+- Account, campaign, status, type, and search controls keep native labels.
+- The queue table remains inside the existing responsive horizontal scroll wrapper on small screens.
+- Browser console had 0 warnings and 0 errors during the checked workflow.
+
+## Known Limitations
+
+- Browser QA used mocked action queue responses to avoid running real Zalo actions.
+- This slice adds a front-end confirmation guard; backend authorization and queue execution semantics are unchanged.
+
 ## UI Next Post Queue Handoff Workflow
 
 Date: 2026-06-24

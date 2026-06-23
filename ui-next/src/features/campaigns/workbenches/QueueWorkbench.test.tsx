@@ -117,7 +117,7 @@ describe("QueueWorkbench", () => {
         expect(screen.getByText(/"message": "Xin chao An"/i)).toBeInTheDocument();
     });
 
-    it("runs an explicit action separately from account run-next", async () => {
+    it("requires confirmation before running an explicit action or account run-next", async () => {
         const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
             const url = String(input);
             if (url === "/phase1/action-queue") return ok(queueItems);
@@ -133,32 +133,67 @@ describe("QueueWorkbench", () => {
         render(<QueueWorkbench />);
 
         expect(await screen.findByText("act_approved")).toBeInTheDocument();
+        const runNextCalls = () =>
+            fetchMock.mock.calls.filter(([input]) => String(input) === "/phase1/action-queue/run-next");
         const row = screen.getByText("act_approved").closest("tr");
         expect(row).toBeTruthy();
 
         await user.click(within(row as HTMLElement).getByRole("button", { name: /Chạy act_approved/i }));
+        expect(runNextCalls()).toHaveLength(0);
+        expect(screen.getByText(/Xác nhận chạy act_approved/i)).toBeInTheDocument();
+
+        await user.click(within(row as HTMLElement).getByRole("button", { name: /Xác nhận chạy act_approved/i }));
         await waitFor(() => {
-            expect(fetchMock).toHaveBeenCalledWith(
+            expect(runNextCalls()).toEqual(
+                expect.arrayContaining([
+                    expect.arrayContaining([
+                        "/phase1/action-queue/run-next",
+                        expect.objectContaining({
+                            method: "POST",
+                            body: JSON.stringify({ action_id: "act_approved" }),
+                        }),
+                    ]),
+                ]),
+            );
+        });
+
+        expect(runNextCalls()).toHaveLength(1);
+
+        fireEvent.change(screen.getByLabelText(/Account ID để run-next/i), { target: { value: "acc_2" } });
+        await user.click(screen.getByRole("button", { name: /^Run next$/i }));
+        expect(runNextCalls()).toHaveLength(1);
+        expect(screen.getByText(/Xác nhận run next cho acc_2/i)).toBeInTheDocument();
+
+        await user.click(screen.getByRole("button", { name: /^Xác nhận run next$/i }));
+        await waitFor(() => {
+            expect(runNextCalls()).toEqual(
+                expect.arrayContaining([
+                    expect.arrayContaining([
+                        "/phase1/action-queue/run-next",
+                        expect.objectContaining({
+                            method: "POST",
+                            body: JSON.stringify({ account_id: "acc_2" }),
+                        }),
+                    ]),
+                ]),
+            );
+        });
+        expect(runNextCalls()).toEqual([
+            expect.arrayContaining([
                 "/phase1/action-queue/run-next",
                 expect.objectContaining({
                     method: "POST",
                     body: JSON.stringify({ action_id: "act_approved" }),
                 }),
-            );
-        });
-
-        fireEvent.change(screen.getByLabelText(/Account ID để run-next/i), { target: { value: "acc_2" } });
-        await user.click(screen.getByRole("button", { name: /^Run next$/i }));
-
-        await waitFor(() => {
-            expect(fetchMock).toHaveBeenCalledWith(
+            ]),
+            expect.arrayContaining([
                 "/phase1/action-queue/run-next",
                 expect.objectContaining({
                     method: "POST",
                     body: JSON.stringify({ account_id: "acc_2" }),
                 }),
-            );
-        });
+            ]),
+        ]);
     });
 
     it("selects only filtered queue actions before bulk approval", async () => {

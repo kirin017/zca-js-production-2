@@ -3,6 +3,29 @@
 This file satisfies the local frontend audit skill requirement. Current guidance is kept in this file and
 `docs/DESIGN_SYSTEM_NOTES.md`; superseded frontend reports were moved to `docs/archive/legacy-reports/`.
 
+## UI Next Queue Run Confirmation Addendum
+
+Date: 2026-06-24
+
+Requested scope: continue integrating legacy workflow parity by hardening the `/ui-next` queue execution controls now
+that invite and post flows can hand operators directly into `Hàng đợi/Kiểm lỗi`.
+
+Current state:
+
+- The Queue workbench is the only UI-next surface that can intentionally run queued or approved actions.
+- Row-level `Chạy` and account-level `Run next` controls post directly to `/phase1/action-queue/run-next` on the first
+  click.
+- Recent queue handoffs make it faster to reach this screen, which raises the cost of an accidental execution click.
+
+Implementation direction:
+
+- Add a local pending confirmation state for either an explicit `action_id` run or an account `run-next` run.
+- Make the first click show a clear confirmation message and danger-state button without calling `/run-next`.
+- Make the second click on the same target perform the existing run API call and clear the pending confirmation.
+- Clear stale pending confirmations after queue refresh/load, successful execution, failed execution, or account input
+  changes.
+- Preserve the existing queue table, filters, bulk approval, and horizontal table-scroll behavior.
+
 ## UI Next Post Queue Handoff Addendum
 
 Date: 2026-06-24

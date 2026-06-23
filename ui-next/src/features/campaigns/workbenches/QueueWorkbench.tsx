@@ -32,6 +32,23 @@ type QueueWorkbenchProps = {
     initialFilters?: QueueWorkbenchFilters;
 };
 
+type PendingRun =
+    | {
+          mode: "action";
+          actionId: string;
+      }
+    | {
+          mode: "account";
+          accountId: string;
+      };
+
+function isSamePendingRun(current: PendingRun | undefined, next: PendingRun) {
+    if (!current || current.mode !== next.mode) return false;
+    if (current.mode === "action" && next.mode === "action") return current.actionId === next.actionId;
+    if (current.mode === "account" && next.mode === "account") return current.accountId === next.accountId;
+    return false;
+}
+
 export function QueueWorkbench({ initialFilters = {} }: QueueWorkbenchProps) {
     const [items, setItems] = useState<ActionQueueItem[]>([]);
     const [status, setStatus] = useState(initialFilters.status ?? "");
@@ -41,12 +58,14 @@ export function QueueWorkbench({ initialFilters = {} }: QueueWorkbenchProps) {
     const [search, setSearch] = useState(initialFilters.search ?? "");
     const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
     const [detailId, setDetailId] = useState("");
+    const [pendingRun, setPendingRun] = useState<PendingRun>();
     const [message, setMessage] = useState("Tải hàng đợi để kiểm lỗi và chạy từng account.");
 
     async function loadQueue(successMessage?: string) {
         try {
             const data = await campaignApi.actionQueue();
             setItems(data);
+            setPendingRun(undefined);
             setSelectedIds((current) => new Set([...current].filter((id) => data.some((item) => item.action_id === id))));
             setMessage(successMessage ?? `Đã tải ${data.length} action.`);
         } catch (error) {
@@ -59,24 +78,42 @@ export function QueueWorkbench({ initialFilters = {} }: QueueWorkbenchProps) {
     }, []);
 
     async function runNext() {
-        if (!accountId.trim()) {
+        const trimmedAccountId = accountId.trim();
+        if (!trimmedAccountId) {
+            setPendingRun(undefined);
             setMessage("Nhập account id trước khi chạy action tiếp theo.");
             return;
         }
+        const nextRun: PendingRun = { mode: "account", accountId: trimmedAccountId };
+        if (!isSamePendingRun(pendingRun, nextRun)) {
+            setPendingRun(nextRun);
+            setMessage(`Xác nhận run next cho ${trimmedAccountId}. Bấm Xác nhận run next để chạy thật.`);
+            return;
+        }
         try {
-            const result = await campaignApi.runNextAction(accountId.trim());
+            const result = await campaignApi.runNextAction(trimmedAccountId);
+            setPendingRun(undefined);
             setMessage(`Run-next result: ${JSON.stringify(result).slice(0, 240)}`);
             await loadQueue();
         } catch (error) {
+            setPendingRun(undefined);
             setMessage(errorMessage(error));
         }
     }
 
     async function runAction(actionId: string) {
+        const nextRun: PendingRun = { mode: "action", actionId };
+        if (!isSamePendingRun(pendingRun, nextRun)) {
+            setPendingRun(nextRun);
+            setMessage(`Xác nhận chạy ${actionId}. Bấm Xác nhận chạy ${actionId} để chạy thật.`);
+            return;
+        }
         try {
             const result = await campaignApi.runAction(actionId);
+            setPendingRun(undefined);
             await loadQueue(`Đã chạy ${actionId}: ${JSON.stringify(result).slice(0, 180)}`);
         } catch (error) {
+            setPendingRun(undefined);
             setMessage(errorMessage(error));
         }
     }
@@ -134,6 +171,7 @@ export function QueueWorkbench({ initialFilters = {} }: QueueWorkbenchProps) {
     }, {});
     const filteredQueuedCount = filteredCounts.queued ?? 0;
     const filteredIssueCount = (filteredCounts.failed ?? 0) + (filteredCounts.blocked ?? 0);
+    const pendingAccountRun = pendingRun?.mode === "account" && pendingRun.accountId === accountId.trim();
 
     function toggleSelected(actionId: string, checked: boolean) {
         setSelectedIds((current) => {
@@ -166,7 +204,10 @@ export function QueueWorkbench({ initialFilters = {} }: QueueWorkbenchProps) {
                         Account ID để run-next
                         <input
                             value={accountId}
-                            onChange={(event) => setAccountId(event.target.value)}
+                            onChange={(event) => {
+                                setPendingRun(undefined);
+                                setAccountId(event.target.value);
+                            }}
                             placeholder="638758290572055343"
                         />
                     </label>
@@ -213,8 +254,12 @@ export function QueueWorkbench({ initialFilters = {} }: QueueWorkbenchProps) {
                         <Button icon={<RefreshCw size={16} aria-hidden="true" />} onClick={() => void loadQueue()}>
                             Làm mới
                         </Button>
-                        <Button variant="primary" icon={<Play size={16} aria-hidden="true" />} onClick={runNext}>
-                            Run next
+                        <Button
+                            variant={pendingAccountRun ? "danger" : "primary"}
+                            icon={<Play size={16} aria-hidden="true" />}
+                            onClick={runNext}
+                        >
+                            {pendingAccountRun ? "Xác nhận run next" : "Run next"}
                         </Button>
                     </div>
                     <div className="queue-bulk-panel">
@@ -291,67 +336,74 @@ export function QueueWorkbench({ initialFilters = {} }: QueueWorkbenchProps) {
                             </tr>
                         </thead>
                         <tbody>
-                            {filtered.slice(0, 100).map((item) => (
-                                <tr key={item.action_id}>
-                                    <td>
-                                        <label className="table-checkbox-label">
-                                            <input
-                                                type="checkbox"
-                                                checked={selectedIds.has(item.action_id)}
-                                                onChange={(event) => toggleSelected(item.action_id, event.target.checked)}
-                                                aria-label={`Chọn ${item.action_id}`}
-                                            />
-                                        </label>
-                                    </td>
-                                    <td>
-                                        <strong>{item.action_id}</strong>
-                                        <span>{item.template_id || "Chưa có template"}</span>
-                                    </td>
-                                    <td>{item.type}</td>
-                                    <td>
-                                        <Badge tone={statusTone(item.status)}>{item.status}</Badge>
-                                    </td>
-                                    <td>
-                                        <div className="table-action-row">
-                                            {item.status === "queued" ? (
+                            {filtered.slice(0, 100).map((item) => {
+                                const pendingActionRun =
+                                    pendingRun?.mode === "action" && pendingRun.actionId === item.action_id;
+                                return (
+                                    <tr key={item.action_id}>
+                                        <td>
+                                            <label className="table-checkbox-label">
+                                                <input
+                                                    type="checkbox"
+                                                    checked={selectedIds.has(item.action_id)}
+                                                    onChange={(event) =>
+                                                        toggleSelected(item.action_id, event.target.checked)
+                                                    }
+                                                    aria-label={`Chọn ${item.action_id}`}
+                                                />
+                                            </label>
+                                        </td>
+                                        <td>
+                                            <strong>{item.action_id}</strong>
+                                            <span>{item.template_id || "Chưa có template"}</span>
+                                        </td>
+                                        <td>{item.type}</td>
+                                        <td>
+                                            <Badge tone={statusTone(item.status)}>{item.status}</Badge>
+                                        </td>
+                                        <td>
+                                            <div className="table-action-row">
+                                                {item.status === "queued" ? (
+                                                    <Button
+                                                        className="compact-button"
+                                                        icon={<CheckCircle2 size={14} aria-hidden="true" />}
+                                                        onClick={() => void approveAction(item.action_id)}
+                                                    >
+                                                        Duyệt
+                                                    </Button>
+                                                ) : null}
+                                                <Button
+                                                    variant={pendingActionRun ? "danger" : "secondary"}
+                                                    className="compact-button"
+                                                    icon={<Play size={14} aria-hidden="true" />}
+                                                    onClick={() => void runAction(item.action_id)}
+                                                    aria-label={`${pendingActionRun ? "Xác nhận chạy" : "Chạy"} ${item.action_id}`}
+                                                >
+                                                    {pendingActionRun ? "Xác nhận chạy" : "Chạy"}
+                                                </Button>
                                                 <Button
                                                     className="compact-button"
-                                                    icon={<CheckCircle2 size={14} aria-hidden="true" />}
-                                                    onClick={() => void approveAction(item.action_id)}
+                                                    icon={<Code2 size={14} aria-hidden="true" />}
+                                                    onClick={() => setDetailId(item.action_id)}
+                                                    aria-label={`Xem JSON ${item.action_id}`}
                                                 >
-                                                    Duyệt
+                                                    JSON
                                                 </Button>
-                                            ) : null}
-                                            <Button
-                                                className="compact-button"
-                                                icon={<Play size={14} aria-hidden="true" />}
-                                                onClick={() => void runAction(item.action_id)}
-                                                aria-label={`Chạy ${item.action_id}`}
-                                            >
-                                                Chạy
-                                            </Button>
-                                            <Button
-                                                className="compact-button"
-                                                icon={<Code2 size={14} aria-hidden="true" />}
-                                                onClick={() => setDetailId(item.action_id)}
-                                                aria-label={`Xem JSON ${item.action_id}`}
-                                            >
-                                                JSON
-                                            </Button>
-                                        </div>
-                                    </td>
-                                    <td>{item.campaign_id || "Chưa có"}</td>
-                                    <td>{item.account_id || "Chưa có"}</td>
-                                    <td>
-                                        {item.target_type || "target"}
-                                        <span>{item.target_id || "Chưa có"}</span>
-                                    </td>
-                                    <td>{formatDateTime(item.updated_at)}</td>
-                                    <td>
-                                        {item.error || item.reason || summarizeResult(item.result) || "Không có lỗi"}
-                                    </td>
-                                </tr>
-                            ))}
+                                            </div>
+                                        </td>
+                                        <td>{item.campaign_id || "Chưa có"}</td>
+                                        <td>{item.account_id || "Chưa có"}</td>
+                                        <td>
+                                            {item.target_type || "target"}
+                                            <span>{item.target_id || "Chưa có"}</span>
+                                        </td>
+                                        <td>{formatDateTime(item.updated_at)}</td>
+                                        <td>
+                                            {item.error || item.reason || summarizeResult(item.result) || "Không có lỗi"}
+                                        </td>
+                                    </tr>
+                                );
+                            })}
                             {!filtered.length ? (
                                 <tr>
                                     <td colSpan={10}>Không có action phù hợp.</td>
