@@ -60,6 +60,29 @@ export type SyncAccountInput = {
     targets: ManagedAccountSyncTarget[];
 };
 
+export type ManagedBotStatus = {
+    running?: boolean;
+    processedMessages?: number;
+    lastReplyAt?: string;
+    lastError?: string;
+};
+
+export type ManagedBotLog = {
+    id?: string;
+    level?: string;
+    event?: string;
+    message?: string;
+    createdAt?: string;
+    threadId?: string;
+    threadType?: number;
+    meta?: unknown;
+};
+
+export type ManagedBotLogsResponse = {
+    bot?: ManagedBotStatus | null;
+    botLogs: ManagedBotLog[];
+};
+
 export function buildAccountQrLoginUrl(accountId: string, proxyUrl?: string): string {
     const params = new URLSearchParams();
     if (proxyUrl) params.set("proxyUrl", proxyUrl);
@@ -88,6 +111,22 @@ export const accountOperationsApi = {
         apiRequest<ManagedAccountSnapshot>(`/ui/accounts/manage/${encodeURIComponent(accountId)}/sync`, {
             method: "POST",
             body: input,
+        }),
+    startBot: (accountId: string) =>
+        apiRequest<ManagedBotStatus>(`/ui/accounts/manage/${encodeURIComponent(accountId)}/bot/start`, {
+            method: "POST",
+        }),
+    stopBot: (accountId: string) =>
+        apiRequest<null>(`/ui/accounts/manage/${encodeURIComponent(accountId)}/bot/stop`, {
+            method: "POST",
+        }),
+    getBotLogs: (accountId: string) =>
+        apiRequest<ManagedBotLogsResponse>(`/ui/accounts/manage/${encodeURIComponent(accountId)}/bot/logs`, {
+            method: "GET",
+        }),
+    clearBotLogs: (accountId: string) =>
+        apiRequest<ManagedBotLog[]>(`/ui/accounts/manage/${encodeURIComponent(accountId)}/bot/logs`, {
+            method: "DELETE",
         }),
     remove: (accountId: string) =>
         apiRequest<RemoveAccountResponse>(`/accounts/${encodeURIComponent(accountId)}`, {

@@ -228,4 +228,97 @@ describe("AccountsPage", () => {
         expect(screen.getByText("12 bạn bè")).toBeInTheDocument();
         expect(screen.getByText("4 nhóm")).toBeInTheDocument();
     });
+
+    it("controls bot runtime only after explicit operator clicks", async () => {
+        const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+            const url = String(input);
+            if (url === "/accounts") {
+                return ok([
+                    {
+                        ...accounts[0],
+                        bot: {
+                            running: false,
+                            processedMessages: 3,
+                            lastReplyAt: "2026-06-24T01:00:00.000Z",
+                        },
+                    },
+                    accounts[1],
+                ]);
+            }
+            if (url === "/proxies") return ok([]);
+            if (url === "/ui/accounts/manage/bot-active/bot/logs" && (!init || init.method === "GET")) {
+                return ok({
+                    bot: {
+                        running: false,
+                        processedMessages: 3,
+                        lastReplyAt: "2026-06-24T01:00:00.000Z",
+                    },
+                    botLogs: [
+                        {
+                            id: "log-1",
+                            level: "info",
+                            event: "reply_sent",
+                            message: "Đã phản hồi khách hàng",
+                            createdAt: "2026-06-24T01:01:00.000Z",
+                            threadId: "thread-1",
+                            threadType: 0,
+                        },
+                    ],
+                });
+            }
+            if (url === "/ui/accounts/manage/bot-active/bot/start" && init?.method === "POST") {
+                return ok({
+                    running: true,
+                    processedMessages: 3,
+                    lastReplyAt: "2026-06-24T01:00:00.000Z",
+                });
+            }
+            if (url === "/ui/accounts/manage/bot-active/bot/stop" && init?.method === "POST") {
+                return ok(null);
+            }
+            if (url === "/ui/accounts/manage/bot-active/bot/logs" && init?.method === "DELETE") {
+                return ok([]);
+            }
+            return ok([]);
+        });
+        vi.stubGlobal("fetch", fetchMock);
+        const user = userEvent.setup();
+
+        renderAccountsPage();
+
+        expect(await screen.findByRole("heading", { name: "Bot runtime" })).toBeInTheDocument();
+        expect(fetchMock.mock.calls.some(([url]) => String(url).includes("/bot/start"))).toBe(false);
+        expect(fetchMock.mock.calls.some(([url]) => String(url).includes("/bot/stop"))).toBe(false);
+        expect(fetchMock.mock.calls.some(([url]) => String(url).includes("/bot/logs"))).toBe(false);
+
+        await user.click(screen.getByRole("button", { name: "Tải log bot" }));
+        expect(await screen.findByText("Đã phản hồi khách hàng")).toBeInTheDocument();
+
+        await user.click(screen.getByRole("button", { name: "Bật bot" }));
+        await waitFor(() =>
+            expect(fetchMock).toHaveBeenCalledWith(
+                "/ui/accounts/manage/bot-active/bot/start",
+                expect.objectContaining({ method: "POST" }),
+            ),
+        );
+        expect(await screen.findByText("Đã bật bot cho bot-active.")).toBeInTheDocument();
+
+        await user.click(screen.getByRole("button", { name: "Dừng bot" }));
+        await waitFor(() =>
+            expect(fetchMock).toHaveBeenCalledWith(
+                "/ui/accounts/manage/bot-active/bot/stop",
+                expect.objectContaining({ method: "POST" }),
+            ),
+        );
+        expect(await screen.findByText("Đã dừng bot cho bot-active.")).toBeInTheDocument();
+
+        await user.click(screen.getByRole("button", { name: "Xóa log bot" }));
+        await waitFor(() =>
+            expect(fetchMock).toHaveBeenCalledWith(
+                "/ui/accounts/manage/bot-active/bot/logs",
+                expect.objectContaining({ method: "DELETE" }),
+            ),
+        );
+        expect(await screen.findByText("Chưa có log bot cho tài khoản này.")).toBeInTheDocument();
+    });
 });

@@ -6,6 +6,96 @@ artifacts.
 
 Date: 2026-06-23
 
+## UI Next Account Bot Runtime
+
+Date: 2026-06-24
+
+## Request Summary
+
+Continue integrating legacy account operations into `/ui-next` by moving safe bot runtime controls into the account
+operations hub.
+
+## Implementation Summary
+
+- Added typed wrappers for `/ui/accounts/manage/:accountId/bot/start`, `/bot/stop`, and `/bot/logs`.
+- Extended account summaries with optional bot runtime state from `/accounts`.
+- Added a `Bot runtime` panel to `AccountsPage` with explicit load logs, start bot, stop bot, and clear logs actions.
+- Rendered bot metrics, current running state, and recent log rows with level, event, timestamp, thread context, and
+  message.
+- Kept all bot runtime mutations and log fetching behind operator clicks; opening the page or selecting an account does
+  not call bot routes.
+- Disabled bot start for offline accounts and kept errors inline in the panel description.
+
+## Files Changed
+
+- `ui-next/src/features/accounts/accountTypes.ts`
+- `ui-next/src/features/accounts/accountOperationsApi.ts`
+- `ui-next/src/features/accounts/accountOperationsApi.test.ts`
+- `ui-next/src/features/accounts/AccountsPage.tsx`
+- `ui-next/src/features/accounts/AccountsPage.test.tsx`
+- `ui-next/src/styles.css`
+- `docs/FRONTEND_AUDIT.md`
+- `docs/FRONTEND_FINAL_REPORT.md`
+- `docs/frontend-qa/ui-next-account-bot-desktop-1440.png`
+- `docs/frontend-qa/ui-next-account-bot-tablet-768.png`
+- `docs/frontend-qa/ui-next-account-bot-mobile-390.png`
+
+## Validation Status
+
+- TDD check failed first because `accountOperationsApi.startBot` and the `Bot runtime` panel did not exist, then passed
+  after implementation.
+- Full `ui-next` tests passed with 27 files and 141 tests.
+- UI-next build/typecheck, repo lint, and full repo build passed.
+- Main server on `http://localhost:3324` was already serving `/ui-next` with HTTP 200.
+- Browser QA mocked `/accounts`, `/proxies`, and the bot runtime routes, then exercised
+  `Tài khoản -> Bot runtime`.
+- Browser QA confirmed bot route call counts stayed `0` until explicit clicks, then each route was called exactly once.
+- Desktop 1440x900, tablet 768x1024, and mobile 390x844 passed with no page-level horizontal overflow or clipped text.
+
+## Commands Run And Results
+
+- `npm --prefix ui-next run test -- src/features/accounts/accountOperationsApi.test.ts src/features/accounts/AccountsPage.test.tsx -t "bot runtime"`:
+  failed first, then passed.
+- `npm --prefix ui-next run test -- src/features/accounts src/app/App.test.tsx`: passed, 7 files and 30 tests.
+- `npm --prefix ui-next run test`: passed, 27 files and 141 tests.
+- `npm --prefix ui-next run build`: passed.
+- `bun run lint`: passed.
+- `bun run build`: passed; regenerated `src/apis.ts`.
+
+## Browser QA Evidence
+
+- Route checked: `http://localhost:3324/ui-next?qa=account-bot-2026-06-24` -> `Tài khoản`.
+- Mocked routes only:
+  - `GET /accounts`
+  - `GET /proxies`
+  - `GET/DELETE /ui/accounts/manage/:accountId/bot/logs`
+  - `POST /ui/accounts/manage/:accountId/bot/start`
+  - `POST /ui/accounts/manage/:accountId/bot/stop`
+- Verified states:
+  - `Bot runtime` panel visible
+  - bot routes not called before explicit clicks
+  - log message `Đã phản hồi khách hàng` visible after `Tải log bot`
+  - running badge `Đang chạy` visible after `Bật bot`
+  - stopped message visible after `Dừng bot`
+  - empty log state visible after `Xóa log bot`
+  - console warnings/errors: `0`
+- Screenshot evidence:
+  - `docs/frontend-qa/ui-next-account-bot-desktop-1440.png`
+  - `docs/frontend-qa/ui-next-account-bot-tablet-768.png`
+  - `docs/frontend-qa/ui-next-account-bot-mobile-390.png`
+
+## Accessibility And Production Checks
+
+- Bot controls are semantic buttons with icons and visible text.
+- Bot metrics and log rows wrap long text and collapse to one column on mobile.
+- Start is disabled for offline accounts.
+- No real bot start, bot stop, QR scan, or credentialed Zalo API call was run during automated QA.
+
+## Known Limitations
+
+- Real bot behavior still depends on active account sessions and the existing backend bot runtime.
+- Bot logs are loaded only when the operator clicks `Tải log bot`; no polling was added in this slice.
+
 ## UI Next Account Snapshot Sync
 
 Date: 2026-06-24

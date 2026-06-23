@@ -1,4 +1,4 @@
-import { Download, PlugZap, Plus, RefreshCcw, Trash2, Unplug } from "lucide-react";
+import { Download, FileText, Play, PlugZap, Plus, RefreshCcw, Square, Trash2, Unplug } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { ApiError } from "../../shared/api/client";
 import { Badge, Button, Panel } from "../../shared/ui";
@@ -14,6 +14,8 @@ import {
 } from "./accountHubModel";
 import {
     accountOperationsApi,
+    type ManagedBotLog,
+    type ManagedBotStatus,
     type ManagedAccountSnapshot,
     type ManagedAccountSyncSource,
     type ManagedAccountSyncTarget,
@@ -80,6 +82,23 @@ function actionTone(status: ActionStatus) {
     return "neutral";
 }
 
+function botBadgeTone(running: boolean, status: ActionStatus) {
+    if (status === "error") return "danger";
+    if (status === "loading") return "info";
+    return running ? "success" : "neutral";
+}
+
+function logThreadLabel(log: ManagedBotLog) {
+    if (!log.threadId) return undefined;
+    if (log.threadType === 1) return `Luồng ${log.threadId} · nhóm`;
+    if (log.threadType === 0) return `Luồng ${log.threadId} · người dùng`;
+    return `Luồng ${log.threadId}`;
+}
+
+function logLevelLabel(log: ManagedBotLog) {
+    return (log.level || "info").toUpperCase();
+}
+
 function downloadAccountJson(account: AccountSummary) {
     const payload = buildAccountExportPayload(account);
     const json = JSON.stringify(payload, null, 2);
@@ -115,6 +134,10 @@ export function AccountsPage() {
     const [syncStatus, setSyncStatus] = useState<ActionStatus>("idle");
     const [syncMessage, setSyncMessage] = useState("Chưa đồng bộ snapshot trong phiên này.");
     const [syncSnapshot, setSyncSnapshot] = useState<ManagedAccountSnapshot | undefined>();
+    const [botStatus, setBotStatus] = useState<ActionStatus>("idle");
+    const [botMessage, setBotMessage] = useState("Chưa tải log bot trong phiên này.");
+    const [botRuntime, setBotRuntime] = useState<ManagedBotStatus | undefined>();
+    const [botLogs, setBotLogs] = useState<ManagedBotLog[]>([]);
 
     const summary = useMemo(() => getAccountSummary(accounts), [accounts]);
     const visibleAccounts = useMemo(() => filterAccounts(accounts, { filter, query }), [accounts, filter, query]);
@@ -157,6 +180,13 @@ export function AccountsPage() {
         setSyncSnapshot(undefined);
         setSyncStatus("idle");
         setSyncMessage("Chưa đồng bộ snapshot trong phiên này.");
+    }, [selectedAccount?.accountId]);
+
+    useEffect(() => {
+        setBotRuntime(selectedAccount?.bot ?? undefined);
+        setBotLogs([]);
+        setBotStatus("idle");
+        setBotMessage("Chưa tải log bot trong phiên này.");
     }, [selectedAccount?.accountId]);
 
     function toggleSyncTarget(target: ManagedAccountSyncTarget) {
@@ -309,6 +339,93 @@ export function AccountsPage() {
             setSyncMessage(errorMessage(syncError));
         }
     }
+
+    async function handleLoadBotLogs() {
+        if (!selectedAccount) {
+            setBotStatus("error");
+            setBotMessage("Chọn tài khoản trước khi tải log bot.");
+            return;
+        }
+
+        setBotStatus("loading");
+        try {
+            const data = await accountOperationsApi.getBotLogs(selectedAccount.accountId);
+            setBotRuntime(data.bot ?? selectedAccount.bot ?? undefined);
+            setBotLogs(Array.isArray(data.botLogs) ? data.botLogs : []);
+            setBotStatus("success");
+            setBotMessage(`${Array.isArray(data.botLogs) ? data.botLogs.length : 0} dòng log bot.`);
+        } catch (botError) {
+            setBotStatus("error");
+            setBotMessage(errorMessage(botError));
+        }
+    }
+
+    async function handleStartBot() {
+        if (!selectedAccount) {
+            setBotStatus("error");
+            setBotMessage("Chọn tài khoản trước khi bật bot.");
+            return;
+        }
+        if (!selectedAccount.active) {
+            setBotStatus("error");
+            setBotMessage("Tài khoản đang offline. Quét QR lại trước khi bật bot.");
+            return;
+        }
+
+        setBotStatus("loading");
+        try {
+            const nextRuntime = await accountOperationsApi.startBot(selectedAccount.accountId);
+            await refreshAccounts();
+            setBotRuntime(nextRuntime);
+            setBotStatus("success");
+            setBotMessage(`Đã bật bot cho ${selectedAccount.accountId}.`);
+        } catch (botError) {
+            setBotStatus("error");
+            setBotMessage(errorMessage(botError));
+        }
+    }
+
+    async function handleStopBot() {
+        if (!selectedAccount) {
+            setBotStatus("error");
+            setBotMessage("Chọn tài khoản trước khi dừng bot.");
+            return;
+        }
+
+        setBotStatus("loading");
+        try {
+            await accountOperationsApi.stopBot(selectedAccount.accountId);
+            await refreshAccounts();
+            setBotRuntime((currentRuntime) => ({ ...currentRuntime, running: false }));
+            setBotStatus("success");
+            setBotMessage(`Đã dừng bot cho ${selectedAccount.accountId}.`);
+        } catch (botError) {
+            setBotStatus("error");
+            setBotMessage(errorMessage(botError));
+        }
+    }
+
+    async function handleClearBotLogs() {
+        if (!selectedAccount) {
+            setBotStatus("error");
+            setBotMessage("Chọn tài khoản trước khi xóa log bot.");
+            return;
+        }
+
+        setBotStatus("loading");
+        try {
+            await accountOperationsApi.clearBotLogs(selectedAccount.accountId);
+            setBotLogs([]);
+            setBotStatus("success");
+            setBotMessage(`Đã xóa log bot cho ${selectedAccount.accountId}.`);
+        } catch (botError) {
+            setBotStatus("error");
+            setBotMessage(errorMessage(botError));
+        }
+    }
+
+    const effectiveBotRuntime = botRuntime ?? selectedAccount?.bot ?? undefined;
+    const botRunning = !!effectiveBotRuntime?.running;
 
     return (
         <div className="accounts-page">
@@ -546,6 +663,92 @@ export function AccountsPage() {
                                     </article>
                                 </div>
                             ) : null}
+                        </div>
+                    </Panel>
+
+                    <Panel
+                        title="Bot runtime"
+                        description={botMessage}
+                        actions={
+                            <Badge tone={botBadgeTone(botRunning, botStatus)}>
+                                {botRunning ? "Đang chạy" : "Đang dừng"}
+                            </Badge>
+                        }
+                    >
+                        <div className="form-stack account-bot-panel">
+                            <div className="account-bot-metrics" aria-label="Tổng quan bot">
+                                <article>
+                                    <span>Tin đã xử lý</span>
+                                    <strong>{effectiveBotRuntime?.processedMessages ?? 0}</strong>
+                                </article>
+                                <article>
+                                    <span>Phản hồi gần nhất</span>
+                                    <strong>{formatTime(effectiveBotRuntime?.lastReplyAt)}</strong>
+                                </article>
+                                <article>
+                                    <span>Lỗi gần nhất</span>
+                                    <strong>{effectiveBotRuntime?.lastError || "Không có"}</strong>
+                                </article>
+                            </div>
+                            <div className="button-row account-bot-actions">
+                                <Button
+                                    type="button"
+                                    icon={<FileText size={16} aria-hidden="true" />}
+                                    disabled={!selectedAccount || botStatus === "loading"}
+                                    onClick={() => void handleLoadBotLogs()}
+                                >
+                                    Tải log bot
+                                </Button>
+                                {botRunning ? (
+                                    <Button
+                                        type="button"
+                                        variant="danger"
+                                        icon={<Square size={16} aria-hidden="true" />}
+                                        disabled={!selectedAccount || botStatus === "loading"}
+                                        onClick={() => void handleStopBot()}
+                                    >
+                                        Dừng bot
+                                    </Button>
+                                ) : (
+                                    <Button
+                                        type="button"
+                                        variant="primary"
+                                        icon={<Play size={16} aria-hidden="true" />}
+                                        disabled={!selectedAccount?.active || botStatus === "loading"}
+                                        onClick={() => void handleStartBot()}
+                                    >
+                                        Bật bot
+                                    </Button>
+                                )}
+                                <Button
+                                    type="button"
+                                    icon={<Trash2 size={16} aria-hidden="true" />}
+                                    disabled={!selectedAccount || botStatus === "loading"}
+                                    onClick={() => void handleClearBotLogs()}
+                                >
+                                    Xóa log bot
+                                </Button>
+                            </div>
+                            <div className="account-bot-log-list" aria-label="Nhật ký bot">
+                                {botLogs.length ? (
+                                    botLogs.map((log, index) => (
+                                        <article
+                                            key={log.id ?? `${log.createdAt ?? "log"}-${index}`}
+                                            className="account-bot-log-row"
+                                        >
+                                            <div className="account-bot-log-meta">
+                                                <span>{logLevelLabel(log)}</span>
+                                                <strong>{log.event || "sự kiện"}</strong>
+                                                <small>{formatTime(log.createdAt)}</small>
+                                            </div>
+                                            <p>{log.message || "Không có nội dung log."}</p>
+                                            {logThreadLabel(log) ? <small>{logThreadLabel(log)}</small> : null}
+                                        </article>
+                                    ))
+                                ) : (
+                                    <div className="account-state">Chưa có log bot cho tài khoản này.</div>
+                                )}
+                            </div>
                         </div>
                     </Panel>
 

@@ -586,6 +586,88 @@ textarea {
     font-size: 12px;
 }
 
+.account-bot-panel,
+.account-bot-metrics,
+.account-bot-log-list,
+.account-bot-log-row {
+    min-width: 0;
+}
+
+.account-bot-metrics {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+}
+
+.account-bot-metrics article,
+.account-bot-log-row {
+    min-width: 0;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: rgba(22, 32, 51, 0.72);
+}
+
+.account-bot-metrics article {
+    display: grid;
+    gap: 4px;
+    padding: 10px 12px;
+}
+
+.account-bot-metrics span,
+.account-bot-metrics strong,
+.account-bot-log-row span,
+.account-bot-log-row strong,
+.account-bot-log-row small,
+.account-bot-log-row p {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.account-bot-metrics span,
+.account-bot-log-row small {
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.account-bot-actions .ui-button {
+    flex: 1 1 auto;
+}
+
+.account-bot-log-list {
+    display: grid;
+    max-height: 320px;
+    gap: 8px;
+    overflow: auto;
+}
+
+.account-bot-log-row {
+    display: grid;
+    gap: 8px;
+    padding: 10px 12px;
+}
+
+.account-bot-log-meta {
+    display: flex;
+    min-width: 0;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.account-bot-log-meta span {
+    flex: 0 0 auto;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    color: var(--info);
+    font-size: 11px;
+    padding: 2px 7px;
+}
+
+.account-bot-log-row p {
+    margin: 0;
+    color: var(--text);
+}
+
 .account-qr-image {
     width: min(240px, 100%);
     border: 1px solid var(--border);
@@ -2155,6 +2237,7 @@ textarea {
     .account-detail-grid,
     .account-sync-targets,
     .account-sync-result,
+    .account-bot-metrics,
     .account-proxy-form,
     .goal-grid,
     .workbench-grid,
@@ -2163,6 +2246,7 @@ textarea {
     }
 
     .account-filter-row .ui-button,
+    .account-bot-actions .ui-button,
     .account-proxy-actions .ui-button,
     .account-proxy-form .ui-button {
         width: 100%;

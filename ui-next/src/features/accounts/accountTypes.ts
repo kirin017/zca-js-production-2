@@ -1,3 +1,10 @@
+export type AccountBotSummary = {
+    running?: boolean;
+    processedMessages?: number;
+    lastReplyAt?: string;
+    lastError?: string;
+};
+
 export type AccountSummary = {
     accountId: string;
     displayName?: string;
@@ -8,4 +15,5 @@ export type AccountSummary = {
     active?: boolean;
     hasStoredCredentials?: boolean;
     storedLoginAt?: string;
+    bot?: AccountBotSummary | null;
 };

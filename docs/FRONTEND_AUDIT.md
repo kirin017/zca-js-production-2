@@ -3,6 +3,28 @@
 This file satisfies the local frontend audit skill requirement. Current guidance is kept in this file and
 `docs/DESIGN_SYSTEM_NOTES.md`; superseded frontend reports were moved to `docs/archive/legacy-reports/`.
 
+## UI Next Account Bot Runtime Addendum
+
+Date: 2026-06-24
+
+Requested scope: continue closing `/ui-next` account parity by migrating safe bot runtime controls from legacy account
+management.
+
+Current state:
+
+- Legacy `/ui` can start/stop a bot per active account, refresh bot logs, and clear bot logs through existing account
+  manager routes.
+- `/ui-next` `Tài khoản` can inspect, remove, relogin, manage proxy, and sync account snapshots, but still links back
+  to `/ui` for bot runtime operations.
+- Starting/stopping a bot is a runtime mutation, so UI Next must not call these routes on render or account selection.
+
+Implementation direction:
+
+- Add typed wrappers for `/ui/accounts/manage/:accountId/bot/start`, `/bot/stop`, and `/bot/logs`.
+- Add a compact `Bot runtime` panel in `AccountsPage` with refresh logs, start, stop, and clear logs actions.
+- Disable start/stop for offline accounts and keep bot-log fetching behind explicit operator click.
+- Show recent logs inline with level, event, time, thread context, and message text.
+
 ## UI Next Account Snapshot Sync Addendum
 
 Date: 2026-06-24

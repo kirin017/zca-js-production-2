@@ -124,4 +124,72 @@ describe("accountOperationsApi", () => {
             }),
         );
     });
+
+    it("controls managed account bot runtime through existing account manager routes", async () => {
+        const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+            const url = String(input);
+            if (url === "/ui/accounts/manage/bot%2F1/bot/start" && init?.method === "POST") {
+                return new Response(
+                    JSON.stringify({
+                        ok: true,
+                        data: { running: true, processedMessages: 7, lastReplyAt: "2026-06-24T01:00:00.000Z" },
+                    }),
+                );
+            }
+            if (url === "/ui/accounts/manage/bot%2F1/bot/stop" && init?.method === "POST") {
+                return new Response(JSON.stringify({ ok: true, data: null }));
+            }
+            if (url === "/ui/accounts/manage/bot%2F1/bot/logs" && (!init || init.method === "GET")) {
+                return new Response(
+                    JSON.stringify({
+                        ok: true,
+                        data: {
+                            bot: { running: true, processedMessages: 7 },
+                            botLogs: [
+                                {
+                                    id: "log-1",
+                                    level: "info",
+                                    event: "reply_sent",
+                                    message: "Đã phản hồi khách hàng",
+                                    createdAt: "2026-06-24T01:01:00.000Z",
+                                    threadId: "thread-1",
+                                    threadType: 0,
+                                },
+                            ],
+                        },
+                    }),
+                );
+            }
+            if (url === "/ui/accounts/manage/bot%2F1/bot/logs" && init?.method === "DELETE") {
+                return new Response(JSON.stringify({ ok: true, data: [] }));
+            }
+            return new Response(JSON.stringify({ ok: false, error: `unexpected ${url}` }), { status: 500 });
+        });
+        vi.stubGlobal("fetch", fetchMock);
+
+        await expect(accountOperationsApi.startBot("bot/1")).resolves.toMatchObject({ running: true });
+        await expect(accountOperationsApi.stopBot("bot/1")).resolves.toBeNull();
+        await expect(accountOperationsApi.getBotLogs("bot/1")).resolves.toMatchObject({
+            bot: { running: true },
+            botLogs: [{ event: "reply_sent" }],
+        });
+        await expect(accountOperationsApi.clearBotLogs("bot/1")).resolves.toEqual([]);
+
+        expect(fetchMock).toHaveBeenCalledWith(
+            "/ui/accounts/manage/bot%2F1/bot/start",
+            expect.objectContaining({ method: "POST" }),
+        );
+        expect(fetchMock).toHaveBeenCalledWith(
+            "/ui/accounts/manage/bot%2F1/bot/stop",
+            expect.objectContaining({ method: "POST" }),
+        );
+        expect(fetchMock).toHaveBeenCalledWith(
+            "/ui/accounts/manage/bot%2F1/bot/logs",
+            expect.objectContaining({ method: "GET" }),
+        );
+        expect(fetchMock).toHaveBeenCalledWith(
+            "/ui/accounts/manage/bot%2F1/bot/logs",
+            expect.objectContaining({ method: "DELETE" }),
+        );
+    });
 });
