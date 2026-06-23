@@ -308,6 +308,44 @@ describe("campaignApi", () => {
         );
     });
 
+    it("approves queued message campaign actions without running them", async () => {
+        const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+            if (String(input) === "/phase1/message-campaigns/mkt_queue/approve") {
+                return new Response(
+                    JSON.stringify({
+                        ok: true,
+                        data: {
+                            campaign_id: "mkt_queue",
+                            approved: 2,
+                            actions: [{ action_id: "act_1", status: "approved" }],
+                            stats: { campaign_id: "mkt_queue", pending: 2, total: 3 },
+                        },
+                    }),
+                );
+            }
+            if (String(input).includes("/run-next")) {
+                throw new Error("approve must not run campaign actions");
+            }
+            return new Response(JSON.stringify({ ok: true, data: {} }));
+        });
+        vi.stubGlobal("fetch", fetchMock);
+
+        await expect(campaignApi.approveMessageCampaign("mkt_queue")).resolves.toEqual(
+            expect.objectContaining({ campaign_id: "mkt_queue", approved: 2 }),
+        );
+        expect(fetchMock).toHaveBeenCalledWith(
+            "/phase1/message-campaigns/mkt_queue/approve",
+            expect.objectContaining({
+                method: "POST",
+                body: JSON.stringify({}),
+            }),
+        );
+        expect(fetchMock).not.toHaveBeenCalledWith(
+            expect.stringContaining("/phase1/message-campaigns/mkt_queue/run-next"),
+            expect.anything(),
+        );
+    });
+
     it("updates an invite candidate message before queueing", async () => {
         const fetchMock = vi.fn(
             async () =>

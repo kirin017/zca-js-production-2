@@ -6,6 +6,95 @@ artifacts.
 
 Date: 2026-06-23
 
+## UI Next Message Campaign Approve Workflow
+
+Date: 2026-06-24
+
+## Request Summary
+
+Continue integrating legacy message-campaign functionality into `/ui-next` by adding a safe campaign-level approve
+action for queued direct-message actions.
+
+## Implementation Summary
+
+- Added typed support for `POST /phase1/message-campaigns/:campaignId/approve`.
+- Added `Duyệt campaign` in `Chiến dịch -> Nhắn tin` after campaign stats are loaded.
+- The action updates the stats panel from the approve response and reports the number of approved actions.
+- Added a compact `queued / approved` status badge before and after approval.
+- Disabled the approve button when `by_status.queued` reaches `0`.
+- Kept campaign run/send behavior out of scope; this workflow does not call `/run-next`.
+
+## Files Changed
+
+- `ui-next/src/features/campaigns/campaignApi.ts`
+- `ui-next/src/features/campaigns/campaignApi.test.ts`
+- `ui-next/src/features/campaigns/campaignTypes.ts`
+- `ui-next/src/features/campaigns/workbenches/MessageWorkbench.tsx`
+- `ui-next/src/features/campaigns/workbenches/MessageWorkbench.test.tsx`
+- `ui-next/src/styles.css`
+- `docs/FRONTEND_AUDIT.md`
+- `docs/FRONTEND_FINAL_REPORT.md`
+- `docs/frontend-qa/ui-next-message-campaign-approve-desktop-1440.png`
+- `docs/frontend-qa/ui-next-message-campaign-approve-tablet-768.png`
+- `docs/frontend-qa/ui-next-message-campaign-approve-mobile-390.png`
+
+## Validation Status
+
+- Targeted TDD checks failed first because `campaignApi.approveMessageCampaign` and the approve UI did not exist, then
+  passed after implementation.
+- A follow-up TDD check failed first because the approve button stayed enabled when `queued = 0`; it now passes and the
+  button disables after approval.
+- Browser QA opened `http://localhost:3324/ui-next?qa=message-campaign-approve-final-20260624`, selected
+  `Chiến dịch -> Nhắn tin`, mocked message-campaign stats, entered `Campaign ID = mkt_queue`, refreshed stats, and
+  clicked `Duyệt campaign`.
+- Browser QA verified only `GET /phase1/message-campaigns/mkt_queue` and
+  `POST /phase1/message-campaigns/mkt_queue/approve` were called, with approve body `{}`.
+- Browser QA verified no `/run-next` calls, no unexpected `console.error`, no warnings, and no window error or
+  unhandled-rejection events during the workflow.
+- Desktop 1440x900, tablet 768x1024, and mobile 390x844 passed with no page-level horizontal overflow.
+
+## Commands Run And Results
+
+- `npm --prefix ui-next run test -- campaignApi.test.ts -t "approves queued message campaign"`: failed first, then
+  passed.
+- `npm --prefix ui-next run test -- MessageWorkbench.test.tsx -t "approves a loaded message campaign"`: failed first,
+  then passed.
+- `npm --prefix ui-next run test -- campaignApi.test.ts`: passed, 13 tests.
+- `npm --prefix ui-next run test -- MessageWorkbench.test.tsx`: passed, 5 tests.
+- `npm --prefix ui-next run test`: passed, 27 files and 127 tests.
+- `npm --prefix ui-next run typecheck`: passed.
+- `npm --prefix ui-next run build`: passed.
+- `bun run lint`: initially caught one unused test mock parameter, then passed after the test cleanup.
+- `bun run build`: passed; regenerated `src/apis.ts`.
+
+## Browser QA Evidence
+
+- Route checked: `http://localhost:3324/ui-next` -> `Chiến dịch` -> `Nhắn tin`.
+- Verified approve state:
+  - Before approve: `2 queued / 1 approved`.
+  - After approve: `0 queued / 3 approved`.
+  - Confirmation message: `Đã duyệt 2 action đang chờ.`
+  - `Duyệt campaign` disabled after queued actions reached `0`.
+- Screenshot evidence:
+  - `docs/frontend-qa/ui-next-message-campaign-approve-desktop-1440.png`
+  - `docs/frontend-qa/ui-next-message-campaign-approve-tablet-768.png`
+  - `docs/frontend-qa/ui-next-message-campaign-approve-mobile-390.png`
+
+## Accessibility And Production Checks
+
+- The stats panel retains `aria-label="Số liệu chiến dịch tin nhắn"`.
+- Approve and refresh are native buttons with visible labels and lucide icons.
+- Campaign input remains a labeled form control.
+- The account stats table stays inside the existing horizontal table wrapper on mobile.
+- Loading, success, empty, and API error states are covered by the existing workbench message panel and tests.
+
+## Known Limitations
+
+- Browser QA used mocked API responses; no real Zalo send or queue mutation was executed.
+- Campaign-level run-next/send controls remain intentionally out of scope until there is a separate safety design.
+- Local `playwright` and `@playwright/test` packages are not installed in this repo; visual QA used the available
+  Playwright MCP browser tool.
+
 ## UI Next Message Campaign Stats Workflow
 
 Date: 2026-06-24

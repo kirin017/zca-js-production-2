@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { RefreshCw } from "lucide-react";
+import { CheckCircle2, RefreshCw } from "lucide-react";
 import { ApiError } from "../../../shared/api/client";
 import { Badge, Button, Panel, TableWrap } from "../../../shared/ui";
 import { campaignApi } from "../campaignApi";
@@ -73,6 +73,7 @@ export function MessageWorkbench({ onOpenQueueReview }: MessageWorkbenchProps) {
     const [message, setMessage] = useState("Nhập audience và chạy dry-run trước khi tạo queue.");
     const [busy, setBusy] = useState(false);
     const [statsBusy, setStatsBusy] = useState(false);
+    const [approveBusy, setApproveBusy] = useState(false);
     const parsedTemplateRows = useMemo(() => parseTemplateRowsText(templateRowsText), [templateRowsText]);
     const rowUids = useMemo(
         () => Array.from(new Set(parsedTemplateRows.rows.map(uidFromTemplateRow).filter((uid): uid is string => Boolean(uid)))),
@@ -90,6 +91,9 @@ export function MessageWorkbench({ onOpenQueueReview }: MessageWorkbenchProps) {
     };
     const unresolved = unresolvedTemplateTokens(template, sampleTemplateVariables);
     const selectedCampaignStats = selectMessageCampaignStats(campaignStats, campaignId);
+    const selectedCampaignId = selectedCampaignStats?.campaign_id || campaignId.trim();
+    const queuedActionCount =
+        selectedCampaignStats?.by_status?.queued ?? selectedCampaignStats?.pending ?? 0;
 
     function buildMessageCampaignRequest(): MessageCampaignDryRunRequest | undefined {
         const uids = parseLines(uidsText);
@@ -179,6 +183,27 @@ export function MessageWorkbench({ onOpenQueueReview }: MessageWorkbenchProps) {
             setMessage(errorMessage(error));
         } finally {
             setBusy(false);
+        }
+    }
+
+    async function approveMessageCampaignQueue() {
+        const targetCampaignId = selectedCampaignStats?.campaign_id || campaignId.trim();
+        if (!targetCampaignId) {
+            setMessage("Nhập Campaign ID hoặc tải số liệu campaign trước khi duyệt.");
+            return;
+        }
+
+        setApproveBusy(true);
+        try {
+            const nextResult = await campaignApi.approveMessageCampaign(targetCampaignId);
+            if (nextResult.stats) {
+                setCampaignStats(nextResult.stats);
+            }
+            setMessage(`Đã duyệt ${nextResult.approved ?? nextResult.actions?.length ?? 0} action đang chờ.`);
+        } catch (error) {
+            setMessage(errorMessage(error));
+        } finally {
+            setApproveBusy(false);
         }
     }
 
@@ -308,6 +333,11 @@ export function MessageWorkbench({ onOpenQueueReview }: MessageWorkbenchProps) {
                             <Badge tone={selectedCampaignStats.skipped ? "warning" : "neutral"}>
                                 {selectedCampaignStats.skipped ?? 0} bỏ qua
                             </Badge>
+                            <Badge tone="neutral">
+                                {`${selectedCampaignStats.by_status?.queued ?? 0} queued / ${
+                                    selectedCampaignStats.by_status?.approved ?? 0
+                                } approved`}
+                            </Badge>
                         </div>
                         <p className="muted-text">
                             queued {selectedCampaignStats.by_status?.queued ?? 0} / approved{" "}
@@ -315,6 +345,15 @@ export function MessageWorkbench({ onOpenQueueReview }: MessageWorkbenchProps) {
                             {selectedCampaignStats.by_status?.running ?? 0} · cập nhật{" "}
                             {formatDateTime(selectedCampaignStats.updated_at)}
                         </p>
+                        <div className="button-row message-campaign-stats-actions">
+                            <Button
+                                icon={<CheckCircle2 size={16} aria-hidden="true" />}
+                                onClick={approveMessageCampaignQueue}
+                                disabled={approveBusy || !selectedCampaignId || !queuedActionCount}
+                            >
+                                Duyệt campaign
+                            </Button>
+                        </div>
                         {selectedCampaignStats.by_account?.length ? (
                             <TableWrap>
                                 <table className="data-table message-campaign-table">

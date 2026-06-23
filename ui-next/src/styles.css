@@ -1297,6 +1297,10 @@ textarea {
     margin: 0;
 }
 
+.message-campaign-stats-actions {
+    flex-wrap: wrap;
+}
+
 .message-campaign-table {
     min-width: 480px;
 }

@@ -272,4 +272,71 @@ describe("MessageWorkbench", () => {
             expect.anything(),
         );
     });
+
+    it("approves a loaded message campaign queue without running actions", async () => {
+        const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+            const url = String(input);
+            if (url === "/phase1/message-campaigns/mkt_queue" && init?.method === "GET") {
+                return ok({
+                    campaign_id: "mkt_queue",
+                    total: 3,
+                    unique_targets: 3,
+                    pending: 3,
+                    sent: 0,
+                    failed: 0,
+                    skipped: 0,
+                    by_status: { queued: 2, approved: 1 },
+                    by_account: [{ account_id: "bot1", total: 3, pending: 3, sent: 0, failed: 0 }],
+                });
+            }
+            if (url === "/phase1/message-campaigns/mkt_queue/approve") {
+                expect(init?.method).toBe("POST");
+                expect(JSON.parse(String(init?.body))).toEqual({});
+                return ok({
+                    campaign_id: "mkt_queue",
+                    approved: 2,
+                    actions: [{ action_id: "act_1", status: "approved" }],
+                    stats: {
+                        campaign_id: "mkt_queue",
+                        total: 3,
+                        unique_targets: 3,
+                        pending: 3,
+                        sent: 0,
+                        failed: 0,
+                        skipped: 0,
+                        by_status: { queued: 0, approved: 3 },
+                        by_account: [{ account_id: "bot1", total: 3, pending: 3, sent: 0, failed: 0 }],
+                    },
+                });
+            }
+            if (url.includes("/run-next")) {
+                throw new Error(`Campaign approve must not run actions: ${url}`);
+            }
+            return ok({});
+        });
+        vi.stubGlobal("fetch", fetchMock);
+
+        const user = userEvent.setup();
+        render(<MessageWorkbench />);
+
+        fireEvent.change(screen.getByLabelText(/Campaign ID/i), { target: { value: "mkt_queue" } });
+        await user.click(screen.getByRole("button", { name: /Làm mới số liệu/i }));
+        expect(await screen.findByText("2 queued / 1 approved")).toBeInTheDocument();
+
+        await user.click(screen.getByRole("button", { name: /Duyệt campaign/i }));
+
+        await waitFor(() => {
+            expect(screen.getByText(/Đã duyệt 2 action đang chờ/i)).toBeInTheDocument();
+        });
+        expect(screen.getByText("0 queued / 3 approved")).toBeInTheDocument();
+        expect(screen.getByRole("button", { name: /Duyệt campaign/i })).toBeDisabled();
+        expect(fetchMock).toHaveBeenCalledWith(
+            "/phase1/message-campaigns/mkt_queue/approve",
+            expect.objectContaining({ method: "POST", body: JSON.stringify({}) }),
+        );
+        expect(fetchMock).not.toHaveBeenCalledWith(
+            expect.stringContaining("/phase1/message-campaigns/mkt_queue/run-next"),
+            expect.anything(),
+        );
+    });
 });

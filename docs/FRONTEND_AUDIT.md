@@ -3,6 +3,31 @@
 This file satisfies the local frontend audit skill requirement. Current guidance is kept in this file and
 `docs/DESIGN_SYSTEM_NOTES.md`; superseded frontend reports were moved to `docs/archive/legacy-reports/`.
 
+## UI Next Message Campaign Approve Addendum
+
+Date: 2026-06-24
+
+Requested scope: continue integrating remaining legacy message-campaign functionality into `/ui-next` by adding a safe
+campaign-level approve action for queued direct-message actions.
+
+Current state:
+
+- Legacy `/ui` exposes `POST /phase1/message-campaigns/:campaignId/approve` for approving queued message campaign
+  actions without running them.
+- `/ui-next` can create message campaign queues and refresh read-only stats, but operators still need to approve queued
+  message actions outside the new workflow.
+- Legacy also has run-next controls, but those can send real messages and remain out of scope for this slice.
+
+Implementation direction:
+
+- Add a typed `approveMessageCampaign` API wrapper that calls only `/approve` with `POST {}`.
+- Add an explicit `Duyệt campaign` button inside `Chiến dịch -> Nhắn tin` stats panel after stats are loaded.
+- Update the stats panel from the approve response when the backend returns refreshed stats.
+- Show a compact `queued / approved` badge so operators can verify the queue state before and after approving.
+- Disable the approve button when `by_status.queued` is `0`, falling back to `pending` only when the backend does not
+  return a status breakdown.
+- Verify the workflow does not call `/run-next` or any send endpoint.
+
 ## UI Next Message Campaign Stats Addendum
 
 Date: 2026-06-24

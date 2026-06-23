@@ -10,9 +10,10 @@ import type {
     InviteTargetGroup,
     InviteTargetGroupImportRequest,
     InviteTargetGroupImportResult,
+    MessageCampaignApproveResult,
     MessageCampaignDryRunRequest,
-    MessageCampaignQueueResult,
     MessageCampaignDryRunResult,
+    MessageCampaignQueueResult,
     MessageCampaignStatsResponse,
     Phase1Dashboard,
     TemplateSheetRowsRequest,
@@ -134,4 +135,10 @@ export const campaignApi = {
         apiRequest<MessageCampaignStatsResponse>(
             campaignId ? `/phase1/message-campaigns/${encodeURIComponent(campaignId)}` : "/phase1/message-campaigns",
         ),
+
+    approveMessageCampaign: (campaignId: string, accountId?: string) =>
+        apiRequest<MessageCampaignApproveResult>(`/phase1/message-campaigns/${encodeURIComponent(campaignId)}/approve`, {
+            method: "POST",
+            body: accountId ? { account_id: accountId } : {},
+        }),
 };

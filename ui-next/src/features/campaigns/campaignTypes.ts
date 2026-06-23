@@ -295,6 +295,13 @@ export type MessageCampaignStatsResponse =
         campaigns?: MessageCampaignStats[];
     };
 
+export type MessageCampaignApproveResult = {
+    campaign_id: string;
+    approved?: number;
+    actions?: ActionQueueItem[];
+    stats?: MessageCampaignStats;
+};
+
 export type MessageCampaignAccountPlan = {
     account_id: string;
     assigned?: number;
