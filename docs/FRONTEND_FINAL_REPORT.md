@@ -6,6 +6,66 @@ artifacts.
 
 Date: 2026-06-23
 
+## UI Next AI Usage Reset
+
+Date: 2026-06-24
+
+## Request Summary
+
+Continue integrating legacy AI operations into `/ui-next` by exposing the existing LLM usage reset action in AI
+Operations.
+
+## Implementation Summary
+
+- Added `Reset usage` to the Usage & readiness panel.
+- Added a confirmation panel before calling `POST /ui/llm/usage/reset`.
+- Updated usage counters from the reset response.
+- Kept the action explicit: opening AI Operations and clicking the first reset button do not call the reset route.
+
+## Files Changed
+
+- `ui-next/src/features/ai/AiPage.tsx`
+- `ui-next/src/features/ai/AiPage.test.tsx`
+- `ui-next/src/styles.css`
+- `docs/FRONTEND_AUDIT.md`
+- `docs/FRONTEND_FINAL_REPORT.md`
+- `docs/frontend-qa/ui-next-ai-usage-reset-desktop-1440.png`
+- `docs/frontend-qa/ui-next-ai-usage-reset-tablet-768.png`
+- `docs/frontend-qa/ui-next-ai-usage-reset-mobile-390.png`
+
+## Validation Status
+
+- TDD check failed first because `Reset usage` did not exist, then passed after implementation.
+- Focused usage reset test passed with 1 test.
+- Full AI tests passed with 2 files and 7 tests.
+- Full `ui-next` tests passed with 28 files and 156 tests.
+- UI-next build/typecheck passed.
+- Repo lint and full repo build passed.
+- Browser QA passed at 1440x900, 768x1024, and 390x844.
+- Browser QA verified opening AI Operations did not call usage reset, clicking `Reset usage` opened a confirmation without
+  calling reset, clicking `Xác nhận reset usage` created exactly one `POST /ui/llm/usage/reset`, counters updated to
+  zero, no horizontal overflow appeared, and console warnings/errors were `0`.
+
+## Browser QA Evidence
+
+- Route checked: `http://localhost:3324/ui-next?qa=ai-usage-reset-2026-06-24-rerun` -> `AI`.
+- Runtime mock intercepted:
+  - `GET /accounts`
+  - `GET /ui/llm/config`
+  - `GET /ui/llm/usage?limit=50`
+  - `GET /ui/mcp/status`
+  - `POST /ui/llm/usage/reset`
+- Verified message: `Usage counters reset.`.
+- Screenshot evidence:
+  - `docs/frontend-qa/ui-next-ai-usage-reset-desktop-1440.png`
+  - `docs/frontend-qa/ui-next-ai-usage-reset-tablet-768.png`
+  - `docs/frontend-qa/ui-next-ai-usage-reset-mobile-390.png`
+
+## Known Limitations
+
+- This resets the local LLM usage counters returned by `/ui/llm/usage/reset`; it does not reset provider-side billing or
+  external account usage.
+
 ## UI Next Events Manual ZaloCRM Sync
 
 Date: 2026-06-24

@@ -144,4 +144,64 @@ describe("AiPage", () => {
             ),
         );
     });
+
+    it("resets LLM usage only after an explicit confirmation", async () => {
+        const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+            const url = String(input);
+            if (url === "/accounts") return ok([account]);
+            if (url === "/phase1/invite-source-groups") return ok([]);
+            if (url === "/ui/llm/config") {
+                return ok({
+                    provider: "openrouter",
+                    model: "openai/gpt-oss-120b:free",
+                    baseUrl: "https://openrouter.ai/api/v1",
+                    hasKey: true,
+                    keySource: "stored",
+                    temperature: 0.2,
+                    openRouter: {},
+                });
+            }
+            if (url === "/ui/llm/usage?limit=50") {
+                return ok({
+                    totals: { requests: 9, failures: 1, totalTokens: 300 },
+                    today: { requests: 4, failures: 0, totalTokens: 120 },
+                    byProvider: {},
+                    recent: [],
+                });
+            }
+            if (url === "/ui/llm/usage/reset" && init?.method === "POST") {
+                return ok({
+                    totals: { requests: 0, failures: 0, totalTokens: 0 },
+                    today: { requests: 0, failures: 0, totalTokens: 0 },
+                    byProvider: {},
+                    recent: [],
+                });
+            }
+            if (url === "/ui/mcp/status") return ok({});
+            return ok({});
+        });
+        vi.stubGlobal("fetch", fetchMock);
+
+        const user = userEvent.setup();
+        render(<App />);
+        await user.click(screen.getByRole("button", { name: "AI" }));
+
+        expect(await screen.findByText(/9 requests total/i)).toBeInTheDocument();
+        expect(fetchMock.mock.calls.some(([url]) => String(url) === "/ui/llm/usage/reset")).toBe(false);
+
+        await user.click(screen.getByRole("button", { name: "Reset usage" }));
+        expect(fetchMock.mock.calls.some(([url]) => String(url) === "/ui/llm/usage/reset")).toBe(false);
+        expect(screen.getByText(/Reset usage clears the local LLM usage counters/i)).toBeInTheDocument();
+
+        await user.click(screen.getByRole("button", { name: "Xác nhận reset usage" }));
+
+        await waitFor(() =>
+            expect(fetchMock).toHaveBeenCalledWith(
+                "/ui/llm/usage/reset",
+                expect.objectContaining({ method: "POST" }),
+            ),
+        );
+        expect(await screen.findByText(/Usage counters reset/i)).toBeInTheDocument();
+        expect(screen.getByText(/0 requests total/i)).toBeInTheDocument();
+    });
 });

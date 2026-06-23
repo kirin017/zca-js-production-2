@@ -3,6 +3,28 @@
 This file satisfies the local frontend audit skill requirement. Current guidance is kept in this file and
 `docs/DESIGN_SYSTEM_NOTES.md`; superseded frontend reports were moved to `docs/archive/legacy-reports/`.
 
+## UI Next AI Usage Reset Addendum
+
+Date: 2026-06-24
+
+Requested scope: continue reducing `/ui` fallback dependence by exposing the existing LLM usage reset action in
+`/ui-next` AI Operations.
+
+Current state:
+
+- Backend already exposes `POST /ui/llm/usage/reset`.
+- `/ui-next` AI Operations loads usage totals, today usage, config, MCP status, and chat smoke.
+- `aiApi.resetUsage()` exists, but the UI does not expose a reset action, so operators must return to legacy `/ui` or
+  call the route manually.
+
+Implementation direction:
+
+- Add a visible `Reset usage` action to the Usage & readiness panel.
+- Require a second confirmation click before calling `POST /ui/llm/usage/reset`.
+- Update usage counters from the reset response and show an inline status message.
+- Keep the action explicit. Opening AI Operations or clicking the first reset button must not call the reset route.
+- Verify with mocked config/usage/MCP routes and responsive browser QA.
+
 ## UI Next Events Manual ZaloCRM Sync Addendum
 
 Date: 2026-06-24

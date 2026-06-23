@@ -1700,6 +1700,17 @@ textarea {
     font-size: 13px;
 }
 
+.ai-usage-reset-card {
+    display: grid;
+    gap: 10px;
+    margin-top: 12px;
+}
+
+.ai-usage-reset-card p {
+    margin: 0;
+    line-height: 1.45;
+}
+
 .ai-legacy-link {
     margin-top: 14px;
 }

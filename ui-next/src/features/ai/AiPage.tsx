@@ -57,6 +57,7 @@ export function AiPage() {
     const [busy, setBusy] = useState<"load" | "save" | "delete" | "chat" | undefined>();
     const [chatPrompt, setChatPrompt] = useState("");
     const [chatMessages, setChatMessages] = useState<AiChatMessage[]>([]);
+    const [confirmResetUsage, setConfirmResetUsage] = useState(false);
 
     const selectedMcpStatus = selectedAccount ? mcpStatus[selectedAccount.accountId] : undefined;
     const hasKey = Boolean(config?.hasKey);
@@ -126,6 +127,20 @@ export function AiPage() {
             const next = await aiApi.deleteKey(provider);
             applyConfig(next);
             setMessage(`Deleted ${providerLabel(provider)} API key.`);
+        } catch (error) {
+            setMessage(errorMessage(error));
+        } finally {
+            setBusy(undefined);
+        }
+    }
+
+    async function resetUsage() {
+        setBusy("load");
+        try {
+            const nextUsage = await aiApi.resetUsage();
+            setUsage(nextUsage);
+            setConfirmResetUsage(false);
+            setMessage("Usage counters reset.");
         } catch (error) {
             setMessage(errorMessage(error));
         } finally {
@@ -260,7 +275,20 @@ export function AiPage() {
                     </div>
                 </Panel>
 
-                <Panel title="Usage & readiness" description={`${usage.totals.requests} requests total.`}>
+                <Panel
+                    title="Usage & readiness"
+                    description={`${usage.totals.requests} requests total.`}
+                    actions={
+                        <Button
+                            variant="danger"
+                            icon={<Trash2 size={16} />}
+                            onClick={() => setConfirmResetUsage(true)}
+                            disabled={busy === "load"}
+                        >
+                            Reset usage
+                        </Button>
+                    }
+                >
                     <div className="ai-readiness-list">
                         <div>
                             <span>Total requests</span>
@@ -279,6 +307,19 @@ export function AiPage() {
                             <strong>{selectedAccount?.displayName || selectedAccount?.accountId || "No account"}</strong>
                         </div>
                     </div>
+                    {confirmResetUsage ? (
+                        <div className="validation-danger ai-usage-reset-card">
+                            <p>Reset usage clears the local LLM usage counters used by this console.</p>
+                            <div className="button-row ai-actions">
+                                <Button variant="danger" onClick={() => void resetUsage()} disabled={busy === "load"}>
+                                    Xác nhận reset usage
+                                </Button>
+                                <Button variant="ghost" onClick={() => setConfirmResetUsage(false)} disabled={busy === "load"}>
+                                    Hủy
+                                </Button>
+                            </div>
+                        </div>
+                    ) : null}
                     <a className="legacy-link ai-legacy-link" href="/ui">
                         Advanced MCP in UI cũ
                     </a>
