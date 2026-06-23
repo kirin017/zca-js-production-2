@@ -3,6 +3,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { ApiError } from "../../shared/api/client";
 import { Badge, Button, Panel } from "../../shared/ui";
 import { useAccountContext } from "../accounts/AccountContext";
+import { DraftComposerPanel } from "./DraftComposerPanel";
+import { deleteMessageDraft, getMessageDraft, saveMessageDraft } from "./messageDraftsApi";
 import {
     getMessageConversations,
     getMessageThread,
@@ -18,6 +20,7 @@ import type {
     SyncedMessage,
     ThreadStatusFilter,
 } from "./messageTypes";
+import type { MessageDraft, SaveMessageDraftBody } from "./messageDraftTypes";
 
 const DEFAULT_LIMIT = 50;
 const DEFAULT_OFFSET = 0;
@@ -127,7 +130,11 @@ export function MessagesPage() {
     const [threadStatus, setThreadStatus] = useState<LoadStatus>("idle");
     const [threadError, setThreadError] = useState<string | undefined>();
 
-    const [drafts, setDrafts] = useState<Record<string, string>>({});
+    const [messageDraft, setMessageDraft] = useState<MessageDraft | null>(null);
+    const [draftStatus, setDraftStatus] = useState<LoadStatus>("idle");
+    const [draftActionStatus, setDraftActionStatus] = useState<LoadStatus>("idle");
+    const [draftMessage, setDraftMessage] = useState<string | undefined>();
+    const [draftError, setDraftError] = useState<string | undefined>();
     const [stateStatus, setStateStatus] = useState<LoadStatus>("idle");
     const [stateMessage, setStateMessage] = useState<string | undefined>();
     const [syncStatus, setSyncStatus] = useState<LoadStatus>("idle");
@@ -135,6 +142,7 @@ export function MessagesPage() {
 
     const conversationRequestId = useRef(0);
     const threadRequestId = useRef(0);
+    const draftRequestId = useRef(0);
     const conversationQueryKeyRef = useRef<string | undefined>(undefined);
 
     const conversationQueryKey = [
@@ -154,6 +162,12 @@ export function MessagesPage() {
         setThreadError(undefined);
         setStateStatus("idle");
         setStateMessage(undefined);
+        draftRequestId.current += 1;
+        setMessageDraft(null);
+        setDraftStatus("idle");
+        setDraftActionStatus("idle");
+        setDraftMessage(undefined);
+        setDraftError(undefined);
     }, []);
 
     const loadConversations = useCallback(async () => {
@@ -241,11 +255,41 @@ export function MessagesPage() {
         void loadConversations();
     }, [clearWorkspace, conversationQueryKey, loadConversations]);
 
+    const loadDraft = useCallback(async (conversation: MessageConversationSummary) => {
+        const requestId = draftRequestId.current + 1;
+        draftRequestId.current = requestId;
+
+        setMessageDraft(null);
+        setDraftStatus("loading");
+        setDraftActionStatus("idle");
+        setDraftMessage(undefined);
+        setDraftError(undefined);
+
+        try {
+            const draft = await getMessageDraft({
+                accountId: conversation.account_id,
+                threadType: conversation.thread_type,
+                threadId: conversation.thread_id,
+            });
+
+            if (draftRequestId.current !== requestId) return;
+
+            setMessageDraft(draft);
+            setDraftStatus("success");
+        } catch (error) {
+            if (draftRequestId.current !== requestId) return;
+
+            setDraftStatus("error");
+            setDraftError(errorMessage(error));
+        }
+    }, []);
+
     const loadThread = useCallback(async (conversation: MessageConversationSummary) => {
         const requestId = threadRequestId.current + 1;
         threadRequestId.current = requestId;
 
         setActiveConversation(conversation);
+        void loadDraft(conversation);
         setThreadResponse(undefined);
         setThreadStatus("loading");
         setThreadError(undefined);
@@ -268,7 +312,7 @@ export function MessagesPage() {
             setThreadStatus("error");
             setThreadError(errorMessage(error));
         }
-    }, []);
+    }, [loadDraft]);
 
     const applyThreadState = useCallback((state: MessageThreadState) => {
         setActiveConversation((current) => {
@@ -329,8 +373,56 @@ export function MessagesPage() {
         }
     }
 
+    async function handleSaveDraft(body: SaveMessageDraftBody) {
+        if (!activeConversation) return;
+
+        setDraftActionStatus("loading");
+        setDraftMessage(undefined);
+        setDraftError(undefined);
+
+        try {
+            const saved = await saveMessageDraft(
+                {
+                    accountId: activeConversation.account_id,
+                    threadType: activeConversation.thread_type,
+                    threadId: activeConversation.thread_id,
+                },
+                body,
+            );
+            setMessageDraft(saved);
+            setDraftActionStatus("success");
+            setDraftStatus("success");
+            setDraftMessage("Đã lưu draft.");
+        } catch (error) {
+            setDraftActionStatus("error");
+            setDraftMessage(errorMessage(error));
+        }
+    }
+
+    async function handleDeleteDraft() {
+        if (!activeConversation) return;
+
+        setDraftActionStatus("loading");
+        setDraftMessage(undefined);
+        setDraftError(undefined);
+
+        try {
+            await deleteMessageDraft({
+                accountId: activeConversation.account_id,
+                threadType: activeConversation.thread_type,
+                threadId: activeConversation.thread_id,
+            });
+            setMessageDraft(null);
+            setDraftActionStatus("success");
+            setDraftStatus("success");
+            setDraftMessage("Đã xóa draft.");
+        } catch (error) {
+            setDraftActionStatus("error");
+            setDraftMessage(errorMessage(error));
+        }
+    }
+
     const activeKey = activeConversation ? conversationKey(activeConversation) : undefined;
-    const draftValue = activeKey ? drafts[activeKey] ?? "" : "";
     const activeHandled = threadResponse?.state?.handled ?? activeConversation?.handled ?? false;
     const syncUnavailable = accountStatus !== "success" || !selectedAccount || selectedAccount.active !== true;
 
@@ -469,19 +561,6 @@ export function MessagesPage() {
                                         ))}
                                     </ol>
                                 ) : null}
-                                <label>
-                                    Nháp trả lời
-                                    <textarea
-                                        value={draftValue}
-                                        rows={5}
-                                        placeholder="Nháp chỉ lưu trong phiên trình duyệt này."
-                                        onChange={(event) => {
-                                            if (!activeKey) return;
-                                            const nextValue = event.target.value;
-                                            setDrafts((current) => ({ ...current, [activeKey]: nextValue }));
-                                        }}
-                                    />
-                                </label>
                             </div>
                         ) : (
                             <div className="account-state">Chọn hội thoại để xem tin nhắn và ghi nháp trả lời.</div>
@@ -490,6 +569,25 @@ export function MessagesPage() {
                 </section>
 
                 <section className="messages-column messages-ops-column" aria-label="Điều khiển hộp thư">
+                    <DraftComposerPanel
+                        conversation={
+                            activeConversation
+                                ? {
+                                      accountId: activeConversation.account_id,
+                                      threadType: activeConversation.thread_type,
+                                      threadId: activeConversation.thread_id,
+                                      title: conversationTitle(activeConversation),
+                                  }
+                                : undefined
+                        }
+                        draft={messageDraft}
+                        loadStatus={draftStatus}
+                        actionStatus={draftActionStatus}
+                        actionMessage={draftMessage}
+                        error={draftError}
+                        onSave={handleSaveDraft}
+                        onDelete={handleDeleteDraft}
+                    />
                     <Panel title="Bộ lọc & đồng bộ" description="Đồng bộ thủ công chỉ chạy cho tài khoản đang chọn.">
                         <div className="form-stack">
                             <div className="button-row" role="group" aria-label="Phạm vi hội thoại">

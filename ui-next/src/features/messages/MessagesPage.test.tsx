@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { AccountProvider } from "../accounts/AccountContext";
@@ -121,11 +121,11 @@ function renderMessagesPage() {
     );
 }
 
-function createFetchMock(overrides: Record<string, () => Response | Promise<Response>> = {}) {
+function createFetchMock(overrides: Record<string, (init?: RequestInit) => Response | Promise<Response>> = {}) {
     return vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
         const url = String(input);
         const routeOverride = overrides[url];
-        if (routeOverride) return routeOverride();
+        if (routeOverride) return routeOverride(init);
 
         if (url === "/accounts") return ok(accounts);
         if (url.startsWith("/messages/inbox/conversations")) {
@@ -155,6 +155,29 @@ function createFetchMock(overrides: Record<string, () => Response | Promise<Resp
                 limit: 50,
                 offset: 0,
             });
+        }
+        if (url === "/messages/drafts/bot1/user/u1") {
+            if (init?.method === "PUT") {
+                const body = JSON.parse(String(init.body)) as {
+                    content: string;
+                    templateId?: string;
+                    warnings: unknown[];
+                };
+                return ok({
+                    accountId: "bot1",
+                    threadType: "user",
+                    threadId: "u1",
+                    content: body.content,
+                    templateId: body.templateId,
+                    warnings: body.warnings,
+                    updatedAt: "2026-06-23T03:00:00.000Z",
+                });
+            }
+            if (init?.method === "DELETE") {
+                return ok({ deleted: true });
+            }
+
+            return ok(null);
         }
         if (url === "/messages/bot1/sync/recent") {
             return ok(syncRecentResponse);
@@ -215,7 +238,30 @@ describe("MessagesPage", () => {
         expect(screen.getByText("Can tu van them")).toBeInTheDocument();
     });
 
-    it("preserves local draft text for each thread", async () => {
+    it("loads a server draft when selecting a conversation", async () => {
+        const fetchMock = createFetchMock({
+            "/messages/drafts/bot1/user/u1": () =>
+                ok({
+                    accountId: "bot1",
+                    threadType: "user",
+                    threadId: "u1",
+                    content: "Draft da luu tren server",
+                    warnings: [],
+                    updatedAt: "2026-06-23T03:00:00.000Z",
+                }),
+        });
+        vi.stubGlobal("fetch", fetchMock);
+        const user = userEvent.setup();
+
+        renderMessagesPage();
+
+        await user.click(await screen.findByRole("button", { name: /Khach A/i }));
+
+        expect(await screen.findByLabelText("Nội dung draft")).toHaveValue("Draft da luu tren server");
+        expect(screen.queryByText("Draft da luu tren server", { selector: ".message-event p" })).not.toBeInTheDocument();
+    });
+
+    it("saves a server draft for the selected conversation", async () => {
         const fetchMock = createFetchMock();
         vi.stubGlobal("fetch", fetchMock);
         const user = userEvent.setup();
@@ -223,14 +269,66 @@ describe("MessagesPage", () => {
         renderMessagesPage();
 
         await user.click(await screen.findByRole("button", { name: /Khach A/i }));
-        const draft = await screen.findByLabelText("Nháp trả lời");
+        fireEvent.change(await screen.findByLabelText("Nội dung draft"), {
+            target: { value: "Xin chao {{ten_khach}}" },
+        });
+        await user.click(screen.getByRole("button", { name: "Lưu draft" }));
 
-        await user.type(draft, "Gui bang gia sau");
-
-        expect(draft).toHaveValue("Gui bang gia sau");
+        await waitFor(() =>
+            expect(fetchMock).toHaveBeenCalledWith(
+                "/messages/drafts/bot1/user/u1",
+                expect.objectContaining({
+                    method: "PUT",
+                    body: JSON.stringify({
+                        content: "Xin chao {{ten_khach}}",
+                        templateId: undefined,
+                        warnings: [
+                            {
+                                code: "placeholder",
+                                severity: "warning",
+                                message: "Còn placeholder chưa điền.",
+                            },
+                        ],
+                    }),
+                }),
+            ),
+        );
+        expect(screen.getByText("Đã lưu draft.")).toBeInTheDocument();
     });
 
-    it("clears the active workspace on scope changes without clearing drafts", async () => {
+    it("deletes a server draft for the selected conversation", async () => {
+        const fetchMock = createFetchMock({
+            "/messages/drafts/bot1/user/u1": (init?: RequestInit) => {
+                if (init?.method === "DELETE") return ok({ deleted: true });
+
+                return ok({
+                    accountId: "bot1",
+                    threadType: "user",
+                    threadId: "u1",
+                    content: "Can xoa",
+                    warnings: [],
+                    updatedAt: "2026-06-23T03:00:00.000Z",
+                });
+            },
+        });
+        vi.stubGlobal("fetch", fetchMock);
+        const user = userEvent.setup();
+
+        renderMessagesPage();
+
+        await user.click(await screen.findByRole("button", { name: /Khach A/i }));
+        await user.click(await screen.findByRole("button", { name: "Xóa draft" }));
+
+        await waitFor(() =>
+            expect(fetchMock).toHaveBeenCalledWith(
+                "/messages/drafts/bot1/user/u1",
+                expect.objectContaining({ method: "DELETE" }),
+            ),
+        );
+        expect(screen.getByText("Đã xóa draft.")).toBeInTheDocument();
+    });
+
+    it("clears the active workspace on scope changes without patching the selected thread", async () => {
         const fetchMock = createFetchMock();
         vi.stubGlobal("fetch", fetchMock);
         const user = userEvent.setup();
@@ -241,7 +339,6 @@ describe("MessagesPage", () => {
         const workspace = screen.getByRole("region", { name: "Không gian xử lý hội thoại" });
         expect(within(workspace).getByRole("heading", { name: "Khach A" })).toBeInTheDocument();
 
-        await user.type(await within(workspace).findByLabelText("Nháp trả lời"), "Noi dung nhap rieng");
         await user.click(screen.getByRole("button", { name: "Tất cả tài khoản" }));
 
         await waitFor(() =>
@@ -257,10 +354,6 @@ describe("MessagesPage", () => {
                 ([url, init]) => String(url) === "/messages/bot1/thread/user/u1" && init?.method === "PATCH",
             ),
         ).toBe(false);
-
-        await user.click(await screen.findByRole("button", { name: /Khach A/i }));
-
-        expect(await within(workspace).findByLabelText("Nháp trả lời")).toHaveValue("Noi dung nhap rieng");
     });
 
     it("marks the selected thread handled and refreshes conversations", async () => {
