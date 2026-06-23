@@ -85,4 +85,15 @@ describe("App account shell", () => {
         expect(screen.queryByRole("link", { name: /Mở trong UI cũ/i })).not.toBeInTheDocument();
         expect(screen.queryByText(/Không tải được hội thoại/i)).not.toBeInTheDocument();
     });
+
+    it("opens the account operations hub instead of the legacy placeholder", async () => {
+        vi.stubGlobal("fetch", vi.fn(async () => ok(accounts)));
+        const user = userEvent.setup();
+        render(<App />);
+
+        await user.click(screen.getByRole("button", { name: "Tài khoản" }));
+
+        expect(await screen.findByRole("heading", { name: "Account Operations Hub" })).toBeInTheDocument();
+        expect(screen.queryByRole("heading", { name: "Module đang được chuẩn bị" })).not.toBeInTheDocument();
+    });
 });

@@ -1,11 +1,16 @@
 import { useState } from "react";
-import { CampaignPage } from "../features/campaigns/CampaignPage";
 import { AccountProvider } from "../features/accounts/AccountContext";
+import { AccountsPage } from "../features/accounts/AccountsPage";
+import { CampaignPage } from "../features/campaigns/CampaignPage";
 import { MessagesPage } from "../features/messages/MessagesPage";
 import type { AppRouteId } from "./routes";
 import { AppShell } from "./shell/AppShell";
 
 function renderRoute(activeRoute: AppRouteId) {
+    if (activeRoute === "accounts") {
+        return <AccountsPage />;
+    }
+
     if (activeRoute === "campaigns") {
         return <CampaignPage />;
     }
