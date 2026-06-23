@@ -161,6 +161,77 @@ describe("PostWorkbench", () => {
         expect(screen.getByText(/Đã đưa content_review_1 vào nội dung đăng nhóm/i)).toBeInTheDocument();
     });
 
+    it("selects the matching source group from a saved content link before queueing", async () => {
+        const createdBodies: unknown[] = [];
+        const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+            const url = String(input);
+            if (url === "/phase1/invite-source-groups") {
+                return ok([
+                    {
+                        source_group_id: "src_other",
+                        source_group_name: "Nhom Khac",
+                        source_group_link: "https://zalo.me/g/khac",
+                        source_account: "bot_1",
+                    },
+                    {
+                        source_group_id: "src_match",
+                        source_group_name: "Nhom An Lanh",
+                        source_group_link: "https://zalo.me/g/an-lanh/",
+                        source_account: "bot_1",
+                    },
+                ]);
+            }
+            if (url === "/content-review/library") {
+                return ok([
+                    {
+                        content_id: "content_review_1",
+                        post_date: "2026-06-24",
+                        post_time: "09:30",
+                        target_group_name: "Nhom An Lanh",
+                        target_group_link: "https://zalo.me/g/an-lanh",
+                        generated_content: "Noi dung da duyet cho nhom an lanh.",
+                        saved_at: "2026-06-23T07:00:00.000Z",
+                    },
+                ]);
+            }
+            if (url === "/phase1/action-queue" && init?.method === "POST") {
+                const body = JSON.parse(String(init.body));
+                createdBodies.push(body);
+                return ok({ action_id: `act_${body.target_id}`, type: "post_group", status: "queued" });
+            }
+            return ok({ rows: [], counts: { generated: 0, saved: 0, skipped: 0, errors: 0 }, updates: [] });
+        });
+        vi.stubGlobal("fetch", fetchMock);
+
+        const user = userEvent.setup();
+        render(<PostWorkbench />);
+
+        expect(await screen.findByText("Nhom An Lanh")).toBeInTheDocument();
+        await user.click(screen.getByRole("button", { name: /Load library/i }));
+        await user.click(await screen.findByRole("button", { name: "Dùng nội dung content_review_1" }));
+
+        expect(screen.getByLabelText("Chọn nhóm src_match")).toBeChecked();
+        fireEvent.change(screen.getByLabelText("Tài khoản đăng"), { target: { value: "bot_1" } });
+        await user.click(screen.getByRole("button", { name: "Tạo hàng đợi chờ duyệt" }));
+
+        await waitFor(() => {
+            expect(screen.getByText(/Đã tạo 1 job đăng bài chờ duyệt/i)).toBeInTheDocument();
+        });
+        expect(createdBodies).toEqual([
+            {
+                type: "post_group",
+                account_id: "bot_1",
+                target_type: "group",
+                target_id: "src_match",
+                campaign_id: "content_review_1",
+                payload: {
+                    message: "Noi dung da duyet cho nhom an lanh.",
+                    attachments: [],
+                },
+            },
+        ]);
+    });
+
     it("creates queued post_group actions for selected groups without running them", async () => {
         const createdBodies: unknown[] = [];
         const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {

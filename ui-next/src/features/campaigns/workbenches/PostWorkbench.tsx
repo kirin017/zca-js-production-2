@@ -53,6 +53,30 @@ function groupOwner(group: InviteSourceGroup) {
     return group.source_account || group.owner_account || "Chưa có account";
 }
 
+function normalizeGroupLink(value: string | undefined) {
+    return value?.trim().replace(/\/+$/, "").toLowerCase() || "";
+}
+
+function normalizeGroupName(value: string | undefined) {
+    return value?.trim().replace(/\s+/g, " ").toLowerCase() || "";
+}
+
+function findSinglePostGroupMatch(item: ContentReviewLibraryItem, groups: InviteSourceGroup[]) {
+    const targetLink = normalizeGroupLink(item.target_group_link);
+    if (targetLink) {
+        const linkMatches = groups.filter((group) => normalizeGroupLink(group.source_group_link) === targetLink);
+        if (linkMatches.length === 1) return linkMatches[0];
+    }
+
+    const targetName = normalizeGroupName(item.target_group_name);
+    if (targetName) {
+        const nameMatches = groups.filter((group) => normalizeGroupName(group.source_group_name) === targetName);
+        if (nameMatches.length === 1) return nameMatches[0];
+    }
+
+    return undefined;
+}
+
 const defaultContentReviewRows = `${CONTENT_REVIEW_REQUIRED_HEADERS.join("\t")}\n`;
 
 export function PostWorkbench() {
@@ -256,9 +280,24 @@ export function PostWorkbench() {
             return;
         }
 
+        const matchedGroup = findSinglePostGroupMatch(item, postGroups);
+        const shouldSelectMatch = Boolean(matchedGroup) && selectedPostGroupIds.length === 0;
         setPostMessage(content);
         setPostCampaignId((current) => (current.trim() ? current : item.content_id));
-        setPostQueueMessage(`Đã đưa ${item.content_id} vào nội dung đăng nhóm.`);
+        if (matchedGroup) {
+            setPostGroupSearch(matchedGroup.source_group_name || matchedGroup.source_group_id);
+        } else if (item.target_group_name?.trim()) {
+            setPostGroupSearch(item.target_group_name.trim());
+        }
+        if (shouldSelectMatch && matchedGroup) {
+            setSelectedPostGroupIds([matchedGroup.source_group_id]);
+        }
+
+        const matchMessage =
+            shouldSelectMatch && matchedGroup
+                ? ` Đã chọn nhóm ${matchedGroup.source_group_name || matchedGroup.source_group_id}.`
+                : " Chọn nhóm đăng trước khi tạo hàng đợi.";
+        setPostQueueMessage(`Đã đưa ${item.content_id} vào nội dung đăng nhóm.${matchMessage}`);
     }
 
     return (

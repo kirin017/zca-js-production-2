@@ -3,6 +3,28 @@
 This file satisfies the local frontend audit skill requirement. Current guidance is kept in this file and
 `docs/DESIGN_SYSTEM_NOTES.md`; superseded frontend reports were moved to `docs/archive/legacy-reports/`.
 
+## UI Next Post Library Auto-Match Addendum
+
+Date: 2026-06-23
+
+Requested scope: reduce manual steps after applying saved MKT content by matching the saved content row to a source
+group when there is a safe single match.
+
+Current state:
+
+- The saved content table can copy `generated_content` into the group-post queue composer.
+- Operators still need to manually pick the posting group even when the saved row includes the same Zalo group link as a
+  known source group.
+- Auto-selection must be conservative because a wrong group match would create a queued post for the wrong audience.
+
+Implementation direction:
+
+- Match by normalized `target_group_link` to `source_group_link` first, allowing trailing slash differences.
+- Fall back to exact normalized group-name matching only when there is exactly one source-group match.
+- Auto-select the matched group only when no group is already selected; otherwise preserve the operator's existing
+  selection.
+- Keep queue creation explicit and queue-only.
+
 ## UI Next Post Library To Queue Addendum
 
 Date: 2026-06-23

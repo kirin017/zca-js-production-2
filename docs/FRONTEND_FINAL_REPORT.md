@@ -6,6 +6,79 @@ artifacts.
 
 Date: 2026-06-23
 
+## UI Next Post Library Auto-Match Workflow
+
+## Request Summary
+
+Continue reducing manual posting prep in `/ui-next` by auto-selecting the source group when a saved content review row
+matches exactly one known group.
+
+## Implementation Summary
+
+- Added conservative source-group matching for saved content rows applied to the post queue composer.
+- Matching checks normalized Zalo links first and tolerates trailing slash differences.
+- If no link match exists, matching falls back to exact normalized group-name matching only when the match is unique.
+- Applying saved content now auto-selects the matched group only when the operator has not already selected groups.
+- The post queue still requires an explicit click on `Tạo hàng đợi chờ duyệt`; no approve/run action is triggered.
+
+## Files Changed
+
+- `ui-next/src/features/campaigns/workbenches/PostWorkbench.tsx`
+- `ui-next/src/features/campaigns/workbenches/PostWorkbench.test.tsx`
+- `docs/FRONTEND_AUDIT.md`
+- `docs/FRONTEND_FINAL_REPORT.md`
+- `docs/frontend-qa/ui-next-post-library-auto-match-desktop-1440.png`
+- `docs/frontend-qa/ui-next-post-library-auto-match-tablet-768.png`
+- `docs/frontend-qa/ui-next-post-library-auto-match-mobile-390.png`
+
+## Validation Status
+
+- Targeted TDD check failed first because the matching source-group checkbox stayed unchecked, then passed after
+  conservative auto-match was implemented.
+- `PostWorkbench` tests passed with 6 tests.
+- Full UI test suite passed with 27 files and 109 tests.
+- Browser QA mocked a saved content row whose `target_group_link` matched one source group's `source_group_link` with a
+  trailing slash difference. The flow applied the row, verified `src_match` was checked without manual checkbox click,
+  and created a queued `post_group` action for `src_match`.
+- Desktop 1440x900, tablet 768x1024, and mobile 390x844 passed with no console errors/warnings, no page-level
+  horizontal overflow, visible auto-selected group state, and visible queue confirmation.
+
+## Commands Run And Results
+
+- `npm --prefix ui-next run test -- PostWorkbench.test.tsx -t "selects the matching source group"`: failed first, then
+  passed.
+- `npm --prefix ui-next run test -- PostWorkbench.test.tsx`: passed, 6 tests.
+- `npm --prefix ui-next run test`: passed, 27 files and 109 tests.
+- `npm --prefix ui-next run build`: passed; includes UI Next typecheck.
+- `bun run lint`: passed.
+- `bun run build`: passed.
+
+## Browser QA Evidence
+
+- Route checked: `http://localhost:3324/ui-next` -> `Chiến dịch` -> `Đăng bài`.
+- Verified queue request payload:
+  - `POST /phase1/action-queue` with `type: "post_group"`, `target_type: "group"`, `target_id: "src_match"`,
+    `campaign_id: "content_review_1"`, and `payload.message: "Noi dung da duyet cho nhom an lanh."`.
+- Verified no calls to `/phase1/action-queue/run-next` or action approve routes.
+- Screenshot evidence:
+  - `docs/frontend-qa/ui-next-post-library-auto-match-desktop-1440.png`
+  - `docs/frontend-qa/ui-next-post-library-auto-match-tablet-768.png`
+  - `docs/frontend-qa/ui-next-post-library-auto-match-mobile-390.png`
+
+## Accessibility And Production Checks
+
+- Auto-match does not remove any visible control: the source-group checkbox remains visible and selected.
+- The operator can still change search, uncheck the group, or select another group before queueing.
+- Existing labels and semantic buttons are unchanged.
+
+## Known Limitations
+
+- Browser QA used mocked endpoints; no live Zalo post action was created or run.
+- Auto-match intentionally does not choose a group when link/name matching is ambiguous.
+- Queue approval/running remains in `Chiến dịch -> Hàng đợi/Kiểm lỗi`.
+
+Date: 2026-06-23
+
 ## UI Next Post Library To Queue Workflow
 
 ## Request Summary
