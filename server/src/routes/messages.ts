@@ -10,7 +10,9 @@ import { normalizeStoredMessage, normalizeStoredMessages } from "../messages.ts"
 import { sessionMiddleware } from "../middleware/session.ts";
 import { getSession } from "../sessions.ts";
 import {
+    deleteMessageDraft,
     getAccountSnapshot,
+    getMessageDraft,
     getMessageThreadState,
     getMessageStats,
     hideStoredMessage,
@@ -20,9 +22,11 @@ import {
     loadRecentMessagesByTime,
     loadThreadLocalMsgIdMap,
     saveMessageSyncRun,
+    saveMessageDraft,
     saveSyncedMessages,
     updateMessageThreadState,
     type StoredMessageConversationFilters,
+    type StoredMessageDraftWarning,
     updateStoredMessage,
     type StoredMessageSyncRun,
     type StoredMessageThreadType,
@@ -72,6 +76,18 @@ const ThreadStateSchema = z.object({
     tags: z.array(z.string().trim().min(1).max(40)).max(12).optional(),
     note: z.string().trim().max(500).optional(),
     handledBy: z.string().trim().max(120).optional(),
+});
+
+const DraftWarningSchema = z.object({
+    code: z.enum(["placeholder", "mojibake", "generic_salutation", "length"]),
+    severity: z.literal("warning"),
+    message: z.string().trim().min(1).max(240),
+});
+
+const MessageDraftBodySchema = z.object({
+    content: z.string().max(5000),
+    templateId: z.string().trim().min(1).max(120).optional(),
+    warnings: z.array(DraftWarningSchema).max(20).default([]),
 });
 
 const SendTextSchema = z.object({
@@ -466,6 +482,46 @@ app.post("/:accountId/thread/:threadType/:threadId/ai-suggest", async (c) => {
     } catch (err) {
         return c.json({ ok: false, error: err instanceof Error ? err.message : String(err) }, 500);
     }
+});
+
+app.get("/drafts/:accountId/:threadType/:threadId", (c) => {
+    const accountId = c.req.param("accountId");
+    const threadType = parseThreadTypeParam(c.req.param("threadType"));
+    if (!threadType) return c.json({ ok: false, error: "Invalid threadType" }, 400);
+
+    const draft = getMessageDraft(accountId, threadType, c.req.param("threadId"));
+    return c.json({ ok: true, data: draft ?? null });
+});
+
+app.put("/drafts/:accountId/:threadType/:threadId", async (c) => {
+    const accountId = c.req.param("accountId");
+    const threadType = parseThreadTypeParam(c.req.param("threadType"));
+    if (!threadType) return c.json({ ok: false, error: "Invalid threadType" }, 400);
+
+    let body: unknown;
+    try { body = await c.req.json(); } catch { return c.json({ ok: false, error: "Invalid JSON body" }, 400); }
+
+    const parsed = MessageDraftBodySchema.safeParse(body);
+    if (!parsed.success) return c.json({ ok: false, error: parsed.error.flatten() }, 400);
+
+    const draft = saveMessageDraft({
+        accountId,
+        threadType,
+        threadId: c.req.param("threadId"),
+        content: parsed.data.content,
+        templateId: parsed.data.templateId,
+        warnings: parsed.data.warnings as StoredMessageDraftWarning[],
+    });
+    return c.json({ ok: true, data: draft });
+});
+
+app.delete("/drafts/:accountId/:threadType/:threadId", (c) => {
+    const accountId = c.req.param("accountId");
+    const threadType = parseThreadTypeParam(c.req.param("threadType"));
+    if (!threadType) return c.json({ ok: false, error: "Invalid threadType" }, 400);
+
+    const deleted = deleteMessageDraft(accountId, threadType, c.req.param("threadId"));
+    return c.json({ ok: true, data: { deleted } });
 });
 
 app.use("/:accountId", sessionMiddleware);

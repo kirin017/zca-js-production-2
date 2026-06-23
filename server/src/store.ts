@@ -557,6 +557,24 @@ export type StoredMessageThreadState = {
     updated_at: string;
 };
 
+export type StoredMessageDraftWarningCode = "placeholder" | "mojibake" | "generic_salutation" | "length";
+
+export type StoredMessageDraftWarning = {
+    code: StoredMessageDraftWarningCode;
+    severity: "warning";
+    message: string;
+};
+
+export type StoredMessageDraft = {
+    accountId: string;
+    threadType: StoredMessageThreadType;
+    threadId: string;
+    content: string;
+    templateId?: string;
+    warnings: StoredMessageDraftWarning[];
+    updatedAt: string;
+};
+
 export type StoredMessageConversationSummary = {
     account_id: string;
     thread_id: string;
@@ -647,6 +665,7 @@ type StoreData = {
     messages: StoredSyncedMessage[];
     messageSyncRuns: StoredMessageSyncRun[];
     messageThreadStates: StoredMessageThreadState[];
+    messageDrafts: StoredMessageDraft[];
     zaloAccounts: StoredZaloAccount[];
     profileSets: StoredProfileSet[];
     leadSources: StoredLeadSource[];
@@ -676,6 +695,7 @@ function emptyStoreData(): StoreData {
         messages: [],
         messageSyncRuns: [],
         messageThreadStates: [],
+        messageDrafts: [],
         zaloAccounts: [],
         profileSets: [],
         leadSources: [],
@@ -694,6 +714,33 @@ function emptyStoreData(): StoreData {
     };
 }
 
+function isStoredMessageDraftWarning(value: unknown): value is StoredMessageDraftWarning {
+    if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+    const warning = value as Partial<StoredMessageDraftWarning>;
+    return (
+        (warning.code === "placeholder"
+            || warning.code === "mojibake"
+            || warning.code === "generic_salutation"
+            || warning.code === "length")
+        && warning.severity === "warning"
+        && typeof warning.message === "string"
+    );
+}
+
+function isStoredMessageDraft(value: unknown): value is StoredMessageDraft {
+    if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+    const draft = value as Partial<StoredMessageDraft>;
+    return (
+        typeof draft.accountId === "string"
+        && (draft.threadType === "user" || draft.threadType === "group")
+        && typeof draft.threadId === "string"
+        && typeof draft.content === "string"
+        && Array.isArray(draft.warnings)
+        && draft.warnings.every(isStoredMessageDraftWarning)
+        && typeof draft.updatedAt === "string"
+    );
+}
+
 function normalizeStoreData(raw: unknown): StoreData {
     if (!raw || typeof raw !== "object") return emptyStoreData();
     const data = raw as Partial<StoreData>;
@@ -708,6 +755,7 @@ function normalizeStoreData(raw: unknown): StoreData {
         messages: Array.isArray(data.messages) ? data.messages : [],
         messageSyncRuns: Array.isArray(data.messageSyncRuns) ? data.messageSyncRuns : [],
         messageThreadStates: Array.isArray(data.messageThreadStates) ? data.messageThreadStates : [],
+        messageDrafts: Array.isArray(data.messageDrafts) ? data.messageDrafts.filter(isStoredMessageDraft) : [],
         zaloAccounts: Array.isArray(data.zaloAccounts) ? data.zaloAccounts : [],
         profileSets: Array.isArray(data.profileSets) ? data.profileSets : [],
         leadSources: Array.isArray(data.leadSources) ? data.leadSources : [],
@@ -1399,6 +1447,61 @@ export function getMessageThreadState(
     threadId: string,
 ): StoredMessageThreadState | undefined {
     return getThreadState(get(), accountId, threadType, threadId);
+}
+
+function messageDraftKey(accountId: string, threadType: StoredMessageThreadType, threadId: string): string {
+    return `${accountId}:${threadType}:${threadId}`;
+}
+
+export function getMessageDraft(
+    accountId: string,
+    threadType: StoredMessageThreadType,
+    threadId: string,
+): StoredMessageDraft | undefined {
+    const key = messageDraftKey(accountId, threadType, threadId);
+    return get().messageDrafts.find(
+        (draft) => messageDraftKey(draft.accountId, draft.threadType, draft.threadId) === key,
+    );
+}
+
+export function saveMessageDraft(
+    draft: Omit<StoredMessageDraft, "updatedAt"> & { updatedAt?: string },
+): StoredMessageDraft {
+    const d = get();
+    const saved: StoredMessageDraft = {
+        accountId: draft.accountId,
+        threadType: draft.threadType,
+        threadId: draft.threadId,
+        content: draft.content,
+        templateId: draft.templateId,
+        warnings: draft.warnings,
+        updatedAt: draft.updatedAt ?? new Date().toISOString(),
+    };
+
+    d.messageDrafts = upsertBy(
+        d.messageDrafts,
+        saved,
+        (item) => messageDraftKey(item.accountId, item.threadType, item.threadId)
+            === messageDraftKey(saved.accountId, saved.threadType, saved.threadId),
+    );
+    flush();
+    return saved;
+}
+
+export function deleteMessageDraft(
+    accountId: string,
+    threadType: StoredMessageThreadType,
+    threadId: string,
+): boolean {
+    const d = get();
+    const key = messageDraftKey(accountId, threadType, threadId);
+    const before = d.messageDrafts.length;
+    d.messageDrafts = d.messageDrafts.filter(
+        (item) => messageDraftKey(item.accountId, item.threadType, item.threadId) !== key,
+    );
+    if (d.messageDrafts.length === before) return false;
+    flush();
+    return true;
 }
 
 export function updateMessageThreadState(
