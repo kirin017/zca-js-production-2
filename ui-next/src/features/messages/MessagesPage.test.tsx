@@ -105,6 +105,41 @@ const syncRecentResponse = {
     },
 } satisfies SyncRecentMessagesResponse;
 
+function syncQueueSnapshot(overrides: Record<string, unknown> = {}) {
+    return {
+        maxConcurrent: 2,
+        runningCount: 1,
+        queuedCount: 0,
+        pendingCount: 1,
+        running: [
+            {
+                syncId: "sync1",
+                accountId: "bot1",
+                status: "running",
+                maxBatches: 5,
+                enqueuedAt: "2026-06-22T09:00:00.000Z",
+                startedAt: "2026-06-22T09:00:01.000Z",
+            },
+        ],
+        queued: [],
+        ...overrides,
+    };
+}
+
+function enqueueSyncResponse(accountId: string, accepted = true) {
+    return {
+        accepted,
+        run: {
+            ...syncRecentResponse.run,
+            sync_id: `sync_${accountId}`,
+            account_id: accountId,
+            status: "running",
+            finished_at: undefined,
+        },
+        queue: syncQueueSnapshot({ running: [], queued: [], runningCount: 0, queuedCount: accepted ? 1 : 0 }),
+    };
+}
+
 function ok(data: unknown) {
     return new Response(JSON.stringify({ ok: true, data }));
 }
@@ -180,7 +215,13 @@ function createFetchMock(overrides: Record<string, (init?: RequestInit) => Respo
             return ok(null);
         }
         if (url === "/messages/bot1/sync/recent") {
-            return ok(syncRecentResponse);
+            return ok(enqueueSyncResponse("bot1"));
+        }
+        if (url === "/messages/bot2/sync/recent") {
+            return ok(enqueueSyncResponse("bot2"));
+        }
+        if (url === "/messages/sync/recent/queue") {
+            return ok(syncQueueSnapshot());
         }
 
         return error(`Unhandled ${url}`, 404);
@@ -382,7 +423,7 @@ describe("MessagesPage", () => {
         expect(screen.getByText("Đã xử lý hội thoại.")).toBeInTheDocument();
     });
 
-    it("syncs recent messages for the selected account and shows completion success", async () => {
+    it("enqueues background recent sync for the selected account and shows queue status", async () => {
         const fetchMock = createFetchMock();
         vi.stubGlobal("fetch", fetchMock);
         const user = userEvent.setup();
@@ -397,11 +438,46 @@ describe("MessagesPage", () => {
                 "/messages/bot1/sync/recent",
                 expect.objectContaining({
                     method: "POST",
-                    body: JSON.stringify({ maxBatches: 5 }),
+                    body: JSON.stringify({ maxBatches: 5, background: true }),
                 }),
             ),
         );
-        expect(screen.getByText(/Đã đồng bộ gần đây/i)).toBeInTheDocument();
+        expect(fetchMock).toHaveBeenCalledWith(
+            "/messages/sync/recent/queue",
+            expect.objectContaining({ method: "GET" }),
+        );
+        expect(screen.getByText(/Đã đưa vào hàng đợi/i)).toBeInTheDocument();
+        expect(screen.getByText(/Đồng bộ nền: đang chạy 1, đang chờ 0/i)).toBeInTheDocument();
+    });
+
+    it("enqueues background recent sync for all active accounts in all-account scope", async () => {
+        const fetchMock = createFetchMock();
+        vi.stubGlobal("fetch", fetchMock);
+        const user = userEvent.setup();
+
+        renderMessagesPage();
+
+        await screen.findByRole("button", { name: /Khach A/i });
+        await user.click(screen.getByRole("button", { name: "Tất cả tài khoản" }));
+        await user.click(screen.getByRole("button", { name: "Đồng bộ gần đây" }));
+
+        await waitFor(() => {
+            expect(fetchMock).toHaveBeenCalledWith(
+                "/messages/bot1/sync/recent",
+                expect.objectContaining({
+                    method: "POST",
+                    body: JSON.stringify({ maxBatches: 5, background: true }),
+                }),
+            );
+            expect(fetchMock).toHaveBeenCalledWith(
+                "/messages/bot2/sync/recent",
+                expect.objectContaining({
+                    method: "POST",
+                    body: JSON.stringify({ maxBatches: 5, background: true }),
+                }),
+            );
+        });
+        expect(screen.getByText(/Đã đưa vào hàng đợi: mới 2/i)).toBeInTheDocument();
     });
 
     it("does not reload the stale selected-account scope after recent sync completes", async () => {
@@ -429,7 +505,7 @@ describe("MessagesPage", () => {
         await user.click(screen.getByRole("button", { name: "Tất cả tài khoản" }));
 
         await waitFor(() => expect(countCalls(allAccountsUrl)).toBe(1));
-        resolveSync?.(ok(syncRecentResponse));
+        resolveSync?.(ok(enqueueSyncResponse("bot1")));
 
         await screen.findByText(/Đã (đưa vào hàng đợi|đồng bộ|hoàn tất)/i);
         expect(countCalls(selectedUrl)).toBe(1);

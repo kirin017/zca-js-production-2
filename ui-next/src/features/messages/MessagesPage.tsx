@@ -6,14 +6,16 @@ import { useAccountContext } from "../accounts/AccountContext";
 import { DraftComposerPanel } from "./DraftComposerPanel";
 import { deleteMessageDraft, getMessageDraft, saveMessageDraft } from "./messageDraftsApi";
 import {
+    enqueueRecentMessagesSync,
     getMessageConversations,
     getMessageThread,
-    syncRecentMessages,
+    getRecentSyncQueueStatus,
     updateMessageThreadState,
 } from "./messagesApi";
 import type {
     MessageConversationFilters,
     MessageConversationSummary,
+    RecentSyncQueueSnapshot,
     MessageThreadResponse,
     MessageThreadState,
     MessageThreadType,
@@ -74,6 +76,10 @@ function conversationTitle(conversation: MessageConversationSummary) {
     return conversation.thread_label || conversation.latest_message?.sender_name || conversation.thread_id;
 }
 
+function syncQueueText(queue: RecentSyncQueueSnapshot) {
+    return `Đồng bộ nền: đang chạy ${queue.runningCount}, đang chờ ${queue.queuedCount}, tối đa song song ${queue.maxConcurrent}.`;
+}
+
 function buildConversationFilters({
     scope,
     selectedAccountId,
@@ -110,7 +116,7 @@ function matchesConversation(
 }
 
 export function MessagesPage() {
-    const { selectedAccount, status: accountStatus, error: accountError } = useAccountContext();
+    const { accounts, selectedAccount, status: accountStatus, error: accountError } = useAccountContext();
     const selectedAccountId = selectedAccount?.accountId;
 
     const [scope, setScope] = useState<ConversationScope>("selected");
@@ -139,6 +145,7 @@ export function MessagesPage() {
     const [stateMessage, setStateMessage] = useState<string | undefined>();
     const [syncStatus, setSyncStatus] = useState<LoadStatus>("idle");
     const [syncMessage, setSyncMessage] = useState<string | undefined>();
+    const [syncQueue, setSyncQueue] = useState<RecentSyncQueueSnapshot | undefined>();
 
     const conversationRequestId = useRef(0);
     const threadRequestId = useRef(0);
@@ -243,6 +250,28 @@ export function MessagesPage() {
         statusFilter,
         threadTypeFilter,
     ]);
+
+    useEffect(() => {
+        if (!syncQueue?.pendingCount) return;
+
+        const timer = window.setInterval(() => {
+            void getRecentSyncQueueStatus()
+                .then(async (queue) => {
+                    setSyncQueue(queue);
+                    if (queue.pendingCount === 0) {
+                        setSyncStatus("success");
+                        setSyncMessage("Đồng bộ nền đã xong. Đã tải lại inbox.");
+                        await loadConversations();
+                    }
+                })
+                .catch((error) => {
+                    setSyncStatus("error");
+                    setSyncMessage(`Không đọc được trạng thái queue: ${errorMessage(error)}`);
+                });
+        }, 5000);
+
+        return () => window.clearInterval(timer);
+    }, [loadConversations, syncQueue?.pendingCount]);
 
     useEffect(() => {
         const previousQueryKey = conversationQueryKeyRef.current;
@@ -353,20 +382,55 @@ export function MessagesPage() {
     }
 
     async function handleSyncRecent() {
-        if (!selectedAccount || selectedAccount.active !== true) {
+        const activeAccounts = accounts.filter((account) => account.active === true);
+        const accountIds =
+            scope === "all"
+                ? activeAccounts.map((account) => account.accountId)
+                : selectedAccount?.active === true
+                  ? [selectedAccount.accountId]
+                  : [];
+
+        if (!accountIds.length) {
             setSyncStatus("error");
-            setSyncMessage("Chọn một tài khoản đang hoạt động để đồng bộ gần đây.");
+            setSyncMessage("Không có tài khoản active để đưa vào hàng đợi đồng bộ.");
             return;
         }
 
         setSyncStatus("loading");
-        setSyncMessage(undefined);
+        setSyncMessage(`Đang đưa ${accountIds.length} tài khoản vào hàng đợi đồng bộ...`);
 
         try {
-            await syncRecentMessages({ accountId: selectedAccount.accountId, maxBatches: 5 });
+            let accepted = 0;
+            let existing = 0;
+            const errors: string[] = [];
+
+            for (const accountId of accountIds) {
+                try {
+                    const result = await enqueueRecentMessagesSync({ accountId, maxBatches: 5 });
+                    if (result.accepted === false) existing += 1;
+                    else accepted += 1;
+                    setSyncQueue(result.queue);
+                } catch (error) {
+                    errors.push(`${accountId}: ${errorMessage(error)}`);
+                }
+            }
+
+            const queue = await getRecentSyncQueueStatus();
+            setSyncQueue(queue);
+
+            const parts: string[] = [];
+            if (accepted) parts.push(`mới ${accepted}`);
+            if (existing) parts.push(`đã có trong queue ${existing}`);
+            const label = scope === "all" ? " (tất cả tài khoản active)" : "";
+
+            if (errors.length) {
+                setSyncStatus(accepted || existing ? "success" : "error");
+                setSyncMessage(`Đã đưa vào hàng đợi: ${parts.join(", ") || "0"}${label}; lỗi ${errors.length} tài khoản.`);
+                return;
+            }
+
             setSyncStatus("success");
-            setSyncMessage(`Đã đồng bộ gần đây cho ${selectedAccount.accountId}.`);
-            await loadConversations();
+            setSyncMessage(`Đã đưa vào hàng đợi: ${parts.join(", ") || "mới 0"}${label}.`);
         } catch (error) {
             setSyncStatus("error");
             setSyncMessage(errorMessage(error));
@@ -424,7 +488,13 @@ export function MessagesPage() {
 
     const activeKey = activeConversation ? conversationKey(activeConversation) : undefined;
     const activeHandled = threadResponse?.state?.handled ?? activeConversation?.handled ?? false;
-    const syncUnavailable = accountStatus !== "success" || !selectedAccount || selectedAccount.active !== true;
+    const activeSyncAccountCount =
+        scope === "all"
+            ? accounts.filter((account) => account.active === true).length
+            : selectedAccount?.active === true
+              ? 1
+              : 0;
+    const syncUnavailable = accountStatus !== "success" || activeSyncAccountCount === 0;
 
     return (
         <div className="messages-page">
@@ -588,7 +658,10 @@ export function MessagesPage() {
                         onSave={handleSaveDraft}
                         onDelete={handleDeleteDraft}
                     />
-                    <Panel title="Bộ lọc & đồng bộ" description="Đồng bộ thủ công chỉ chạy cho tài khoản đang chọn.">
+                    <Panel
+                        title="Bộ lọc & đồng bộ"
+                        description="Đồng bộ gần đây chạy nền qua queue; phạm vi tất cả chỉ lấy account active."
+                    >
                         <div className="form-stack">
                             <div className="button-row" role="group" aria-label="Phạm vi hội thoại">
                                 <Button
@@ -665,10 +738,11 @@ export function MessagesPage() {
                             </div>
                             {syncUnavailable ? (
                                 <div className="account-state">
-                                    Chọn một tài khoản đang hoạt động để đồng bộ gần đây. Nút này không chạy tất cả tài khoản.
+                                    Chọn tài khoản active, hoặc chuyển sang tất cả tài khoản khi có account active.
                                 </div>
                             ) : null}
                             {syncStatus === "loading" ? <div className="account-state">Đang đồng bộ gần đây...</div> : null}
+                            {syncQueue ? <div className="account-state">{syncQueueText(syncQueue)}</div> : null}
                             {syncMessage ? (
                                 <div className={syncStatus === "error" ? "validation-danger" : "validation-success"}>
                                     {syncMessage}

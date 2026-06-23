@@ -178,3 +178,28 @@ export type SyncRecentMessagesResponse = {
     batches: number;
     stats: MessageStats;
 };
+
+export type RecentSyncQueueJob = {
+    syncId: string;
+    accountId: string;
+    status: "queued" | "running";
+    position?: number;
+    maxBatches: number;
+    enqueuedAt: string;
+    startedAt?: string;
+};
+
+export type RecentSyncQueueSnapshot = {
+    maxConcurrent: number;
+    runningCount: number;
+    queuedCount: number;
+    pendingCount: number;
+    running: RecentSyncQueueJob[];
+    queued: RecentSyncQueueJob[];
+};
+
+export type EnqueueRecentMessagesResponse = {
+    accepted: boolean;
+    run: MessageSyncRun;
+    queue: RecentSyncQueueSnapshot;
+};

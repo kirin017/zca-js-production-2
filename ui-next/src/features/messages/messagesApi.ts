@@ -1,7 +1,9 @@
 import { apiRequest } from "../../shared/api/client";
 import type {
+    EnqueueRecentMessagesResponse,
     MessageConversationFilters,
     MessageConversationsResponse,
+    RecentSyncQueueSnapshot,
     MessageThreadParams,
     MessageThreadResponse,
     MessageThreadState,
@@ -83,4 +85,19 @@ export function syncRecentMessages(params: SyncRecentMessagesParams): Promise<Sy
             maxBatches: params.maxBatches ?? 5,
         },
     });
+}
+
+export function enqueueRecentMessagesSync(params: SyncRecentMessagesParams): Promise<EnqueueRecentMessagesResponse> {
+    return apiRequest<EnqueueRecentMessagesResponse>(`/messages/${encodeURIComponent(params.accountId)}/sync/recent`, {
+        method: "POST",
+        body: {
+            maxBatches: params.maxBatches ?? 5,
+            background: true,
+        },
+    });
+}
+
+export function getRecentSyncQueueStatus(accountId?: string): Promise<RecentSyncQueueSnapshot> {
+    const query = accountId ? `?accountId=${encodeURIComponent(accountId)}` : "";
+    return apiRequest<RecentSyncQueueSnapshot>(`/messages/sync/recent/queue${query}`);
 }

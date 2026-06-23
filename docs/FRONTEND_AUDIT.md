@@ -3,6 +3,29 @@
 This file satisfies the local frontend audit skill requirement. Current guidance is kept in this file and
 `docs/DESIGN_SYSTEM_NOTES.md`; superseded frontend reports were moved to `docs/archive/legacy-reports/`.
 
+## UI Next Messages Background Sync Addendum
+
+Date: 2026-06-23
+
+Requested scope: continue integrating main-console message inbox behavior into `/ui-next`, focused on recent-message
+sync safety and multi-account operations.
+
+Current state:
+
+- `/ui-next` `Tin nhắn` can load conversations, open threads, save drafts, mark handled, and run recent sync for only
+  the selected active account.
+- Main `/ui` already enqueues recent sync as a background queue with `background: true`, supports all active accounts,
+  and exposes `/messages/sync/recent/queue` for queue status polling.
+- Blocking sync from UI-next does not scale to many accounts and makes the all-account scope misleading.
+
+Implementation direction:
+
+- Add typed API wrappers for background recent-sync enqueue and queue snapshot loading.
+- Change `Đồng bộ gần đây` to enqueue background sync for the selected account, or every active account when scope is
+  `Tất cả tài khoản`.
+- Show queue status counts in the existing sync panel and poll while work is pending.
+- Keep offline/stored accounts excluded and avoid running any direct blocking sync loop from UI-next.
+
 ## UI Next Queue Review Addendum
 
 Date: 2026-06-23

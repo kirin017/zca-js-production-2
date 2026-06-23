@@ -6,6 +6,77 @@ artifacts.
 
 Date: 2026-06-23
 
+## UI Next Messages Background Sync Queue
+
+## Request Summary
+
+Continue integrating main-console message inbox behavior into `/ui-next` by moving `Tin nhắn` recent sync to the
+background queue flow and supporting all active accounts.
+
+## Implementation Summary
+
+- Added typed UI-next API wrappers for `POST /messages/:accountId/sync/recent` with `background: true` and
+  `GET /messages/sync/recent/queue`.
+- Changed `Đồng bộ gần đây` to enqueue selected active account, or all active accounts when the inbox scope is
+  `Tất cả tài khoản`.
+- Added queue status display and polling while background sync is pending.
+- Preserved safety: stored/offline accounts stay excluded; UI-next no longer starts a blocking recent-sync run.
+
+## Files Changed
+
+- `ui-next/src/features/messages/messageTypes.ts`
+- `ui-next/src/features/messages/messagesApi.ts`
+- `ui-next/src/features/messages/messagesApi.test.ts`
+- `ui-next/src/features/messages/MessagesPage.tsx`
+- `ui-next/src/features/messages/MessagesPage.test.tsx`
+- `docs/FRONTEND_AUDIT.md`
+- `docs/FRONTEND_FINAL_REPORT.md`
+- `docs/frontend-qa/ui-next-messages-background-sync-desktop-1440.png`
+- `docs/frontend-qa/ui-next-messages-background-sync-tablet-768.png`
+- `docs/frontend-qa/ui-next-messages-background-sync-mobile-390.png`
+
+## Validation Status
+
+- Targeted TDD check failed first against missing background queue API/UI, then passed with 23 tests.
+- Browser QA mocked accounts, inbox, background sync, and queue-status endpoints, exercised all-account sync enqueue, and
+  verified request payloads.
+- Desktop 1440x900, tablet 768x1024, and mobile 390x844 passed with no console warnings/errors, no page-level
+  horizontal overflow, queue status visible, enqueue confirmation visible, and no undersized buttons.
+
+## Commands Run And Results
+
+- `npm --prefix ui-next run test -- src/features/messages/messagesApi.test.ts src/features/messages/MessagesPage.test.tsx`: failed first, then passed with 23 tests.
+- `npm --prefix ui-next run test`: passed, 26 files and 99 tests.
+- `npm --prefix ui-next run build`: passed; includes UI Next typecheck.
+- `bun run lint`: passed.
+- `bun run build`: passed.
+
+## Browser QA Evidence
+
+- Route checked: `http://localhost:3324/ui-next` -> `Tin nhắn`.
+- Verified sync requests:
+  - `POST /messages/bot1/sync/recent` with `{ "maxBatches": 5, "background": true }`.
+  - `POST /messages/bot2/sync/recent` with `{ "maxBatches": 5, "background": true }`.
+  - `GET /messages/sync/recent/queue`.
+- Screenshot evidence:
+  - `docs/frontend-qa/ui-next-messages-background-sync-desktop-1440.png`
+  - `docs/frontend-qa/ui-next-messages-background-sync-tablet-768.png`
+  - `docs/frontend-qa/ui-next-messages-background-sync-mobile-390.png`
+
+## Accessibility And Production Checks
+
+- Scope buttons keep `aria-pressed`.
+- Sync action remains disabled when no active account is available.
+- Queue status is rendered as readable status text in the existing operations panel.
+- Mobile layout stacks the sync panel and keeps tap targets full width.
+
+## Known Limitations
+
+- Browser QA mocked sync endpoints; no live message sync was enqueued.
+- Queue polling is client-side while the page is open; a refresh relies on the backend queue snapshot.
+
+Date: 2026-06-23
+
 ## UI Next Queue Review Workflow
 
 ## Request Summary

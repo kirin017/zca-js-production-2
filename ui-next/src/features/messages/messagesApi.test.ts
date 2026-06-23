@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
+    enqueueRecentMessagesSync,
+    getRecentSyncQueueStatus,
     getMessageConversations,
     getMessageThread,
     syncRecentMessages,
@@ -333,6 +335,68 @@ describe("messagesApi", () => {
                 method: "POST",
                 body: JSON.stringify({ maxBatches: 2 }),
             }),
+        );
+    });
+
+    it("enqueues recent message sync in the background", async () => {
+        const fetchMock = vi.fn(
+            async () =>
+                new Response(
+                    JSON.stringify({
+                        ok: true,
+                        data: {
+                            accepted: true,
+                            run: { ...syncRecentMessagesResponse.run, status: "running" },
+                            queue: {
+                                maxConcurrent: 2,
+                                runningCount: 1,
+                                queuedCount: 0,
+                                pendingCount: 1,
+                                running: [],
+                                queued: [],
+                            },
+                        },
+                    }),
+                    { status: 202 },
+                ),
+        );
+        vi.stubGlobal("fetch", fetchMock);
+
+        await enqueueRecentMessagesSync({ accountId: "acc/1", maxBatches: 3 });
+
+        expect(fetchMock).toHaveBeenCalledWith(
+            "/messages/acc%2F1/sync/recent",
+            expect.objectContaining({
+                method: "POST",
+                body: JSON.stringify({ maxBatches: 3, background: true }),
+            }),
+        );
+    });
+
+    it("loads the background recent-sync queue snapshot", async () => {
+        const fetchMock = vi.fn(
+            async () =>
+                new Response(
+                    JSON.stringify({
+                        ok: true,
+                        data: {
+                            maxConcurrent: 2,
+                            runningCount: 1,
+                            queuedCount: 1,
+                            pendingCount: 2,
+                            running: [],
+                            queued: [],
+                        },
+                    }),
+                ),
+        );
+        vi.stubGlobal("fetch", fetchMock);
+
+        await getRecentSyncQueueStatus("acc/1");
+
+        expect(fetchMock).toHaveBeenCalledWith(
+            "/messages/sync/recent/queue?accountId=acc%2F1",
+            expect.objectContaining({ method: "GET" }),
         );
     });
 });
