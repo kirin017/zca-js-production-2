@@ -4,6 +4,66 @@ Current source of truth: use the latest dated section first. Older sections are 
 browser evidence has been moved to `docs/archive/frontend-qa-legacy/` so `docs/frontend-qa/` can hold only current QA
 artifacts.
 
+## UI Next Group Member Gender Enrichment
+
+Date: 2026-06-24
+
+## Request Summary
+
+Continue integrating legacy Campaign group operations into `/ui-next` by adding gender enrichment for already scanned
+group members.
+
+## Implementation Summary
+
+- Added a typed API helper for `POST /phase1/group-members/enrich-gender`.
+- Added `Dò thử giới tính` and `Cập nhật giới tính` controls to the scanned-member section in `GroupsWorkbench`.
+- Reused the existing account field and group-member filter so enrichment stays tied to the selected source group.
+- Reloaded the member table after update mode so operators can verify enriched `gender` values.
+- Kept the dry-run/update distinction visible because update mode uses `getUserInfo` through the backend.
+
+## Files Changed
+
+- `ui-next/src/features/campaigns/CampaignPage.test.tsx`
+- `ui-next/src/features/campaigns/campaignApi.ts`
+- `ui-next/src/features/campaigns/campaignApi.test.ts`
+- `ui-next/src/features/campaigns/campaignTypes.ts`
+- `ui-next/src/features/campaigns/workbenches/GroupsWorkbench.tsx`
+- `docs/FRONTEND_AUDIT.md`
+- `docs/FRONTEND_FINAL_REPORT.md`
+- `docs/frontend-qa/ui-next-group-gender-desktop-1440.png`
+- `docs/frontend-qa/ui-next-group-gender-tablet-768.png`
+- `docs/frontend-qa/ui-next-group-gender-mobile-390.png`
+
+## Validation Status
+
+- TDD failed first because `campaignApi.enrichGroupMemberGender` did not exist.
+- TDD failed first because Campaign `Nhóm` had no `Giới hạn giới tính` controls.
+- Focused API and Campaign gender-enrichment regressions passed.
+- Full UI Next tests passed with 29 files and 214 tests.
+- `npm --prefix ui-next run build` passed, including UI Next typecheck.
+- `bun run lint` passed.
+- `bun run build` passed.
+
+## Browser QA Evidence
+
+- Route checked: `http://localhost:3324/ui-next`.
+- Playwright MCP route-mocked `group-candidates`, `group-candidates/progress`, `group-members`,
+  and `group-members/enrich-gender`.
+- Browser QA exercised dry-run enrichment, update enrichment, member-table reload, and desktop/tablet/mobile rendering.
+- No real `getUserInfo`, queue run, or Zalo send action occurred during browser QA.
+- Desktop, tablet, and mobile checks rendered without console errors or page-level horizontal overflow.
+- Screenshot evidence:
+  - `docs/frontend-qa/ui-next-group-gender-desktop-1440.png`
+  - `docs/frontend-qa/ui-next-group-gender-tablet-768.png`
+  - `docs/frontend-qa/ui-next-group-gender-mobile-390.png`
+
+## Known Limitations
+
+- Update mode still requires an active account session with `getUserInfo`; browser QA used route mocks and did not call
+  the real Zalo API.
+- Salutation-aware outreach actions remain separate workflows and are not triggered from the gender controls.
+- Candidate/member tables keep the existing internal horizontal scroll pattern on narrow mobile screens.
+
 ## UI Next Group Candidate Scoring
 
 Date: 2026-06-24

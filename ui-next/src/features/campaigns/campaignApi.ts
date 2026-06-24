@@ -20,6 +20,8 @@ import type {
     GroupInviteBatchResult,
     GroupInviteStats,
     GroupMember,
+    GroupMemberGenderEnrichRequest,
+    GroupMemberGenderEnrichResult,
     GroupScanMemberRequest,
     GroupScanMemberResult,
     GroupScanProgress,
@@ -108,6 +110,12 @@ export const campaignApi = {
 
     scoreGroupCandidate: (groupId: string, body: GroupCandidateScoreRequest) =>
         apiRequest<GroupCandidate>(`/phase1/group-candidates/${encodeURIComponent(groupId)}/score`, {
+            method: "POST",
+            body,
+        }),
+
+    enrichGroupMemberGender: (body: GroupMemberGenderEnrichRequest) =>
+        apiRequest<GroupMemberGenderEnrichResult>("/phase1/group-members/enrich-gender", {
             method: "POST",
             body,
         }),

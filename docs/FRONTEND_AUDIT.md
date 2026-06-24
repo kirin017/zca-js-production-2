@@ -3,6 +3,29 @@
 This file satisfies the local frontend audit skill requirement. Current guidance is kept in this file and
 `docs/DESIGN_SYSTEM_NOTES.md`; superseded frontend reports were moved to `docs/archive/legacy-reports/`.
 
+## UI Next Group Member Gender Enrichment Addendum
+
+Date: 2026-06-24
+
+Requested scope: continue integrating legacy Campaign group operations into `/ui-next` so ops can enrich gender data
+for scanned group members before using salutation-aware outreach workflows.
+
+Current state:
+
+- Legacy `/ui` exposes `POST /phase1/group-members/enrich-gender` with a dry-run mode and an update mode backed by
+  `getUserInfo`.
+- `/ui-next` can queue member scans and view scanned members, but it did not expose the gender enrichment step needed
+  before safer personalized messaging.
+- The workflow should make the preview/update distinction explicit because update mode calls a live account API.
+
+Implementation direction:
+
+- Add a typed `enrichGroupMemberGender` wrapper for `POST /phase1/group-members/enrich-gender`.
+- Add controls in `GroupsWorkbench` for enrichment limit plus `Dò thử giới tính` and `Cập nhật giới tính`.
+- Reuse the selected group-member filter and current account field to keep the workflow tied to the member list.
+- After update mode, reload the scanned-member table so operators can verify `gender` values before moving to outreach.
+- Use route-mocked browser QA so both dry-run and update states are exercised without calling real `getUserInfo`.
+
 ## UI Next Group Candidate Scoring Addendum
 
 Date: 2026-06-24

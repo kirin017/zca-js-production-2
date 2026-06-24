@@ -899,4 +899,45 @@ describe("campaignApi", () => {
             }),
         );
     });
+
+    it("previews group member gender enrichment through the existing route", async () => {
+        const fetchMock = vi.fn(
+            async () =>
+                new Response(
+                    JSON.stringify({
+                        ok: true,
+                        data: {
+                            mode: "dry_run",
+                            account_id: "bot_1",
+                            group_id: "group_abc",
+                            requested: 3,
+                            selected: 2,
+                            known_gender: 1,
+                            uids: ["uid_1", "uid_2"],
+                        },
+                    }),
+                ),
+        );
+        vi.stubGlobal("fetch", fetchMock);
+
+        await campaignApi.enrichGroupMemberGender({
+            account_id: "bot_1",
+            group_id: "group_abc",
+            limit: 2,
+            dry_run: true,
+        });
+
+        expect(fetchMock).toHaveBeenCalledWith(
+            "/phase1/group-members/enrich-gender",
+            expect.objectContaining({
+                method: "POST",
+                body: JSON.stringify({
+                    account_id: "bot_1",
+                    group_id: "group_abc",
+                    limit: 2,
+                    dry_run: true,
+                }),
+            }),
+        );
+    });
 });

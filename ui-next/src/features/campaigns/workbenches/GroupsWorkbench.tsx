@@ -3,7 +3,13 @@ import { ListChecks, RefreshCcw, SearchCheck, UploadCloud } from "lucide-react";
 import { ApiError } from "../../../shared/api/client";
 import { Badge, Button, Panel, TableWrap } from "../../../shared/ui";
 import { campaignApi } from "../campaignApi";
-import type { GroupCandidate, GroupMember, GroupScanProgress, QueueWorkbenchFilters } from "../campaignTypes";
+import type {
+    GroupCandidate,
+    GroupMember,
+    GroupMemberGenderEnrichResult,
+    GroupScanProgress,
+    QueueWorkbenchFilters,
+} from "../campaignTypes";
 
 type GroupsWorkbenchProps = {
     onOpenQueueReview?: (filters: QueueWorkbenchFilters) => void;
@@ -40,6 +46,20 @@ function formatDateTime(value: string | undefined) {
     if (!value) return "-";
     const date = new Date(value);
     return Number.isNaN(date.getTime()) ? value : date.toLocaleString("vi-VN", { hour12: false });
+}
+
+function formatGenderEnrichMessage(result: GroupMemberGenderEnrichResult, dryRun: boolean) {
+    if (dryRun) {
+        return `Dò giới tính thử OK: chọn ${metric(result.selected)}/${metric(result.requested)} UID. Đã có giới tính ${metric(result.known_gender)}.`;
+    }
+    const failed = Array.isArray(result.failed) ? result.failed.length : 0;
+    return [
+        `Cập nhật giới tính xong: đã cập nhật ${metric(result.updated)}.`,
+        `Bổ sung ${metric(result.enriched_gender)}, chưa rõ ${metric(result.unknown_gender)}.`,
+        failed ? `Lỗi ${failed} nhóm.` : "",
+    ]
+        .filter(Boolean)
+        .join(" ");
 }
 
 function groupIdentifier(group: GroupCandidate) {
@@ -106,6 +126,8 @@ export function GroupsWorkbench({ onOpenQueueReview }: GroupsWorkbenchProps) {
     const [memberSearch, setMemberSearch] = useState("");
     const [members, setMembers] = useState<GroupMember[]>([]);
     const [memberMessage, setMemberMessage] = useState("Tải thành viên sau khi action quét đã chạy xong.");
+    const [genderLimit, setGenderLimit] = useState("200");
+    const [genderMessage, setGenderMessage] = useState("Dò thử giới tính trước khi cập nhật.");
     const [groups, setGroups] = useState<GroupCandidate[]>([]);
     const [progress, setProgress] = useState<GroupScanProgress>();
     const [message, setMessage] = useState("Nhập link nhóm trước, sau đó queue kiểm tra.");
@@ -273,6 +295,33 @@ export function GroupsWorkbench({ onOpenQueueReview }: GroupsWorkbenchProps) {
             setMemberMessage(`Đã tải ${metric(nextMembers.length)} thành viên.`);
         } catch (error) {
             setMemberMessage(errorMessage(error));
+        } finally {
+            setBusy(false);
+        }
+    }
+
+    async function enrichGender(dryRun: boolean) {
+        if (!accountId.trim()) {
+            setGenderMessage("Nhập tài khoản kiểm tra trước.");
+            return;
+        }
+        setBusy(true);
+        try {
+            const groupId = memberGroupId.trim();
+            const result = await campaignApi.enrichGroupMemberGender({
+                account_id: accountId.trim(),
+                group_id: groupId || undefined,
+                limit: positiveNumber(genderLimit, 200),
+                dry_run: dryRun,
+            });
+            setGenderMessage(formatGenderEnrichMessage(result, dryRun));
+            if (!dryRun) {
+                const nextMembers = await campaignApi.groupMembers(groupId || undefined);
+                setMembers(Array.isArray(nextMembers) ? nextMembers : []);
+                setMemberMessage(`Đã tải ${metric(nextMembers.length)} thành viên.`);
+            }
+        } catch (error) {
+            setGenderMessage(errorMessage(error));
         } finally {
             setBusy(false);
         }
@@ -566,6 +615,34 @@ export function GroupsWorkbench({ onOpenQueueReview }: GroupsWorkbenchProps) {
                         <Badge tone={visibleMembers.length ? "info" : "neutral"}>
                             Hiển thị {visibleMembers.length} thành viên
                         </Badge>
+                    </div>
+                    <div className="invite-enqueue-grid">
+                        <label>
+                            Giới hạn giới tính
+                            <input
+                                value={genderLimit}
+                                onChange={(event) => setGenderLimit(event.target.value)}
+                                inputMode="numeric"
+                            />
+                        </label>
+                    </div>
+                    <div className="button-row">
+                        <Button
+                            icon={<SearchCheck size={16} />}
+                            onClick={() => void enrichGender(true)}
+                            disabled={busy}
+                        >
+                            Dò thử giới tính
+                        </Button>
+                        <Button
+                            variant="primary"
+                            icon={<RefreshCcw size={16} />}
+                            onClick={() => void enrichGender(false)}
+                            disabled={busy}
+                        >
+                            Cập nhật giới tính
+                        </Button>
+                        <Badge tone="info">{genderMessage}</Badge>
                     </div>
                     <TableWrap>
                         <table className="data-table group-member-table">

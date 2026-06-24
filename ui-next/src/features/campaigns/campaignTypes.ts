@@ -214,6 +214,29 @@ export type GroupMember = {
     updated_at?: string;
 };
 
+export type GroupMemberGenderEnrichRequest = {
+    account_id: string;
+    group_id?: string;
+    limit?: number;
+    dry_run?: boolean;
+};
+
+export type GroupMemberGenderEnrichResult = {
+    mode?: "dry_run";
+    account_id: string;
+    group_id?: string;
+    requested?: number;
+    selected?: number;
+    known_gender?: number;
+    uids?: string[];
+    fetched_profiles?: number;
+    updated?: number;
+    enriched_gender?: number;
+    unknown_gender?: number;
+    failed?: unknown[];
+    variables?: string[];
+};
+
 export type GroupInviteBatchRequest = {
     account_id: string;
     target_group_id: string;

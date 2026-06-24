@@ -694,6 +694,116 @@ describe("CampaignPage", () => {
         expect(fetchMock).not.toHaveBeenCalledWith(expect.stringContaining("/run-next"), expect.anything());
     });
 
+    it("previews and updates scanned member gender without running queue actions", async () => {
+        const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+            const url = String(input);
+            if (url === "/phase1/group-candidates") {
+                return ok([
+                    {
+                        group_link: "https://zalo.me/g/abc",
+                        group_id: "group_abc",
+                        name: "Nhóm A",
+                        member_count: 480,
+                        score: 8,
+                        status: "inspected",
+                    },
+                ]);
+            }
+            if (url === "/phase1/group-candidates/progress") {
+                return ok({
+                    total_groups: 1,
+                    inspected_groups: 1,
+                    joined_groups: 0,
+                    member_rows: 2,
+                    queued_actions: 0,
+                    running_actions: 0,
+                    inspect_percent: 100,
+                });
+            }
+            if (url === "/phase1/group-members/enrich-gender" && init?.method === "POST") {
+                const body = JSON.parse(String(init.body));
+                expect(body).toMatchObject({
+                    account_id: "bot_1",
+                    group_id: "group_abc",
+                    limit: 2,
+                });
+
+                if (body.dry_run) {
+                    return ok({
+                        mode: "dry_run",
+                        account_id: "bot_1",
+                        group_id: "group_abc",
+                        requested: 3,
+                        selected: 2,
+                        known_gender: 1,
+                        uids: ["uid_1", "uid_2"],
+                        variables: ["{{salutation}}", "{{gender}}"],
+                    });
+                }
+
+                return ok({
+                    account_id: "bot_1",
+                    group_id: "group_abc",
+                    requested: 3,
+                    selected: 2,
+                    fetched_profiles: 2,
+                    updated: 2,
+                    enriched_gender: 1,
+                    unknown_gender: 1,
+                    failed: [],
+                    variables: ["{{salutation}}", "{{gender}}"],
+                });
+            }
+            if (url === "/phase1/group-members?group_id=group_abc") {
+                return ok([
+                    {
+                        group_id: "group_abc",
+                        zalo_uid: "uid_1",
+                        name: "Tran Anh",
+                        gender: "female",
+                        stage: "new_lead",
+                        source_id: "source_june",
+                        updated_at: "2026-06-24T05:00:00.000Z",
+                    },
+                    {
+                        group_id: "group_abc",
+                        zalo_uid: "uid_2",
+                        name: "Le Binh",
+                        gender: "unknown",
+                        stage: "warm",
+                        source_id: "source_june",
+                        updated_at: "2026-06-24T04:00:00.000Z",
+                    },
+                ]);
+            }
+            if (url.includes("/run-next")) {
+                throw new Error(`Gender enrichment must not run queue actions: ${url}`);
+            }
+            return ok([]);
+        });
+        vi.stubGlobal("fetch", fetchMock);
+
+        const user = userEvent.setup();
+        render(<CampaignPage />);
+
+        await user.click(screen.getByRole("button", { name: /Nhóm.*Nhập link/i }));
+        expect(await screen.findByRole("heading", { name: "Nhóm" })).toBeInTheDocument();
+        fireEvent.change(screen.getByLabelText("Tài khoản kiểm tra"), { target: { value: "bot_1" } });
+        fireEvent.change(screen.getByLabelText("Nhóm đã quét"), { target: { value: "group_abc" } });
+        fireEvent.change(screen.getByLabelText("Giới hạn giới tính"), { target: { value: "2" } });
+
+        await user.click(screen.getByRole("button", { name: "Dò thử giới tính" }));
+        expect(await screen.findByText(/Dò giới tính thử OK: chọn 2\/3 UID/i)).toBeInTheDocument();
+        expect(screen.getByText(/Đã có giới tính 1/i)).toBeInTheDocument();
+
+        await user.click(screen.getByRole("button", { name: "Cập nhật giới tính" }));
+        expect(await screen.findByText(/Cập nhật giới tính xong: đã cập nhật 2/i)).toBeInTheDocument();
+        expect(screen.getByText(/Bổ sung 1, chưa rõ 1/i)).toBeInTheDocument();
+        expect(await screen.findByText("uid_1")).toBeInTheDocument();
+        expect(screen.getByText("female")).toBeInTheDocument();
+        expect(fetchMock).not.toHaveBeenCalledWith(expect.stringContaining("/run-next"), expect.anything());
+    });
+
     it("opens the queue workbench filtered to a created message campaign", async () => {
         const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
             const url = String(input);
