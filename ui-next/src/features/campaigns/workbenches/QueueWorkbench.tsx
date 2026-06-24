@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
-import { CheckCircle2, Code2, Play, RefreshCw } from "lucide-react";
+import { CheckCircle2, Code2, Pencil, Play, RefreshCw, Save, X } from "lucide-react";
 import { ApiError } from "../../../shared/api/client";
 import { Badge, Button, Panel, TableWrap } from "../../../shared/ui";
 import { campaignApi } from "../campaignApi";
-import type { ActionQueueItem, QueueWorkbenchFilters } from "../campaignTypes";
+import type { ActionQueueItem, ActionQueueUpdateRequest, QueueWorkbenchFilters } from "../campaignTypes";
 import { filterQueueItems } from "./workbenchUtils";
 
 function errorMessage(error: unknown) {
@@ -42,11 +42,37 @@ type PendingRun =
           accountId: string;
       };
 
+type ActionEditDraft = {
+    account_id: string;
+    campaign_id: string;
+    template_id: string;
+    target_type: string;
+    target_id: string;
+    payloadText: string;
+};
+
+const emptyActionEditDraft: ActionEditDraft = {
+    account_id: "",
+    campaign_id: "",
+    template_id: "",
+    target_type: "user",
+    target_id: "",
+    payloadText: "{}",
+};
+
 function isSamePendingRun(current: PendingRun | undefined, next: PendingRun) {
     if (!current || current.mode !== next.mode) return false;
     if (current.mode === "action" && next.mode === "action") return current.actionId === next.actionId;
     if (current.mode === "account" && next.mode === "account") return current.accountId === next.accountId;
     return false;
+}
+
+function isEditableAction(item: ActionQueueItem) {
+    return item.status === "queued" || item.status === "approved";
+}
+
+function payloadToText(payload: ActionQueueItem["payload"]) {
+    return JSON.stringify(payload ?? {}, null, 2);
 }
 
 export function QueueWorkbench({ initialFilters = {} }: QueueWorkbenchProps) {
@@ -58,6 +84,9 @@ export function QueueWorkbench({ initialFilters = {} }: QueueWorkbenchProps) {
     const [search, setSearch] = useState(initialFilters.search ?? "");
     const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
     const [detailId, setDetailId] = useState("");
+    const [editingId, setEditingId] = useState("");
+    const [editDraft, setEditDraft] = useState<ActionEditDraft>(emptyActionEditDraft);
+    const [savingEdit, setSavingEdit] = useState(false);
     const [pendingRun, setPendingRun] = useState<PendingRun>();
     const [message, setMessage] = useState("Tải hàng đợi để kiểm lỗi và chạy từng account.");
 
@@ -67,6 +96,7 @@ export function QueueWorkbench({ initialFilters = {} }: QueueWorkbenchProps) {
             setItems(data);
             setPendingRun(undefined);
             setSelectedIds((current) => new Set([...current].filter((id) => data.some((item) => item.action_id === id))));
+            setEditingId((current) => (current && data.some((item) => item.action_id === current) ? current : ""));
             setMessage(successMessage ?? `Đã tải ${data.length} action.`);
         } catch (error) {
             setMessage(errorMessage(error));
@@ -115,6 +145,77 @@ export function QueueWorkbench({ initialFilters = {} }: QueueWorkbenchProps) {
         } catch (error) {
             setPendingRun(undefined);
             setMessage(errorMessage(error));
+        }
+    }
+
+    function startEditingAction(item: ActionQueueItem) {
+        setPendingRun(undefined);
+        setEditingId(item.action_id);
+        setDetailId(item.action_id);
+        setEditDraft({
+            account_id: item.account_id ?? "",
+            campaign_id: item.campaign_id ?? "",
+            template_id: item.template_id ?? "",
+            target_type: item.target_type ?? "user",
+            target_id: item.target_id ?? "",
+            payloadText: payloadToText(item.payload),
+        });
+        setMessage(`Đang sửa action ${item.action_id}. Save chỉ cập nhật hàng đợi, không tự duyệt/chạy.`);
+    }
+
+    function closeActionEditor() {
+        setEditingId("");
+        setEditDraft(emptyActionEditDraft);
+        setSavingEdit(false);
+    }
+
+    async function saveActionEdit() {
+        if (!editingId) return;
+        let payload: unknown;
+        try {
+            payload = JSON.parse(editDraft.payloadText.trim() || "{}");
+        } catch (error) {
+            setMessage(`Payload JSON không hợp lệ: ${errorMessage(error)}`);
+            return;
+        }
+
+        if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
+            setMessage("Payload JSON phải là object.");
+            return;
+        }
+
+        const body: ActionQueueUpdateRequest = {
+            account_id: editDraft.account_id.trim(),
+            campaign_id: editDraft.campaign_id.trim() || undefined,
+            template_id: editDraft.template_id.trim() || undefined,
+            target_type: editDraft.target_type.trim(),
+            target_id: editDraft.target_id.trim(),
+            payload: payload as Record<string, unknown>,
+        };
+
+        if (!body.account_id || !body.target_type || !body.target_id) {
+            setMessage("Account, target type và target id là bắt buộc trước khi lưu action.");
+            return;
+        }
+
+        try {
+            setSavingEdit(true);
+            const updated = await campaignApi.updateAction(editingId, body);
+            setItems((current) => current.map((item) => (item.action_id === updated.action_id ? updated : item)));
+            setDetailId(updated.action_id);
+            setEditDraft({
+                account_id: updated.account_id ?? "",
+                campaign_id: updated.campaign_id ?? "",
+                template_id: updated.template_id ?? "",
+                target_type: updated.target_type ?? "user",
+                target_id: updated.target_id ?? "",
+                payloadText: payloadToText(updated.payload),
+            });
+            setMessage(`Đã cập nhật action ${updated.action_id}.`);
+        } catch (error) {
+            setMessage(errorMessage(error));
+        } finally {
+            setSavingEdit(false);
         }
     }
 
@@ -310,6 +411,91 @@ export function QueueWorkbench({ initialFilters = {} }: QueueWorkbenchProps) {
                 </div>
             </Panel>
             <Panel title="Preview & validation" description={message}>
+                {editingId ? (
+                    <div className="queue-edit-panel" aria-label={`Sửa action ${editingId}`}>
+                        <header>
+                            <div>
+                                <p className="eyebrow">Edit queued action</p>
+                                <h3>{editingId}</h3>
+                            </div>
+                            <Button icon={<X size={16} aria-hidden="true" />} onClick={closeActionEditor}>
+                                Đóng
+                            </Button>
+                        </header>
+                        <div className="queue-edit-grid">
+                            <label>
+                                Edit action account
+                                <input
+                                    value={editDraft.account_id}
+                                    onChange={(event) =>
+                                        setEditDraft((current) => ({ ...current, account_id: event.target.value }))
+                                    }
+                                />
+                            </label>
+                            <label>
+                                Edit action campaign
+                                <input
+                                    value={editDraft.campaign_id}
+                                    onChange={(event) =>
+                                        setEditDraft((current) => ({ ...current, campaign_id: event.target.value }))
+                                    }
+                                />
+                            </label>
+                            <label>
+                                Edit action template
+                                <input
+                                    value={editDraft.template_id}
+                                    onChange={(event) =>
+                                        setEditDraft((current) => ({ ...current, template_id: event.target.value }))
+                                    }
+                                />
+                            </label>
+                            <label>
+                                Edit action target type
+                                <select
+                                    value={editDraft.target_type}
+                                    onChange={(event) =>
+                                        setEditDraft((current) => ({ ...current, target_type: event.target.value }))
+                                    }
+                                >
+                                    <option value="user">user</option>
+                                    <option value="group">group</option>
+                                    <option value="phone">phone</option>
+                                    <option value="group_link">group_link</option>
+                                </select>
+                            </label>
+                            <label>
+                                Edit action target id
+                                <input
+                                    value={editDraft.target_id}
+                                    onChange={(event) =>
+                                        setEditDraft((current) => ({ ...current, target_id: event.target.value }))
+                                    }
+                                />
+                            </label>
+                        </div>
+                        <label className="queue-edit-payload">
+                            Edit action payload JSON
+                            <textarea
+                                value={editDraft.payloadText}
+                                onChange={(event) =>
+                                    setEditDraft((current) => ({ ...current, payloadText: event.target.value }))
+                                }
+                            />
+                        </label>
+                        <div className="queue-edit-actions">
+                            <Button
+                                variant="primary"
+                                icon={<Save size={16} aria-hidden="true" />}
+                                onClick={() => void saveActionEdit()}
+                                disabled={savingEdit}
+                            >
+                                Save action edit
+                            </Button>
+                            <Badge tone="neutral">queued/approved only</Badge>
+                        </div>
+                    </div>
+                ) : null}
                 <TableWrap>
                     <table className="data-table queue-review-table">
                         <thead>
@@ -370,6 +556,16 @@ export function QueueWorkbench({ initialFilters = {} }: QueueWorkbenchProps) {
                                                         onClick={() => void approveAction(item.action_id)}
                                                     >
                                                         Duyệt
+                                                    </Button>
+                                                ) : null}
+                                                {isEditableAction(item) ? (
+                                                    <Button
+                                                        className="compact-button"
+                                                        icon={<Pencil size={14} aria-hidden="true" />}
+                                                        onClick={() => startEditingAction(item)}
+                                                        aria-label={`Sửa action ${item.action_id}`}
+                                                    >
+                                                        Sửa
                                                     </Button>
                                                 ) : null}
                                                 <Button

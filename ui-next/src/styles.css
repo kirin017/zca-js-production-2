@@ -1370,6 +1370,54 @@ textarea {
     font-size: 22px;
 }
 
+.queue-edit-panel {
+    display: grid;
+    gap: 12px;
+    margin-bottom: 14px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.03);
+    padding: 12px;
+}
+
+.queue-edit-panel header,
+.queue-edit-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.queue-edit-panel h3 {
+    margin: 2px 0 0;
+    font-size: 16px;
+    overflow-wrap: anywhere;
+}
+
+.queue-edit-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 10px;
+}
+
+.queue-edit-payload {
+    display: grid;
+    gap: 6px;
+}
+
+.queue-edit-payload textarea {
+    min-height: 150px;
+    resize: vertical;
+    font-family: "Cascadia Mono", "SFMono-Regular", Consolas, monospace;
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+.queue-edit-actions {
+    justify-content: flex-start;
+}
+
 .queue-review-table {
     min-width: 1180px;
 }
@@ -2910,6 +2958,15 @@ textarea {
 
     .queue-kpi-grid {
         grid-template-columns: 1fr;
+    }
+
+    .queue-edit-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .queue-edit-panel header .ui-button,
+    .queue-edit-actions .ui-button {
+        width: 100%;
     }
 
     .message-campaign-limits {

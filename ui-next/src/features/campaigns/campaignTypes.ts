@@ -98,6 +98,10 @@ export type ActionQueueCreateRequest = {
     payload?: Record<string, unknown>;
 };
 
+export type ActionQueueUpdateRequest = Partial<
+    Pick<ActionQueueItem, "account_id" | "target_type" | "target_id" | "campaign_id" | "template_id" | "payload">
+>;
+
 export type QueueWorkbenchFilters = {
     status?: string;
     accountId?: string;

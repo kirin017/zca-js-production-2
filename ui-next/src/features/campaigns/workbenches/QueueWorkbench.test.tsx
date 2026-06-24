@@ -241,4 +241,58 @@ describe("QueueWorkbench", () => {
             expect.objectContaining({ method: "POST" }),
         );
     });
+
+    it("edits a queued action payload before approval or run", async () => {
+        const updatedAction = {
+            ...queueItems[0],
+            account_id: "acc_2",
+            campaign_id: "camp_reviewed",
+            target_id: "uid_2",
+            template_id: "tmpl_reviewed",
+            payload: { message: "Xin chao Binh", attachments: [] },
+            updated_at: "2026-06-24T09:00:00.000Z",
+        };
+        const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+            const url = String(input);
+            if (url === "/phase1/action-queue") return ok(queueItems);
+            if (url === "/phase1/action-queue/act_queued" && init?.method === "PATCH") {
+                expect(JSON.parse(String(init.body))).toEqual({
+                    account_id: "acc_2",
+                    campaign_id: "camp_reviewed",
+                    template_id: "tmpl_reviewed",
+                    target_type: "user",
+                    target_id: "uid_2",
+                    payload: { message: "Xin chao Binh", attachments: [] },
+                });
+                return ok(updatedAction);
+            }
+            if (url.includes("/approve") || url.includes("/run-next")) {
+                throw new Error(`Edit must not approve or run actions: ${url}`);
+            }
+            return ok({});
+        });
+        vi.stubGlobal("fetch", fetchMock);
+
+        const user = userEvent.setup();
+        render(<QueueWorkbench />);
+
+        expect(await screen.findByText("act_queued")).toBeInTheDocument();
+        await user.click(screen.getByRole("button", { name: "Sửa action act_queued" }));
+        fireEvent.change(screen.getByLabelText("Edit action account"), { target: { value: "acc_2" } });
+        fireEvent.change(screen.getByLabelText("Edit action campaign"), { target: { value: "camp_reviewed" } });
+        fireEvent.change(screen.getByLabelText("Edit action template"), { target: { value: "tmpl_reviewed" } });
+        fireEvent.change(screen.getByLabelText("Edit action target id"), { target: { value: "uid_2" } });
+        fireEvent.change(screen.getByLabelText("Edit action payload JSON"), {
+            target: { value: JSON.stringify({ message: "Xin chao Binh", attachments: [] }, null, 2) },
+        });
+        await user.click(screen.getByRole("button", { name: "Save action edit" }));
+
+        expect(await screen.findByText("Đã cập nhật action act_queued.")).toBeInTheDocument();
+        expect(screen.getByText("camp_reviewed")).toBeInTheDocument();
+        expect(screen.getByText("uid_2")).toBeInTheDocument();
+        expect(fetchMock).not.toHaveBeenCalledWith(
+            "/phase1/action-queue/run-next",
+            expect.objectContaining({ method: "POST" }),
+        );
+    });
 });

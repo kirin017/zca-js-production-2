@@ -2,6 +2,7 @@ import { apiRequest } from "../../shared/api/client";
 import type {
     ActionQueueCreateRequest,
     ActionQueueItem,
+    ActionQueueUpdateRequest,
     ContentReviewBatchResult,
     ContentReviewLibraryItem,
     ContentReviewLibraryUpdate,
@@ -85,6 +86,12 @@ export const campaignApi = {
     createAction: (body: ActionQueueCreateRequest) =>
         apiRequest<ActionQueueItem>("/phase1/action-queue", {
             method: "POST",
+            body,
+        }),
+
+    updateAction: (actionId: string, body: ActionQueueUpdateRequest) =>
+        apiRequest<ActionQueueItem>(`/phase1/action-queue/${encodeURIComponent(actionId)}`, {
+            method: "PATCH",
             body,
         }),
 

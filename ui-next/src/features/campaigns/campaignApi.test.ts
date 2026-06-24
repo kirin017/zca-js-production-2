@@ -450,6 +450,46 @@ describe("campaignApi", () => {
         );
     });
 
+    it("updates queued action queue items before approval or run", async () => {
+        const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+            if (String(input) === "/phase1/action-queue/act_1") {
+                expect(init).toMatchObject({ method: "PATCH" });
+                expect(JSON.parse(String(init?.body))).toEqual({
+                    account_id: "bot_2",
+                    campaign_id: "post_june_reviewed",
+                    payload: { message: "Noi dung da sua", attachments: [] },
+                });
+                return new Response(
+                    JSON.stringify({
+                        ok: true,
+                        data: {
+                            action_id: "act_1",
+                            type: "post_group",
+                            status: "queued",
+                            account_id: "bot_2",
+                            campaign_id: "post_june_reviewed",
+                            target_type: "group",
+                            target_id: "src_1",
+                            payload: { message: "Noi dung da sua", attachments: [] },
+                        },
+                    }),
+                );
+            }
+
+            return new Response(JSON.stringify({ ok: true, data: {} }));
+        });
+        vi.stubGlobal("fetch", fetchMock);
+
+        const action = await campaignApi.updateAction("act_1", {
+            account_id: "bot_2",
+            campaign_id: "post_june_reviewed",
+            payload: { message: "Noi dung da sua", attachments: [] },
+        });
+
+        expect(action.account_id).toBe("bot_2");
+        expect(action.payload?.message).toBe("Noi dung da sua");
+    });
+
     it("creates queued post group actions through the action queue route", async () => {
         const fetchMock = vi.fn(
             async () =>

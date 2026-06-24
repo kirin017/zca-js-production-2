@@ -132,6 +132,20 @@ const OUTBOUND_ACTIONS = new Set<Phase1ActionType>([
 const ACTIVE_SEND_STATUSES = new Set<Phase1ActionStatus>(["approved", "running", "success"]);
 const CAMPAIGN_RESERVED_STATUSES = new Set<Phase1ActionStatus>(["queued", "approved", "running", "success"]);
 const ACTIVE_INVITE_ACTION_STATUSES = new Set<Phase1ActionStatus>(["queued", "approved", "running", "success"]);
+const ACTION_QUEUE_EDITABLE_STATUSES = new Set<Phase1ActionStatus>(["queued", "approved"]);
+const ACTION_QUEUE_UPDATE_FIELDS = new Set([
+    "account_id",
+    "accountId",
+    "target_type",
+    "targetType",
+    "target_id",
+    "targetId",
+    "campaign_id",
+    "campaignId",
+    "template_id",
+    "templateId",
+    "payload",
+]);
 const DEFAULT_DAILY_LIMITS: Record<Phase1ActionType, number> = {
     resolve_phone: 300,
     inspect_group: 200,
@@ -209,6 +223,72 @@ function getAnyValue(body: JsonRecord, keys: string[]): unknown {
         if (value !== undefined && value !== null && value !== "") return value;
     }
     return undefined;
+}
+
+function hasAnyKey(body: JsonRecord, keys: string[]): boolean {
+    return keys.some((key) => Object.prototype.hasOwnProperty.call(body, key));
+}
+
+type ParsedActionQueuePatch = Partial<
+    Pick<StoredActionQueueItem, "account_id" | "target_type" | "target_id" | "campaign_id" | "template_id" | "payload">
+>;
+
+function optionalPatchString(body: JsonRecord, keys: string[], label: string): { value?: string; error?: string } {
+    const raw = getAnyValue(body, keys);
+    if (raw === undefined || raw === null || raw === "") return { value: undefined };
+    if (typeof raw !== "string") return { error: `${label} must be a string` };
+    return { value: raw.trim() };
+}
+
+function parseActionQueuePatch(body: JsonRecord): { patch?: ParsedActionQueuePatch; error?: string } {
+    const unsupported = Object.keys(body).filter((key) => !ACTION_QUEUE_UPDATE_FIELDS.has(key));
+    if (unsupported.length) return { error: `Unsupported action queue fields: ${unsupported.join(", ")}` };
+
+    const patch: ParsedActionQueuePatch = {};
+
+    if (hasAnyKey(body, ["account_id", "accountId"])) {
+        const { value, error } = optionalPatchString(body, ["account_id", "accountId"], "account_id");
+        if (error) return { error };
+        if (!value) return { error: "account_id must be a non-empty string" };
+        patch.account_id = value;
+    }
+
+    if (hasAnyKey(body, ["target_type", "targetType"])) {
+        const { value, error } = optionalPatchString(body, ["target_type", "targetType"], "target_type");
+        if (error) return { error };
+        if (!value || !TARGET_TYPES.includes(value as Phase1TargetType)) {
+            return { error: `target_type must be one of: ${TARGET_TYPES.join(", ")}` };
+        }
+        patch.target_type = value as Phase1TargetType;
+    }
+
+    if (hasAnyKey(body, ["target_id", "targetId"])) {
+        const { value, error } = optionalPatchString(body, ["target_id", "targetId"], "target_id");
+        if (error) return { error };
+        if (!value) return { error: "target_id must be a non-empty string" };
+        patch.target_id = value;
+    }
+
+    if (hasAnyKey(body, ["campaign_id", "campaignId"])) {
+        const { value, error } = optionalPatchString(body, ["campaign_id", "campaignId"], "campaign_id");
+        if (error) return { error };
+        patch.campaign_id = value;
+    }
+
+    if (hasAnyKey(body, ["template_id", "templateId"])) {
+        const { value, error } = optionalPatchString(body, ["template_id", "templateId"], "template_id");
+        if (error) return { error };
+        patch.template_id = value;
+    }
+
+    if (Object.prototype.hasOwnProperty.call(body, "payload")) {
+        if (!isRecord(body.payload)) return { error: "payload must be a JSON object" };
+        patch.payload = body.payload;
+    }
+
+    if (!Object.keys(patch).length) return { error: "At least one editable action field is required" };
+
+    return { patch };
 }
 
 function positiveNumber(value: unknown, fallback: number): number {
@@ -3930,6 +4010,27 @@ app.post("/action-queue", async (c) => {
         payload,
     });
     return c.json({ ok: true, data: action });
+});
+
+app.patch("/action-queue/:actionId", async (c) => {
+    const action = getActionQueueItem(c.req.param("actionId"));
+    if (!action) return c.json({ ok: false, error: "Action not found" }, 404);
+    if (!ACTION_QUEUE_EDITABLE_STATUSES.has(action.status)) {
+        return c.json({ ok: false, error: "Only queued or approved actions can be edited" }, 409);
+    }
+
+    const body = await readJson(c);
+    const parsed = parseActionQueuePatch(body);
+    if (!parsed.patch) return c.json({ ok: false, error: parsed.error ?? "Invalid action update" }, 400);
+
+    const updated: StoredActionQueueItem = {
+        ...action,
+        ...parsed.patch,
+        updated_at: nowIso(),
+    };
+    updated.content_hash = contentHash(actionContent(updated));
+
+    return c.json({ ok: true, data: saveActionQueueItemAndSyncInvite(updated) });
 });
 
 app.post("/action-queue/:actionId/approve", (c) => {

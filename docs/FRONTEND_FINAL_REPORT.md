@@ -4,6 +4,67 @@ Current source of truth: use the latest dated section first. Older sections are 
 browser evidence has been moved to `docs/archive/frontend-qa-legacy/` so `docs/frontend-qa/` can hold only current QA
 artifacts.
 
+## UI Next Queue Action Edit
+
+Date: 2026-06-24
+
+## Request Summary
+
+Continue integrating the old/new UI workflow by letting Marketing edit queued actions in `/ui-next` before approve or
+run.
+
+## Implementation Summary
+
+- Added `PATCH /phase1/action-queue/:actionId` for `queued` and `approved` actions only.
+- Restricted edits to account, campaign, template, target, and JSON payload fields; unsupported fields such as `status`
+  return 400.
+- Recomputed `content_hash` after edits while preserving action type, status, timestamps, and approval/run flow.
+- Added `campaignApi.updateAction()` and the `ActionQueueUpdateRequest` type.
+- Added an inline QueueWorkbench edit panel with labeled fields, JSON payload validation, and row refresh after save.
+- Kept the operation review-only: saving an edit does not approve, run, send, invite, or post.
+
+## Files Changed
+
+- `server/src/routes/zalo-phase1.ts`
+- `scripts/check-action-queue-routes.ts`
+- `ui-next/src/features/campaigns/campaignApi.ts`
+- `ui-next/src/features/campaigns/campaignApi.test.ts`
+- `ui-next/src/features/campaigns/campaignTypes.ts`
+- `ui-next/src/features/campaigns/workbenches/QueueWorkbench.tsx`
+- `ui-next/src/features/campaigns/workbenches/QueueWorkbench.test.tsx`
+- `ui-next/src/styles.css`
+- `docs/FRONTEND_AUDIT.md`
+- `docs/FRONTEND_FINAL_REPORT.md`
+- `docs/frontend-qa/ui-next-queue-action-edit-desktop-1440.png`
+- `docs/frontend-qa/ui-next-queue-action-edit-tablet-768.png`
+- `docs/frontend-qa/ui-next-queue-action-edit-mobile-390.png`
+
+## Validation Status
+
+- TDD failed first because `campaignApi.updateAction`, `PATCH /phase1/action-queue/:id`, and the QueueWorkbench edit
+  controls did not exist.
+- Focused campaign tests passed with 2 files and 20 tests.
+- `node --experimental-strip-types scripts/check-action-queue-routes.ts` passed and covered create, queued edit,
+  approved edit, unsupported `status` edit 400, and missing action 404.
+- `npm --prefix ui-next run build` passed.
+- Browser QA passed at 1440x900, 768x1024, and 390x844 against a temporary server on
+  `http://localhost:3339/ui-next` with no horizontal page overflow and no console warnings/errors.
+
+## Browser QA Evidence
+
+- Route checked: `http://localhost:3339/ui-next?qa=queue-action-edit-final-*` -> Campaign -> Hàng đợi/Kiểm lỗi.
+- Verified seeded queued action load, edit panel open, account/campaign/template/target/payload edit, save, live API
+  persistence, unchanged `queued` status, and no approve/run call in the UI workflow.
+- Screenshot evidence:
+  - `docs/frontend-qa/ui-next-queue-action-edit-desktop-1440.png`
+  - `docs/frontend-qa/ui-next-queue-action-edit-tablet-768.png`
+  - `docs/frontend-qa/ui-next-queue-action-edit-mobile-390.png`
+
+## Known Limitations
+
+- Reviewers can now correct individual queued/approved actions before execution.
+- Bulk editing, action-type-specific form helpers, and retry/requeue flows remain out of scope for this slice.
+
 ## UI Next Content Library Edit
 
 Date: 2026-06-24

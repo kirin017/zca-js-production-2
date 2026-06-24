@@ -3,6 +3,30 @@
 This file satisfies the local frontend audit skill requirement. Current guidance is kept in this file and
 `docs/DESIGN_SYSTEM_NOTES.md`; superseded frontend reports were moved to `docs/archive/legacy-reports/`.
 
+## UI Next Queue Action Edit Addendum
+
+Date: 2026-06-24
+
+Requested scope: continue making `/ui-next` usable for Marketing review by letting reviewers correct queued actions
+before approve/run, instead of deleting and recreating jobs.
+
+Current state:
+
+- `/ui-next` Campaign -> Hàng đợi/Kiểm lỗi can filter queue items, approve queued items, run an action, run next by
+  account, and inspect raw JSON.
+- Reviewers cannot correct account, campaign, template, target, or payload once an action is queued.
+- Content/post/message/invite review needs a safe correction step that does not automatically approve or execute.
+
+Implementation direction:
+
+- Add `PATCH /phase1/action-queue/:actionId` for `queued` and `approved` actions only.
+- Allow only account, campaign, template, target, and payload edits; reject status changes and unsupported fields.
+- Recompute `content_hash` after edits while preserving action type, status, timestamps, and approval/run flow.
+- Add a typed `campaignApi.updateAction()` wrapper.
+- Add an inline QueueWorkbench editor with labeled fields and JSON payload validation.
+- Verify the route, UI save behavior, review-only semantics, console health, and responsive layout at 1440x900,
+  768x1024, and 390x844.
+
 ## UI Next Content Library Edit Addendum
 
 Date: 2026-06-24
