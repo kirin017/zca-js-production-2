@@ -1427,6 +1427,77 @@ textarea {
     min-width: 132px;
 }
 
+.friend-request-account-list {
+    display: grid;
+    gap: 10px;
+}
+
+.friend-request-action-row {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.friend-request-action-row .ui-button > span:last-child {
+    white-space: nowrap;
+}
+
+.friend-request-action-row .ui-button {
+    width: 100%;
+}
+
+.friend-request-action-row .ui-button:nth-child(3) {
+    grid-column: 1 / -1;
+}
+
+.friend-request-account-card {
+    display: grid;
+    gap: 10px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: rgba(3, 7, 18, 0.24);
+    padding: 12px;
+}
+
+.friend-request-account-card header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.friend-request-account-metrics {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    margin: 0;
+}
+
+.friend-request-account-metrics div {
+    display: grid;
+    gap: 4px;
+}
+
+.friend-request-account-metrics dt {
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.friend-request-account-metrics dd {
+    display: grid;
+    gap: 2px;
+    margin: 0;
+    overflow-wrap: anywhere;
+    color: var(--text);
+    font-weight: 700;
+}
+
+.friend-request-account-metrics dd span {
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 500;
+}
+
 .table-checkbox-label {
     display: inline-flex;
     align-items: center;
@@ -3304,6 +3375,18 @@ textarea {
     .filter-row,
     .button-row {
         flex-direction: column;
+    }
+
+    .friend-request-account-metrics {
+        grid-template-columns: 1fr;
+    }
+
+    .friend-request-action-row {
+        grid-template-columns: 1fr;
+    }
+
+    .friend-request-action-row .ui-button:nth-child(3) {
+        grid-column: auto;
     }
 
     .content-review-actions .ui-button {

@@ -641,4 +641,57 @@ describe("campaignApi", () => {
             }),
         );
     });
+
+    it("previews and queues friend request batches through the existing legacy route", async () => {
+        const fetchMock = vi.fn(
+            async () =>
+                new Response(
+                    JSON.stringify({
+                        ok: true,
+                        data: {
+                            requested: 3,
+                            enqueued: 2,
+                            source: "uids",
+                            group_id: "src_group",
+                            actions: [{ action_id: "act_friend", type: "send_friend_request", status: "approved" }],
+                            executed: [],
+                            rate_limit: { daily_limit: 20, remaining_today: 18, delay_ms: 60000, jitter_ms: 15000 },
+                        },
+                    }),
+                ),
+        );
+        vi.stubGlobal("fetch", fetchMock);
+
+        await campaignApi.friendRequestBatch({
+            account_id: "bot_1",
+            group_id: "src_group",
+            uids: ["111", "222", "333"],
+            limit: 2,
+            delay_ms: 60000,
+            jitter_ms: 15000,
+            campaign_id: "friend_june",
+            message: "Xin chào, mình muốn kết bạn.",
+            dry_run: false,
+            run: false,
+        });
+
+        expect(fetchMock).toHaveBeenCalledWith(
+            "/phase1/friend-requests/batch",
+            expect.objectContaining({
+                method: "POST",
+                body: JSON.stringify({
+                    account_id: "bot_1",
+                    group_id: "src_group",
+                    uids: ["111", "222", "333"],
+                    limit: 2,
+                    delay_ms: 60000,
+                    jitter_ms: 15000,
+                    campaign_id: "friend_june",
+                    message: "Xin chào, mình muốn kết bạn.",
+                    dry_run: false,
+                    run: false,
+                }),
+            }),
+        );
+    });
 });

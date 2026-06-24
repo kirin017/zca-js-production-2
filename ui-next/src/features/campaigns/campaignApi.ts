@@ -7,6 +7,9 @@ import type {
     ContentReviewLibraryItem,
     ContentReviewLibraryUpdate,
     ContentReviewRowsRequest,
+    FriendRequestBatchRequest,
+    FriendRequestBatchResult,
+    FriendRequestStats,
     GroupInviteBatchRequest,
     GroupInviteBatchResult,
     GroupInviteStats,
@@ -128,6 +131,14 @@ export const campaignApi = {
 
     groupInviteBatch: (body: GroupInviteBatchRequest) =>
         apiRequest<GroupInviteBatchResult>("/phase1/group-invites/batch", {
+            method: "POST",
+            body,
+        }),
+
+    friendRequestStats: () => apiRequest<FriendRequestStats>("/phase1/friend-requests/stats"),
+
+    friendRequestBatch: (body: FriendRequestBatchRequest) =>
+        apiRequest<FriendRequestBatchResult>("/phase1/friend-requests/batch", {
             method: "POST",
             body,
         }),

@@ -15,13 +15,14 @@ describe("CampaignPage", () => {
     it("renders the approved campaign goals in order", () => {
         render(<CampaignPage />);
         const cards = screen.getAllByRole("button", {
-            name: /Nguồn nhóm|Kéo thành viên|Mời nhóm|Đăng bài|Nhắn tin|Hàng đợi/i,
+            name: /Nguồn nhóm|Kéo thành viên|Mời nhóm|Kết bạn|Đăng bài|Nhắn tin|Hàng đợi/i,
         });
 
         expect(cards.map((card) => card.textContent)).toEqual([
             expect.stringContaining("Nguồn nhóm"),
             expect.stringContaining("Kéo thành viên"),
             expect.stringContaining("Mời nhóm"),
+            expect.stringContaining("Kết bạn"),
             expect.stringContaining("Đăng bài"),
             expect.stringContaining("Nhắn tin"),
             expect.stringContaining("Hàng đợi"),
@@ -159,6 +160,136 @@ describe("CampaignPage", () => {
             expect(screen.getByText("act_group_invite")).toBeInTheDocument();
         });
         expect(screen.queryByText("act_post")).not.toBeInTheDocument();
+        expect(fetchMock).not.toHaveBeenCalledWith(expect.stringContaining("/run-next"), expect.anything());
+    });
+
+    it("previews and queues friend request actions without running them", async () => {
+        const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+            const url = String(input);
+            if (url === "/phase1/friend-requests/stats") {
+                return ok({
+                    total: 1,
+                    by_status: { approved: 1 },
+                    pending: 1,
+                    success: 0,
+                    failed: 0,
+                    accounts: [{ account_id: "bot_1", total: 1, approved: 1, remaining_today: 19 }],
+                });
+            }
+            if (url === "/phase1/friend-requests/batch" && init?.method === "POST") {
+                const body = JSON.parse(String(init.body));
+                expect(body).toMatchObject({
+                    account_id: "bot_1",
+                    group_id: "src_group",
+                    uids: ["111", "222", "333"],
+                    limit: 2,
+                    delay_ms: 60000,
+                    jitter_ms: 15000,
+                    campaign_id: "friend_june",
+                    message: "Xin chào, mình muốn kết bạn.",
+                    run: false,
+                });
+
+                if (body.dry_run) {
+                    return ok({
+                        mode: "dry_run",
+                        requested: 3,
+                        selected: 2,
+                        source: "uids",
+                        group_id: "src_group",
+                        uids: ["111", "222"],
+                        message: "Xin chào, mình muốn kết bạn.",
+                        rate_limit: {
+                            delay_ms: 60000,
+                            jitter_ms: 15000,
+                            daily_limit: 20,
+                            remaining_today: 18,
+                        },
+                    });
+                }
+
+                return ok({
+                    requested: 3,
+                    enqueued: 2,
+                    source: "uids",
+                    group_id: "src_group",
+                    actions: [
+                        {
+                            action_id: "act_friend",
+                            type: "send_friend_request",
+                            status: "approved",
+                            account_id: "bot_1",
+                            campaign_id: "friend_june",
+                            target_type: "user",
+                            target_id: "111",
+                        },
+                    ],
+                    executed: [],
+                    rate_limit: {
+                        delay_ms: 60000,
+                        jitter_ms: 15000,
+                        daily_limit: 20,
+                        remaining_today: 18,
+                    },
+                });
+            }
+            if (url === "/phase1/action-queue") {
+                return ok([
+                    {
+                        action_id: "act_friend",
+                        type: "send_friend_request",
+                        status: "approved",
+                        account_id: "bot_1",
+                        campaign_id: "friend_june",
+                        target_type: "user",
+                        target_id: "111",
+                    },
+                    {
+                        action_id: "act_group_invite",
+                        type: "invite_group",
+                        status: "approved",
+                        account_id: "bot_1",
+                        campaign_id: "group_invite_june",
+                        target_type: "user",
+                        target_id: "111",
+                    },
+                ]);
+            }
+            if (url.includes("/run-next")) {
+                throw new Error(`Friend request workflow must not run actions: ${url}`);
+            }
+            return ok([]);
+        });
+        vi.stubGlobal("fetch", fetchMock);
+
+        const user = userEvent.setup();
+        render(<CampaignPage />);
+
+        await user.click(screen.getByRole("button", { name: /Kết bạn/i }));
+        expect(await screen.findByRole("heading", { name: "Kết bạn" })).toBeInTheDocument();
+        fireEvent.change(screen.getByLabelText("Tài khoản kết bạn"), { target: { value: "bot_1" } });
+        fireEvent.change(screen.getByLabelText("Nhóm đã quét"), { target: { value: "src_group" } });
+        fireEvent.change(screen.getByLabelText("UID kết bạn"), { target: { value: "111\n222\n333" } });
+        fireEvent.change(screen.getByLabelText("Giới hạn kết bạn"), { target: { value: "2" } });
+        fireEvent.change(screen.getByLabelText("Campaign kết bạn"), { target: { value: "friend_june" } });
+        fireEvent.change(screen.getByLabelText("Tin nhắn kết bạn"), {
+            target: { value: "Xin chào, mình muốn kết bạn." },
+        });
+
+        await user.click(screen.getByRole("button", { name: "Xem thử kết bạn" }));
+        expect(await screen.findByText(/Xem thử OK: chọn 2\/3 UID/i)).toBeInTheDocument();
+        await user.click(screen.getByRole("button", { name: "Tạo queue kết bạn" }));
+        expect(await screen.findByText(/Đã tạo 2 action send_friend_request approved/i)).toBeInTheDocument();
+        await user.click(screen.getByRole("button", { name: /Mở hàng đợi kết bạn/i }));
+
+        expect(await screen.findByRole("heading", { name: "Hàng đợi/Kiểm lỗi" })).toBeInTheDocument();
+        expect(screen.getByLabelText(/Campaign ID/i)).toHaveValue("friend_june");
+        expect(screen.getByLabelText(/Lọc loại/i)).toHaveValue("send_friend_request");
+        expect(screen.getByLabelText(/Lọc trạng thái/i)).toHaveValue("approved");
+        await waitFor(() => {
+            expect(screen.getByText("act_friend")).toBeInTheDocument();
+        });
+        expect(screen.queryByText("act_group_invite")).not.toBeInTheDocument();
         expect(fetchMock).not.toHaveBeenCalledWith(expect.stringContaining("/run-next"), expect.anything());
     });
 

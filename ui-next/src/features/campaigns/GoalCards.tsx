@@ -30,6 +30,13 @@ export const CAMPAIGN_GOALS: Array<{
         Icon: UserPlus,
     },
     {
+        id: "friend-requests",
+        label: "Kết bạn",
+        description: "Preview UID, quota và queue send_friend_request an toàn.",
+        accent: "success",
+        Icon: UserPlus,
+    },
+    {
         id: "post",
         label: "Đăng bài",
         description: "Workbook, lịch đăng, preview placeholder và queue post nhóm.",

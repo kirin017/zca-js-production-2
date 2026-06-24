@@ -4,6 +4,74 @@ Current source of truth: use the latest dated section first. Older sections are 
 browser evidence has been moved to `docs/archive/frontend-qa-legacy/` so `docs/frontend-qa/` can hold only current QA
 artifacts.
 
+## UI Next Friend Request Queue
+
+Date: 2026-06-24
+
+## Request Summary
+
+Continue integrating legacy Campaign operations into `/ui-next` by adding the old friend-request batch workflow as a
+safe preview-and-queue screen.
+
+## Implementation Summary
+
+- Added a new Campaign goal: `Kết bạn`.
+- Added typed API helpers for `GET /phase1/friend-requests/stats` and `POST /phase1/friend-requests/batch`.
+- Added `FriendRequestWorkbench` for account ID, scanned group ID, manual UIDs, limit, delay, jitter, campaign ID,
+  optional friend-request message, dry-run preview, and queue creation.
+- Forced `run: false` from the UI so the workbench can create approved `send_friend_request` queue actions but cannot
+  execute real sends.
+- Added a queue handoff button that opens `Hàng đợi/Kiểm lỗi` filtered to the returned campaign,
+  `send_friend_request`, and returned status.
+- Replaced the mobile stats table with compact account cards to avoid clipped table headers on 390px screens.
+
+## Files Changed
+
+- `ui-next/src/features/campaigns/CampaignPage.tsx`
+- `ui-next/src/features/campaigns/CampaignPage.test.tsx`
+- `ui-next/src/features/campaigns/GoalCards.tsx`
+- `ui-next/src/features/campaigns/campaignApi.ts`
+- `ui-next/src/features/campaigns/campaignApi.test.ts`
+- `ui-next/src/features/campaigns/campaignTypes.ts`
+- `ui-next/src/features/campaigns/workbenches/FriendRequestWorkbench.tsx`
+- `ui-next/src/styles.css`
+- `docs/FRONTEND_AUDIT.md`
+- `docs/FRONTEND_FINAL_REPORT.md`
+- `docs/frontend-qa/ui-next-friend-requests-desktop-1440.png`
+- `docs/frontend-qa/ui-next-friend-requests-tablet-768.png`
+- `docs/frontend-qa/ui-next-friend-requests-mobile-390.png`
+
+## Validation Status
+
+- TDD failed first because `campaignApi.friendRequestBatch` did not exist.
+- TDD failed first because Campaign had no `Kết bạn` goal/workbench.
+- Focused friend-request API regression passed.
+- Focused Campaign friend-request workflow regression passed.
+- Full UI Next tests passed with 29 files and 203 tests.
+- `npm --prefix ui-next run build` passed, including UI Next typecheck.
+- `bun run lint` passed.
+- `bun run build` passed.
+- `GET http://localhost:3324/ui-next` returned 200.
+
+## Browser QA Evidence
+
+- Route checked: `http://localhost:3324/ui-next?qa=friend-requests-2026-06-24&v=friend-action-grid`.
+- Playwright MCP route-mocked `friend-requests/stats`, `friend-requests/batch`, and `action-queue`.
+- Browser QA exercised `Kết bạn` form fill, dry-run preview, queue creation with `run:false`, Queue handoff, and queue
+  filtering to `campaign_id=friend_june`, `type=send_friend_request`, `status=approved`.
+- No real friend request was queued or sent during browser QA.
+- Desktop, tablet, and mobile screenshots rendered without console errors or horizontal page overflow.
+- Screenshot evidence:
+  - `docs/frontend-qa/ui-next-friend-requests-desktop-1440.png`
+  - `docs/frontend-qa/ui-next-friend-requests-tablet-768.png`
+  - `docs/frontend-qa/ui-next-friend-requests-mobile-390.png`
+
+## Known Limitations
+
+- Browser QA used mocked route responses for safety. It validates UI behavior and request shape, while real backend
+  credential/session behavior remains covered by the existing server routes and should only be exercised on an approved
+  campaign run.
+
 ## UI Next Group Invite Queue
 
 Date: 2026-06-24

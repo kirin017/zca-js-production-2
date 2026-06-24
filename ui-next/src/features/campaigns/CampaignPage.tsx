@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { CampaignGoalId, QueueWorkbenchFilters } from "./campaignTypes";
 import { GoalCards } from "./GoalCards";
+import { FriendRequestWorkbench } from "./workbenches/FriendRequestWorkbench";
 import { GroupInviteWorkbench } from "./workbenches/GroupInviteWorkbench";
 import { InviteWorkbench } from "./workbenches/InviteWorkbench";
 import { MessageWorkbench } from "./workbenches/MessageWorkbench";
@@ -17,6 +18,7 @@ function renderWorkbench(goal: CampaignGoalId, options: CampaignWorkbenchOptions
     if (goal === "source-groups") return <SourceGroupsWorkbench />;
     if (goal === "invites") return <InviteWorkbench onOpenQueueReview={options.openQueueReview} />;
     if (goal === "group-invites") return <GroupInviteWorkbench onOpenQueueReview={options.openQueueReview} />;
+    if (goal === "friend-requests") return <FriendRequestWorkbench onOpenQueueReview={options.openQueueReview} />;
     if (goal === "post") return <PostWorkbench onOpenQueueReview={options.openQueueReview} />;
     if (goal === "messages") return <MessageWorkbench onOpenQueueReview={options.openQueueReview} />;
     return <QueueWorkbench initialFilters={options.queueFilters} />;

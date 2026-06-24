@@ -3,6 +3,33 @@
 This file satisfies the local frontend audit skill requirement. Current guidance is kept in this file and
 `docs/DESIGN_SYSTEM_NOTES.md`; superseded frontend reports were moved to `docs/archive/legacy-reports/`.
 
+## UI Next Friend Request Queue Addendum
+
+Date: 2026-06-24
+
+Requested scope: continue integrating legacy Campaign friend-request operations into `/ui-next` so ops can preview and
+queue `send_friend_request` actions without returning to the old console.
+
+Current state:
+
+- Legacy `/ui` exposes a friend-request batch workflow backed by `GET /phase1/friend-requests/stats` and
+  `POST /phase1/friend-requests/batch`.
+- `/ui-next` Campaign had queue review and message/group-invite workbenches, but no dedicated setup screen for
+  previewing UID friend-request batches.
+- Operators needed a safe review surface that could create approved queue actions for MKT/ops checks without running
+  real Zalo sends from the Campaign setup page.
+
+Implementation direction:
+
+- Add a separate `Kết bạn` Campaign goal so friend requests are not mixed with direct-message invites or group invites.
+- Add typed wrappers for friend-request stats and batch preview/queue routes.
+- Build a focused workbench for account, scanned group ID, manual UIDs, limit, delay, jitter, campaign ID, and optional
+  friend-request message.
+- Force `run: false` from the UI for both preview and queue creation; execution remains in the Queue workflow.
+- Add a handoff button to Queue filtered by returned `campaign_id`, `type=send_friend_request`, and returned status.
+- Use route-mocked browser QA so the preview/queue/filter flow is exercised without creating real friend-request queue
+  data or sending real requests.
+
 ## UI Next Group Invite Queue Addendum
 
 Date: 2026-06-24
