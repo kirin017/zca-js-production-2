@@ -4,6 +4,62 @@ Current source of truth: use the latest dated section first. Older sections are 
 browser evidence has been moved to `docs/archive/frontend-qa-legacy/` so `docs/frontend-qa/` can hold only current QA
 artifacts.
 
+## UI Next Message Attachments
+
+Date: 2026-06-24
+
+## Request Summary
+
+Continue integrating the legacy chat inbox into `/ui-next` by showing synced message attachments in the Messages
+timeline instead of losing image/file context.
+
+## Implementation Summary
+
+-   Added attachment parsing for synced message payloads that may use `url`, `href`, `fileUrl`, `thumbUrl`, `params`,
+    `title`, `fileName`, `type`, and size fields.
+-   Added timeline rendering for image previews, video elements, and file links.
+-   Kept the change read-only: selecting a conversation with attachments does not call `/send`, sync, run-next, QR login,
+    or queue approval routes.
+-   Added responsive attachment styles so image and file cards stay inside the message event on mobile and desktop.
+
+## Files Changed
+
+-   `ui-next/src/features/messages/MessagesPage.tsx`
+-   `ui-next/src/features/messages/MessagesPage.test.tsx`
+-   `ui-next/src/styles.css`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+-   `docs/frontend-qa/ui-next-message-attachments-desktop-1440.png`
+-   `docs/frontend-qa/ui-next-message-attachments-tablet-768.png`
+-   `docs/frontend-qa/ui-next-message-attachments-mobile-390.png`
+
+## Validation Status
+
+-   TDD failed first because the Messages timeline did not render the synced attachment image or file link.
+-   Focused `MessagesPage.test.tsx` passed with 21 tests.
+-   Full UI Next tests passed with 30 files and 248 tests.
+-   `npm --prefix ui-next run build` passed.
+-   Browser QA passed for the changed state at desktop, tablet, and mobile sizes.
+
+## Browser QA Evidence
+
+-   Route checked: `http://localhost:3324/ui-next?qa=message-attachments-*`.
+-   Existing main server was already listening on port 3324; `GET /ui` and `GET /ui-next` returned 200.
+-   Playwright route-mocked accounts, dashboard invite group reads, inbox conversations, thread, draft, and sync queue.
+-   Browser QA opened `Tin nhắn`, selected a conversation whose thread contained one image attachment and one PDF
+    attachment, then verified one rendered image and one rendered file card.
+-   Desktop 1440x900, tablet 768x1024, and mobile 390x844 rendered without console errors, page errors, HTTP errors, or
+    horizontal overflow.
+-   Browser QA blocked and observed zero `/send`, QR login, run-next, queue-approve, or other unsafe write calls.
+-   Screenshot evidence:
+    -   `docs/frontend-qa/ui-next-message-attachments-desktop-1440.png`
+    -   `docs/frontend-qa/ui-next-message-attachments-tablet-768.png`
+    -   `docs/frontend-qa/ui-next-message-attachments-mobile-390.png`
+
+## Known Limitations
+
+-   Browser QA used route-mocked attachment data. It verifies rendering of stored attachment payloads, not live Zalo
+    media fetch reliability.
+
 ## UI Next Message Send Guard
 
 Date: 2026-06-24

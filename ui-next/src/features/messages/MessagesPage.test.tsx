@@ -279,6 +279,85 @@ describe("MessagesPage", () => {
         expect(screen.getByText("Can tu van them")).toBeInTheDocument();
     });
 
+    it("renders synced image and file attachments in the selected thread without sending", async () => {
+        const fetchMock = createFetchMock({
+            "/messages/bot1/thread/user/u1": () =>
+                ok({
+                    items: [
+                        {
+                            message_id: "m_img",
+                            account_id: "bot1",
+                            thread_id: "u1",
+                            thread_type: "user",
+                            direction: "inbound",
+                            sender_name: "Khach A",
+                            message_text: "Anh gui hinh san pham",
+                            attachments: [
+                                {
+                                    url: "https://cdn.example.test/anh-san-pham.png",
+                                    thumbUrl: "https://cdn.example.test/thumb-anh-san-pham.png",
+                                    title: "anh-san-pham.png",
+                                    type: "image/png",
+                                },
+                            ],
+                            sent_at: "2026-06-22T09:01:00.000Z",
+                            synced_at: "2026-06-22T09:01:01.000Z",
+                            updated_at: "2026-06-22T09:01:01.000Z",
+                        },
+                        {
+                            message_id: "m_file",
+                            account_id: "bot1",
+                            thread_id: "u1",
+                            thread_type: "user",
+                            direction: "inbound",
+                            sender_name: "Khach A",
+                            attachments: [
+                                {
+                                    fileUrl: "https://cdn.example.test/bao-gia.pdf",
+                                    fileName: "bao-gia.pdf",
+                                    type: "application/pdf",
+                                    size: 24576,
+                                },
+                            ],
+                            sent_at: "2026-06-22T09:02:00.000Z",
+                            synced_at: "2026-06-22T09:02:01.000Z",
+                            updated_at: "2026-06-22T09:02:01.000Z",
+                        },
+                    ],
+                    total: 2,
+                    state: {
+                        account_id: "bot1",
+                        thread_id: "u1",
+                        thread_type: "user",
+                        handled: false,
+                        updated_at: "2026-06-22T09:03:00.000Z",
+                    },
+                    limit: 50,
+                    offset: 0,
+                }),
+        });
+        vi.stubGlobal("fetch", fetchMock);
+        const user = userEvent.setup();
+
+        renderMessagesPage();
+
+        await user.click(await screen.findByRole("button", { name: /Khach A/i }));
+
+        expect(await screen.findByRole("img", { name: "anh-san-pham.png" })).toHaveAttribute(
+            "src",
+            "https://cdn.example.test/thumb-anh-san-pham.png",
+        );
+        expect(screen.getByRole("link", { name: /anh-san-pham.png/i })).toHaveAttribute(
+            "href",
+            "https://cdn.example.test/anh-san-pham.png",
+        );
+        expect(screen.getByRole("link", { name: /bao-gia.pdf/i })).toHaveAttribute(
+            "href",
+            "https://cdn.example.test/bao-gia.pdf",
+        );
+        expect(fetchMock.mock.calls.some(([url]) => String(url).includes("/send"))).toBe(false);
+    });
+
     it("loads a server draft when selecting a conversation", async () => {
         const fetchMock = createFetchMock({
             "/messages/drafts/bot1/user/u1": () =>

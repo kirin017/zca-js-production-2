@@ -101,6 +101,197 @@ function messageText(message?: SyncedMessage) {
     return message?.message_text?.trim() || "Không có nội dung văn bản";
 }
 
+type AttachmentRecord = Record<string, unknown>;
+
+type MessageAttachmentView = {
+    key: string;
+    kind: "image" | "video" | "file";
+    href?: string;
+    preview?: string;
+    title: string;
+    meta?: string;
+};
+
+function isRecord(value: unknown): value is AttachmentRecord {
+    return Boolean(value && typeof value === "object" && !Array.isArray(value));
+}
+
+function stringValue(value: unknown): string | undefined {
+    return typeof value === "string" && value.trim() ? value.trim() : undefined;
+}
+
+function parseAttachmentParams(attachment: AttachmentRecord): AttachmentRecord {
+    const params = attachment.params;
+    if (isRecord(params)) return params;
+    if (typeof params === "string" && params.trim()) {
+        try {
+            const parsed = JSON.parse(params) as unknown;
+            return isRecord(parsed) ? parsed : {};
+        } catch {
+            return {};
+        }
+    }
+
+    return {};
+}
+
+function safeAttachmentUrl(value: unknown): string | undefined {
+    const url = stringValue(value);
+    if (!url) return undefined;
+    if (/^(https?:\/\/|\/)/i.test(url)) return url;
+    return undefined;
+}
+
+function titleFromUrl(url?: string): string | undefined {
+    if (!url) return undefined;
+    const path = url.split("?")[0]?.split("#")[0] ?? "";
+    const segment = path.split("/").filter(Boolean).pop();
+    if (!segment) return undefined;
+
+    try {
+        return decodeURIComponent(segment);
+    } catch {
+        return segment;
+    }
+}
+
+function attachmentFileSize(value: unknown): string | undefined {
+    const size = typeof value === "number" ? value : Number(value);
+    if (!Number.isFinite(size) || size <= 0) return undefined;
+    if (size >= 1024 * 1024) return `${(size / (1024 * 1024)).toFixed(1)} MB`;
+    if (size >= 1024) return `${Math.round(size / 1024)} KB`;
+    return `${Math.round(size)} B`;
+}
+
+function attachmentKind(mime: string, title: string, href?: string): MessageAttachmentView["kind"] {
+    const value = `${mime} ${title} ${href ?? ""}`.toLowerCase();
+    if (mime.startsWith("image/") || /\.(png|jpe?g|gif|webp|bmp|svg)(\?|#|$)/i.test(value)) return "image";
+    if (mime.startsWith("video/") || /\.(mp4|mov|webm|m4v)(\?|#|$)/i.test(value)) return "video";
+    return "file";
+}
+
+function messageAttachmentItems(message: SyncedMessage): MessageAttachmentView[] {
+    const attachments = Array.isArray(message.attachments) ? message.attachments : [];
+
+    return attachments.flatMap((item, index) => {
+        if (!isRecord(item)) return [];
+
+        const params = parseAttachmentParams(item);
+        const href =
+            safeAttachmentUrl(item.href) ??
+            safeAttachmentUrl(item.url) ??
+            safeAttachmentUrl(item.fileUrl) ??
+            safeAttachmentUrl(params.hd) ??
+            safeAttachmentUrl(params.url) ??
+            safeAttachmentUrl(params.fileUrl);
+        const preview =
+            safeAttachmentUrl(item.thumb) ??
+            safeAttachmentUrl(item.thumbUrl) ??
+            safeAttachmentUrl(item.thumbnailUrl) ??
+            safeAttachmentUrl(params.thumb) ??
+            safeAttachmentUrl(params.thumbUrl) ??
+            safeAttachmentUrl(params.thumbnailUrl) ??
+            href;
+        const title =
+            stringValue(item.title) ??
+            stringValue(item.fileName) ??
+            stringValue(item.name) ??
+            stringValue(params.fileName) ??
+            stringValue(params.name) ??
+            titleFromUrl(href) ??
+            `Attachment ${index + 1}`;
+        const mime = (stringValue(item.type) ?? stringValue(params.mimeType) ?? "").toLowerCase();
+        const size = attachmentFileSize(
+            item.size ?? item.totalSize ?? params.fileSize ?? params.totalSize ?? params.size,
+        );
+
+        return [
+            {
+                key: `${message.message_id}-${index}-${title}`,
+                kind: attachmentKind(mime, title, href),
+                href,
+                preview,
+                title,
+                meta: [mime || undefined, size].filter(Boolean).join(" · ") || undefined,
+            },
+        ];
+    });
+}
+
+function MessageAttachmentList({ message }: { message: SyncedMessage }) {
+    const attachments = messageAttachmentItems(message);
+    if (!attachments.length) return null;
+
+    return (
+        <div className="message-attachment-list" aria-label={`Đính kèm ${message.message_id}`}>
+            {attachments.map((attachment) => {
+                if (attachment.kind === "image" && attachment.preview) {
+                    return (
+                        <a
+                            key={attachment.key}
+                            className="message-image-attachment"
+                            href={attachment.href ?? attachment.preview}
+                            target="_blank"
+                            rel="noreferrer"
+                        >
+                            <img src={attachment.preview} alt={attachment.title} />
+                            <span>{attachment.title}</span>
+                        </a>
+                    );
+                }
+
+                if (attachment.kind === "video" && attachment.href) {
+                    return (
+                        <video
+                            key={attachment.key}
+                            className="message-video-attachment"
+                            src={attachment.href}
+                            controls
+                            preload="metadata"
+                            aria-label={attachment.title}
+                        />
+                    );
+                }
+
+                return (
+                    <a
+                        key={attachment.key}
+                        className={attachment.href ? "message-file-attachment" : "message-file-attachment is-disabled"}
+                        href={attachment.href}
+                        target="_blank"
+                        rel="noreferrer"
+                        aria-disabled={!attachment.href}
+                    >
+                        <span className="message-file-mark">FILE</span>
+                        <span className="message-file-main">
+                            <strong>{attachment.title}</strong>
+                            {attachment.meta ? <span>{attachment.meta}</span> : null}
+                        </span>
+                    </a>
+                );
+            })}
+        </div>
+    );
+}
+
+function MessageTimelineEvent({ message }: { message: SyncedMessage }) {
+    const text = message.message_text?.trim();
+    const hasAttachments = messageAttachmentItems(message).length > 0;
+
+    return (
+        <article className="message-event">
+            <strong>
+                {senderLabel(message)} · {directionLabel(message.direction)}
+            </strong>
+            {text ? <p>{text}</p> : hasAttachments ? null : <p>{messageText(message)}</p>}
+            <MessageAttachmentList message={message} />
+            <time dateTime={message.sent_at ?? message.synced_at}>
+                {formatTime(message.sent_at ?? message.synced_at)}
+            </time>
+        </article>
+    );
+}
+
 function messageTimeMs(message: SyncedMessage) {
     if (typeof message.timestamp === "number" && Number.isFinite(message.timestamp)) return message.timestamp;
 
@@ -917,15 +1108,7 @@ export function MessagesPage() {
                                     <ol className="message-timeline" aria-label="Dòng thời gian tin nhắn">
                                         {threadResponse.items.map((message) => (
                                             <li key={message.message_id}>
-                                                <article className="message-event">
-                                                    <strong>
-                                                        {senderLabel(message)} · {directionLabel(message.direction)}
-                                                    </strong>
-                                                    <p>{messageText(message)}</p>
-                                                    <time dateTime={message.sent_at ?? message.synced_at}>
-                                                        {formatTime(message.sent_at ?? message.synced_at)}
-                                                    </time>
-                                                </article>
+                                                <MessageTimelineEvent message={message} />
                                             </li>
                                         ))}
                                     </ol>
