@@ -610,6 +610,55 @@ textarea {
     margin: 0;
 }
 
+.account-profile-panel,
+.account-profile-role-row,
+.account-profile-list,
+.account-profile-create-grid {
+    min-width: 0;
+}
+
+.account-profile-role-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: end;
+    gap: 10px;
+}
+
+.account-profile-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 8px;
+}
+
+.account-profile-list article {
+    display: grid;
+    min-width: 0;
+    gap: 3px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.03);
+    padding: 10px;
+}
+
+.account-profile-list strong,
+.account-profile-list span,
+.account-profile-list small {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.account-profile-list span,
+.account-profile-list small {
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.account-profile-create-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 10px;
+}
+
 .account-confirm-panel,
 .account-qr-panel {
     min-width: 0;

@@ -1,4 +1,5 @@
 import { apiRequest } from "../../shared/api/client";
+import type { Phase1AccountRole } from "./accountTypes";
 
 export type RemoveAccountResponse = {
     accountId: string;
@@ -161,6 +162,39 @@ export type ManagedBotLogsResponse = {
     botLogs: ManagedBotLog[];
 };
 
+export type ProfileSet = {
+    profile_set_id: string;
+    campaign_id?: string;
+    avatar_path?: string;
+    display_name?: string;
+    bio?: string;
+    target_segment?: string;
+    opening_script_id?: string;
+    created_at?: string;
+    updated_at?: string;
+};
+
+export type ProfileSetCreateInput = Omit<Partial<ProfileSet>, "created_at" | "updated_at">;
+
+export type AccountRoleUpdateResponse = {
+    account_id?: string;
+    accountId?: string;
+    role?: Phase1AccountRole;
+};
+
+export type ApplyProfileSetResponse = {
+    account?: {
+        account_id?: string;
+        accountId?: string;
+        profile_set_id?: string;
+    };
+    action?: {
+        action_id?: string;
+        type?: string;
+        status?: string;
+    };
+};
+
 export function buildAccountQrLoginUrl(accountId: string, proxyUrl?: string): string {
     const params = new URLSearchParams();
     if (proxyUrl) params.set("proxyUrl", proxyUrl);
@@ -185,6 +219,22 @@ export function buildAccountExportUrl(accountId: string, target: AccountExportTa
 export const accountOperationsApi = {
     listOverview: () => apiRequest<ManagedAccountOverviewResponse>("/ui/accounts/manage"),
     listProxies: () => apiRequest<ProxyEntry[]>("/proxies"),
+    listProfileSets: () => apiRequest<ProfileSet[]>("/profile-sets"),
+    updateRole: (accountId: string, role: Phase1AccountRole) =>
+        apiRequest<AccountRoleUpdateResponse>(`/accounts/${encodeURIComponent(accountId)}/role`, {
+            method: "PATCH",
+            body: { role },
+        }),
+    createProfileSet: (input: ProfileSetCreateInput) =>
+        apiRequest<ProfileSet>("/profile-sets", {
+            method: "POST",
+            body: input,
+        }),
+    applyProfileSet: (accountId: string, profileSetId: string) =>
+        apiRequest<ApplyProfileSetResponse>(`/accounts/${encodeURIComponent(accountId)}/apply-profile-set`, {
+            method: "POST",
+            body: { profile_set_id: profileSetId },
+        }),
     addProxy: (input: AddProxyInput) =>
         apiRequest<ProxyEntry>("/proxies", {
             method: "POST",

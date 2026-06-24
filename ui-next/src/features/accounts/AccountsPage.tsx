@@ -24,9 +24,11 @@ import {
     type ManagedAccountSnapshot,
     type ManagedAccountSyncSource,
     type ManagedAccountSyncTarget,
+    type ProfileSet,
+    type ProfileSetCreateInput,
     type ProxyEntry,
 } from "./accountOperationsApi";
-import type { AccountSummary } from "./accountTypes";
+import { PHASE1_ACCOUNT_ROLES, type AccountSummary, type Phase1AccountRole } from "./accountTypes";
 
 type ActionStatus = "idle" | "loading" | "success" | "error";
 
@@ -48,6 +50,15 @@ const syncTargetOptions: Array<{ id: ManagedAccountSyncTarget; label: string }> 
     { id: "friends", label: "Bạn bè" },
     { id: "groups", label: "Nhóm" },
 ];
+
+const roleLabels: Record<Phase1AccountRole, string> = {
+    scan: "scan",
+    friend: "friend",
+    invite: "invite",
+    group_care: "group_care",
+    inbox_sale: "inbox_sale",
+    cskh: "cskh",
+};
 
 const exportOptions = [
     { target: "friends", format: "csv", label: "Xuất bạn bè CSV" },
@@ -144,6 +155,11 @@ function isManagedAccountOverview(value: unknown): value is ManagedAccountOvervi
     return typeof (value as ManagedAccountOverview).accountId === "string";
 }
 
+function isProfileSet(value: unknown): value is ProfileSet {
+    if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+    return typeof (value as ProfileSet).profile_set_id === "string";
+}
+
 function readinessConditionTone(account: ManagedAccountOverview) {
     if (!account.active) return "danger";
     if (account.accountCondition?.ok === true) return "success";
@@ -212,6 +228,16 @@ export function AccountsPage() {
     const [botMessage, setBotMessage] = useState("Chưa tải log bot trong phiên này.");
     const [botRuntime, setBotRuntime] = useState<ManagedBotStatus | undefined>();
     const [botLogs, setBotLogs] = useState<ManagedBotLog[]>([]);
+    const [profileSets, setProfileSets] = useState<ProfileSet[]>([]);
+    const [profileStatus, setProfileStatus] = useState<ActionStatus>("idle");
+    const [profileMessage, setProfileMessage] = useState("Đang tải bộ hồ sơ chiến dịch.");
+    const [roleDraft, setRoleDraft] = useState<Phase1AccountRole>("scan");
+    const [selectedProfileSetId, setSelectedProfileSetId] = useState("");
+    const [profileCampaignId, setProfileCampaignId] = useState("");
+    const [profileDisplayName, setProfileDisplayName] = useState("");
+    const [profileBio, setProfileBio] = useState("");
+    const [profileTargetSegment, setProfileTargetSegment] = useState("");
+    const [profileScriptId, setProfileScriptId] = useState("");
 
     const summary = useMemo(() => getAccountSummary(accounts), [accounts]);
     const visibleAccounts = useMemo(() => filterAccounts(accounts, { filter, query }), [accounts, filter, query]);
@@ -269,14 +295,38 @@ export function AccountsPage() {
         }
     }
 
+    async function loadProfileSets() {
+        setProfileStatus("loading");
+        try {
+            const sets = await accountOperationsApi.listProfileSets();
+            const safeSets = Array.isArray(sets) ? sets.filter(isProfileSet) : [];
+            setProfileSets(safeSets);
+            setProfileStatus("success");
+            setProfileMessage(`${safeSets.length} bộ hồ sơ đã lưu.`);
+        } catch (profileError) {
+            setProfileSets([]);
+            setProfileStatus("error");
+            setProfileMessage(errorMessage(profileError));
+        }
+    }
+
     useEffect(() => {
         void loadProxies();
         void loadReadinessOverview();
+        void loadProfileSets();
     }, []);
 
     useEffect(() => {
         setSelectedProxyUrl(selectedAccount?.proxyUrl ?? "");
-    }, [selectedAccount?.accountId, selectedAccount?.proxyUrl]);
+        setRoleDraft(selectedAccount?.role ?? "scan");
+        setSelectedProfileSetId(selectedAccount?.profile_set_id ?? "");
+    }, [selectedAccount?.accountId, selectedAccount?.profile_set_id, selectedAccount?.proxyUrl, selectedAccount?.role]);
+
+    useEffect(() => {
+        if (selectedProfileSetId && !profileSets.some((profileSet) => profileSet.profile_set_id === selectedProfileSetId)) {
+            setSelectedProfileSetId("");
+        }
+    }, [profileSets, selectedProfileSetId]);
 
     useEffect(() => {
         if (newLoginProxyUrl && !proxies.some((proxy) => proxy.url === newLoginProxyUrl)) {
@@ -431,6 +481,86 @@ export function AccountsPage() {
         } catch (proxyError) {
             setProxyStatus("error");
             setProxyMessage(errorMessage(proxyError));
+        }
+    }
+
+    async function handleUpdateRole() {
+        if (!selectedAccount) {
+            setProfileStatus("error");
+            setProfileMessage("Chọn tài khoản trước khi cập nhật vai trò.");
+            return;
+        }
+
+        setProfileStatus("loading");
+        try {
+            await accountOperationsApi.updateRole(selectedAccount.accountId, roleDraft);
+            await refreshAccounts();
+            await loadReadinessOverview();
+            setProfileStatus("success");
+            setProfileMessage(`Đã cập nhật vai trò ${selectedAccount.accountId} thành ${roleDraft}.`);
+        } catch (profileError) {
+            setProfileStatus("error");
+            setProfileMessage(errorMessage(profileError));
+        }
+    }
+
+    function profileSetInput(): ProfileSetCreateInput {
+        return {
+            campaign_id: profileCampaignId.trim() || undefined,
+            display_name: profileDisplayName.trim() || undefined,
+            bio: profileBio.trim() || undefined,
+            target_segment: profileTargetSegment.trim() || undefined,
+            opening_script_id: profileScriptId.trim() || undefined,
+        };
+    }
+
+    async function handleCreateProfileSet() {
+        const input = profileSetInput();
+        if (!input.display_name && !input.campaign_id) {
+            setProfileStatus("error");
+            setProfileMessage("Nhập tên bộ hồ sơ hoặc campaign trước khi tạo.");
+            return;
+        }
+
+        setProfileStatus("loading");
+        try {
+            const saved = await accountOperationsApi.createProfileSet(input);
+            setProfileSets((current) => [saved, ...current.filter((item) => item.profile_set_id !== saved.profile_set_id)]);
+            setSelectedProfileSetId(saved.profile_set_id);
+            setProfileCampaignId("");
+            setProfileDisplayName("");
+            setProfileBio("");
+            setProfileTargetSegment("");
+            setProfileScriptId("");
+            setProfileStatus("success");
+            setProfileMessage(`Đã tạo bộ hồ sơ ${saved.profile_set_id}.`);
+        } catch (profileError) {
+            setProfileStatus("error");
+            setProfileMessage(errorMessage(profileError));
+        }
+    }
+
+    async function handleApplyProfileSet() {
+        if (!selectedAccount) {
+            setProfileStatus("error");
+            setProfileMessage("Chọn tài khoản trước khi áp dụng bộ hồ sơ.");
+            return;
+        }
+        if (!selectedProfileSetId) {
+            setProfileStatus("error");
+            setProfileMessage("Chọn bộ hồ sơ trước khi áp dụng.");
+            return;
+        }
+
+        setProfileStatus("loading");
+        try {
+            const result = await accountOperationsApi.applyProfileSet(selectedAccount.accountId, selectedProfileSetId);
+            await refreshAccounts();
+            setProfileStatus("success");
+            setProfileMessage(`Đã xếp hàng cập nhật hồ sơ: ${result.action?.action_id ?? "action mới"}.`);
+        } catch (profileError) {
+            setProfileStatus("error");
+            setProfileMessage(errorMessage(profileError));
         }
     }
 
@@ -827,6 +957,138 @@ export function AccountsPage() {
                         ) : (
                             <div className="account-state">Chưa có tài khoản đang chọn.</div>
                         )}
+                    </Panel>
+
+                    <Panel
+                        title="Hồ sơ chiến dịch"
+                        description={profileMessage}
+                        actions={<Badge tone={actionTone(profileStatus)}>queue-only</Badge>}
+                    >
+                        <div className="form-stack account-profile-panel">
+                            {profileStatus === "error" ? <div className="validation-danger">{profileMessage}</div> : null}
+                            <div className="account-profile-role-row">
+                                <label>
+                                    Vai trò Phase 1
+                                    <select
+                                        value={roleDraft}
+                                        disabled={!selectedAccount || profileStatus === "loading"}
+                                        onChange={(event) => setRoleDraft(event.target.value as Phase1AccountRole)}
+                                    >
+                                        {PHASE1_ACCOUNT_ROLES.map((role) => (
+                                            <option key={role} value={role}>
+                                                {roleLabels[role]}
+                                            </option>
+                                        ))}
+                                    </select>
+                                </label>
+                                <Button
+                                    type="button"
+                                    icon={<RefreshCcw size={16} aria-hidden="true" />}
+                                    disabled={!selectedAccount || profileStatus === "loading"}
+                                    onClick={() => void handleUpdateRole()}
+                                >
+                                    Lưu vai trò
+                                </Button>
+                            </div>
+                            <label>
+                                Bộ hồ sơ áp dụng
+                                <select
+                                    value={selectedProfileSetId}
+                                    disabled={!selectedAccount || profileStatus === "loading"}
+                                    onChange={(event) => setSelectedProfileSetId(event.target.value)}
+                                >
+                                    <option value="">-- Chọn bộ hồ sơ --</option>
+                                    {profileSets.map((profileSet) => (
+                                        <option key={profileSet.profile_set_id} value={profileSet.profile_set_id}>
+                                            {profileSet.display_name || profileSet.profile_set_id}
+                                            {profileSet.campaign_id ? ` · ${profileSet.campaign_id}` : ""}
+                                        </option>
+                                    ))}
+                                </select>
+                            </label>
+                            <div className="button-row">
+                                <Button
+                                    type="button"
+                                    variant="primary"
+                                    icon={<FileText size={16} aria-hidden="true" />}
+                                    disabled={!selectedAccount || !selectedProfileSetId || profileStatus === "loading"}
+                                    onClick={() => void handleApplyProfileSet()}
+                                >
+                                    Áp dụng bộ hồ sơ
+                                </Button>
+                                <Button
+                                    type="button"
+                                    icon={<RefreshCcw size={16} aria-hidden="true" />}
+                                    disabled={profileStatus === "loading"}
+                                    onClick={() => void loadProfileSets()}
+                                >
+                                    Làm mới bộ hồ sơ
+                                </Button>
+                            </div>
+                            <div className="account-profile-list" aria-label="Bộ hồ sơ đã lưu">
+                                {profileSets.length ? (
+                                    profileSets.slice(0, 4).map((profileSet) => (
+                                        <article key={profileSet.profile_set_id}>
+                                            <strong>{profileSet.display_name || profileSet.profile_set_id}</strong>
+                                            <span>{profileSet.profile_set_id}</span>
+                                            {profileSet.campaign_id ? <small>{profileSet.campaign_id}</small> : null}
+                                        </article>
+                                    ))
+                                ) : (
+                                    <div className="account-state">Chưa có bộ hồ sơ đã lưu.</div>
+                                )}
+                            </div>
+                            <div className="account-profile-create-grid">
+                                <label>
+                                    Campaign hồ sơ
+                                    <input
+                                        value={profileCampaignId}
+                                        onChange={(event) => setProfileCampaignId(event.target.value)}
+                                        placeholder="camp_june"
+                                    />
+                                </label>
+                                <label>
+                                    Tên bộ hồ sơ
+                                    <input
+                                        value={profileDisplayName}
+                                        onChange={(event) => setProfileDisplayName(event.target.value)}
+                                        placeholder="BYT Seller"
+                                    />
+                                </label>
+                                <label>
+                                    Bio hồ sơ
+                                    <input
+                                        value={profileBio}
+                                        onChange={(event) => setProfileBio(event.target.value)}
+                                        placeholder="Cham soc khach hang"
+                                    />
+                                </label>
+                                <label>
+                                    Tệp khách
+                                    <input
+                                        value={profileTargetSegment}
+                                        onChange={(event) => setProfileTargetSegment(event.target.value)}
+                                        placeholder="healthy"
+                                    />
+                                </label>
+                                <label>
+                                    Script mở đầu
+                                    <input
+                                        value={profileScriptId}
+                                        onChange={(event) => setProfileScriptId(event.target.value)}
+                                        placeholder="script_1"
+                                    />
+                                </label>
+                            </div>
+                            <Button
+                                type="button"
+                                icon={<Plus size={16} aria-hidden="true" />}
+                                disabled={profileStatus === "loading"}
+                                onClick={() => void handleCreateProfileSet()}
+                            >
+                                Tạo bộ hồ sơ
+                            </Button>
+                        </div>
                     </Panel>
 
                     <Panel title="Thao tác an toàn" description="Không thao tác credential nếu chưa có click xác nhận.">

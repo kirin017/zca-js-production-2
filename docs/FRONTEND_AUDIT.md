@@ -3,6 +3,26 @@
 This file satisfies the local frontend audit skill requirement. Current guidance is kept in this file and
 `docs/DESIGN_SYSTEM_NOTES.md`; superseded frontend reports were moved to `docs/archive/legacy-reports/`.
 
+## UI Next Account Profile Sets Addendum
+
+Date: 2026-06-24
+
+Requested scope: continue integrating legacy Phase 1 account operations into `/ui-next` by exposing account role and
+profile-set management from the old UI.
+
+Current state:
+
+-   Legacy `/ui` supports account role updates with `PATCH /accounts/:accountId/role`.
+-   Legacy `/ui` supports profile-set creation and applies a profile set by creating an `update_profile` queue action.
+-   `/ui-next` had account readiness, QR, proxy, snapshot, export, and bot controls, but no role/profile-set workflow.
+
+Implementation direction:
+
+-   Add typed account role and profile-set API helpers.
+-   Add a `Hồ sơ chiến dịch` panel in Accounts detail with role select, profile-set list, create form, and apply action.
+-   Keep apply profile-set queue-only: create the backend action but do not run queue actions.
+-   Verify desktop/tablet/mobile layout because Accounts detail is dense.
+
 ## UI Next Queue Backend Stats Addendum
 
 Date: 2026-06-24

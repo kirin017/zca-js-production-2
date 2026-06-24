@@ -5,6 +5,10 @@ export type AccountBotSummary = {
     lastError?: string;
 };
 
+export const PHASE1_ACCOUNT_ROLES = ["scan", "friend", "invite", "group_care", "inbox_sale", "cskh"] as const;
+
+export type Phase1AccountRole = (typeof PHASE1_ACCOUNT_ROLES)[number];
+
 export type AccountSummary = {
     accountId: string;
     displayName?: string;
@@ -16,4 +20,6 @@ export type AccountSummary = {
     hasStoredCredentials?: boolean;
     storedLoginAt?: string;
     bot?: AccountBotSummary | null;
+    role?: Phase1AccountRole;
+    profile_set_id?: string;
 };

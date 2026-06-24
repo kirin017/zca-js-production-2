@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { AccountProvider } from "./AccountContext";
@@ -152,6 +152,76 @@ describe("AccountsPage", () => {
         expect(screen.getByText("Bot đang chạy · 9 phản hồi")).toBeInTheDocument();
         expect(screen.getByText("Cần QR lại")).toBeInTheDocument();
         expect(screen.getByText("Tài khoản hoạt động bình thường")).toBeInTheDocument();
+    });
+
+    it("updates account role and queues profile-set apply without running actions", async () => {
+        const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+            const url = String(input);
+            if (url === "/accounts") return ok([{ ...accounts[0], role: "scan", profile_set_id: "" }, accounts[1]]);
+            if (url === "/proxies") return ok([]);
+            if (url === "/ui/accounts/manage") return ok({ accounts: [], proxies: [] });
+            if (url === "/profile-sets" && (!init || init.method === "GET")) {
+                return ok([{ profile_set_id: "profile_1", display_name: "BYT Seller", campaign_id: "camp_june" }]);
+            }
+            if (url === "/accounts/bot-active/role" && init?.method === "PATCH") {
+                expect(JSON.parse(String(init.body))).toEqual({ role: "friend" });
+                return ok({ account_id: "bot-active", role: "friend" });
+            }
+            if (url === "/profile-sets" && init?.method === "POST") {
+                expect(JSON.parse(String(init.body))).toEqual({
+                    campaign_id: "camp_june",
+                    display_name: "BYT Seller 2",
+                    bio: "Cham soc khach an lanh",
+                    target_segment: "healthy",
+                    opening_script_id: "script_1",
+                });
+                return ok({
+                    profile_set_id: "profile_2",
+                    campaign_id: "camp_june",
+                    display_name: "BYT Seller 2",
+                    bio: "Cham soc khach an lanh",
+                    target_segment: "healthy",
+                    opening_script_id: "script_1",
+                });
+            }
+            if (url === "/accounts/bot-active/apply-profile-set" && init?.method === "POST") {
+                expect(JSON.parse(String(init.body))).toEqual({ profile_set_id: "profile_2" });
+                return ok({
+                    account: { account_id: "bot-active", profile_set_id: "profile_2" },
+                    action: { action_id: "act_profile", type: "update_profile", status: "queued" },
+                });
+            }
+            if (url.includes("/run-next")) {
+                throw new Error(`Profile-set workflow must not run actions: ${url}`);
+            }
+            return ok([]);
+        });
+        vi.stubGlobal("fetch", fetchMock);
+
+        renderAccountsPage();
+
+        expect(await screen.findByRole("heading", { name: "Hồ sơ chiến dịch" })).toBeInTheDocument();
+        expect(screen.getByText("BYT Seller")).toBeInTheDocument();
+
+        const roleSelect = screen.getByLabelText("Vai trò Phase 1");
+        await waitFor(() => expect(roleSelect).not.toBeDisabled());
+        fireEvent.change(roleSelect, { target: { value: "friend" } });
+        await waitFor(() => expect(roleSelect).toHaveValue("friend"));
+        fireEvent.click(screen.getByRole("button", { name: "Lưu vai trò" }));
+        expect(await screen.findByText("Đã cập nhật vai trò bot-active thành friend.")).toBeInTheDocument();
+
+        fireEvent.change(screen.getByLabelText("Campaign hồ sơ"), { target: { value: "camp_june" } });
+        fireEvent.change(screen.getByLabelText("Tên bộ hồ sơ"), { target: { value: "BYT Seller 2" } });
+        fireEvent.change(screen.getByLabelText("Bio hồ sơ"), { target: { value: "Cham soc khach an lanh" } });
+        fireEvent.change(screen.getByLabelText("Tệp khách"), { target: { value: "healthy" } });
+        fireEvent.change(screen.getByLabelText("Script mở đầu"), { target: { value: "script_1" } });
+        fireEvent.click(screen.getByRole("button", { name: "Tạo bộ hồ sơ" }));
+        expect(await screen.findByText("Đã tạo bộ hồ sơ profile_2.")).toBeInTheDocument();
+
+        fireEvent.change(screen.getByLabelText("Bộ hồ sơ áp dụng"), { target: { value: "profile_2" } });
+        fireEvent.click(screen.getByRole("button", { name: "Áp dụng bộ hồ sơ" }));
+        expect(await screen.findByText("Đã xếp hàng cập nhật hồ sơ: act_profile.")).toBeInTheDocument();
+        expect(fetchMock.mock.calls.some(([url]) => String(url).includes("/run-next"))).toBe(false);
     });
 
     it("filters and searches accounts", async () => {

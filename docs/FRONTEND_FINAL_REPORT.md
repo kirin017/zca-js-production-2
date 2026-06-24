@@ -4,6 +4,68 @@ Current source of truth: use the latest dated section first. Older sections are 
 browser evidence has been moved to `docs/archive/frontend-qa-legacy/` so `docs/frontend-qa/` can hold only current QA
 artifacts.
 
+## UI Next Account Profile Sets
+
+Date: 2026-06-24
+
+## Request Summary
+
+Continue integrating legacy Phase 1 account operations into `/ui-next` by adding account role and profile-set controls
+to Account Operations Hub.
+
+## Implementation Summary
+
+-   Added Phase 1 account role typing to account summaries.
+-   Added typed API helpers for profile-set list/create, account role update, and apply profile-set.
+-   Added a `Hồ sơ chiến dịch` panel in Accounts detail with role select, saved profile sets, profile-set creation, and
+    profile-set apply.
+-   Kept profile-set apply queue-only: it calls the backend apply route that creates an `update_profile` action, but it
+    does not call queue run routes.
+
+## Files Changed
+
+-   `ui-next/src/features/accounts/AccountsPage.tsx`
+-   `ui-next/src/features/accounts/AccountsPage.test.tsx`
+-   `ui-next/src/features/accounts/accountOperationsApi.ts`
+-   `ui-next/src/features/accounts/accountOperationsApi.test.ts`
+-   `ui-next/src/features/accounts/accountTypes.ts`
+-   `ui-next/src/styles.css`
+-   `docs/FRONTEND_AUDIT.md`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+-   `docs/frontend-qa/ui-next-account-profile-desktop-1440.png`
+-   `docs/frontend-qa/ui-next-account-profile-tablet-768.png`
+-   `docs/frontend-qa/ui-next-account-profile-mobile-390.png`
+
+## Validation Status
+
+-   TDD failed first because `accountOperationsApi.listProfileSets` did not exist.
+-   TDD failed first because AccountsPage did not render `Hồ sơ chiến dịch`.
+-   Focused account API and AccountsPage tests passed.
+-   Full UI Next tests passed with 30 files and 228 tests.
+-   `npm --prefix ui-next run build` passed, including UI Next typecheck.
+-   `bun run build` passed.
+-   `bun run lint` passed.
+-   `GET http://localhost:3324/ui-next` returned 200 from the running main server.
+
+## Browser QA Evidence
+
+-   Route checked: `http://localhost:3324/ui-next`.
+-   Playwright route-mocked `/accounts`, `/profile-sets`, `/accounts/:accountId/role`, and
+    `/accounts/:accountId/apply-profile-set`.
+-   Browser QA selected `Tài khoản`, changed role, created a profile set, selected it, and applied it.
+-   Desktop 1440x900, tablet 768x1024, and mobile 390x844 rendered without console errors or page-level horizontal
+    overflow.
+-   Browser QA did not call `approve` or `run-next`.
+-   Screenshot evidence:
+    -   `docs/frontend-qa/ui-next-account-profile-desktop-1440.png`
+    -   `docs/frontend-qa/ui-next-account-profile-tablet-768.png`
+    -   `docs/frontend-qa/ui-next-account-profile-mobile-390.png`
+
+## Known Limitations
+
+-   Browser QA used route mocks and did not apply a real Zalo profile update.
+-   Account status/risk editing remains in legacy UI and should be a separate slice because it affects health state.
+
 ## UI Next Queue Backend Stats
 
 Date: 2026-06-24

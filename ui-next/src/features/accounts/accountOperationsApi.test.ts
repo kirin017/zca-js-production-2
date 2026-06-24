@@ -108,6 +108,89 @@ describe("accountOperationsApi", () => {
         );
     });
 
+    it("manages Phase 1 account roles and profile sets through existing routes", async () => {
+        const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+            const url = String(input);
+            if (url === "/profile-sets" && (!init || init.method === "GET")) {
+                return new Response(
+                    JSON.stringify({
+                        ok: true,
+                        data: [{ profile_set_id: "profile_1", display_name: "BYT Seller", campaign_id: "camp_june" }],
+                    }),
+                );
+            }
+            if (url === "/accounts/bot%2F1/role" && init?.method === "PATCH") {
+                expect(JSON.parse(String(init.body))).toEqual({ role: "friend" });
+                return new Response(
+                    JSON.stringify({
+                        ok: true,
+                        data: { account_id: "bot/1", role: "friend" },
+                    }),
+                );
+            }
+            if (url === "/profile-sets" && init?.method === "POST") {
+                expect(JSON.parse(String(init.body))).toEqual({
+                    campaign_id: "camp_june",
+                    display_name: "BYT Seller 2",
+                    bio: "Cham soc khach hang an lanh",
+                    target_segment: "healthy",
+                    opening_script_id: "script_1",
+                });
+                return new Response(
+                    JSON.stringify({
+                        ok: true,
+                        data: {
+                            profile_set_id: "profile_2",
+                            campaign_id: "camp_june",
+                            display_name: "BYT Seller 2",
+                        },
+                    }),
+                );
+            }
+            if (url === "/accounts/bot%2F1/apply-profile-set" && init?.method === "POST") {
+                expect(JSON.parse(String(init.body))).toEqual({ profile_set_id: "profile_2" });
+                return new Response(
+                    JSON.stringify({
+                        ok: true,
+                        data: {
+                            account: { account_id: "bot/1", profile_set_id: "profile_2" },
+                            action: { action_id: "act_profile", type: "update_profile", status: "queued" },
+                        },
+                    }),
+                );
+            }
+            return new Response(JSON.stringify({ ok: false, error: `unexpected ${url}` }), { status: 500 });
+        });
+        vi.stubGlobal("fetch", fetchMock);
+
+        await expect(accountOperationsApi.listProfileSets()).resolves.toEqual([
+            { profile_set_id: "profile_1", display_name: "BYT Seller", campaign_id: "camp_june" },
+        ]);
+        await expect(accountOperationsApi.updateRole("bot/1", "friend")).resolves.toMatchObject({ role: "friend" });
+        await expect(
+            accountOperationsApi.createProfileSet({
+                campaign_id: "camp_june",
+                display_name: "BYT Seller 2",
+                bio: "Cham soc khach hang an lanh",
+                target_segment: "healthy",
+                opening_script_id: "script_1",
+            }),
+        ).resolves.toMatchObject({ profile_set_id: "profile_2" });
+        await expect(accountOperationsApi.applyProfileSet("bot/1", "profile_2")).resolves.toMatchObject({
+            action: { action_id: "act_profile", type: "update_profile", status: "queued" },
+        });
+
+        expect(fetchMock).toHaveBeenCalledWith(
+            "/accounts/bot%2F1/role",
+            expect.objectContaining({ method: "PATCH" }),
+        );
+        expect(fetchMock).toHaveBeenCalledWith("/profile-sets", expect.objectContaining({ method: "POST" }));
+        expect(fetchMock).toHaveBeenCalledWith(
+            "/accounts/bot%2F1/apply-profile-set",
+            expect.objectContaining({ method: "POST" }),
+        );
+    });
+
     it("syncs managed account snapshots through the account manager route", async () => {
         const fetchMock = vi.fn(async () =>
             new Response(
