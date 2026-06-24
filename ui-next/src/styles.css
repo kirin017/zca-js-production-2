@@ -2049,6 +2049,82 @@ textarea {
     margin-bottom: 10px;
 }
 
+.content-review-daily-board {
+    display: grid;
+    gap: 10px;
+    margin-bottom: 12px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.03);
+    padding: 12px;
+}
+
+.content-review-daily-board header {
+    display: flex;
+    min-width: 0;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.content-review-daily-board header span {
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.content-review-day-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 8px;
+}
+
+.content-review-day-row {
+    display: grid;
+    min-width: 0;
+    gap: 8px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: rgba(3, 7, 18, 0.22);
+    padding: 10px;
+}
+
+.content-review-day-row.is-active {
+    border-color: rgba(56, 189, 248, 0.58);
+    background: rgba(56, 189, 248, 0.12);
+}
+
+.content-review-day-main,
+.content-review-day-badges {
+    display: flex;
+    min-width: 0;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.content-review-day-main {
+    justify-content: space-between;
+}
+
+.content-review-day-main .ui-button {
+    min-height: 32px;
+    padding: 0 10px;
+}
+
+.content-review-day-main strong {
+    color: var(--text);
+    font-size: 13px;
+}
+
+.content-review-day-row p {
+    min-width: 0;
+    margin: 0;
+    color: var(--muted);
+    font-size: 12px;
+    overflow-wrap: anywhere;
+}
+
 .content-review-edit-panel {
     display: grid;
     gap: 12px;

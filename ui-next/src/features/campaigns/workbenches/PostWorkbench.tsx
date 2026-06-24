@@ -91,6 +91,33 @@ function contentReviewNoteRows(item: ContentReviewLibraryItem) {
     ].filter((row): row is { label: string; value: string } => Boolean(row));
 }
 
+function contentScheduleDaySummaries(items: ContentReviewLibraryItem[]) {
+    const summaries = new Map<
+        string,
+        { date: string; total: number; missingTime: number; missingTarget: number; times: string[] }
+    >();
+
+    for (const item of items) {
+        const date = item.post_date?.trim() ?? "";
+        const time = item.post_time?.trim() || "chưa có giờ";
+        const summary = summaries.get(date) ?? {
+            date,
+            total: 0,
+            missingTime: 0,
+            missingTarget: 0,
+            times: [],
+        };
+
+        summary.total += 1;
+        if (!item.post_time?.trim()) summary.missingTime += 1;
+        if (!item.target_group_name?.trim() && !item.target_group_link?.trim()) summary.missingTarget += 1;
+        if (!summary.times.includes(time)) summary.times.push(time);
+        summaries.set(date, summary);
+    }
+
+    return Array.from(summaries.values());
+}
+
 function parseLines(value: string) {
     return value.split(/\r?\n|,/).map((line) => line.trim()).filter(Boolean);
 }
@@ -349,6 +376,10 @@ export function PostWorkbench({ onOpenQueueReview }: PostWorkbenchProps) {
     const contentReviewSchedule = useMemo(
         () => [...contentLibrary].sort((left, right) => scheduleSortKey(left).localeCompare(scheduleSortKey(right))),
         [contentLibrary],
+    );
+    const contentScheduleDays = useMemo(
+        () => contentScheduleDaySummaries(contentReviewSchedule),
+        [contentReviewSchedule],
     );
     const filteredContentReviewSchedule = useMemo(() => {
         const date = contentScheduleDate.trim();
@@ -1263,6 +1294,49 @@ export function PostWorkbench({ onOpenQueueReview }: PostWorkbenchProps) {
                                     Xóa lọc
                                 </Button>
                             </div>
+                            <section className="content-review-daily-board" aria-label="MKT daily schedule board">
+                                <header>
+                                    <h3>MKT daily schedule board</h3>
+                                    <span>{contentReviewSchedule.length} bài đã lưu</span>
+                                </header>
+                                <div className="content-review-day-list">
+                                    {contentScheduleDays.map((summary) => (
+                                        <article
+                                            key={summary.date || "unscheduled"}
+                                            className={
+                                                contentScheduleDate && contentScheduleDate === summary.date
+                                                    ? "content-review-day-row is-active"
+                                                    : "content-review-day-row"
+                                            }
+                                        >
+                                            <div className="content-review-day-main">
+                                                <Button
+                                                    variant="ghost"
+                                                    disabled={!summary.date}
+                                                    aria-label={`Lọc ngày ${summary.date || "chưa có ngày"}`}
+                                                    onClick={() => setContentScheduleDate(summary.date)}
+                                                >
+                                                    {summary.date || "Chưa có ngày"}
+                                                </Button>
+                                                <strong>{summary.total} posts</strong>
+                                            </div>
+                                            <p>{summary.times.join(", ")}</p>
+                                            <div className="content-review-day-badges">
+                                                {summary.missingTime ? (
+                                                    <Badge tone="warning">{summary.missingTime} thiếu giờ</Badge>
+                                                ) : (
+                                                    <Badge tone="success">Đủ giờ</Badge>
+                                                )}
+                                                {summary.missingTarget ? (
+                                                    <Badge tone="warning">{summary.missingTarget} thiếu nhóm/link</Badge>
+                                                ) : (
+                                                    <Badge tone="success">Đủ nhóm</Badge>
+                                                )}
+                                            </div>
+                                        </article>
+                                    ))}
+                                </div>
+                            </section>
                             {editingContentItem ? (
                                 <div className="content-review-edit-panel" aria-label="Edit saved content">
                                     <header>

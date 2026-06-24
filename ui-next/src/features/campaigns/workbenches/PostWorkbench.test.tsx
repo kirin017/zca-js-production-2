@@ -177,6 +177,58 @@ describe("PostWorkbench", () => {
         expect(screen.getByText("Không có nội dung đã lưu phù hợp.")).toBeInTheDocument();
     });
 
+    it("summarizes saved posts by publishing day for MKT schedule review", async () => {
+        const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+            if (String(input) === "/content-review/library") {
+                return ok([
+                    {
+                        content_id: "content_morning",
+                        post_date: "2026-06-24",
+                        post_time: "09:30",
+                        target_group_name: "Nhom Sang",
+                        target_group_link: "https://zalo.me/g/sang",
+                        generated_content: "Ban viet sang.",
+                        saved_at: "2026-06-23T07:00:00.000Z",
+                    },
+                    {
+                        content_id: "content_missing_time",
+                        post_date: "2026-06-24",
+                        target_group_name: "Nhom Trua",
+                        generated_content: "Ban viet trua.",
+                        saved_at: "2026-06-23T08:00:00.000Z",
+                    },
+                    {
+                        content_id: "content_missing_group",
+                        post_date: "2026-06-25",
+                        post_time: "15:00",
+                        generated_content: "Ban viet chieu.",
+                        saved_at: "2026-06-23T09:00:00.000Z",
+                    },
+                ]);
+            }
+            return ok({ rows: [], counts: { generated: 0, saved: 0, skipped: 0, errors: 0 }, updates: [] });
+        });
+        vi.stubGlobal("fetch", fetchMock);
+
+        const user = userEvent.setup();
+        render(<PostWorkbench />);
+
+        await user.click(screen.getByRole("button", { name: /Load library/i }));
+
+        expect(await screen.findByText("MKT daily schedule board")).toBeInTheDocument();
+        expect(screen.getByText("2 posts")).toBeInTheDocument();
+        expect(screen.getByText("09:30, chưa có giờ")).toBeInTheDocument();
+        expect(screen.getByText("1 thiếu giờ")).toBeInTheDocument();
+        expect(screen.getByText("1 thiếu nhóm/link")).toBeInTheDocument();
+
+        await user.click(screen.getByRole("button", { name: "Lọc ngày 2026-06-25" }));
+
+        expect(screen.getByLabelText("Lọc ngày đăng")).toHaveValue("2026-06-25");
+        expect(screen.getByText("1/3 saved posts")).toBeInTheDocument();
+        expect(screen.getByText("content_missing_group")).toBeInTheDocument();
+        expect(screen.queryByText("content_morning")).not.toBeInTheDocument();
+    });
+
     it("shows review notes in the saved posting schedule and searches them", async () => {
         const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
             if (String(input) === "/content-review/library") {

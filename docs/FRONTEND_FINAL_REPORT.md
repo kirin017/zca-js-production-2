@@ -4,6 +4,63 @@ Current source of truth: use the latest dated section first. Older sections are 
 browser evidence has been moved to `docs/archive/frontend-qa-legacy/` so `docs/frontend-qa/` can hold only current QA
 artifacts.
 
+## UI Next Content Review Daily Board
+
+Date: 2026-06-24
+
+## Request Summary
+
+Continue improving the MKT content review workflow so saved generated posts can be checked quickly by posting day and
+time before queueing real group posts.
+
+## Implementation Summary
+
+-   Added a read-only `MKT daily schedule board` inside the existing Posting schedule review area.
+-   Groups loaded saved content by `post_date`, shows the available posting times per day, and flags missing time or
+    missing target group/link metadata.
+-   Reuses the existing date filter when a reviewer clicks a day summary.
+-   Kept the workflow non-sending: loading and filtering the board does not create, approve, run, or send queue actions.
+
+## Files Changed
+
+-   `ui-next/src/features/campaigns/workbenches/PostWorkbench.tsx`
+-   `ui-next/src/features/campaigns/workbenches/PostWorkbench.test.tsx`
+-   `ui-next/src/styles.css`
+-   `docs/FRONTEND_AUDIT.md`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+-   `docs/frontend-qa/ui-next-content-daily-board-desktop-1440.png`
+-   `docs/frontend-qa/ui-next-content-daily-board-tablet-768.png`
+-   `docs/frontend-qa/ui-next-content-daily-board-mobile-390.png`
+
+## Validation Status
+
+-   TDD failed first because `MKT daily schedule board` did not exist.
+-   Focused `PostWorkbench.test.tsx` passed with 17 tests.
+-   Full UI Next tests passed with 30 files and 244 tests.
+-   `npm --prefix ui-next run build` passed.
+-   `bun run lint` passed.
+-   `bun run build` passed.
+
+## Browser QA Evidence
+
+-   Route checked: `http://localhost:3324/ui-next?qa=content-daily-board-*`.
+-   Playwright route-mocked `/accounts`, `/phase1/dashboard`, `/phase1/invite-source-groups`,
+    and `/content-review/library`.
+-   Browser QA opened `Chiến dịch`, selected `Đăng bài`, loaded the saved content library, verified day summaries,
+    clicked the `2026-06-25` day summary, and confirmed the date filter reduced the schedule table to the matching post.
+-   Desktop 1440x900, tablet 768x1024, and mobile 390x844 rendered without console errors, page errors, HTTP errors, or
+    horizontal overflow.
+-   Browser QA observed zero QR login, send, run-next, queue-create, or queue-approve calls.
+-   Screenshot evidence:
+    -   `docs/frontend-qa/ui-next-content-daily-board-desktop-1440.png`
+    -   `docs/frontend-qa/ui-next-content-daily-board-tablet-768.png`
+    -   `docs/frontend-qa/ui-next-content-daily-board-mobile-390.png`
+
+## Known Limitations
+
+-   The board summarizes loaded library items only. It does not auto-load the library or validate live Google Sheet
+    freshness.
+
 ## UI Next Cookie Login
 
 Date: 2026-06-24

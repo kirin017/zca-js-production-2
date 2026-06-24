@@ -3,6 +3,28 @@
 This file satisfies the local frontend audit skill requirement. Current guidance is kept in this file and
 `docs/DESIGN_SYSTEM_NOTES.md`; superseded frontend reports were moved to `docs/archive/legacy-reports/`.
 
+## UI Next Content Review Daily Board Addendum
+
+Date: 2026-06-24
+
+Requested scope: continue improving the MKT content review workflow so saved generated posts are easier to check by
+posting date and time before queueing real Zalo posts.
+
+Current state:
+
+-   `/ui-next` can load saved content review items, sort/filter them by `post_date` and `post_time`, edit saved content,
+    and apply one saved item to the post queue composer.
+-   The saved schedule was still a detail table first, so MKT had to scan rows manually to see per-day volume and missing
+    schedule/group metadata.
+-   The workflow should remain read-only until an operator explicitly edits saved content or creates queue actions.
+
+Implementation direction:
+
+-   Add a read-only daily schedule board above the saved posting table.
+-   Group saved content by `post_date`, list available times, and show warnings for missing time or missing target group.
+-   Let reviewers click a day summary to reuse the existing date filter.
+-   Keep browser QA route-mocked and block queue/run/send requests.
+
 ## UI Next Cookie Login Addendum
 
 Date: 2026-06-24
