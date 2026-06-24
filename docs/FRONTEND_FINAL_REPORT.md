@@ -6,6 +6,67 @@ artifacts.
 
 Date: 2026-06-23
 
+## UI Next Tools Shared Dataset Row Edit
+
+Date: 2026-06-24
+
+## Request Summary
+
+Continue the shared Tools dataset handoff by letting `/ui-next` edit existing row/cell values in published shared
+datasets so Marketing can correct review data before using it for real scheduling or posting.
+
+## Implementation Summary
+
+- Extended `PATCH /ui/tools/datasets/:id` to accept non-empty `rows` updates in addition to title updates.
+- Preserved the original dataset columns when saving row edits and added `updatedAt` on row changes.
+- Added `toolsApi.updateSharedDatasetRows()`.
+- Added labeled editable cell inputs in the active shared dataset preview and a disabled-until-dirty `Save shared rows`
+  action.
+- Added stable input styling inside the shared dataset table so desktop, tablet, and mobile layouts stay contained.
+
+## Files Changed
+
+- `server/src/routes/tool-datasets.ts`
+- `scripts/check-ui-tool-datasets-routes.ts`
+- `ui-next/src/features/tools/ToolsPage.tsx`
+- `ui-next/src/features/tools/ToolsPage.test.tsx`
+- `ui-next/src/features/tools/toolsApi.ts`
+- `ui-next/src/features/tools/toolsApi.test.ts`
+- `ui-next/src/styles.css`
+- `docs/FRONTEND_AUDIT.md`
+- `docs/FRONTEND_FINAL_REPORT.md`
+- `docs/frontend-qa/ui-next-tools-shared-dataset-row-edit-desktop-1440.png`
+- `docs/frontend-qa/ui-next-tools-shared-dataset-row-edit-tablet-768.png`
+- `docs/frontend-qa/ui-next-tools-shared-dataset-row-edit-mobile-390.png`
+
+## Validation Status
+
+- TDD failed first because row PATCH, `toolsApi.updateSharedDatasetRows`, and the editable shared table UI did not yet
+  exist.
+- Focused Tools tests passed with 2 files and 22 tests.
+- `node --experimental-strip-types scripts/check-ui-tool-datasets-routes.ts` passed and covered publish, rename,
+  persisted row edits, empty rows 400, delete, missing-id delete 404, and invalid payload 400.
+- `npm --prefix ui-next run build` passed.
+- Browser QA passed at 1440x900, 768x1024, and 390x844 against a temporary live server on
+  `http://localhost:3335/ui-next` with no horizontal page overflow and no console warnings/errors.
+- Live dataset route confirmed the edited row persisted with `firstRowName: Lead Mobile 45044`.
+
+## Browser QA Evidence
+
+- Route checked: `http://localhost:3335/ui-next?qa=shared-dataset-row-edit-*` -> `API/Công cụ`.
+- Verified shared dataset refresh, editable cell labels, disabled save before changes, enabled save after typing, success
+  message, persisted edited value, and responsive containment.
+- Screenshot evidence:
+  - `docs/frontend-qa/ui-next-tools-shared-dataset-row-edit-desktop-1440.png`
+  - `docs/frontend-qa/ui-next-tools-shared-dataset-row-edit-tablet-768.png`
+  - `docs/frontend-qa/ui-next-tools-shared-dataset-row-edit-mobile-390.png`
+
+## Known Limitations
+
+- The shared review workspace can now edit existing cell values, rename datasets, delete datasets, and export CSV.
+- Adding/removing rows, editing columns, and approving or posting content from this workspace remain out of scope for
+  this slice.
+
 ## UI Next Tools Shared Dataset Rename
 
 Date: 2026-06-24

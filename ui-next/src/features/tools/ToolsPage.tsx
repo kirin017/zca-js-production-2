@@ -8,6 +8,7 @@ import {
     Play,
     PlugZap,
     RefreshCcw,
+    Save,
     Search,
     ShieldAlert,
     Trash2,
@@ -321,6 +322,48 @@ function DatasetPreviewTable({ columns, rows, maxRows = 8 }: DatasetTableData & 
     );
 }
 
+function EditableDatasetPreviewTable({
+    columns,
+    rows,
+    maxRows = 8,
+    onChange,
+}: DatasetTableData & {
+    maxRows?: number;
+    onChange: (rowIndex: number, column: string, value: ToolDatasetCell) => void;
+}) {
+    const visibleRows = rows.slice(0, maxRows);
+
+    return (
+        <div className="tools-dataset-table-wrap">
+            <table className="tools-dataset-table">
+                <thead>
+                    <tr>
+                        {columns.map((column) => (
+                            <th key={column}>{column}</th>
+                        ))}
+                    </tr>
+                </thead>
+                <tbody>
+                    {visibleRows.map((row, index) => (
+                        <tr key={`shared-dataset-row-${index}`}>
+                            {columns.map((column) => (
+                                <td key={column}>
+                                    <input
+                                        className="tools-dataset-cell-input"
+                                        aria-label={`Shared dataset cell ${column} row ${index + 1}`}
+                                        value={formatDatasetCell(row[column])}
+                                        onChange={(event) => onChange(index, column, event.target.value)}
+                                    />
+                                </td>
+                            ))}
+                        </tr>
+                    ))}
+                </tbody>
+            </table>
+        </div>
+    );
+}
+
 export function ToolsPage() {
     const { selectedAccount } = useAccountContext();
     const [methods, setMethods] = useState<string[]>([]);
@@ -343,6 +386,7 @@ export function ToolsPage() {
         | "shared-datasets"
         | "delete-shared-dataset"
         | "rename-shared-dataset"
+        | "save-shared-rows"
         | undefined
     >();
     const [historyEntries, setHistoryEntries] = useState<ToolProbeHistoryEntry[]>(() => loadStoredHistory());
@@ -351,6 +395,7 @@ export function ToolsPage() {
     const [sharedDatasets, setSharedDatasets] = useState<SharedToolDataset[]>([]);
     const [activeSharedDatasetId, setActiveSharedDatasetId] = useState("");
     const [sharedDatasetTitleDraft, setSharedDatasetTitleDraft] = useState("");
+    const [sharedDatasetRowsDraft, setSharedDatasetRowsDraft] = useState<ToolDatasetRow[]>([]);
     const [lastProbeResult, setLastProbeResult] = useState<LastProbeResult | undefined>();
     const [loadingDatasetId, setLoadingDatasetId] = useState("");
 
@@ -368,6 +413,8 @@ export function ToolsPage() {
     const visibleSharedDatasets = Array.isArray(sharedDatasets) ? sharedDatasets : [];
     const activeSharedDataset =
         visibleSharedDatasets.find((dataset) => dataset.id === activeSharedDatasetId) ?? visibleSharedDatasets[0];
+    const sharedRowsDirty =
+        Boolean(activeSharedDataset) && JSON.stringify(sharedDatasetRowsDraft) !== JSON.stringify(activeSharedDataset?.rows ?? []);
 
     const filteredMethods = useMemo(() => {
         const query = methodSearch.trim().toLowerCase();
@@ -429,7 +476,8 @@ export function ToolsPage() {
 
     useEffect(() => {
         setSharedDatasetTitleDraft(activeSharedDataset?.title ?? "");
-    }, [activeSharedDataset?.id, activeSharedDataset?.title]);
+        setSharedDatasetRowsDraft(activeSharedDataset ? activeSharedDataset.rows.map((row) => ({ ...row })) : []);
+    }, [activeSharedDataset?.id, activeSharedDataset?.title, activeSharedDataset?.updatedAt]);
 
     async function runProbe() {
         if (!selectedAccount) {
@@ -697,6 +745,39 @@ export function ToolsPage() {
             setActiveSharedDatasetId(renamed.id);
             setSharedDatasetTitleDraft(renamed.title);
             setMessage(`Shared dataset renamed: ${renamed.title}.`);
+        } catch (error) {
+            setMessage(errorMessage(error));
+        } finally {
+            setBusy(undefined);
+        }
+    }
+
+    function updateSharedRowDraft(rowIndex: number, column: string, value: ToolDatasetCell) {
+        setSharedDatasetRowsDraft((current) =>
+            current.map((row, index) => (index === rowIndex ? { ...row, [column]: value } : row)),
+        );
+    }
+
+    async function saveSharedDatasetRows() {
+        if (!activeSharedDataset) return;
+        if (!sharedDatasetRowsDraft.length) {
+            setMessage("Shared dataset rows are required.");
+            return;
+        }
+
+        const rows = sharedDatasetRowsDraft.map((row) =>
+            Object.fromEntries(activeSharedDataset.columns.map((column) => [column, row[column] ?? null])),
+        );
+
+        setBusy("save-shared-rows");
+        try {
+            const saved = await toolsApi.updateSharedDatasetRows(activeSharedDataset.id, rows);
+            setSharedDatasets((current) =>
+                (Array.isArray(current) ? current : []).map((dataset) => (dataset.id === saved.id ? saved : dataset)),
+            );
+            setActiveSharedDatasetId(saved.id);
+            setSharedDatasetRowsDraft(saved.rows.map((row) => ({ ...row })));
+            setMessage(`Shared dataset rows saved: ${saved.title}.`);
         } catch (error) {
             setMessage(errorMessage(error));
         } finally {
@@ -1032,10 +1113,20 @@ export function ToolsPage() {
                                         {busy === "rename-shared-dataset" ? "Renaming shared dataset" : "Rename shared dataset"}
                                     </Button>
                                 </div>
-                                <DatasetPreviewTable
+                                <div className="button-row tools-actions">
+                                    <Button
+                                        icon={<Save size={16} />}
+                                        onClick={() => void saveSharedDatasetRows()}
+                                        disabled={busy === "save-shared-rows" || !sharedRowsDirty}
+                                    >
+                                        {busy === "save-shared-rows" ? "Saving shared rows" : "Save shared rows"}
+                                    </Button>
+                                </div>
+                                <EditableDatasetPreviewTable
                                     columns={activeSharedDataset.columns}
-                                    rows={activeSharedDataset.rows}
+                                    rows={sharedDatasetRowsDraft}
                                     maxRows={12}
+                                    onChange={updateSharedRowDraft}
                                 />
                             </div>
                         ) : null}

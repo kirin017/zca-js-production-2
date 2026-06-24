@@ -2512,6 +2512,16 @@ textarea {
     font-weight: 700;
 }
 
+.tools-dataset-cell-input {
+    width: 100%;
+    min-width: 120px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: #111827;
+    color: var(--text);
+    padding: 7px 8px;
+}
+
 .tools-history-list {
     display: grid;
     max-height: 520px;

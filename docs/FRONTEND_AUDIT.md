@@ -3,6 +3,29 @@
 This file satisfies the local frontend audit skill requirement. Current guidance is kept in this file and
 `docs/DESIGN_SYSTEM_NOTES.md`; superseded frontend reports were moved to `docs/archive/legacy-reports/`.
 
+## UI Next Tools Shared Dataset Row Edit Addendum
+
+Date: 2026-06-24
+
+Requested scope: continue making the shared Tools dataset review workspace usable for Marketing by allowing reviewers to
+correct published dataset row values before real posting or team handoff.
+
+Current state:
+
+- `/ui-next` Tools can publish, refresh, preview, download, delete, and rename shared datasets.
+- Reviewers can label a shared batch, but cannot correct obvious row-level mistakes in the server-backed review copy.
+- The workflow must remain review-only and must not create queue actions, send messages, invite users, or post content.
+
+Implementation direction:
+
+- Extend `PATCH /ui/tools/datasets/:id` to accept non-empty `rows` updates while preserving existing columns.
+- Add a typed `toolsApi.updateSharedDatasetRows()` wrapper.
+- Replace the active shared dataset preview table with labeled editable cell inputs and a disabled-until-dirty
+  `Save shared rows` action.
+- Keep the table horizontally contained on small screens and keep labels accessible for focused cell editing.
+- Verify route persistence, API wrapper behavior, UI save state, console health, and responsive layout at 1440x900,
+  768x1024, and 390x844.
+
 ## UI Next Tools Shared Dataset Rename Addendum
 
 Date: 2026-06-24

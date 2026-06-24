@@ -279,8 +279,8 @@ describe("ToolsPage", () => {
         const sharedDatasets = screen.getByLabelText("Shared datasets");
         expect(within(sharedDatasets).getByText("Khách SĐT")).toBeInTheDocument();
         expect(within(sharedDatasets).getByText(/1 rows · Phase 1/i)).toBeInTheDocument();
-        expect(screen.getByText("0901000001")).toBeInTheDocument();
-        expect(screen.getByText("Lead One")).toBeInTheDocument();
+        expect(screen.getByDisplayValue("0901000001")).toBeInTheDocument();
+        expect(screen.getByDisplayValue("Lead One")).toBeInTheDocument();
     });
 
     it("deletes the selected shared dataset from the server review workspace", async () => {
@@ -375,6 +375,59 @@ describe("ToolsPage", () => {
 
         expect(await screen.findByText("Shared dataset renamed: Phone Leads Checked.")).toBeInTheDocument();
         expect(screen.getAllByText("Phone Leads Checked").length).toBeGreaterThan(0);
+        expect(fetchMock.mock.calls.some(([url, init]) => String(url) === "/ui/tools/datasets/shared_dataset_1" && init?.method === "PATCH")).toBe(
+            true,
+        );
+    });
+
+    it("edits shared dataset cells from the review panel", async () => {
+        let sharedDataset = {
+            id: "shared_dataset_1",
+            accountId: "phase1",
+            accountLabel: "Phase 1",
+            method: "phase1_phoneLeads",
+            title: "Khách SĐT",
+            createdAt: "2026-06-24T00:00:00.000Z",
+            publishedAt: "2026-06-24T00:01:00.000Z",
+            updatedAt: undefined as string | undefined,
+            columns: ["phone", "name"],
+            rows: [{ phone: "0901000001", name: "Lead One" }],
+        };
+        const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+            const url = String(input);
+            if (url === "/accounts") return ok([account]);
+            if (url === "/openapi.json") return raw(openApi);
+            if (url === "/method-status") return ok({ getAllGroups: { status: "ok" }, getOwnId: { status: "ok" } });
+            if (url === "/ui/mcp/status") return ok({ bot1: { connected: false, toolCount: 0 } });
+            if (url === "/ui/tools/datasets" && (!init || init.method === "GET")) return ok([sharedDataset]);
+            if (url === "/ui/tools/datasets/shared_dataset_1" && init?.method === "PATCH") {
+                expect(JSON.parse(String(init.body))).toEqual({
+                    rows: [{ phone: "0901000001", name: "Lead Checked" }],
+                });
+                sharedDataset = {
+                    ...sharedDataset,
+                    rows: [{ phone: "0901000001", name: "Lead Checked" }],
+                    updatedAt: "2026-06-24T00:03:00.000Z",
+                };
+                return ok(sharedDataset);
+            }
+            return ok([]);
+        });
+        vi.stubGlobal("fetch", fetchMock);
+
+        const user = userEvent.setup();
+        render(<App />);
+
+        await user.click(screen.getByRole("button", { name: "API/Công cụ" }));
+        await user.click(await screen.findByRole("button", { name: "Refresh shared datasets" }));
+        const nameCell = await screen.findByLabelText("Shared dataset cell name row 1");
+        nameCell.focus();
+        fireEvent.change(nameCell, { target: { value: "Lead Checked" } });
+        expect(screen.getByLabelText("Shared dataset cell name row 1")).toHaveFocus();
+        await user.click(await screen.findByRole("button", { name: "Save shared rows" }));
+
+        expect(await screen.findByText("Shared dataset rows saved: Khách SĐT.")).toBeInTheDocument();
+        expect(screen.getAllByDisplayValue("Lead Checked").length).toBeGreaterThan(0);
         expect(fetchMock.mock.calls.some(([url, init]) => String(url) === "/ui/tools/datasets/shared_dataset_1" && init?.method === "PATCH")).toBe(
             true,
         );

@@ -92,6 +92,8 @@ export type SharedToolDatasetInput = {
     rows: Record<string, string | number | boolean | null>[];
 };
 
+export type SharedToolDatasetRow = SharedToolDatasetInput["rows"][number];
+
 export type SharedToolDataset = SharedToolDatasetInput & {
     id: string;
     publishedAt: string;
@@ -137,5 +139,10 @@ export const toolsApi = {
         apiRequest<SharedToolDataset>(`/ui/tools/datasets/${encodeURIComponent(id)}`, {
             method: "PATCH",
             body: { title },
+        }),
+    updateSharedDatasetRows: (id: string, rows: SharedToolDatasetRow[]) =>
+        apiRequest<SharedToolDataset>(`/ui/tools/datasets/${encodeURIComponent(id)}`, {
+            method: "PATCH",
+            body: { rows },
         }),
 };
