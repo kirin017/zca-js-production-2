@@ -191,6 +191,21 @@ export type GroupScanMemberResult = {
     executed?: unknown;
 };
 
+export type GroupMember = {
+    group_id: string;
+    zalo_uid: string;
+    name?: string;
+    gender?: "male" | "female" | "unknown";
+    gender_raw?: unknown;
+    gender_updated_at?: string;
+    source_id?: string;
+    stage?: string;
+    tags?: string[];
+    raw?: unknown;
+    created_at?: string;
+    updated_at?: string;
+};
+
 export type GroupInviteBatchRequest = {
     account_id: string;
     target_group_id: string;

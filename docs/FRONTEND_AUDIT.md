@@ -3,6 +3,30 @@
 This file satisfies the local frontend audit skill requirement. Current guidance is kept in this file and
 `docs/DESIGN_SYSTEM_NOTES.md`; superseded frontend reports were moved to `docs/archive/legacy-reports/`.
 
+## UI Next Group Members Read-only Addendum
+
+Date: 2026-06-24
+
+Requested scope: continue integrating legacy Campaign group operations into `/ui-next` so ops can review members that
+were already scanned from Zalo groups.
+
+Current state:
+
+- Legacy `/ui` has a group-member table backed by `GET /phase1/group-members`, plus follow-up buttons for messaging,
+  friend requests, group invites, and gender enrichment.
+- `/ui-next` can now import groups, queue inspection, and queue `scan_group_member`, but it did not expose the scanned
+  member rows needed for MKT/ops review after a scan has run.
+- The first safe slice should be read-only; enrichment and outreach actions should remain separate review-first
+  integrations.
+
+Implementation direction:
+
+- Add a typed `groupMembers` wrapper for `GET /phase1/group-members` with optional `group_id` filtering.
+- Add a compact read-only member section in `GroupsWorkbench` with group filter, client-side member search, and table
+  columns for group, UID, name, gender, stage, source, and update time.
+- Do not add gender enrichment or outreach buttons in this slice.
+- Use route-mocked browser QA so member loading and filtering are exercised without calling real scan/enrich/run routes.
+
 ## UI Next Group Member Scan Queue Addendum
 
 Date: 2026-06-24

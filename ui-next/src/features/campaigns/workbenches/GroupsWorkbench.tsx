@@ -3,7 +3,7 @@ import { ListChecks, RefreshCcw, SearchCheck, UploadCloud } from "lucide-react";
 import { ApiError } from "../../../shared/api/client";
 import { Badge, Button, Panel, TableWrap } from "../../../shared/ui";
 import { campaignApi } from "../campaignApi";
-import type { GroupCandidate, GroupScanProgress, QueueWorkbenchFilters } from "../campaignTypes";
+import type { GroupCandidate, GroupMember, GroupScanProgress, QueueWorkbenchFilters } from "../campaignTypes";
 
 type GroupsWorkbenchProps = {
     onOpenQueueReview?: (filters: QueueWorkbenchFilters) => void;
@@ -34,6 +34,12 @@ function positiveNumber(value: string, fallback: number) {
 
 function metric(value: unknown) {
     return typeof value === "number" ? value : 0;
+}
+
+function formatDateTime(value: string | undefined) {
+    if (!value) return "-";
+    const date = new Date(value);
+    return Number.isNaN(date.getTime()) ? value : date.toLocaleString("vi-VN", { hour12: false });
 }
 
 function groupIdentifier(group: GroupCandidate) {
@@ -82,6 +88,10 @@ export function GroupsWorkbench({ onOpenQueueReview }: GroupsWorkbenchProps) {
     const [scanGroupId, setScanGroupId] = useState("");
     const [scanMaxMembers, setScanMaxMembers] = useState("1000");
     const [scanJoinBeforeScan, setScanJoinBeforeScan] = useState(false);
+    const [memberGroupId, setMemberGroupId] = useState("");
+    const [memberSearch, setMemberSearch] = useState("");
+    const [members, setMembers] = useState<GroupMember[]>([]);
+    const [memberMessage, setMemberMessage] = useState("Tải thành viên sau khi action quét đã chạy xong.");
     const [groups, setGroups] = useState<GroupCandidate[]>([]);
     const [progress, setProgress] = useState<GroupScanProgress>();
     const [message, setMessage] = useState("Nhập link nhóm trước, sau đó queue kiểm tra.");
@@ -97,7 +107,9 @@ export function GroupsWorkbench({ onOpenQueueReview }: GroupsWorkbenchProps) {
             setGroups(Array.isArray(nextGroups) ? nextGroups : []);
             setProgress(nextProgress);
             if (!scanGroupId.trim() && Array.isArray(nextGroups) && nextGroups[0]) {
-                setScanGroupId(groupIdentifier(nextGroups[0]));
+                const firstIdentifier = groupIdentifier(nextGroups[0]);
+                setScanGroupId(firstIdentifier);
+                if (!memberGroupId.trim()) setMemberGroupId(firstIdentifier);
             }
             if (successMessage) setMessage(successMessage);
         } catch (error) {
@@ -134,7 +146,11 @@ export function GroupsWorkbench({ onOpenQueueReview }: GroupsWorkbenchProps) {
             });
             const importedGroups = result.group_candidates ?? [];
             setGroups(importedGroups);
-            if (!scanGroupId.trim() && importedGroups[0]) setScanGroupId(groupIdentifier(importedGroups[0]));
+            if (!scanGroupId.trim() && importedGroups[0]) {
+                const firstIdentifier = groupIdentifier(importedGroups[0]);
+                setScanGroupId(firstIdentifier);
+                if (!memberGroupId.trim()) setMemberGroupId(firstIdentifier);
+            }
             setMessage(`Đã nhập ${metric(result.imported)} nhóm.`);
             await loadProgress();
         } catch (error) {
@@ -198,6 +214,7 @@ export function GroupsWorkbench({ onOpenQueueReview }: GroupsWorkbenchProps) {
                 ? "Đã xếp hàng 1 action scan_group_member."
                 : "Đã gửi yêu cầu xếp hàng quét thành viên.";
             setMessage(nextMessage);
+            setMemberGroupId(scanGroupId.trim());
             setLastQueueFilters(queueFiltersFromAction(result.action, campaignId.trim(), "scan_group_member"));
             await loadGroups(nextMessage);
         } catch (error) {
@@ -206,6 +223,38 @@ export function GroupsWorkbench({ onOpenQueueReview }: GroupsWorkbenchProps) {
             setBusy(false);
         }
     }
+
+    async function loadMembers() {
+        setBusy(true);
+        try {
+            const nextMembers = await campaignApi.groupMembers(memberGroupId.trim() || undefined);
+            setMembers(Array.isArray(nextMembers) ? nextMembers : []);
+            setMemberMessage(`Đã tải ${metric(nextMembers.length)} thành viên.`);
+        } catch (error) {
+            setMemberMessage(errorMessage(error));
+        } finally {
+            setBusy(false);
+        }
+    }
+
+    const visibleMembers = members
+        .filter((member) => {
+            const search = memberSearch.trim().toLowerCase();
+            if (!search) return true;
+            return [
+                member.group_id,
+                member.zalo_uid,
+                member.name,
+                member.gender,
+                member.stage,
+                member.source_id,
+                ...(member.tags ?? []),
+            ]
+                .map((value) => String(value || "").toLowerCase())
+                .join(" ")
+                .includes(search);
+        })
+        .sort((a, b) => String(b.updated_at || "").localeCompare(String(a.updated_at || "")));
 
     return (
         <section className="workbench-grid">
@@ -390,6 +439,69 @@ export function GroupsWorkbench({ onOpenQueueReview }: GroupsWorkbenchProps) {
                         </tbody>
                     </table>
                 </TableWrap>
+                <div className="form-stack group-member-list">
+                    <div className="invite-enqueue-grid">
+                        <label>
+                            Nhóm đã quét
+                            <input
+                                value={memberGroupId}
+                                onChange={(event) => setMemberGroupId(event.target.value)}
+                                placeholder="group_id"
+                                list="group-scan-options"
+                            />
+                        </label>
+                        <label>
+                            Tìm thành viên
+                            <input
+                                value={memberSearch}
+                                onChange={(event) => setMemberSearch(event.target.value)}
+                                placeholder="UID, tên, giới tính, stage"
+                            />
+                        </label>
+                    </div>
+                    <div className="button-row">
+                        <Button icon={<RefreshCcw size={16} />} onClick={() => void loadMembers()} disabled={busy}>
+                            Tải thành viên
+                        </Button>
+                        <Badge tone="neutral">{memberMessage}</Badge>
+                        <Badge tone={visibleMembers.length ? "info" : "neutral"}>
+                            Hiển thị {visibleMembers.length} thành viên
+                        </Badge>
+                    </div>
+                    <TableWrap>
+                        <table className="data-table group-member-table">
+                            <thead>
+                                <tr>
+                                    <th>Group</th>
+                                    <th>UID</th>
+                                    <th>Tên</th>
+                                    <th>Giới tính</th>
+                                    <th>Stage</th>
+                                    <th>Nguồn</th>
+                                    <th>Cập nhật</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {visibleMembers.slice(0, 100).map((member) => (
+                                    <tr key={`${member.group_id}:${member.zalo_uid}`}>
+                                        <td>{member.group_id}</td>
+                                        <td>{member.zalo_uid}</td>
+                                        <td>{member.name || "-"}</td>
+                                        <td>{member.gender || "unknown"}</td>
+                                        <td>{member.stage || "new_lead"}</td>
+                                        <td>{member.source_id || "-"}</td>
+                                        <td>{formatDateTime(member.updated_at)}</td>
+                                    </tr>
+                                ))}
+                                {!visibleMembers.length ? (
+                                    <tr>
+                                        <td colSpan={7}>Chưa có thành viên đã quét.</td>
+                                    </tr>
+                                ) : null}
+                            </tbody>
+                        </table>
+                    </TableWrap>
+                </div>
             </Panel>
         </section>
     );

@@ -546,6 +546,82 @@ describe("CampaignPage", () => {
         expect(fetchMock).not.toHaveBeenCalledWith(expect.stringContaining("/run-next"), expect.anything());
     });
 
+    it("loads scanned group members read-only from the groups workbench", async () => {
+        const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+            const url = String(input);
+            if (url === "/phase1/group-candidates") {
+                return ok([
+                    {
+                        group_link: "https://zalo.me/g/abc",
+                        group_id: "group_abc",
+                        name: "Nhóm A",
+                        member_count: 480,
+                        score: 8,
+                        status: "inspected",
+                    },
+                ]);
+            }
+            if (url === "/phase1/group-candidates/progress") {
+                return ok({
+                    total_groups: 1,
+                    inspected_groups: 1,
+                    joined_groups: 0,
+                    member_rows: 2,
+                    queued_actions: 0,
+                    running_actions: 0,
+                    inspect_percent: 100,
+                });
+            }
+            if (url === "/phase1/group-members?group_id=group_abc") {
+                return ok([
+                    {
+                        group_id: "group_abc",
+                        zalo_uid: "uid_1",
+                        name: "Tran Anh",
+                        gender: "female",
+                        stage: "new_lead",
+                        source_id: "source_june",
+                        updated_at: "2026-06-24T05:00:00.000Z",
+                    },
+                    {
+                        group_id: "group_abc",
+                        zalo_uid: "uid_2",
+                        name: "Le Binh",
+                        gender: "male",
+                        stage: "warm",
+                        source_id: "source_june",
+                        updated_at: "2026-06-24T04:00:00.000Z",
+                    },
+                ]);
+            }
+            if (url.includes("/run-next") || url.includes("/enrich-gender")) {
+                throw new Error(`Member list must stay read-only: ${url}`);
+            }
+            return ok([]);
+        });
+        vi.stubGlobal("fetch", fetchMock);
+
+        const user = userEvent.setup();
+        render(<CampaignPage />);
+
+        await user.click(screen.getByRole("button", { name: /Nhóm.*Nhập link/i }));
+        expect(await screen.findByRole("heading", { name: "Nhóm" })).toBeInTheDocument();
+        fireEvent.change(screen.getByLabelText("Nhóm đã quét"), { target: { value: "group_abc" } });
+        await user.click(screen.getByRole("button", { name: "Tải thành viên" }));
+
+        expect(await screen.findByText(/Hiển thị 2 thành viên/i)).toBeInTheDocument();
+        expect(screen.getByText("uid_1")).toBeInTheDocument();
+        expect(screen.getByText("Tran Anh")).toBeInTheDocument();
+        expect(screen.getByText("female")).toBeInTheDocument();
+        expect(screen.getByText("warm")).toBeInTheDocument();
+        expect(fetchMock).toHaveBeenCalledWith(
+            "/phase1/group-members?group_id=group_abc",
+            expect.objectContaining({ method: "GET" }),
+        );
+        expect(fetchMock).not.toHaveBeenCalledWith(expect.stringContaining("/run-next"), expect.anything());
+        expect(fetchMock).not.toHaveBeenCalledWith(expect.stringContaining("/enrich-gender"), expect.anything());
+    });
+
     it("opens the queue workbench filtered to a created message campaign", async () => {
         const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
             const url = String(input);

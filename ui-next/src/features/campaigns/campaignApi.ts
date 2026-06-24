@@ -18,6 +18,7 @@ import type {
     GroupInviteBatchRequest,
     GroupInviteBatchResult,
     GroupInviteStats,
+    GroupMember,
     GroupScanMemberRequest,
     GroupScanMemberResult,
     GroupScanProgress,
@@ -97,6 +98,12 @@ export const campaignApi = {
             method: "POST",
             body,
         }),
+
+    groupMembers: (groupId?: string) => {
+        const query = new URLSearchParams();
+        if (groupId?.trim()) query.set("group_id", groupId.trim());
+        return apiRequest<GroupMember[]>(`/phase1/group-members${query.size ? `?${query.toString()}` : ""}`);
+    },
 
     inviteCandidates: (query: URLSearchParams = new URLSearchParams()) =>
         apiRequest<InviteCandidate[]>(`/phase1/invite-candidates${query.size ? `?${query.toString()}` : ""}`),

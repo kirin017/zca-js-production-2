@@ -4,6 +4,62 @@ Current source of truth: use the latest dated section first. Older sections are 
 browser evidence has been moved to `docs/archive/frontend-qa-legacy/` so `docs/frontend-qa/` can hold only current QA
 artifacts.
 
+## UI Next Group Members Read-only
+
+Date: 2026-06-24
+
+## Request Summary
+
+Continue integrating legacy Campaign group operations into `/ui-next` by adding a read-only view of already scanned
+group members.
+
+## Implementation Summary
+
+- Added a typed API helper for `GET /phase1/group-members` with optional `group_id` filtering.
+- Added a scanned-member section to `GroupsWorkbench` with group filter, member search, load button, and member table.
+- Kept this slice read-only; no gender enrichment, message, friend-request, invite, or run action is triggered.
+- Reused existing Campaign table and form patterns.
+
+## Files Changed
+
+- `ui-next/src/features/campaigns/CampaignPage.test.tsx`
+- `ui-next/src/features/campaigns/campaignApi.ts`
+- `ui-next/src/features/campaigns/campaignApi.test.ts`
+- `ui-next/src/features/campaigns/campaignTypes.ts`
+- `ui-next/src/features/campaigns/workbenches/GroupsWorkbench.tsx`
+- `docs/FRONTEND_AUDIT.md`
+- `docs/FRONTEND_FINAL_REPORT.md`
+- `docs/frontend-qa/ui-next-group-members-desktop-1440.png`
+- `docs/frontend-qa/ui-next-group-members-tablet-768.png`
+- `docs/frontend-qa/ui-next-group-members-mobile-390.png`
+
+## Validation Status
+
+- TDD failed first because `campaignApi.groupMembers` did not exist.
+- TDD failed first because Campaign `Nhóm` had no `Nhóm đã quét` member-list controls.
+- Focused API and Campaign member-list regressions passed.
+- Full UI Next tests passed with 29 files and 210 tests.
+- `npm --prefix ui-next run build` passed, including UI Next typecheck.
+- `bun run lint` passed.
+- `bun run build` passed.
+
+## Browser QA Evidence
+
+- Route checked: `http://localhost:3324/ui-next`.
+- Playwright MCP route-mocked `group-candidates`, `group-candidates/progress`, and `group-members`.
+- Browser QA exercised member load for `group_abc`, client-side search filtering, and read-only table rendering.
+- No real group scan, gender enrichment, queue run, or Zalo API execution occurred during browser QA.
+- Desktop, tablet, and mobile checks rendered without console errors or page-level horizontal overflow.
+- Screenshot evidence:
+  - `docs/frontend-qa/ui-next-group-members-desktop-1440.png`
+  - `docs/frontend-qa/ui-next-group-members-tablet-768.png`
+  - `docs/frontend-qa/ui-next-group-members-mobile-390.png`
+
+## Known Limitations
+
+- Gender enrichment and member-to-message/friend/group-invite shortcuts remain legacy workflows to integrate later.
+- Member tables keep the existing internal horizontal scroll pattern on narrow mobile screens.
+
 ## UI Next Group Member Scan Queue
 
 Date: 2026-06-24

@@ -827,4 +827,35 @@ describe("campaignApi", () => {
             }),
         );
     });
+
+    it("loads scanned group members with an optional group filter", async () => {
+        const fetchMock = vi.fn(
+            async () =>
+                new Response(
+                    JSON.stringify({
+                        ok: true,
+                        data: [
+                            {
+                                group_id: "group_abc",
+                                zalo_uid: "uid_1",
+                                name: "Tran Anh",
+                                gender: "female",
+                                stage: "new_lead",
+                                source_id: "source_june",
+                            },
+                        ],
+                    }),
+                ),
+        );
+        vi.stubGlobal("fetch", fetchMock);
+
+        await expect(campaignApi.groupMembers("group/abc")).resolves.toEqual([
+            expect.objectContaining({ zalo_uid: "uid_1", group_id: "group_abc" }),
+        ]);
+
+        expect(fetchMock).toHaveBeenCalledWith(
+            "/phase1/group-members?group_id=group%2Fabc",
+            expect.objectContaining({ method: "GET" }),
+        );
+    });
 });
