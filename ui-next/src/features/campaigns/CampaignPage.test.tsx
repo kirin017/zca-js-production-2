@@ -1244,7 +1244,7 @@ describe("CampaignPage", () => {
         await user.click(screen.getByRole("button", { name: /Nhắn tin/i }));
         fireEvent.change(screen.getByLabelText(/Campaign ID/i), { target: { value: "mkt_queue" } });
         fireEvent.change(screen.getByLabelText(/Account IDs/i), { target: { value: "bot1" } });
-        fireEvent.change(screen.getByLabelText(/Template/i), { target: { value: "Tin cho {{Tên nhóm}}" } });
+        fireEvent.change(screen.getByLabelText(/^Template$/i), { target: { value: "Tin cho {{Tên nhóm}}" } });
         fireEvent.change(screen.getByLabelText(/UID placeholder rows CSV\/TSV\/JSON/i), {
             target: { value: "zalo_uid\tTên nhóm\n123\tSTARLAKE" },
         });

@@ -43,6 +43,8 @@ import type {
     InviteTargetGroup,
     InviteTargetGroupImportRequest,
     InviteTargetGroupImportResult,
+    MessageBatchRequest,
+    MessageBatchResult,
     MessageCampaignApproveResult,
     MessageCampaignDryRunRequest,
     MessageCampaignDryRunResult,
@@ -352,4 +354,10 @@ export const campaignApi = {
                 body: accountId ? { account_id: accountId } : {},
             },
         ),
+
+    messageBatch: (body: MessageBatchRequest) =>
+        apiRequest<MessageBatchResult>("/phase1/messages/batch", {
+            method: "POST",
+            body,
+        }),
 };

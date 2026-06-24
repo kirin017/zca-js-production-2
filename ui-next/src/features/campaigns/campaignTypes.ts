@@ -770,3 +770,53 @@ export type MessageCampaignDryRunResult = {
     rendered_preview?: MessageCampaignRenderedPreview[];
     attachments?: string[];
 };
+
+export type MessageBatchRequest = {
+    account_id: string;
+    group_id?: string;
+    uids?: string[];
+    limit?: number;
+    delay_ms?: number;
+    jitter_ms?: number;
+    campaign_id?: string;
+    template_id?: string;
+    message: string;
+    attachment_paths?: string[];
+    max_same_content_per_day?: number;
+    dry_run?: boolean;
+    run?: boolean;
+};
+
+export type MessageBatchRenderedPreview = {
+    uid: string;
+    message: string;
+    unresolved?: string[];
+    variables?: Record<string, unknown>;
+};
+
+export type MessageBatchResult = {
+    mode?: "dry_run";
+    requested?: number;
+    selected?: number;
+    enqueued?: number;
+    source?: string;
+    group_id?: string;
+    uids?: string[];
+    message?: string;
+    template_variables?: string[];
+    supported_variables?: string[];
+    custom_template_variable_count?: number;
+    custom_template_target_count?: number;
+    rendered_preview?: MessageBatchRenderedPreview[];
+    attachments?: string[];
+    actions?: ActionQueueItem[];
+    executed?: unknown[];
+    rate_limit?: {
+        delay_ms?: number;
+        jitter_ms?: number;
+        min_delay_ms?: number;
+        daily_limit?: number;
+        remaining_today?: number;
+        max_same_content_per_day?: number;
+    };
+};

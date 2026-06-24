@@ -2047,6 +2047,14 @@ textarea {
     gap: 12px;
 }
 
+.message-workbench-grid > .ui-panel:last-child {
+    grid-column: 1 / -1;
+}
+
+.quick-batch-limits {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
 .message-campaign-preview {
     display: grid;
     gap: 14px;
@@ -3469,6 +3477,10 @@ textarea {
 
     .invite-message-editor .ui-button {
         width: 100%;
+    }
+
+    .quick-batch-limits {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 }
 

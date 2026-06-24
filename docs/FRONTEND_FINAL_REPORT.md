@@ -4,6 +4,75 @@ Current source of truth: use the latest dated section first. Older sections are 
 browser evidence has been moved to `docs/archive/frontend-qa-legacy/` so `docs/frontend-qa/` can hold only current QA
 artifacts.
 
+## UI Next Message Batch
+
+Date: 2026-06-24
+
+## Request Summary
+
+Continue integrating legacy Phase 1 operations into `/ui-next` by adding the old quick direct-message batch workflow to
+the Campaign message UI.
+
+## Implementation Summary
+
+-   Added typed `campaignApi.messageBatch` support for `POST /phase1/messages/batch`.
+-   Added `Quick batch tin nhắn` inside the Message workbench for account, scanned group ID or UID list,
+    campaign/template IDs, rate limits, message text, and attachment paths.
+-   Kept execution disabled from this UI: dry-run sends `dry_run:true` and queue creation sends `dry_run:false` with
+    `run:false`.
+-   Added Queue handoff filtered to approved `send_message` actions and the relevant campaign when available.
+
+## Files Changed
+
+-   `ui-next/src/features/campaigns/campaignApi.ts`
+-   `ui-next/src/features/campaigns/campaignApi.test.ts`
+-   `ui-next/src/features/campaigns/campaignTypes.ts`
+-   `ui-next/src/features/campaigns/CampaignPage.test.tsx`
+-   `ui-next/src/features/campaigns/workbenches/MessageWorkbench.tsx`
+-   `ui-next/src/features/campaigns/workbenches/MessageWorkbench.test.tsx`
+-   `ui-next/src/styles.css`
+-   `docs/FRONTEND_AUDIT.md`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+-   `docs/frontend-qa/ui-next-message-batch-desktop-1440.png`
+-   `docs/frontend-qa/ui-next-message-batch-tablet-768.png`
+-   `docs/frontend-qa/ui-next-message-batch-mobile-390.png`
+
+## Validation Status
+
+-   TDD failed first because `campaignApi.messageBatch` did not exist.
+-   TDD failed first because the Message workbench had no `Quick batch tin nhắn` panel.
+-   Focused `campaignApi.test.ts` passed with 32 tests.
+-   Focused `MessageWorkbench.test.tsx` passed with 7 tests.
+-   Focused `CampaignPage.test.tsx` passed with 16 tests.
+-   Focused `AccountsPage.test.tsx` passed with 13 tests after the full-suite timeout did not reproduce.
+-   Full UI Next tests passed with 30 files and 236 tests.
+-   `npm --prefix ui-next run build` passed.
+-   `bun run build` passed.
+-   `bun run lint` passed after rerun; the first concurrent run hit a transient `dist` cleanup race while build was
+    still running.
+-   `GET http://localhost:3324/ui-next` returned 200 from the existing main server.
+
+## Browser QA Evidence
+
+-   Route checked: `http://localhost:3324/ui-next?qa=message-batch-2026-06-24`.
+-   Playwright route-mocked `/accounts`, `/phase1/messages/batch`, `/phase1/action-queue`,
+    `/phase1/action-queue/stats`, and fallback `/phase1/*` routes.
+-   Browser QA selected `Chiến dịch`, opened `Nhắn tin`, dry-ran a quick batch, created approved quick queue actions,
+    and opened the approved queue review handoff.
+-   Desktop 1440x900, tablet 768x1024, and mobile 390x844 rendered without console errors, page errors, or page-level
+    horizontal overflow.
+-   Browser QA observed two `/phase1/messages/batch` POSTs, both with `run:false`; the dry-run request used
+    `dry_run:true`, the queue request used `dry_run:false`, and no `/phase1/action-queue/run-next` call was made.
+-   Screenshot evidence:
+    -   `docs/frontend-qa/ui-next-message-batch-desktop-1440.png`
+    -   `docs/frontend-qa/ui-next-message-batch-tablet-768.png`
+    -   `docs/frontend-qa/ui-next-message-batch-mobile-390.png`
+
+## Known Limitations
+
+-   Browser QA used route mocks and did not mutate live message queues or send real Zalo messages.
+-   Quick batch creates approved queue actions only; actual send execution remains in the Queue workflow.
+
 ## UI Next Events CRM Ops
 
 Date: 2026-06-24

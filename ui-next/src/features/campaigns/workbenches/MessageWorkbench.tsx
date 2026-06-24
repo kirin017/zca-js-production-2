@@ -4,6 +4,8 @@ import { ApiError } from "../../../shared/api/client";
 import { Badge, Button, Panel, TableWrap } from "../../../shared/ui";
 import { campaignApi } from "../campaignApi";
 import type {
+    MessageBatchRequest,
+    MessageBatchResult,
     MessageCampaignDryRunRequest,
     MessageCampaignDryRunResult,
     MessageCampaignQueueResult,
@@ -74,6 +76,20 @@ export function MessageWorkbench({ onOpenQueueReview }: MessageWorkbenchProps) {
     const [busy, setBusy] = useState(false);
     const [statsBusy, setStatsBusy] = useState(false);
     const [approveBusy, setApproveBusy] = useState(false);
+    const [quickAccountId, setQuickAccountId] = useState("");
+    const [quickGroupId, setQuickGroupId] = useState("");
+    const [quickUidsText, setQuickUidsText] = useState("");
+    const [quickCampaignId, setQuickCampaignId] = useState("");
+    const [quickTemplateId, setQuickTemplateId] = useState("");
+    const [quickLimit, setQuickLimit] = useState("5");
+    const [quickDelayMs, setQuickDelayMs] = useState("15000");
+    const [quickJitterMs, setQuickJitterMs] = useState("5000");
+    const [quickMaxSameContentPerDay, setQuickMaxSameContentPerDay] = useState("20");
+    const [quickMessageText, setQuickMessageText] = useState("Xin chào {{first_name}}");
+    const [quickAttachmentPathsText, setQuickAttachmentPathsText] = useState("");
+    const [quickResult, setQuickResult] = useState<MessageBatchResult | undefined>();
+    const [quickStatus, setQuickStatus] = useState("Dry-run quick batch trước khi tạo queue approved.");
+    const [quickBusy, setQuickBusy] = useState(false);
     const parsedTemplateRows = useMemo(() => parseTemplateRowsText(templateRowsText), [templateRowsText]);
     const rowUids = useMemo(
         () => Array.from(new Set(parsedTemplateRows.rows.map(uidFromTemplateRow).filter((uid): uid is string => Boolean(uid)))),
@@ -129,6 +145,79 @@ export function MessageWorkbench({ onOpenQueueReview }: MessageWorkbenchProps) {
             ...(attachmentPaths.length ? { attachment_paths: attachmentPaths } : {}),
             ...(parsedTemplateRows.rows.length ? { template_rows: parsedTemplateRows.rows } : {}),
         };
+    }
+
+    function buildQuickBatchRequest(dryRun: boolean): MessageBatchRequest | undefined {
+        const accountId = quickAccountId.trim();
+        const groupId = quickGroupId.trim();
+        const uids = parseLines(quickUidsText);
+        const attachmentPaths = parseLines(quickAttachmentPathsText);
+        const quickMessage = quickMessageText.trim();
+
+        if (!accountId) {
+            setQuickStatus("Nhập account gửi quick batch trước.");
+            return;
+        }
+        if (!groupId && !uids.length) {
+            setQuickStatus("Nhập group ID đã quét hoặc UID list trước.");
+            return;
+        }
+        if (!quickMessage) {
+            setQuickStatus("Nhập nội dung quick batch trước.");
+            return;
+        }
+
+        return {
+            account_id: accountId,
+            ...(groupId ? { group_id: groupId } : {}),
+            ...(uids.length ? { uids } : {}),
+            limit: numberValue(quickLimit),
+            delay_ms: numberValue(quickDelayMs),
+            jitter_ms: numberValue(quickJitterMs),
+            ...(quickCampaignId.trim() ? { campaign_id: quickCampaignId.trim() } : {}),
+            ...(quickTemplateId.trim() ? { template_id: quickTemplateId.trim() } : {}),
+            message: quickMessage,
+            ...(attachmentPaths.length ? { attachment_paths: attachmentPaths } : {}),
+            max_same_content_per_day: numberValue(quickMaxSameContentPerDay),
+            dry_run: dryRun,
+            run: false,
+        };
+    }
+
+    function quickBatchSelectedCount(result: MessageBatchResult) {
+        return result.selected ?? result.enqueued ?? result.actions?.length ?? result.uids?.length ?? 0;
+    }
+
+    async function runQuickBatchDryRun() {
+        const request = buildQuickBatchRequest(true);
+        if (!request) return;
+
+        setQuickBusy(true);
+        try {
+            const nextResult = await campaignApi.messageBatch(request);
+            setQuickResult(nextResult);
+            setQuickStatus(`Quick batch dry-run: ${quickBatchSelectedCount(nextResult)}/${nextResult.requested ?? 0} UID.`);
+        } catch (error) {
+            setQuickStatus(errorMessage(error));
+        } finally {
+            setQuickBusy(false);
+        }
+    }
+
+    async function createQuickBatchQueue() {
+        const request = buildQuickBatchRequest(false);
+        if (!request) return;
+
+        setQuickBusy(true);
+        try {
+            const nextResult = await campaignApi.messageBatch(request);
+            setQuickResult(nextResult);
+            setQuickStatus(`Đã tạo ${quickBatchSelectedCount(nextResult)} action send_message approved.`);
+        } catch (error) {
+            setQuickStatus(errorMessage(error));
+        } finally {
+            setQuickBusy(false);
+        }
     }
 
     async function refreshCampaignStats() {
@@ -218,8 +307,18 @@ export function MessageWorkbench({ onOpenQueueReview }: MessageWorkbenchProps) {
         });
     }
 
+    function openQuickBatchQueueReview() {
+        if (!onOpenQueueReview) return;
+        const actionCampaignId = quickResult?.actions?.find((action) => action.campaign_id)?.campaign_id;
+        onOpenQueueReview({
+            ...(actionCampaignId || quickCampaignId.trim() ? { campaignId: actionCampaignId || quickCampaignId.trim() } : {}),
+            type: "send_message",
+            status: "approved",
+        });
+    }
+
     return (
-        <section className="workbench-grid">
+        <section className="workbench-grid message-workbench-grid">
             <Panel title="Nhắn tin" description="Audience, template, dry-run và approval campaign.">
                 <div className="form-stack">
                     <label>
@@ -312,6 +411,151 @@ export function MessageWorkbench({ onOpenQueueReview }: MessageWorkbenchProps) {
                             Làm mới số liệu
                         </Button>
                     </div>
+                </div>
+            </Panel>
+            <Panel title="Quick batch tin nhắn" description={quickStatus}>
+                <div className="form-stack">
+                    <div className="message-campaign-limits">
+                        <label>
+                            Quick batch account
+                            <input value={quickAccountId} onChange={(event) => setQuickAccountId(event.target.value)} />
+                        </label>
+                        <label>
+                            Quick batch group ID
+                            <input value={quickGroupId} onChange={(event) => setQuickGroupId(event.target.value)} />
+                        </label>
+                    </div>
+                    <label>
+                        Quick batch UID list
+                        <textarea
+                            value={quickUidsText}
+                            onChange={(event) => setQuickUidsText(event.target.value)}
+                            rows={4}
+                            placeholder={"uid_1\nuid_2\nuid_3"}
+                        />
+                    </label>
+                    <div className="message-campaign-limits">
+                        <label>
+                            Quick batch campaign
+                            <input value={quickCampaignId} onChange={(event) => setQuickCampaignId(event.target.value)} />
+                        </label>
+                        <label>
+                            Quick batch template ID
+                            <input value={quickTemplateId} onChange={(event) => setQuickTemplateId(event.target.value)} />
+                        </label>
+                    </div>
+                    <div className="message-campaign-limits quick-batch-limits">
+                        <label>
+                            Quick batch limit
+                            <input
+                                value={quickLimit}
+                                onChange={(event) => setQuickLimit(event.target.value)}
+                                type="number"
+                                min="1"
+                            />
+                        </label>
+                        <label>
+                            Quick batch delay ms
+                            <input
+                                value={quickDelayMs}
+                                onChange={(event) => setQuickDelayMs(event.target.value)}
+                                type="number"
+                                min="10000"
+                            />
+                        </label>
+                        <label>
+                            Quick batch jitter ms
+                            <input
+                                value={quickJitterMs}
+                                onChange={(event) => setQuickJitterMs(event.target.value)}
+                                type="number"
+                                min="0"
+                            />
+                        </label>
+                        <label>
+                            Quick batch same content/day
+                            <input
+                                value={quickMaxSameContentPerDay}
+                                onChange={(event) => setQuickMaxSameContentPerDay(event.target.value)}
+                                type="number"
+                                min="1"
+                            />
+                        </label>
+                    </div>
+                    <label>
+                        Quick batch message
+                        <textarea
+                            value={quickMessageText}
+                            onChange={(event) => setQuickMessageText(event.target.value)}
+                            rows={5}
+                        />
+                    </label>
+                    <label>
+                        Quick batch attachments
+                        <textarea
+                            value={quickAttachmentPathsText}
+                            onChange={(event) => setQuickAttachmentPathsText(event.target.value)}
+                            rows={2}
+                            placeholder={"D:/assets/dm.png"}
+                        />
+                    </label>
+                    <div className="button-row">
+                        <Button variant="primary" onClick={runQuickBatchDryRun} disabled={quickBusy}>
+                            Dry-run quick batch
+                        </Button>
+                        <Button onClick={createQuickBatchQueue} disabled={quickBusy}>
+                            Tạo approved quick queue
+                        </Button>
+                        {onOpenQueueReview && quickResult?.actions?.length ? (
+                            <Button
+                                icon={<ListChecks size={16} aria-hidden="true" />}
+                                onClick={openQuickBatchQueueReview}
+                            >
+                                Mở approved quick queue
+                            </Button>
+                        ) : null}
+                    </div>
+                    {quickResult ? (
+                        <div className="message-campaign-preview quick-batch-preview">
+                            <div className="content-review-summary" aria-label="Quick batch summary">
+                                <Badge tone={quickResult.mode === "dry_run" ? "info" : "success"}>
+                                    {quickBatchSelectedCount(quickResult)} selected
+                                </Badge>
+                                <Badge tone="neutral">{quickResult.requested ?? 0} requested</Badge>
+                                <Badge tone="neutral">{quickResult.source || "uids"}</Badge>
+                                <Badge tone="warning">{quickResult.rate_limit?.remaining_today ?? "-"} còn hôm nay</Badge>
+                            </div>
+                            {quickResult.attachments?.length ? (
+                                <p className="muted-text">
+                                    Attachments: {quickResult.attachments.length} · {quickResult.attachments.slice(0, 3).join(", ")}
+                                </p>
+                            ) : null}
+                            {quickResult.rendered_preview?.length ? (
+                                <div className="message-campaign-rendered-preview">
+                                    {quickResult.rendered_preview.slice(0, 5).map((preview) => (
+                                        <article key={preview.uid}>
+                                            <strong>{preview.uid}</strong>
+                                            <p>{preview.message}</p>
+                                            {preview.unresolved?.length ? (
+                                                <span>Unresolved: {preview.unresolved.join(", ")}</span>
+                                            ) : null}
+                                        </article>
+                                    ))}
+                                </div>
+                            ) : null}
+                            {quickResult.actions?.length ? (
+                                <div className="message-campaign-rendered-preview">
+                                    <article>
+                                        <strong>Approved queue</strong>
+                                        <p>
+                                            {quickResult.actions.length} action approved ·{" "}
+                                            {quickResult.actions.slice(0, 4).map((action) => action.action_id).join(" · ")}
+                                        </p>
+                                    </article>
+                                </div>
+                            ) : null}
+                        </div>
+                    ) : null}
                 </div>
             </Panel>
             <Panel title="Preview & validation" description={message}>

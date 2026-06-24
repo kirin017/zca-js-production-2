@@ -53,11 +53,11 @@ describe("MessageWorkbench", () => {
         render(<MessageWorkbench />);
 
         fireEvent.change(screen.getByLabelText(/Campaign ID/i), { target: { value: "mkt_june" } });
-        fireEvent.change(screen.getByLabelText(/UID list/i), { target: { value: "123\n456" } });
+        fireEvent.change(screen.getByLabelText(/^UID list$/i), { target: { value: "123\n456" } });
         fireEvent.change(screen.getByLabelText(/Account IDs/i), { target: { value: "bot1" } });
         fireEvent.change(screen.getByLabelText(/^Limit$/i), { target: { value: "2" } });
         fireEvent.change(screen.getByLabelText(/Per-account limit/i), { target: { value: "2" } });
-        fireEvent.change(screen.getByLabelText(/Template/i), { target: { value: "Xin chao {{first_name}}" } });
+        fireEvent.change(screen.getByLabelText(/^Template$/i), { target: { value: "Xin chao {{first_name}}" } });
 
         await user.click(screen.getByRole("button", { name: /Dry-run campaign/i }));
 
@@ -123,7 +123,7 @@ describe("MessageWorkbench", () => {
 
         fireEvent.change(screen.getByLabelText(/Campaign ID/i), { target: { value: "mkt_sheet" } });
         fireEvent.change(screen.getByLabelText(/Account IDs/i), { target: { value: "bot1" } });
-        fireEvent.change(screen.getByLabelText(/Template/i), {
+        fireEvent.change(screen.getByLabelText(/^Template$/i), {
             target: { value: "Tin cho {{Tên nhóm}} - {{Ghi chú}} - {{zalo_uid}}" },
         });
         fireEvent.change(screen.getByLabelText(/UID placeholder rows CSV\/TSV\/JSON/i), {
@@ -195,7 +195,7 @@ describe("MessageWorkbench", () => {
 
         fireEvent.change(screen.getByLabelText(/Campaign ID/i), { target: { value: "mkt_queue" } });
         fireEvent.change(screen.getByLabelText(/Account IDs/i), { target: { value: "bot1" } });
-        fireEvent.change(screen.getByLabelText(/Template/i), { target: { value: "Tin cho {{Tên nhóm}}" } });
+        fireEvent.change(screen.getByLabelText(/^Template$/i), { target: { value: "Tin cho {{Tên nhóm}}" } });
         fireEvent.change(screen.getByLabelText(/UID placeholder rows CSV\/TSV\/JSON/i), {
             target: { value: "zalo_uid\tTên nhóm\n123\tSTARLAKE" },
         });
@@ -223,6 +223,133 @@ describe("MessageWorkbench", () => {
                 auto_approve: false,
             }),
         );
+    });
+
+    it("dry-runs and queues quick direct message batches without running sends", async () => {
+        const bodies: Array<Record<string, unknown>> = [];
+        const openQueueReview = vi.fn();
+        const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+            const url = String(input);
+            if (url === "/phase1/messages/batch") {
+                const body = JSON.parse(String(init?.body)) as Record<string, unknown>;
+                bodies.push(body);
+                expect(body).toEqual(
+                    expect.objectContaining({
+                        account_id: "bot_quick",
+                        group_id: "group_source",
+                        uids: ["uid_1", "uid_2", "uid_3"],
+                        limit: 2,
+                        delay_ms: 15000,
+                        jitter_ms: 5000,
+                        campaign_id: "quick_june",
+                        template_id: "tmpl_dm",
+                        message: "Xin chào {{first_name}}",
+                        attachment_paths: ["D:/assets/dm.png"],
+                        max_same_content_per_day: 5,
+                        run: false,
+                    }),
+                );
+                if (body.dry_run === true) {
+                    return ok({
+                        mode: "dry_run",
+                        requested: 3,
+                        selected: 2,
+                        source: "uids",
+                        group_id: "group_source",
+                        uids: ["uid_1", "uid_2"],
+                        rate_limit: {
+                            daily_limit: 50,
+                            remaining_today: 48,
+                            delay_ms: 15000,
+                            jitter_ms: 5000,
+                            max_same_content_per_day: 5,
+                        },
+                        rendered_preview: [
+                            { uid: "uid_1", message: "Xin chào An", unresolved: [] },
+                            { uid: "uid_2", message: "Xin chào Bình", unresolved: [] },
+                        ],
+                        attachments: ["D:/assets/dm.png"],
+                    });
+                }
+
+                return ok({
+                    requested: 3,
+                    enqueued: 2,
+                    source: "uids",
+                    group_id: "group_source",
+                    actions: [
+                        {
+                            action_id: "act_quick_1",
+                            type: "send_message",
+                            status: "approved",
+                            campaign_id: "quick_june",
+                            target_id: "uid_1",
+                        },
+                        {
+                            action_id: "act_quick_2",
+                            type: "send_message",
+                            status: "approved",
+                            campaign_id: "quick_june",
+                            target_id: "uid_2",
+                        },
+                    ],
+                    executed: [],
+                    rate_limit: {
+                        daily_limit: 50,
+                        remaining_today: 48,
+                        delay_ms: 15000,
+                        jitter_ms: 5000,
+                        max_same_content_per_day: 5,
+                    },
+                    attachments: ["D:/assets/dm.png"],
+                });
+            }
+            if (url.includes("/run-next")) {
+                throw new Error(`Quick batch must not run sends: ${url}`);
+            }
+            return ok({});
+        });
+        vi.stubGlobal("fetch", fetchMock);
+
+        const user = userEvent.setup();
+        render(<MessageWorkbench onOpenQueueReview={openQueueReview} />);
+
+        expect(screen.getByRole("heading", { name: "Quick batch tin nhắn" })).toBeInTheDocument();
+        expect(fetchMock.mock.calls.some(([input]) => String(input) === "/phase1/messages/batch")).toBe(false);
+
+        fireEvent.change(screen.getByLabelText("Quick batch account"), { target: { value: "bot_quick" } });
+        fireEvent.change(screen.getByLabelText("Quick batch group ID"), { target: { value: "group_source" } });
+        fireEvent.change(screen.getByLabelText("Quick batch UID list"), {
+            target: { value: "uid_1\nuid_2\nuid_3" },
+        });
+        fireEvent.change(screen.getByLabelText("Quick batch campaign"), { target: { value: "quick_june" } });
+        fireEvent.change(screen.getByLabelText("Quick batch template ID"), { target: { value: "tmpl_dm" } });
+        fireEvent.change(screen.getByLabelText("Quick batch limit"), { target: { value: "2" } });
+        fireEvent.change(screen.getByLabelText("Quick batch delay ms"), { target: { value: "15000" } });
+        fireEvent.change(screen.getByLabelText("Quick batch jitter ms"), { target: { value: "5000" } });
+        fireEvent.change(screen.getByLabelText("Quick batch same content/day"), { target: { value: "5" } });
+        fireEvent.change(screen.getByLabelText("Quick batch message"), { target: { value: "Xin chào {{first_name}}" } });
+        fireEvent.change(screen.getByLabelText("Quick batch attachments"), { target: { value: "D:/assets/dm.png" } });
+
+        await user.click(screen.getByRole("button", { name: "Dry-run quick batch" }));
+
+        expect(await screen.findByText("Quick batch dry-run: 2/3 UID.")).toBeInTheDocument();
+        expect(screen.getByText("Xin chào An")).toBeInTheDocument();
+        expect(bodies[0]).toEqual(expect.objectContaining({ dry_run: true, run: false }));
+
+        await user.click(screen.getByRole("button", { name: "Tạo approved quick queue" }));
+
+        expect(await screen.findByText("Đã tạo 2 action send_message approved.")).toBeInTheDocument();
+        expect(bodies[1]).toEqual(expect.objectContaining({ dry_run: false, run: false }));
+        expect(bodies).toHaveLength(2);
+        expect(fetchMock.mock.calls.some(([input]) => String(input).includes("/run-next"))).toBe(false);
+
+        await user.click(screen.getByRole("button", { name: "Mở approved quick queue" }));
+        expect(openQueueReview).toHaveBeenCalledWith({
+            campaignId: "quick_june",
+            type: "send_message",
+            status: "approved",
+        });
     });
 
     it("loads read-only message campaign stats without approving or running actions", async () => {

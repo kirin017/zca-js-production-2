@@ -501,6 +501,70 @@ describe("campaignApi", () => {
         );
     });
 
+    it("previews and queues quick direct message batches through the legacy route without running", async () => {
+        const fetchMock = vi.fn(
+            async () =>
+                new Response(
+                    JSON.stringify({
+                        ok: true,
+                        data: {
+                            requested: 3,
+                            enqueued: 2,
+                            source: "uids",
+                            actions: [{ action_id: "act_quick_msg", type: "send_message", status: "approved" }],
+                            executed: [],
+                            rate_limit: {
+                                daily_limit: 50,
+                                remaining_today: 48,
+                                delay_ms: 15000,
+                                jitter_ms: 5000,
+                                max_same_content_per_day: 5,
+                            },
+                        },
+                    }),
+                ),
+        );
+        vi.stubGlobal("fetch", fetchMock);
+
+        await campaignApi.messageBatch({
+            account_id: "bot_1",
+            group_id: "group_source",
+            uids: ["uid_1", "uid_2", "uid_3"],
+            limit: 2,
+            delay_ms: 15000,
+            jitter_ms: 5000,
+            campaign_id: "quick_june",
+            template_id: "tmpl_dm",
+            message: "Xin chào {{first_name}}",
+            attachment_paths: ["D:/assets/dm.png"],
+            max_same_content_per_day: 5,
+            dry_run: false,
+            run: false,
+        });
+
+        expect(fetchMock).toHaveBeenCalledWith(
+            "/phase1/messages/batch",
+            expect.objectContaining({
+                method: "POST",
+                body: JSON.stringify({
+                    account_id: "bot_1",
+                    group_id: "group_source",
+                    uids: ["uid_1", "uid_2", "uid_3"],
+                    limit: 2,
+                    delay_ms: 15000,
+                    jitter_ms: 5000,
+                    campaign_id: "quick_june",
+                    template_id: "tmpl_dm",
+                    message: "Xin chào {{first_name}}",
+                    attachment_paths: ["D:/assets/dm.png"],
+                    max_same_content_per_day: 5,
+                    dry_run: false,
+                    run: false,
+                }),
+            }),
+        );
+    });
+
     it("loads message campaign stats for a selected campaign", async () => {
         const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
             if (String(input) === "/phase1/message-campaigns/mkt_queue") {

@@ -3,6 +3,29 @@
 This file satisfies the local frontend audit skill requirement. Current guidance is kept in this file and
 `docs/DESIGN_SYSTEM_NOTES.md`; superseded frontend reports were moved to `docs/archive/legacy-reports/`.
 
+## UI Next Message Batch Addendum
+
+Date: 2026-06-24
+
+Requested scope: continue integrating legacy Phase 1 message operations into `/ui-next` by exposing the old
+`POST /phase1/messages/batch` quick batch workflow in the new Campaign message UI.
+
+Current state:
+
+-   Legacy `/ui` supports quick direct-message dry-run and batch queue creation from a UID list or scanned `group_id`.
+-   `/ui-next` has the safer multi-account message campaign workflow, campaign stats, approval, and Queue handoff.
+-   Operators still lack the legacy single-account quick batch path for small reviewed UID/group-member pools.
+
+Implementation direction:
+
+-   Add typed `messageBatch` API helper and response types for dry-run plus queue creation.
+-   Extend `MessageWorkbench` with a compact quick-batch panel for account, group ID or UID list, campaign/template IDs,
+    limits, delay/jitter, duplicate-content cap, message text, and attachment paths.
+-   Keep execution disabled from this UI: dry-run uses `dry_run:true`; queue creation uses `dry_run:false` and
+    `run:false` only.
+-   After queue creation, provide Queue handoff filtered to `type=send_message`, `status=approved`, and campaign ID when
+    present; do not call `run-next`.
+
 ## UI Next Events CRM Ops Addendum
 
 Date: 2026-06-24
