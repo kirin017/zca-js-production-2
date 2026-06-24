@@ -41,6 +41,22 @@ try {
     assert.equal(json.ok, true);
     assert.equal(json.data.length, 1);
     assert.equal(json.data[0].title, "Khách SĐT");
+    const publishedId = json.data[0].id;
+
+    response = await app.request(`/ui/tools/datasets/${encodeURIComponent(publishedId)}`, { method: "DELETE" });
+    assert.equal(response.status, 200);
+    json = await response.json();
+    assert.deepEqual(json, { ok: true, data: { id: publishedId, deleted: true } });
+
+    response = await app.request("/ui/tools/datasets");
+    json = await response.json();
+    assert.equal(json.ok, true);
+    assert.equal(json.data.length, 0);
+
+    response = await app.request(`/ui/tools/datasets/${encodeURIComponent(publishedId)}`, { method: "DELETE" });
+    assert.equal(response.status, 404);
+    json = await response.json();
+    assert.equal(json.ok, false);
 
     response = await app.request("/ui/tools/datasets", {
         method: "POST",

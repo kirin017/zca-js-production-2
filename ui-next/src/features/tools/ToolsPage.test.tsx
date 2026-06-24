@@ -283,6 +283,53 @@ describe("ToolsPage", () => {
         expect(screen.getByText("Lead One")).toBeInTheDocument();
     });
 
+    it("deletes the selected shared dataset from the server review workspace", async () => {
+        let sharedDatasets = [
+            {
+                id: "shared_dataset_1",
+                accountId: "phase1",
+                accountLabel: "Phase 1",
+                method: "phase1_phoneLeads",
+                title: "Khách SĐT",
+                createdAt: "2026-06-24T00:00:00.000Z",
+                publishedAt: "2026-06-24T00:01:00.000Z",
+                columns: ["phone", "name"],
+                rows: [{ phone: "0901000001", name: "Lead One" }],
+            },
+        ];
+        const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+            const url = String(input);
+            if (url === "/accounts") return ok([account]);
+            if (url === "/openapi.json") return raw(openApi);
+            if (url === "/method-status") return ok({ getAllGroups: { status: "ok" }, getOwnId: { status: "ok" } });
+            if (url === "/ui/mcp/status") return ok({ bot1: { connected: false, toolCount: 0 } });
+            if (url === "/ui/tools/datasets" && (!init || init.method === "GET")) return ok(sharedDatasets);
+            if (url === "/ui/tools/datasets/shared_dataset_1" && init?.method === "DELETE") {
+                sharedDatasets = [];
+                return ok({ id: "shared_dataset_1", deleted: true });
+            }
+            return ok([]);
+        });
+        vi.stubGlobal("fetch", fetchMock);
+
+        const user = userEvent.setup();
+        render(<App />);
+
+        await user.click(screen.getByRole("button", { name: "API/Công cụ" }));
+        await user.click(await screen.findByRole("button", { name: "Refresh shared datasets" }));
+        expect((await screen.findAllByText("Khách SĐT")).length).toBeGreaterThan(0);
+
+        await user.click(await screen.findByRole("button", { name: "Delete shared dataset" }));
+
+        expect(await screen.findByText("Shared dataset deleted: Khách SĐT.")).toBeInTheDocument();
+        expect(screen.getByText("No shared datasets loaded yet.")).toBeInTheDocument();
+        expect(
+            fetchMock.mock.calls.some(
+                ([url, init]) => String(url) === "/ui/tools/datasets/shared_dataset_1" && init?.method === "DELETE",
+            ),
+        ).toBe(true);
+    });
+
     it("keeps the shared dataset panel usable when the server response is not an array", async () => {
         const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
             const url = String(input);

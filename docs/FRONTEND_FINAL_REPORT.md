@@ -6,6 +6,72 @@ artifacts.
 
 Date: 2026-06-23
 
+## UI Next Tools Shared Dataset Delete
+
+Date: 2026-06-24
+
+## Request Summary
+
+Continue the shared Tools dataset handoff by letting `/ui-next` remove stale published datasets from the server-backed
+review workspace after Marketing has checked them.
+
+## Implementation Summary
+
+- Added `DELETE /ui/tools/datasets/:id`, including a 404 response when the dataset id is not found.
+- Added `toolsApi.deleteSharedDataset()` for the shared dataset delete endpoint.
+- Added a `Delete shared dataset` danger action in `Shared review datasets`.
+- Updated UI state so the deleted shared record disappears immediately and the panel returns to the empty state when the
+  last shared dataset is removed.
+- Kept the workflow review-maintenance only. It does not approve, run, send, invite, post, or create queue actions.
+
+## Files Changed
+
+- `server/src/routes/tool-datasets.ts`
+- `scripts/check-ui-tool-datasets-routes.ts`
+- `ui-next/src/features/tools/ToolsPage.tsx`
+- `ui-next/src/features/tools/ToolsPage.test.tsx`
+- `ui-next/src/features/tools/toolsApi.ts`
+- `ui-next/src/features/tools/toolsApi.test.ts`
+- `docs/FRONTEND_AUDIT.md`
+- `docs/FRONTEND_FINAL_REPORT.md`
+- `docs/frontend-qa/ui-next-tools-shared-dataset-delete-desktop-1440.png`
+- `docs/frontend-qa/ui-next-tools-shared-dataset-delete-tablet-768.png`
+- `docs/frontend-qa/ui-next-tools-shared-dataset-delete-mobile-390.png`
+
+## Validation Status
+
+- TDD failed first because `DELETE /ui/tools/datasets/:id`, `toolsApi.deleteSharedDataset`, and the UI delete button did
+  not exist.
+- Focused Tools tests passed with 2 files and 18 tests.
+- Full `ui-next` tests passed with 29 files and 172 tests.
+- `node --experimental-strip-types scripts/check-ui-tool-datasets-routes.ts` passed and covered publish, list, delete,
+  empty list after delete, missing-id 404, and invalid payload 400.
+- `npm --prefix ui-next run build` passed after the implementation.
+- `bun run lint` passed.
+- `bun run build` passed and regenerated `src/apis.ts`/`dist`.
+- The route check and lint were rerun after the root build and passed.
+- Temporary live server check on `http://127.0.0.1:3335/ui/tools/datasets` deleted the seeded record and returned count
+  `Before: 1`, `After: 0`.
+- Browser QA passed at 1440x900, 768x1024, and 390x844 with no horizontal page overflow and no console warnings/errors.
+
+## Browser QA Evidence
+
+- Route checked on a temporary server: `http://127.0.0.1:3335/ui-next?qa=shared-dataset-delete-*` -> `API/Công cụ`.
+- The current Playwright browser context had a stale page-level fetch mock for `/ui/tools/datasets`, so visual QA used a
+  page-local mock with the same `{ ok: true, data }` and delete response contract while the live route was verified
+  separately by shell.
+- Verified shared dataset refresh, selected dataset preview, `Delete shared dataset`, success message, empty state after
+  deleting the last record, and responsive action wrapping.
+- Screenshot evidence:
+  - `docs/frontend-qa/ui-next-tools-shared-dataset-delete-desktop-1440.png`
+  - `docs/frontend-qa/ui-next-tools-shared-dataset-delete-tablet-768.png`
+  - `docs/frontend-qa/ui-next-tools-shared-dataset-delete-mobile-390.png`
+
+## Known Limitations
+
+- Shared datasets can now be listed, previewed, downloaded, published, and deleted. Server-side edit/rename remains a
+  follow-up parity item.
+
 ## UI Next Tools Shared Dataset Review
 
 Date: 2026-06-24

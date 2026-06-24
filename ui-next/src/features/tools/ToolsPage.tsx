@@ -334,7 +334,14 @@ export function ToolsPage() {
     const [responseText, setResponseText] = useState("");
     const [message, setMessage] = useState("Load API metadata before running probes.");
     const [busy, setBusy] = useState<
-        "load" | "run" | "mcp-connect" | "mcp-disconnect" | "publish-dataset" | "shared-datasets" | undefined
+        | "load"
+        | "run"
+        | "mcp-connect"
+        | "mcp-disconnect"
+        | "publish-dataset"
+        | "shared-datasets"
+        | "delete-shared-dataset"
+        | undefined
     >();
     const [historyEntries, setHistoryEntries] = useState<ToolProbeHistoryEntry[]>(() => loadStoredHistory());
     const [datasets, setDatasets] = useState<ToolDataset[]>(() => loadStoredDatasets());
@@ -643,6 +650,29 @@ export function ToolsPage() {
         }
     }
 
+    async function deleteActiveSharedDataset() {
+        if (!activeSharedDataset) return;
+        const deletedId = activeSharedDataset.id;
+        const deletedTitle = activeSharedDataset.title;
+
+        setBusy("delete-shared-dataset");
+        try {
+            await toolsApi.deleteSharedDataset(deletedId);
+            setSharedDatasets((current) => {
+                const nextDatasets = (Array.isArray(current) ? current : []).filter(
+                    (dataset) => dataset.id !== deletedId,
+                );
+                setActiveSharedDatasetId(nextDatasets[0]?.id ?? "");
+                return nextDatasets;
+            });
+            setMessage(`Shared dataset deleted: ${deletedTitle}.`);
+        } catch (error) {
+            setMessage(errorMessage(error));
+        } finally {
+            setBusy(undefined);
+        }
+    }
+
     function deleteActiveDataset() {
         if (!activeDataset) return;
         const deletedMethod = activeDataset.method;
@@ -887,12 +917,24 @@ export function ToolsPage() {
                                 {busy === "shared-datasets" ? "Refreshing shared datasets" : "Refresh shared datasets"}
                             </Button>
                             {activeSharedDataset ? (
-                                <Button
-                                    icon={<Download size={16} />}
-                                    onClick={() => downloadDatasetCsv(activeSharedDataset)}
-                                >
-                                    Download shared CSV
-                                </Button>
+                                <>
+                                    <Button
+                                        icon={<Download size={16} />}
+                                        onClick={() => downloadDatasetCsv(activeSharedDataset)}
+                                    >
+                                        Download shared CSV
+                                    </Button>
+                                    <Button
+                                        variant="danger"
+                                        icon={<Trash2 size={16} />}
+                                        onClick={() => void deleteActiveSharedDataset()}
+                                        disabled={busy === "delete-shared-dataset"}
+                                    >
+                                        {busy === "delete-shared-dataset"
+                                            ? "Deleting shared dataset"
+                                            : "Delete shared dataset"}
+                                    </Button>
+                                </>
                             ) : null}
                         </>
                     }

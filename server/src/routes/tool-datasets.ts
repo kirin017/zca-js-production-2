@@ -116,4 +116,17 @@ app.post("/", async (c) => {
     return c.json({ ok: true, data: dataset });
 });
 
+app.delete("/:id", (c) => {
+    const id = c.req.param("id");
+    const datasets = loadDatasets();
+    const nextDatasets = datasets.filter((dataset) => dataset.id !== id);
+
+    if (nextDatasets.length === datasets.length) {
+        return c.json({ ok: false, error: "Dataset not found" }, 404);
+    }
+
+    saveDatasets(nextDatasets);
+    return c.json({ ok: true, data: { id, deleted: true } });
+});
+
 export default app;

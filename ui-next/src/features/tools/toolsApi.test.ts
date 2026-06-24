@@ -138,4 +138,24 @@ describe("toolsApi", () => {
             },
         ]);
     });
+
+    it("deletes a shared dataset from the server workspace", async () => {
+        const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+            const url = String(input);
+            if (url === "/ui/tools/datasets/shared_1") {
+                expect(init).toMatchObject({ method: "DELETE" });
+                return ok({ id: "shared_1", deleted: true });
+            }
+            return ok({});
+        });
+        vi.stubGlobal("fetch", fetchMock);
+
+        await expect(toolsApi.deleteSharedDataset("shared_1")).resolves.toEqual({ id: "shared_1", deleted: true });
+        expect(fetchMock).toHaveBeenCalledWith(
+            "/ui/tools/datasets/shared_1",
+            expect.objectContaining({
+                method: "DELETE",
+            }),
+        );
+    });
 });

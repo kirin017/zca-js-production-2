@@ -97,6 +97,11 @@ export type SharedToolDataset = SharedToolDatasetInput & {
     publishedAt: string;
 };
 
+export type DeleteSharedToolDatasetResponse = {
+    id: string;
+    deleted: true;
+};
+
 export const toolsApi = {
     openApi: () => rawJson<OpenApiSpec>("/openapi.json"),
     methodStatus: () => apiRequest<MethodStatusMap>("/method-status"),
@@ -122,5 +127,9 @@ export const toolsApi = {
         apiRequest<SharedToolDataset>("/ui/tools/datasets", {
             method: "POST",
             body: dataset,
+        }),
+    deleteSharedDataset: (id: string) =>
+        apiRequest<DeleteSharedToolDatasetResponse>(`/ui/tools/datasets/${encodeURIComponent(id)}`, {
+            method: "DELETE",
         }),
 };

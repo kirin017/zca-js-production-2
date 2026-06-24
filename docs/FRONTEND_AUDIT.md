@@ -3,6 +3,31 @@
 This file satisfies the local frontend audit skill requirement. Current guidance is kept in this file and
 `docs/DESIGN_SYSTEM_NOTES.md`; superseded frontend reports were moved to `docs/archive/legacy-reports/`.
 
+## UI Next Tools Shared Dataset Delete Addendum
+
+Date: 2026-06-24
+
+Requested scope: continue closing the shared Tools dataset handoff by letting Marketing reviewers remove stale published
+datasets from the server-backed workspace after review.
+
+Current state:
+
+- `/ui-next` Tools can publish local datasets, refresh shared datasets, preview them, and download CSV exports.
+- Shared records persist in `DATA_DIR/ui-tool-datasets.json`, but operators cannot remove stale server records from
+  `/ui-next`.
+- The action is destructive, so it should remain explicit, selected-record scoped, and separate from any send/post/invite
+  workflow.
+
+Implementation direction:
+
+- Add `DELETE /ui/tools/datasets/:id` with a 404 response for missing records.
+- Add a typed `toolsApi.deleteSharedDataset()` wrapper.
+- Add a danger action for the active shared dataset that removes it from the server and updates the shared list/empty
+  state without touching browser-local datasets.
+- Keep the workflow review-maintenance only: no queue creation, approval, sending, inviting, or posting.
+- Verify the route, API wrapper, UI delete flow, empty state, console health, and responsive layout at 1440x900,
+  768x1024, and 390x844.
+
 ## UI Next Tools Shared Dataset Review Addendum
 
 Date: 2026-06-24
