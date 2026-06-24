@@ -1,4 +1,5 @@
 export type CampaignGoalId =
+    | "groups"
     | "source-groups"
     | "invites"
     | "group-invites"
@@ -120,6 +121,61 @@ export type ActionQueueCreateRequest = {
 export type ActionQueueUpdateRequest = Partial<
     Pick<ActionQueueItem, "account_id" | "target_type" | "target_id" | "campaign_id" | "template_id" | "payload">
 >;
+
+export type GroupCandidate = {
+    group_link: string;
+    group_id?: string;
+    name?: string;
+    member_count?: number;
+    keywords?: string[];
+    score?: number;
+    score_breakdown?: Record<string, unknown>;
+    status?: "new" | "inspected" | "priority" | "joined" | "rejected" | "error";
+    source_id?: string;
+    recommended_action?: string;
+    raw?: unknown;
+    created_at?: string;
+    updated_at?: string;
+};
+
+export type GroupScanProgress = {
+    total_groups?: number;
+    inspected_groups?: number;
+    joined_groups?: number;
+    member_rows?: number;
+    queued_actions?: number;
+    running_actions?: number;
+    inspect_percent?: number;
+};
+
+export type GroupCandidateImportRequest = {
+    text?: string;
+    links?: string[];
+    source_id?: string;
+    campaign_id?: string;
+    keywords?: string[];
+    pain_signals?: string[];
+};
+
+export type GroupCandidateImportResult = {
+    imported: number;
+    group_candidates: GroupCandidate[];
+};
+
+export type GroupCandidateInspectRequest = {
+    account_id: string;
+    links?: string[];
+    campaign_id?: string;
+    limit?: number;
+    member_page?: number;
+    run?: boolean;
+};
+
+export type GroupCandidateInspectResult = {
+    enqueued: number;
+    actions: ActionQueueItem[];
+    executed?: unknown[];
+};
 
 export type GroupInviteBatchRequest = {
     account_id: string;

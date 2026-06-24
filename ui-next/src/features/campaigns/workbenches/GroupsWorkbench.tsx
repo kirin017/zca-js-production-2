@@ -1,0 +1,291 @@
+import { useEffect, useState } from "react";
+import { ListChecks, RefreshCcw, SearchCheck, UploadCloud } from "lucide-react";
+import { ApiError } from "../../../shared/api/client";
+import { Badge, Button, Panel, TableWrap } from "../../../shared/ui";
+import { campaignApi } from "../campaignApi";
+import type { GroupCandidate, GroupScanProgress, QueueWorkbenchFilters } from "../campaignTypes";
+
+type GroupsWorkbenchProps = {
+    onOpenQueueReview?: (filters: QueueWorkbenchFilters) => void;
+};
+
+function errorMessage(error: unknown) {
+    return error instanceof ApiError ? error.message : String(error);
+}
+
+function parseLines(value: string) {
+    return value
+        .split(/\r?\n|,/)
+        .map((line) => line.trim())
+        .filter(Boolean);
+}
+
+function parseCsv(value: string) {
+    return value
+        .split(",")
+        .map((item) => item.trim())
+        .filter(Boolean);
+}
+
+function positiveNumber(value: string, fallback: number) {
+    const parsed = Number(value);
+    return Number.isFinite(parsed) && parsed > 0 ? parsed : fallback;
+}
+
+function metric(value: unknown) {
+    return typeof value === "number" ? value : 0;
+}
+
+function queueFiltersFromActions(
+    actions: GroupCandidateInspectResultShape[],
+    campaignId: string,
+): QueueWorkbenchFilters | undefined {
+    if (!actions.length) return undefined;
+    const action = actions[0];
+    return {
+        campaignId: action.campaign_id || campaignId,
+        type: "inspect_group",
+        status: action.status || "queued",
+    };
+}
+
+type GroupCandidateInspectResultShape = {
+    campaign_id?: string;
+    status?: string;
+};
+
+export function GroupsWorkbench({ onOpenQueueReview }: GroupsWorkbenchProps) {
+    const [linksText, setLinksText] = useState("");
+    const [accountId, setAccountId] = useState("");
+    const [campaignId, setCampaignId] = useState("");
+    const [sourceId, setSourceId] = useState("");
+    const [keywordsText, setKeywordsText] = useState("");
+    const [painSignalsText, setPainSignalsText] = useState("");
+    const [inspectLimit, setInspectLimit] = useState("10");
+    const [groups, setGroups] = useState<GroupCandidate[]>([]);
+    const [progress, setProgress] = useState<GroupScanProgress>();
+    const [message, setMessage] = useState("Nhập link nhóm trước, sau đó queue kiểm tra.");
+    const [lastQueueFilters, setLastQueueFilters] = useState<QueueWorkbenchFilters>();
+    const [busy, setBusy] = useState(false);
+
+    async function loadGroups(successMessage?: string) {
+        try {
+            const [nextGroups, nextProgress] = await Promise.all([
+                campaignApi.groupCandidates(),
+                campaignApi.groupCandidateProgress(),
+            ]);
+            setGroups(Array.isArray(nextGroups) ? nextGroups : []);
+            setProgress(nextProgress);
+            if (successMessage) setMessage(successMessage);
+        } catch (error) {
+            setMessage(errorMessage(error));
+        }
+    }
+
+    async function loadProgress() {
+        try {
+            setProgress(await campaignApi.groupCandidateProgress());
+        } catch {
+            setProgress(undefined);
+        }
+    }
+
+    useEffect(() => {
+        void loadGroups();
+    }, []);
+
+    async function importGroups() {
+        if (!linksText.trim()) {
+            setMessage("Nhập ít nhất một link nhóm trước.");
+            return;
+        }
+        setBusy(true);
+        setLastQueueFilters(undefined);
+        try {
+            const result = await campaignApi.importGroupCandidates({
+                text: linksText,
+                source_id: sourceId.trim() || undefined,
+                campaign_id: campaignId.trim() || undefined,
+                keywords: parseCsv(keywordsText),
+                pain_signals: parseCsv(painSignalsText),
+            });
+            setGroups(result.group_candidates ?? []);
+            setMessage(`Đã nhập ${metric(result.imported)} nhóm.`);
+            await loadProgress();
+        } catch (error) {
+            setMessage(errorMessage(error));
+        } finally {
+            setBusy(false);
+        }
+    }
+
+    async function queueInspect() {
+        const links = parseLines(linksText);
+        if (!accountId.trim()) {
+            setMessage("Nhập tài khoản kiểm tra trước.");
+            return;
+        }
+        if (!links.length) {
+            setMessage("Nhập link nhóm cần kiểm tra trước.");
+            return;
+        }
+        setBusy(true);
+        setLastQueueFilters(undefined);
+        try {
+            const result = await campaignApi.inspectGroupCandidates({
+                account_id: accountId.trim(),
+                links,
+                campaign_id: campaignId.trim() || undefined,
+                limit: positiveNumber(inspectLimit, 10),
+                run: false,
+            });
+            const nextMessage = `Đã xếp hàng ${metric(result.enqueued)} action inspect_group.`;
+            setMessage(nextMessage);
+            setLastQueueFilters(queueFiltersFromActions(result.actions ?? [], campaignId.trim()));
+            await loadGroups(nextMessage);
+        } catch (error) {
+            setMessage(errorMessage(error));
+        } finally {
+            setBusy(false);
+        }
+    }
+
+    return (
+        <section className="workbench-grid">
+            <Panel title="Nhóm" description="Nhập link nhóm nguồn và queue kiểm tra; không chạy API thật tại màn này.">
+                <div className="form-stack">
+                    <label>
+                        Link nhóm
+                        <textarea
+                            value={linksText}
+                            onChange={(event) => setLinksText(event.target.value)}
+                            rows={7}
+                            placeholder={"https://zalo.me/g/abc\nhttps://zalo.me/g/def"}
+                        />
+                    </label>
+                    <div className="invite-enqueue-grid">
+                        <label>
+                            Tài khoản kiểm tra
+                            <input
+                                value={accountId}
+                                onChange={(event) => setAccountId(event.target.value)}
+                                placeholder="bot_1"
+                            />
+                        </label>
+                        <label>
+                            Mã chiến dịch nhóm
+                            <input
+                                value={campaignId}
+                                onChange={(event) => setCampaignId(event.target.value)}
+                                placeholder="groups_june"
+                            />
+                        </label>
+                        <label>
+                            Nguồn
+                            <input
+                                value={sourceId}
+                                onChange={(event) => setSourceId(event.target.value)}
+                                placeholder="source_june"
+                            />
+                        </label>
+                        <label>
+                            Giới hạn kiểm tra
+                            <input
+                                value={inspectLimit}
+                                onChange={(event) => setInspectLimit(event.target.value)}
+                                inputMode="numeric"
+                            />
+                        </label>
+                        <label>
+                            Từ khóa/ngách
+                            <input
+                                value={keywordsText}
+                                onChange={(event) => setKeywordsText(event.target.value)}
+                                placeholder="healthy, mẹ bỉm"
+                            />
+                        </label>
+                        <label>
+                            Tín hiệu nhu cầu
+                            <input
+                                value={painSignalsText}
+                                onChange={(event) => setPainSignalsText(event.target.value)}
+                                placeholder="đau họng, bé biếng ăn"
+                            />
+                        </label>
+                    </div>
+                    <div className="button-row">
+                        <Button icon={<UploadCloud size={16} />} onClick={() => void importGroups()} disabled={busy}>
+                            Nhập link nhóm
+                        </Button>
+                        <Button
+                            variant="primary"
+                            icon={<SearchCheck size={16} />}
+                            onClick={() => void queueInspect()}
+                            disabled={busy}
+                        >
+                            Xếp hàng kiểm tra
+                        </Button>
+                        <Button icon={<RefreshCcw size={16} />} onClick={() => void loadGroups()} disabled={busy}>
+                            Làm mới
+                        </Button>
+                    </div>
+                </div>
+            </Panel>
+            <Panel title="Preview & validation" description={message}>
+                <div className="content-review-summary" aria-label="Group candidate progress">
+                    <Badge tone="neutral">{metric(progress?.total_groups)} total</Badge>
+                    <Badge tone="info">{metric(progress?.inspected_groups)} inspected</Badge>
+                    <Badge tone="success">{metric(progress?.joined_groups)} joined</Badge>
+                    <Badge tone="neutral">{metric(progress?.member_rows)} members</Badge>
+                    <Badge tone={metric(progress?.queued_actions) ? "warning" : "neutral"}>
+                        {metric(progress?.queued_actions)} queued
+                    </Badge>
+                </div>
+                <div className="button-row">
+                    {onOpenQueueReview && lastQueueFilters ? (
+                        <Button icon={<ListChecks size={16} />} onClick={() => onOpenQueueReview(lastQueueFilters)}>
+                            Mở hàng đợi kiểm tra
+                        </Button>
+                    ) : null}
+                </div>
+                <TableWrap>
+                    <table className="data-table group-candidate-table">
+                        <thead>
+                            <tr>
+                                <th>Link</th>
+                                <th>Group</th>
+                                <th>Members</th>
+                                <th>Score</th>
+                                <th>Status</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {groups.slice(0, 20).map((group) => (
+                                <tr key={group.group_link}>
+                                    <td>
+                                        {group.group_link}
+                                        <span>{group.source_id || "chưa có nguồn"}</span>
+                                    </td>
+                                    <td>
+                                        {group.name || "Chưa kiểm tra"}
+                                        <span>{group.group_id || "chưa có ID"}</span>
+                                    </td>
+                                    <td>{metric(group.member_count)}</td>
+                                    <td>{metric(group.score)}</td>
+                                    <td>{group.status || "new"}</td>
+                                    <td>{group.recommended_action || "inspect"}</td>
+                                </tr>
+                            ))}
+                            {!groups.length ? (
+                                <tr>
+                                    <td colSpan={6}>Chưa có nhóm ứng viên.</td>
+                                </tr>
+                            ) : null}
+                        </tbody>
+                    </table>
+                </TableWrap>
+            </Panel>
+        </section>
+    );
+}

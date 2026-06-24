@@ -4,6 +4,73 @@ Current source of truth: use the latest dated section first. Older sections are 
 browser evidence has been moved to `docs/archive/frontend-qa-legacy/` so `docs/frontend-qa/` can hold only current QA
 artifacts.
 
+## UI Next Groups Import/Inspect
+
+Date: 2026-06-24
+
+## Request Summary
+
+Continue integrating legacy Campaign operations into `/ui-next` by adding the old group-link intake and
+`inspect_group` queue workflow as a safe setup screen.
+
+## Implementation Summary
+
+- Added a new Campaign goal: `Nhóm`.
+- Added typed API helpers for group candidates, group scan progress, group link import, and group inspect queue.
+- Added `GroupsWorkbench` for group links, account ID, campaign ID, source ID, keywords, pain signals, inspection
+  limit, import, and queue inspection.
+- Forced `run: false` from the UI so the workbench queues `inspect_group` actions but cannot run real group inspection.
+- Added a Queue handoff button filtered to the returned campaign, `inspect_group`, and returned status.
+
+## Files Changed
+
+- `ui-next/src/features/campaigns/CampaignPage.tsx`
+- `ui-next/src/features/campaigns/CampaignPage.test.tsx`
+- `ui-next/src/features/campaigns/GoalCards.tsx`
+- `ui-next/src/features/campaigns/campaignApi.ts`
+- `ui-next/src/features/campaigns/campaignApi.test.ts`
+- `ui-next/src/features/campaigns/campaignTypes.ts`
+- `ui-next/src/features/campaigns/workbenches/GroupsWorkbench.tsx`
+- `docs/FRONTEND_AUDIT.md`
+- `docs/FRONTEND_FINAL_REPORT.md`
+- `docs/frontend-qa/ui-next-groups-desktop-1440.png`
+- `docs/frontend-qa/ui-next-groups-tablet-768.png`
+- `docs/frontend-qa/ui-next-groups-mobile-390.png`
+
+## Validation Status
+
+- TDD failed first because `campaignApi.importGroupCandidates` and `campaignApi.inspectGroupCandidates` did not exist.
+- TDD failed first because Campaign had no `Nhóm` goal/workbench.
+- Focused group candidate API regressions passed.
+- Focused Campaign group import/inspect workflow regression passed.
+- Full UI Next tests passed with 29 files and 206 tests.
+- `npm --prefix ui-next run build` passed, including UI Next typecheck.
+- `bun run lint` passed.
+- `bun run build` passed.
+- `GET http://localhost:3324/ui-next` returned 200.
+
+## Browser QA Evidence
+
+- Route checked: `http://localhost:3324/ui-next?qa=groups-2026-06-24&v=groups-import-inspect`.
+- Playwright MCP route-mocked `group-candidates`, `group-candidates/progress`, `group-candidates/import`,
+  `group-candidates/inspect`, and `action-queue`.
+- Browser QA exercised `Nhóm` form fill, link import, `inspect_group` queue creation with `run:false`, Queue handoff,
+  and filtering to `campaign_id=groups_june`, `type=inspect_group`, `status=queued`.
+- No real group candidate was written and no real Zalo inspect action was run during browser QA.
+- Desktop, tablet, and mobile screenshots rendered without console errors or horizontal page overflow.
+- Screenshot evidence:
+  - `docs/frontend-qa/ui-next-groups-desktop-1440.png`
+  - `docs/frontend-qa/ui-next-groups-tablet-768.png`
+  - `docs/frontend-qa/ui-next-groups-mobile-390.png`
+
+## Known Limitations
+
+- This slice intentionally covers safe group intake and inspection queueing only. Member scan/conversion, joining before
+  scan, gender enrichment, and manual group scoring remain legacy workflows to integrate separately with stricter
+  side-effect controls.
+- The candidate list uses the existing Campaign table wrapper pattern on mobile, so non-primary columns are available
+  through horizontal table scroll rather than stacked cards.
+
 ## UI Next Friend Request Queue
 
 Date: 2026-06-24

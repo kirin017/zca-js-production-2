@@ -3,6 +3,34 @@
 This file satisfies the local frontend audit skill requirement. Current guidance is kept in this file and
 `docs/DESIGN_SYSTEM_NOTES.md`; superseded frontend reports were moved to `docs/archive/legacy-reports/`.
 
+## UI Next Groups Import/Inspect Addendum
+
+Date: 2026-06-24
+
+Requested scope: continue integrating legacy Campaign group-source operations into `/ui-next` so ops can import Zalo
+group links and queue group inspection without returning to the old console.
+
+Current state:
+
+- Legacy `/ui` exposes a `Nhóm` subview for importing group links, queueing group inspection, scanning members, manual
+  scoring, and follow-up outreach.
+- `/ui-next` already has `Nguồn nhóm`, direct-message invites, group invites, friend requests, posts, messages, and
+  Queue review, but it did not expose the initial group-link intake and `inspect_group` queue workflow.
+- The scan/member conversion endpoints can trigger real Zalo API work, so they should be integrated in a later slice
+  with stricter operator controls and browser QA.
+
+Implementation direction:
+
+- Add a separate `Nhóm` Campaign goal for link intake and group inspection setup.
+- Add typed wrappers for `GET /phase1/group-candidates`, `GET /phase1/group-candidates/progress`,
+  `POST /phase1/group-candidates/import`, and `POST /phase1/group-candidates/inspect`.
+- Build a focused workbench for group links, account, campaign ID, source ID, keywords, pain signals, and inspection
+  limit.
+- Force `run: false` from `/ui-next` when queueing `inspect_group`; execution remains in Queue.
+- Add a Queue handoff filtered to `campaign_id`, `type=inspect_group`, and returned status.
+- Use route-mocked browser QA so link import, inspect queue, and Queue filtering are exercised without writing real
+  group candidates or running real Zalo actions.
+
 ## UI Next Friend Request Queue Addendum
 
 Date: 2026-06-24

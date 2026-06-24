@@ -1,4 +1,4 @@
-import { Database, MessageSquareText, Newspaper, Send, ShieldAlert, UserPlus } from "lucide-react";
+import { Database, MessageSquareText, Newspaper, Send, ShieldAlert, UserPlus, Users } from "lucide-react";
 import type { CampaignGoalId } from "./campaignTypes";
 
 export const CAMPAIGN_GOALS: Array<{
@@ -8,6 +8,13 @@ export const CAMPAIGN_GOALS: Array<{
     accent: string;
     Icon: typeof Database;
 }> = [
+    {
+        id: "groups",
+        label: "Nhóm",
+        description: "Nhập link nhóm, xếp hàng inspect_group và theo dõi nguồn quét.",
+        accent: "info",
+        Icon: Users,
+    },
     {
         id: "source-groups",
         label: "Nguồn nhóm",

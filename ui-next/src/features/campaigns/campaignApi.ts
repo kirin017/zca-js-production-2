@@ -10,9 +10,15 @@ import type {
     FriendRequestBatchRequest,
     FriendRequestBatchResult,
     FriendRequestStats,
+    GroupCandidate,
+    GroupCandidateImportRequest,
+    GroupCandidateImportResult,
+    GroupCandidateInspectRequest,
+    GroupCandidateInspectResult,
     GroupInviteBatchRequest,
     GroupInviteBatchResult,
     GroupInviteStats,
+    GroupScanProgress,
     InviteCandidate,
     InviteSourceGroup,
     InviteSourceGroupImportRequest,
@@ -67,6 +73,22 @@ export const campaignApi = {
             `/phase1/invite-source-groups/${encodeURIComponent(sourceGroupId)}`,
             { method: "DELETE" },
         ),
+
+    groupCandidates: () => apiRequest<GroupCandidate[]>("/phase1/group-candidates"),
+
+    groupCandidateProgress: () => apiRequest<GroupScanProgress>("/phase1/group-candidates/progress"),
+
+    importGroupCandidates: (body: GroupCandidateImportRequest) =>
+        apiRequest<GroupCandidateImportResult>("/phase1/group-candidates/import", {
+            method: "POST",
+            body,
+        }),
+
+    inspectGroupCandidates: (body: GroupCandidateInspectRequest) =>
+        apiRequest<GroupCandidateInspectResult>("/phase1/group-candidates/inspect", {
+            method: "POST",
+            body,
+        }),
 
     inviteCandidates: (query: URLSearchParams = new URLSearchParams()) =>
         apiRequest<InviteCandidate[]>(`/phase1/invite-candidates${query.size ? `?${query.toString()}` : ""}`),

@@ -694,4 +694,92 @@ describe("campaignApi", () => {
             }),
         );
     });
+
+    it("imports group candidate links through the existing legacy route", async () => {
+        const fetchMock = vi.fn(
+            async () =>
+                new Response(
+                    JSON.stringify({
+                        ok: true,
+                        data: {
+                            imported: 2,
+                            group_candidates: [
+                                { group_link: "https://zalo.me/g/abc", status: "new" },
+                                { group_link: "https://zalo.me/g/def", status: "new" },
+                            ],
+                        },
+                    }),
+                ),
+        );
+        vi.stubGlobal("fetch", fetchMock);
+
+        await campaignApi.importGroupCandidates({
+            text: "https://zalo.me/g/abc\nhttps://zalo.me/g/def",
+            source_id: "source_june",
+            campaign_id: "groups_june",
+            keywords: ["healthy", "mẹ bỉm"],
+            pain_signals: ["đau họng"],
+        });
+
+        expect(fetchMock).toHaveBeenCalledWith(
+            "/phase1/group-candidates/import",
+            expect.objectContaining({
+                method: "POST",
+                body: JSON.stringify({
+                    text: "https://zalo.me/g/abc\nhttps://zalo.me/g/def",
+                    source_id: "source_june",
+                    campaign_id: "groups_june",
+                    keywords: ["healthy", "mẹ bỉm"],
+                    pain_signals: ["đau họng"],
+                }),
+            }),
+        );
+    });
+
+    it("queues group inspection actions without running them", async () => {
+        const fetchMock = vi.fn(
+            async () =>
+                new Response(
+                    JSON.stringify({
+                        ok: true,
+                        data: {
+                            enqueued: 2,
+                            actions: [
+                                {
+                                    action_id: "act_inspect",
+                                    type: "inspect_group",
+                                    status: "queued",
+                                    target_type: "group_link",
+                                    target_id: "https://zalo.me/g/abc",
+                                },
+                            ],
+                            executed: [],
+                        },
+                    }),
+                ),
+        );
+        vi.stubGlobal("fetch", fetchMock);
+
+        await campaignApi.inspectGroupCandidates({
+            account_id: "bot_1",
+            links: ["https://zalo.me/g/abc", "https://zalo.me/g/def"],
+            campaign_id: "groups_june",
+            limit: 2,
+            run: false,
+        });
+
+        expect(fetchMock).toHaveBeenCalledWith(
+            "/phase1/group-candidates/inspect",
+            expect.objectContaining({
+                method: "POST",
+                body: JSON.stringify({
+                    account_id: "bot_1",
+                    links: ["https://zalo.me/g/abc", "https://zalo.me/g/def"],
+                    campaign_id: "groups_june",
+                    limit: 2,
+                    run: false,
+                }),
+            }),
+        );
+    });
 });

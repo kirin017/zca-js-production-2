@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { CampaignPage } from "./CampaignPage";
@@ -14,11 +14,13 @@ afterEach(() => {
 describe("CampaignPage", () => {
     it("renders the approved campaign goals in order", () => {
         render(<CampaignPage />);
-        const cards = screen.getAllByRole("button", {
-            name: /Nguồn nhóm|Kéo thành viên|Mời nhóm|Kết bạn|Đăng bài|Nhắn tin|Hàng đợi/i,
+        const goalGrid = screen.getByLabelText("Mục tiêu chiến dịch");
+        const cards = within(goalGrid).getAllByRole("button", {
+            name: /Nhóm|Nguồn nhóm|Kéo thành viên|Mời nhóm|Kết bạn|Đăng bài|Nhắn tin|Hàng đợi/i,
         });
 
         expect(cards.map((card) => card.textContent)).toEqual([
+            expect.stringContaining("Nhóm"),
             expect.stringContaining("Nguồn nhóm"),
             expect.stringContaining("Kéo thành viên"),
             expect.stringContaining("Mời nhóm"),
@@ -290,6 +292,152 @@ describe("CampaignPage", () => {
             expect(screen.getByText("act_friend")).toBeInTheDocument();
         });
         expect(screen.queryByText("act_group_invite")).not.toBeInTheDocument();
+        expect(fetchMock).not.toHaveBeenCalledWith(expect.stringContaining("/run-next"), expect.anything());
+    });
+
+    it("imports group links and queues inspection without running actions", async () => {
+        const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+            const url = String(input);
+            if (url === "/phase1/group-candidates") {
+                return ok([
+                    {
+                        group_link: "https://zalo.me/g/old",
+                        group_id: "old",
+                        name: "Nhóm cũ",
+                        member_count: 120,
+                        score: 4,
+                        status: "new",
+                        recommended_action: "review",
+                    },
+                ]);
+            }
+            if (url === "/phase1/group-candidates/progress") {
+                return ok({
+                    total_groups: 1,
+                    inspected_groups: 0,
+                    joined_groups: 0,
+                    member_rows: 0,
+                    queued_actions: 0,
+                    running_actions: 0,
+                    inspect_percent: 0,
+                });
+            }
+            if (url === "/phase1/group-candidates/import" && init?.method === "POST") {
+                const body = JSON.parse(String(init.body));
+                expect(body).toEqual({
+                    text: "https://zalo.me/g/abc\nhttps://zalo.me/g/def",
+                    source_id: "source_june",
+                    campaign_id: "groups_june",
+                    keywords: ["healthy", "mẹ bỉm"],
+                    pain_signals: ["đau họng"],
+                });
+                return ok({
+                    imported: 2,
+                    group_candidates: [
+                        {
+                            group_link: "https://zalo.me/g/abc",
+                            group_id: "abc",
+                            name: "Nhóm A",
+                            member_count: 400,
+                            score: 7,
+                            status: "new",
+                            recommended_action: "inspect",
+                        },
+                        {
+                            group_link: "https://zalo.me/g/def",
+                            group_id: "def",
+                            name: "Nhóm B",
+                            member_count: 240,
+                            score: 5,
+                            status: "new",
+                            recommended_action: "inspect",
+                        },
+                    ],
+                });
+            }
+            if (url === "/phase1/group-candidates/inspect" && init?.method === "POST") {
+                const body = JSON.parse(String(init.body));
+                expect(body).toEqual({
+                    account_id: "bot_1",
+                    links: ["https://zalo.me/g/abc", "https://zalo.me/g/def"],
+                    campaign_id: "groups_june",
+                    limit: 2,
+                    run: false,
+                });
+                return ok({
+                    enqueued: 2,
+                    actions: [
+                        {
+                            action_id: "act_inspect_group",
+                            type: "inspect_group",
+                            status: "queued",
+                            account_id: "bot_1",
+                            campaign_id: "groups_june",
+                            target_type: "group_link",
+                            target_id: "https://zalo.me/g/abc",
+                        },
+                    ],
+                    executed: [],
+                });
+            }
+            if (url === "/phase1/action-queue") {
+                return ok([
+                    {
+                        action_id: "act_inspect_group",
+                        type: "inspect_group",
+                        status: "queued",
+                        account_id: "bot_1",
+                        campaign_id: "groups_june",
+                        target_type: "group_link",
+                        target_id: "https://zalo.me/g/abc",
+                    },
+                    {
+                        action_id: "act_friend",
+                        type: "send_friend_request",
+                        status: "queued",
+                        account_id: "bot_1",
+                        campaign_id: "groups_june",
+                        target_type: "user",
+                        target_id: "111",
+                    },
+                ]);
+            }
+            if (url.includes("/run-next")) {
+                throw new Error(`Group inspect workflow must not run actions: ${url}`);
+            }
+            return ok([]);
+        });
+        vi.stubGlobal("fetch", fetchMock);
+
+        const user = userEvent.setup();
+        render(<CampaignPage />);
+
+        await user.click(screen.getByRole("button", { name: /Nhóm.*Nhập link/i }));
+        expect(await screen.findByRole("heading", { name: "Nhóm" })).toBeInTheDocument();
+        fireEvent.change(screen.getByLabelText("Link nhóm"), {
+            target: { value: "https://zalo.me/g/abc\nhttps://zalo.me/g/def" },
+        });
+        fireEvent.change(screen.getByLabelText("Tài khoản kiểm tra"), { target: { value: "bot_1" } });
+        fireEvent.change(screen.getByLabelText("Mã chiến dịch nhóm"), { target: { value: "groups_june" } });
+        fireEvent.change(screen.getByLabelText("Nguồn"), { target: { value: "source_june" } });
+        fireEvent.change(screen.getByLabelText("Từ khóa/ngách"), { target: { value: "healthy, mẹ bỉm" } });
+        fireEvent.change(screen.getByLabelText("Tín hiệu nhu cầu"), { target: { value: "đau họng" } });
+        fireEvent.change(screen.getByLabelText("Giới hạn kiểm tra"), { target: { value: "2" } });
+
+        await user.click(screen.getByRole("button", { name: "Nhập link nhóm" }));
+        expect(await screen.findByText(/Đã nhập 2 nhóm/i)).toBeInTheDocument();
+        await user.click(screen.getByRole("button", { name: "Xếp hàng kiểm tra" }));
+        expect(await screen.findByText(/Đã xếp hàng 2 action inspect_group/i)).toBeInTheDocument();
+        await user.click(screen.getByRole("button", { name: "Mở hàng đợi kiểm tra" }));
+
+        expect(await screen.findByRole("heading", { name: "Hàng đợi/Kiểm lỗi" })).toBeInTheDocument();
+        expect(screen.getByLabelText(/Campaign ID/i)).toHaveValue("groups_june");
+        expect(screen.getByLabelText(/Lọc loại/i)).toHaveValue("inspect_group");
+        expect(screen.getByLabelText(/Lọc trạng thái/i)).toHaveValue("queued");
+        await waitFor(() => {
+            expect(screen.getByText("act_inspect_group")).toBeInTheDocument();
+        });
+        expect(screen.queryByText("act_friend")).not.toBeInTheDocument();
         expect(fetchMock).not.toHaveBeenCalledWith(expect.stringContaining("/run-next"), expect.anything());
     });
 
