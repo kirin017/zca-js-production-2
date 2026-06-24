@@ -7,6 +7,9 @@ import type {
     ContentReviewLibraryItem,
     ContentReviewLibraryUpdate,
     ContentReviewRowsRequest,
+    GroupInviteBatchRequest,
+    GroupInviteBatchResult,
+    GroupInviteStats,
     InviteCandidate,
     InviteSourceGroup,
     InviteSourceGroupImportRequest,
@@ -119,6 +122,14 @@ export const campaignApi = {
         apiRequest<Record<string, unknown>>("/phase1/action-queue/run-next", {
             method: "POST",
             body: { account_id: accountId },
+        }),
+
+    groupInviteStats: () => apiRequest<GroupInviteStats>("/phase1/group-invites/stats?limit=100"),
+
+    groupInviteBatch: (body: GroupInviteBatchRequest) =>
+        apiRequest<GroupInviteBatchResult>("/phase1/group-invites/batch", {
+            method: "POST",
+            body,
         }),
 
     templateWorkbookPlan: (body: Record<string, unknown>) =>

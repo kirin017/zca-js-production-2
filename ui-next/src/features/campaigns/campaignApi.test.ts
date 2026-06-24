@@ -590,4 +590,55 @@ describe("campaignApi", () => {
             }),
         );
     });
+
+    it("previews and queues group invite batches through the existing legacy route", async () => {
+        const fetchMock = vi.fn(
+            async () =>
+                new Response(
+                    JSON.stringify({
+                        ok: true,
+                        data: {
+                            requested: 3,
+                            enqueued: 2,
+                            source: "uids",
+                            target_group_id: "tg_group",
+                            actions: [{ action_id: "act_group_invite", type: "invite_group", status: "approved" }],
+                            executed: [],
+                            rate_limit: { daily_limit: 20, remaining_today: 18, delay_ms: 60000, jitter_ms: 15000 },
+                        },
+                    }),
+                ),
+        );
+        vi.stubGlobal("fetch", fetchMock);
+
+        await campaignApi.groupInviteBatch({
+            account_id: "bot_1",
+            target_group_id: "tg_group",
+            uids: ["111", "222", "333"],
+            limit: 2,
+            delay_ms: 60000,
+            jitter_ms: 15000,
+            campaign_id: "group_invite_june",
+            dry_run: false,
+            run: false,
+        });
+
+        expect(fetchMock).toHaveBeenCalledWith(
+            "/phase1/group-invites/batch",
+            expect.objectContaining({
+                method: "POST",
+                body: JSON.stringify({
+                    account_id: "bot_1",
+                    target_group_id: "tg_group",
+                    uids: ["111", "222", "333"],
+                    limit: 2,
+                    delay_ms: 60000,
+                    jitter_ms: 15000,
+                    campaign_id: "group_invite_june",
+                    dry_run: false,
+                    run: false,
+                }),
+            }),
+        );
+    });
 });

@@ -3,6 +3,34 @@
 This file satisfies the local frontend audit skill requirement. Current guidance is kept in this file and
 `docs/DESIGN_SYSTEM_NOTES.md`; superseded frontend reports were moved to `docs/archive/legacy-reports/`.
 
+## UI Next Group Invite Queue Addendum
+
+Date: 2026-06-24
+
+Requested scope: continue integrating legacy Campaign group-invite operations into `/ui-next` so ops can preview and
+queue `invite_group` actions without returning to the old console.
+
+Current state:
+
+- Legacy `/ui` exposes `Mời vào nhóm hiện có`, backed by `POST /phase1/group-invites/batch` and
+  `GET /phase1/group-invites/stats`.
+- `/ui-next` Queue can filter and review `invite_group` actions, but Campaign did not have a dedicated setup screen for
+  previewing a UID batch or creating approved `invite_group` queue items.
+- The existing `/ui-next` `Kéo thành viên` workbench covers direct-message invite candidates, not the separate
+  Zalo group invite action type.
+
+Implementation direction:
+
+- Add a separate `Mời nhóm` Campaign goal so operators do not confuse direct-message invites with `invite_group`.
+- Add typed wrappers for group invite stats and batch preview/queue routes.
+- Build a focused workbench for account, target group ID, optional scanned source group, manual UIDs, limit, delay,
+  jitter, and campaign ID.
+- Force `run: false` from the UI; the workbench may preview and create approved queue actions but must not execute
+  invites.
+- Add a handoff button to Queue filtered by `campaign_id`, `type=invite_group`, and returned status.
+- Verify route-mocked tests, full UI tests/build, browser QA at 1440x900, 768x1024, and 390x844, and document that no
+  real invite was sent.
+
 ## UI Next Source Group Bulk Import Addendum
 
 Date: 2026-06-24

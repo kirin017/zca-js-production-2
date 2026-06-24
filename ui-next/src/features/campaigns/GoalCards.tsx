@@ -1,4 +1,4 @@
-import { Database, MessageSquareText, Newspaper, Send, ShieldAlert } from "lucide-react";
+import { Database, MessageSquareText, Newspaper, Send, ShieldAlert, UserPlus } from "lucide-react";
 import type { CampaignGoalId } from "./campaignTypes";
 
 export const CAMPAIGN_GOALS: Array<{
@@ -21,6 +21,13 @@ export const CAMPAIGN_GOALS: Array<{
         description: "Ứng viên, lời mời, salutation, duplicate audit và queue mời.",
         accent: "success",
         Icon: Send,
+    },
+    {
+        id: "group-invites",
+        label: "Mời nhóm",
+        description: "Preview UID, quota và queue invite_group vào nhóm đã có.",
+        accent: "info",
+        Icon: UserPlus,
     },
     {
         id: "post",
@@ -58,7 +65,9 @@ export function GoalCards({
                 <button
                     key={id}
                     type="button"
-                    className={id === activeGoal ? `goal-card goal-card-${accent} active` : `goal-card goal-card-${accent}`}
+                    className={
+                        id === activeGoal ? `goal-card goal-card-${accent} active` : `goal-card goal-card-${accent}`
+                    }
                     onClick={() => onSelect(id)}
                 >
                     <span className="goal-icon">

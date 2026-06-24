@@ -14,11 +14,14 @@ afterEach(() => {
 describe("CampaignPage", () => {
     it("renders the approved campaign goals in order", () => {
         render(<CampaignPage />);
-        const cards = screen.getAllByRole("button", { name: /Nguồn nhóm|Kéo thành viên|Đăng bài|Nhắn tin|Hàng đợi/i });
+        const cards = screen.getAllByRole("button", {
+            name: /Nguồn nhóm|Kéo thành viên|Mời nhóm|Đăng bài|Nhắn tin|Hàng đợi/i,
+        });
 
         expect(cards.map((card) => card.textContent)).toEqual([
             expect.stringContaining("Nguồn nhóm"),
             expect.stringContaining("Kéo thành viên"),
+            expect.stringContaining("Mời nhóm"),
             expect.stringContaining("Đăng bài"),
             expect.stringContaining("Nhắn tin"),
             expect.stringContaining("Hàng đợi"),
@@ -34,6 +37,129 @@ describe("CampaignPage", () => {
         expect(screen.getByRole("heading", { name: "Kéo thành viên" })).toBeInTheDocument();
         expect(screen.getByLabelText(/Campaign ID/i)).toBeInTheDocument();
         expect(screen.getByRole("button", { name: /Xem thử ứng viên/i })).toBeInTheDocument();
+    });
+
+    it("previews and queues group invite actions without running them", async () => {
+        const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+            const url = String(input);
+            if (url === "/phase1/group-invites/stats?limit=100") {
+                return ok({
+                    total: 1,
+                    by_status: { approved: 1 },
+                    by_account: [{ account_id: "bot_1", total: 1, approved: 1 }],
+                    recent: [{ action_id: "old_invite", type: "invite_group", status: "approved" }],
+                });
+            }
+            if (url === "/phase1/group-invites/batch" && init?.method === "POST") {
+                const body = JSON.parse(String(init.body));
+                expect(body).toMatchObject({
+                    account_id: "bot_1",
+                    target_group_id: "tg_existing",
+                    uids: ["111", "222", "333"],
+                    limit: 2,
+                    delay_ms: 60000,
+                    jitter_ms: 15000,
+                    campaign_id: "group_invite_june",
+                    run: false,
+                });
+
+                if (body.dry_run) {
+                    return ok({
+                        mode: "dry_run",
+                        requested: 3,
+                        selected: 2,
+                        source: "uids",
+                        target_group_id: "tg_existing",
+                        uids: ["111", "222"],
+                        rate_limit: {
+                            delay_ms: 60000,
+                            jitter_ms: 15000,
+                            daily_limit: 20,
+                            remaining_today: 18,
+                        },
+                    });
+                }
+
+                return ok({
+                    requested: 3,
+                    enqueued: 2,
+                    source: "uids",
+                    target_group_id: "tg_existing",
+                    actions: [
+                        {
+                            action_id: "act_group_invite",
+                            type: "invite_group",
+                            status: "approved",
+                            account_id: "bot_1",
+                            campaign_id: "group_invite_june",
+                            target_type: "user",
+                            target_id: "111",
+                        },
+                    ],
+                    executed: [],
+                    rate_limit: {
+                        delay_ms: 60000,
+                        jitter_ms: 15000,
+                        daily_limit: 20,
+                        remaining_today: 18,
+                    },
+                });
+            }
+            if (url === "/phase1/action-queue") {
+                return ok([
+                    {
+                        action_id: "act_group_invite",
+                        type: "invite_group",
+                        status: "approved",
+                        account_id: "bot_1",
+                        campaign_id: "group_invite_june",
+                        target_type: "user",
+                        target_id: "111",
+                    },
+                    {
+                        action_id: "act_post",
+                        type: "post_group",
+                        status: "approved",
+                        account_id: "bot_1",
+                        campaign_id: "post_june",
+                        target_type: "group",
+                        target_id: "gid_1",
+                    },
+                ]);
+            }
+            if (url.includes("/run-next")) {
+                throw new Error(`Group invite workflow must not run actions: ${url}`);
+            }
+            return ok([]);
+        });
+        vi.stubGlobal("fetch", fetchMock);
+
+        const user = userEvent.setup();
+        render(<CampaignPage />);
+
+        await user.click(screen.getByRole("button", { name: /Mời nhóm/i }));
+        expect(await screen.findByRole("heading", { name: "Mời nhóm" })).toBeInTheDocument();
+        fireEvent.change(screen.getByLabelText("Tài khoản mời"), { target: { value: "bot_1" } });
+        fireEvent.change(screen.getByLabelText("ID nhóm đích"), { target: { value: "tg_existing" } });
+        fireEvent.change(screen.getByLabelText("UID cần mời"), { target: { value: "111\n222\n333" } });
+        fireEvent.change(screen.getByLabelText("Giới hạn"), { target: { value: "2" } });
+        fireEvent.change(screen.getByLabelText("Campaign mời nhóm"), { target: { value: "group_invite_june" } });
+
+        await user.click(screen.getByRole("button", { name: "Xem thử mời nhóm" }));
+        expect(await screen.findByText(/Xem thử OK: chọn 2\/3 UID/i)).toBeInTheDocument();
+        await user.click(screen.getByRole("button", { name: "Tạo queue mời nhóm" }));
+        expect(await screen.findByText(/Đã tạo 2 action invite_group approved/i)).toBeInTheDocument();
+        await user.click(screen.getByRole("button", { name: /Mở hàng đợi invite_group/i }));
+
+        expect(await screen.findByRole("heading", { name: "Hàng đợi/Kiểm lỗi" })).toBeInTheDocument();
+        expect(screen.getByLabelText(/Campaign ID/i)).toHaveValue("group_invite_june");
+        expect(screen.getByLabelText(/Lọc loại/i)).toHaveValue("invite_group");
+        expect(screen.getByLabelText(/Lọc trạng thái/i)).toHaveValue("approved");
+        await waitFor(() => {
+            expect(screen.getByText("act_group_invite")).toBeInTheDocument();
+        });
+        expect(screen.queryByText("act_post")).not.toBeInTheDocument();
+        expect(fetchMock).not.toHaveBeenCalledWith(expect.stringContaining("/run-next"), expect.anything());
     });
 
     it("opens the queue workbench filtered to a created message campaign", async () => {

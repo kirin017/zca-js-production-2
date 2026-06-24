@@ -4,6 +4,75 @@ Current source of truth: use the latest dated section first. Older sections are 
 browser evidence has been moved to `docs/archive/frontend-qa-legacy/` so `docs/frontend-qa/` can hold only current QA
 artifacts.
 
+## UI Next Group Invite Queue
+
+Date: 2026-06-24
+
+## Request Summary
+
+Continue integrating legacy Campaign operations into `/ui-next` by adding the old `Mời vào nhóm hiện có` batch workflow
+as a safe preview-and-queue screen.
+
+## Implementation Summary
+
+- Added a new Campaign goal: `Mời nhóm`.
+- Added typed API helpers for `GET /phase1/group-invites/stats?limit=100` and
+  `POST /phase1/group-invites/batch`.
+- Added `GroupInviteWorkbench` for account ID, target group ID, optional scanned source group, manual UIDs, limit,
+  delay, jitter, campaign ID, dry-run preview, and queue creation.
+- Forced `run: false` from the UI so the workbench creates approved `invite_group` queue actions but does not execute
+  real invites.
+- Added a queue handoff button that opens `Hàng đợi/Kiểm lỗi` filtered to the returned campaign, `invite_group`, and
+  returned status.
+
+## Files Changed
+
+- `ui-next/src/features/campaigns/CampaignPage.tsx`
+- `ui-next/src/features/campaigns/CampaignPage.test.tsx`
+- `ui-next/src/features/campaigns/GoalCards.tsx`
+- `ui-next/src/features/campaigns/campaignApi.ts`
+- `ui-next/src/features/campaigns/campaignApi.test.ts`
+- `ui-next/src/features/campaigns/campaignTypes.ts`
+- `ui-next/src/features/campaigns/workbenches/GroupInviteWorkbench.tsx`
+- `docs/FRONTEND_AUDIT.md`
+- `docs/FRONTEND_FINAL_REPORT.md`
+- `docs/frontend-qa/ui-next-group-invites-desktop-1440.png`
+- `docs/frontend-qa/ui-next-group-invites-tablet-768.png`
+- `docs/frontend-qa/ui-next-group-invites-mobile-390.png`
+
+## Validation Status
+
+- TDD failed first because `campaignApi.groupInviteBatch` did not exist.
+- TDD failed first because Campaign had no `Mời nhóm` goal/workbench.
+- Focused group invite API regression passed.
+- Focused Campaign group invite workflow regression passed.
+- Campaign feature tests passed with 9 files and 68 tests.
+- Full UI Next tests passed with 29 files and 201 tests.
+- `npm --prefix ui-next run build` passed, including UI Next typecheck.
+- `bun run lint` passed.
+- `bun run build` passed.
+- `GET http://localhost:3324/ui-next` returned 200.
+
+## Browser QA Evidence
+
+- Route checked: `http://localhost:3324/ui-next?qa=group-invites-2026-06-24`.
+- Browser MCP opened `/ui-next`, selected `Mời nhóm`, and captured desktop, tablet, and mobile screenshots.
+- The goal card, form labels, primary buttons, stats badges, and recent `invite_group` table rendered on 1440x900,
+  768x1024, and 390x844.
+- No real group invite was sent during browser QA. Route side-effect safety is covered by automated tests that fail if
+  the workflow calls `run-next` or sends `run: true`.
+- Screenshot evidence:
+  - `docs/frontend-qa/ui-next-group-invites-desktop-1440.png`
+  - `docs/frontend-qa/ui-next-group-invites-tablet-768.png`
+  - `docs/frontend-qa/ui-next-group-invites-mobile-390.png`
+
+## Known Limitations
+
+- Browser MCP in this session did not expose route interception or console inspection, so side-effect and console checks
+  are covered by automated tests and build/lint rather than a live intercepted browser run.
+- The recent invite table can be wider than the mobile viewport and relies on the existing table wrapper scrolling
+  pattern used by the rest of Campaign.
+
 ## UI Next Source Group Bulk Import
 
 Date: 2026-06-24

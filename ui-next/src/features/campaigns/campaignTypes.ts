@@ -1,4 +1,4 @@
-export type CampaignGoalId = "source-groups" | "invites" | "post" | "messages" | "queue";
+export type CampaignGoalId = "source-groups" | "invites" | "group-invites" | "post" | "messages" | "queue";
 
 export type Phase1Dashboard = {
     accounts?: unknown[];
@@ -113,6 +113,50 @@ export type ActionQueueCreateRequest = {
 export type ActionQueueUpdateRequest = Partial<
     Pick<ActionQueueItem, "account_id" | "target_type" | "target_id" | "campaign_id" | "template_id" | "payload">
 >;
+
+export type GroupInviteBatchRequest = {
+    account_id: string;
+    target_group_id: string;
+    source_group_id?: string;
+    uids?: string[];
+    limit?: number;
+    delay_ms?: number;
+    jitter_ms?: number;
+    campaign_id?: string;
+    dry_run?: boolean;
+    run?: boolean;
+};
+
+export type GroupInviteBatchResult = {
+    mode?: "dry_run";
+    requested?: number;
+    selected?: number;
+    enqueued?: number;
+    source?: string;
+    target_group_id?: string;
+    source_group_id?: string;
+    uids?: string[];
+    actions?: ActionQueueItem[];
+    executed?: unknown[];
+    rate_limit?: {
+        delay_ms?: number;
+        jitter_ms?: number;
+        min_delay_ms?: number;
+        daily_limit?: number;
+        remaining_today?: number;
+    };
+};
+
+export type GroupInviteStats = {
+    total?: number;
+    pending?: number;
+    running?: number;
+    success?: number;
+    failed?: number;
+    by_status?: Record<string, number>;
+    accounts?: Array<Record<string, unknown>>;
+    recent?: Array<Record<string, unknown>>;
+};
 
 export type QueueWorkbenchFilters = {
     status?: string;
