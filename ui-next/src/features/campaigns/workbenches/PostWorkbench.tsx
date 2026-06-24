@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { CalendarClock, Library, ListChecks, ListPlus, RefreshCcw, Save, WandSparkles } from "lucide-react";
+import { CalendarClock, Library, ListChecks, ListPlus, Pencil, RefreshCcw, Save, WandSparkles, X } from "lucide-react";
 import { ApiError } from "../../../shared/api/client";
 import { Badge, Button, Panel } from "../../../shared/ui";
 import { campaignApi } from "../campaignApi";
@@ -8,6 +8,7 @@ import type {
     ContentReviewBatchResult,
     ContentReviewCellUpdate,
     ContentReviewLibraryItem,
+    ContentReviewLibraryUpdate,
     InviteSourceGroup,
     QueueWorkbenchFilters,
     TemplateWorkbookGroup,
@@ -329,13 +330,17 @@ export function PostWorkbench({ onOpenQueueReview }: PostWorkbenchProps) {
     const [contentReviewMessage, setContentReviewMessage] = useState("Paste rows copied from Google Sheet.");
     const [contentReviewResult, setContentReviewResult] = useState<ContentReviewBatchResult | undefined>();
     const [contentLibrary, setContentLibrary] = useState<ContentReviewLibraryItem[]>([]);
+    const [contentLibraryEditId, setContentLibraryEditId] = useState("");
+    const [contentLibraryEditDraft, setContentLibraryEditDraft] = useState<ContentReviewLibraryUpdate>({});
     const [writeBack, setWriteBack] = useState(false);
     const [webhookUrl, setWebhookUrl] = useState("");
     const [spreadsheetId, setSpreadsheetId] = useState("");
     const [sheetName, setSheetName] = useState("Content Review");
     const [contentScheduleDate, setContentScheduleDate] = useState("");
     const [contentScheduleSearch, setContentScheduleSearch] = useState("");
-    const [contentReviewBusy, setContentReviewBusy] = useState<"generate" | "finalize" | "library" | undefined>();
+    const [contentReviewBusy, setContentReviewBusy] = useState<
+        "generate" | "finalize" | "library" | "library-save" | undefined
+    >();
 
     const draftUnresolved = unresolvedTemplateTokens(draft);
     const parsedPostTemplateRows = useMemo(() => parseTemplateRowsText(postTemplateRowsText), [postTemplateRowsText]);
@@ -354,6 +359,10 @@ export function PostWorkbench({ onOpenQueueReview }: PostWorkbenchProps) {
             return true;
         });
     }, [contentReviewSchedule, contentScheduleDate, contentScheduleSearch]);
+    const editingContentItem = useMemo(
+        () => contentReviewSchedule.find((item) => item.content_id === contentLibraryEditId),
+        [contentLibraryEditId, contentReviewSchedule],
+    );
     const workbookGroupOptions = useMemo(() => workbookGroups(workbookPlan), [workbookPlan]);
     const selectedWorkbookGroup = useMemo(
         () =>
@@ -691,6 +700,69 @@ export function PostWorkbench({ onOpenQueueReview }: PostWorkbenchProps) {
             const library = await campaignApi.contentReviewLibrary();
             setContentLibrary(library);
             setContentReviewMessage(`Loaded ${library.length} saved content item${library.length === 1 ? "" : "s"}.`);
+        } catch (error) {
+            setContentReviewMessage(errorMessage(error));
+        } finally {
+            setContentReviewBusy(undefined);
+        }
+    }
+
+    function startEditingContentItem(item: ContentReviewLibraryItem) {
+        setContentLibraryEditId(item.content_id);
+        setContentLibraryEditDraft({
+            post_date: item.post_date ?? "",
+            post_time: item.post_time ?? "",
+            target_group_name: item.target_group_name ?? "",
+            target_group_link: item.target_group_link ?? "",
+            target_audience_note: item.target_audience_note ?? "",
+            generated_content: item.generated_content ?? "",
+            review_note: item.review_note ?? "",
+        });
+    }
+
+    function updateContentLibraryEditDraft<K extends keyof ContentReviewLibraryUpdate>(
+        key: K,
+        value: NonNullable<ContentReviewLibraryUpdate[K]>,
+    ) {
+        setContentLibraryEditDraft((current) => ({ ...current, [key]: value }));
+    }
+
+    function replaceContentLibraryItem(item: ContentReviewLibraryItem) {
+        setContentLibrary((current) => current.map((existing) => (existing.content_id === item.content_id ? item : existing)));
+        setContentLibraryEditDraft({
+            post_date: item.post_date ?? "",
+            post_time: item.post_time ?? "",
+            target_group_name: item.target_group_name ?? "",
+            target_group_link: item.target_group_link ?? "",
+            target_audience_note: item.target_audience_note ?? "",
+            generated_content: item.generated_content ?? "",
+            review_note: item.review_note ?? "",
+        });
+    }
+
+    async function saveContentLibraryEdit() {
+        if (!contentLibraryEditId) return;
+
+        const body: ContentReviewLibraryUpdate = {
+            post_date: contentLibraryEditDraft.post_date?.trim() ?? "",
+            post_time: contentLibraryEditDraft.post_time?.trim() ?? "",
+            target_group_name: contentLibraryEditDraft.target_group_name?.trim() ?? "",
+            target_group_link: contentLibraryEditDraft.target_group_link?.trim() ?? "",
+            target_audience_note: contentLibraryEditDraft.target_audience_note?.trim() ?? "",
+            generated_content: contentLibraryEditDraft.generated_content?.trim() ?? "",
+            review_note: contentLibraryEditDraft.review_note?.trim() ?? "",
+        };
+
+        if (!body.post_date || !body.post_time || !body.target_group_name || !body.generated_content) {
+            setContentReviewMessage("Saved content needs date, time, target group, and content before saving.");
+            return;
+        }
+
+        setContentReviewBusy("library-save");
+        try {
+            const saved = await campaignApi.updateContentReviewItem(contentLibraryEditId, body);
+            replaceContentLibraryItem(saved);
+            setContentReviewMessage(`Saved content updated: ${saved.content_id}.`);
         } catch (error) {
             setContentReviewMessage(errorMessage(error));
         } finally {
@@ -1191,6 +1263,106 @@ export function PostWorkbench({ onOpenQueueReview }: PostWorkbenchProps) {
                                     Xóa lọc
                                 </Button>
                             </div>
+                            {editingContentItem ? (
+                                <div className="content-review-edit-panel" aria-label="Edit saved content">
+                                    <header>
+                                        <div>
+                                            <p className="eyebrow">Saved content</p>
+                                            <h3>{editingContentItem.content_id}</h3>
+                                        </div>
+                                        <Button
+                                            variant="ghost"
+                                            icon={<X size={16} />}
+                                            onClick={() => {
+                                                setContentLibraryEditId("");
+                                                setContentLibraryEditDraft({});
+                                            }}
+                                            disabled={contentReviewBusy === "library-save"}
+                                        >
+                                            Close edit
+                                        </Button>
+                                    </header>
+                                    <div className="content-review-edit-grid">
+                                        <label>
+                                            Saved post date
+                                            <input
+                                                type="date"
+                                                value={contentLibraryEditDraft.post_date ?? ""}
+                                                onChange={(event) =>
+                                                    updateContentLibraryEditDraft("post_date", event.target.value)
+                                                }
+                                            />
+                                        </label>
+                                        <label>
+                                            Saved post time
+                                            <input
+                                                type="time"
+                                                value={contentLibraryEditDraft.post_time ?? ""}
+                                                onChange={(event) =>
+                                                    updateContentLibraryEditDraft("post_time", event.target.value)
+                                                }
+                                            />
+                                        </label>
+                                        <label>
+                                            Saved target group
+                                            <input
+                                                value={contentLibraryEditDraft.target_group_name ?? ""}
+                                                onChange={(event) =>
+                                                    updateContentLibraryEditDraft("target_group_name", event.target.value)
+                                                }
+                                            />
+                                        </label>
+                                        <label>
+                                            Saved target link
+                                            <input
+                                                value={contentLibraryEditDraft.target_group_link ?? ""}
+                                                onChange={(event) =>
+                                                    updateContentLibraryEditDraft("target_group_link", event.target.value)
+                                                }
+                                            />
+                                        </label>
+                                    </div>
+                                    <label>
+                                        Saved audience note
+                                        <input
+                                            value={contentLibraryEditDraft.target_audience_note ?? ""}
+                                            onChange={(event) =>
+                                                updateContentLibraryEditDraft("target_audience_note", event.target.value)
+                                            }
+                                        />
+                                    </label>
+                                    <label>
+                                        Saved content body
+                                        <textarea
+                                            value={contentLibraryEditDraft.generated_content ?? ""}
+                                            onChange={(event) =>
+                                                updateContentLibraryEditDraft("generated_content", event.target.value)
+                                            }
+                                            rows={5}
+                                        />
+                                    </label>
+                                    <label>
+                                        Saved review note
+                                        <textarea
+                                            value={contentLibraryEditDraft.review_note ?? ""}
+                                            onChange={(event) =>
+                                                updateContentLibraryEditDraft("review_note", event.target.value)
+                                            }
+                                            rows={3}
+                                        />
+                                    </label>
+                                    <div className="button-row content-review-edit-actions">
+                                        <Button
+                                            variant="primary"
+                                            icon={<Save size={16} />}
+                                            onClick={saveContentLibraryEdit}
+                                            disabled={contentReviewBusy === "library-save"}
+                                        >
+                                            Save saved content
+                                        </Button>
+                                    </div>
+                                </div>
+                            ) : null}
                             {filteredContentReviewSchedule.length ? (
                                 <div className="data-table-wrap">
                                     <table className="data-table content-review-table content-review-schedule-table">
@@ -1236,13 +1408,22 @@ export function PostWorkbench({ onOpenQueueReview }: PostWorkbenchProps) {
                                                     </td>
                                                     <td>{formatSavedAt(item.saved_at)}</td>
                                                     <td>
-                                                        <Button
-                                                            icon={<ListPlus size={16} />}
-                                                            onClick={() => applyContentToPostQueue(item)}
-                                                            aria-label={`Dùng nội dung ${item.content_id}`}
-                                                        >
-                                                            Dùng nội dung
-                                                        </Button>
+                                                        <div className="table-action-row">
+                                                            <Button
+                                                                icon={<Pencil size={16} />}
+                                                                onClick={() => startEditingContentItem(item)}
+                                                                aria-label={`Sửa nội dung ${item.content_id}`}
+                                                            >
+                                                                Sửa
+                                                            </Button>
+                                                            <Button
+                                                                icon={<ListPlus size={16} />}
+                                                                onClick={() => applyContentToPostQueue(item)}
+                                                                aria-label={`Dùng nội dung ${item.content_id}`}
+                                                            >
+                                                                Dùng nội dung
+                                                            </Button>
+                                                        </div>
                                                     </td>
                                                 </tr>
                                             ))}

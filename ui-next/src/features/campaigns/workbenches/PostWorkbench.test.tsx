@@ -224,6 +224,72 @@ describe("PostWorkbench", () => {
         expect(screen.queryByText("content_plain")).not.toBeInTheDocument();
     });
 
+    it("edits a saved content review item before queueing", async () => {
+        const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+            const url = String(input);
+            if (url === "/content-review/library" && (!init || init.method === "GET")) {
+                return ok([
+                    {
+                        content_id: "content_review_1",
+                        post_date: "2026-06-24",
+                        post_time: "09:30",
+                        target_group_name: "Nhom Sang",
+                        target_group_link: "https://zalo.me/g/sang",
+                        target_audience_note: "Me bim",
+                        generated_content: "Ban cu can sua.",
+                        review_note: "Can MKT check",
+                        saved_at: "2026-06-23T07:00:00.000Z",
+                    },
+                ]);
+            }
+            if (url === "/content-review/library/content_review_1" && init?.method === "PATCH") {
+                expect(JSON.parse(String(init.body))).toEqual({
+                    post_date: "2026-06-25",
+                    post_time: "15:30",
+                    target_group_name: "Nhom Chieu",
+                    target_group_link: "https://zalo.me/g/chieu",
+                    target_audience_note: "Me bim sau gio lam",
+                    generated_content: "Ban MKT da sua.",
+                    review_note: "Da check lan 2",
+                });
+                return ok({
+                    content_id: "content_review_1",
+                    post_date: "2026-06-25",
+                    post_time: "15:30",
+                    target_group_name: "Nhom Chieu",
+                    target_group_link: "https://zalo.me/g/chieu",
+                    target_audience_note: "Me bim sau gio lam",
+                    generated_content: "Ban MKT da sua.",
+                    review_note: "Da check lan 2",
+                    saved_at: "2026-06-23T07:00:00.000Z",
+                    updated_at: "2026-06-24T08:00:00.000Z",
+                });
+            }
+            return ok({ rows: [], counts: { generated: 0, saved: 0, skipped: 0, errors: 0 }, updates: [] });
+        });
+        vi.stubGlobal("fetch", fetchMock);
+
+        const user = userEvent.setup();
+        render(<PostWorkbench />);
+
+        await user.click(screen.getByRole("button", { name: /Load library/i }));
+        await user.click(await screen.findByRole("button", { name: "Sửa nội dung content_review_1" }));
+
+        fireEvent.change(screen.getByLabelText("Saved post date"), { target: { value: "2026-06-25" } });
+        fireEvent.change(screen.getByLabelText("Saved post time"), { target: { value: "15:30" } });
+        fireEvent.change(screen.getByLabelText("Saved target group"), { target: { value: "Nhom Chieu" } });
+        fireEvent.change(screen.getByLabelText("Saved target link"), { target: { value: "https://zalo.me/g/chieu" } });
+        fireEvent.change(screen.getByLabelText("Saved audience note"), { target: { value: "Me bim sau gio lam" } });
+        fireEvent.change(screen.getByLabelText("Saved content body"), { target: { value: "Ban MKT da sua." } });
+        fireEvent.change(screen.getByLabelText("Saved review note"), { target: { value: "Da check lan 2" } });
+        await user.click(screen.getByRole("button", { name: "Save saved content" }));
+
+        expect(await screen.findByText(/Saved content updated: content_review_1\./)).toBeInTheDocument();
+        expect(screen.getByText("2026-06-25 · 15:30")).toBeInTheDocument();
+        expect(screen.getAllByText("Ban MKT da sua.").length).toBeGreaterThan(0);
+        expect(screen.getAllByText("Da check lan 2").length).toBeGreaterThan(0);
+    });
+
     it("applies saved content to the group post queue composer", async () => {
         const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
             const url = String(input);

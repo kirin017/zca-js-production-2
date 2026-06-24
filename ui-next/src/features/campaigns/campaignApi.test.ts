@@ -194,6 +194,48 @@ describe("campaignApi", () => {
         expect(library[0]?.content_id).toBe("content_review_1");
     });
 
+    it("updates a saved content review library item", async () => {
+        const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+            if (String(input) === "/content-review/library/content_review_1") {
+                expect(init).toMatchObject({ method: "PATCH" });
+                expect(JSON.parse(String(init?.body))).toEqual({
+                    post_date: "2026-06-25",
+                    post_time: "15:30",
+                    generated_content: "Ban MKT da sua.",
+                    review_note: "Da check lan 2",
+                });
+                return new Response(
+                    JSON.stringify({
+                        ok: true,
+                        data: {
+                            content_id: "content_review_1",
+                            post_date: "2026-06-25",
+                            post_time: "15:30",
+                            target_group_name: "Nhom A",
+                            generated_content: "Ban MKT da sua.",
+                            review_note: "Da check lan 2",
+                            saved_at: "2026-06-23T07:00:00.000Z",
+                            updated_at: "2026-06-24T08:00:00.000Z",
+                        },
+                    }),
+                );
+            }
+
+            return new Response(JSON.stringify({ ok: true, data: {} }));
+        });
+        vi.stubGlobal("fetch", fetchMock);
+
+        const saved = await campaignApi.updateContentReviewItem("content_review_1", {
+            post_date: "2026-06-25",
+            post_time: "15:30",
+            generated_content: "Ban MKT da sua.",
+            review_note: "Da check lan 2",
+        });
+
+        expect(saved.updated_at).toBe("2026-06-24T08:00:00.000Z");
+        expect(saved.generated_content).toBe("Ban MKT da sua.");
+    });
+
     it("dry-runs a message campaign without enqueueing actions", async () => {
         const fetchMock = vi.fn(
             async () =>

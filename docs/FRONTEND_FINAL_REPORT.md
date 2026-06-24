@@ -4,6 +4,67 @@ Current source of truth: use the latest dated section first. Older sections are 
 browser evidence has been moved to `docs/archive/frontend-qa-legacy/` so `docs/frontend-qa/` can hold only current QA
 artifacts.
 
+## UI Next Content Library Edit
+
+Date: 2026-06-24
+
+## Request Summary
+
+Continue integrating the old/new UI workflow by letting Marketing edit saved generated post content and its date/time
+inside `/ui-next` before queueing a real group post.
+
+## Implementation Summary
+
+- Added `PATCH /content-review/library/:id` to update saved content review items while preserving source excerpt,
+  source row, content id, and original `saved_at`.
+- Added validation for missing items, empty request bodies, and empty required fields such as generated content.
+- Added `campaignApi.updateContentReviewItem()` and the `ContentReviewLibraryUpdate` type.
+- Added an inline saved-content edit form in Campaign -> Đăng bài with fields for date, time, group, link, audience
+  note, generated content, and review note.
+- Kept the operation review-only: saving a library edit does not create, approve, run, or post queue actions.
+
+## Files Changed
+
+- `server/src/routes/content-review.ts`
+- `scripts/check-content-review-routes.ts`
+- `ui-next/src/features/campaigns/campaignApi.ts`
+- `ui-next/src/features/campaigns/campaignApi.test.ts`
+- `ui-next/src/features/campaigns/campaignTypes.ts`
+- `ui-next/src/features/campaigns/workbenches/PostWorkbench.tsx`
+- `ui-next/src/features/campaigns/workbenches/PostWorkbench.test.tsx`
+- `ui-next/src/styles.css`
+- `docs/FRONTEND_AUDIT.md`
+- `docs/FRONTEND_FINAL_REPORT.md`
+- `docs/frontend-qa/ui-next-content-library-edit-desktop-1440.png`
+- `docs/frontend-qa/ui-next-content-library-edit-tablet-768.png`
+- `docs/frontend-qa/ui-next-content-library-edit-mobile-390.png`
+
+## Validation Status
+
+- TDD failed first because `campaignApi.updateContentReviewItem`, `PATCH /content-review/library/:id`, and the saved
+  content edit controls did not exist.
+- Focused campaign tests passed with 2 files and 30 tests.
+- `node --experimental-strip-types scripts/check-content-review-routes.ts` passed and covered finalize, library update,
+  empty generated content 400, missing content 404, and library listing.
+- `npm --prefix ui-next run build` passed.
+- Browser QA passed at 1440x900, 768x1024, and 390x844 against a temporary server on
+  `http://localhost:3338/ui-next` with no horizontal page overflow and no console warnings/errors.
+
+## Browser QA Evidence
+
+- Route checked: `http://localhost:3338/ui-next?qa=content-library-edit-*` -> Campaign -> `Đăng bài`.
+- Verified saved content library load, edit form open, date/time/group/link/audience/content/note edit, save, live API
+  persistence, and refreshed schedule row.
+- Screenshot evidence:
+  - `docs/frontend-qa/ui-next-content-library-edit-desktop-1440.png`
+  - `docs/frontend-qa/ui-next-content-library-edit-tablet-768.png`
+  - `docs/frontend-qa/ui-next-content-library-edit-mobile-390.png`
+
+## Known Limitations
+
+- Marketing can now correct saved generated posts before queueing them.
+- Bulk editing, per-item approval status labels, and calendar-style drag scheduling remain out of scope for this slice.
+
 ## UI Next Tools Shared Dataset Column Management
 
 Date: 2026-06-24

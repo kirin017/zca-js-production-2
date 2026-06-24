@@ -1577,6 +1577,39 @@ textarea {
     margin-bottom: 10px;
 }
 
+.content-review-edit-panel {
+    display: grid;
+    gap: 12px;
+    margin-bottom: 12px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.03);
+    padding: 12px;
+}
+
+.content-review-edit-panel header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.content-review-edit-panel h3 {
+    margin: 0;
+    font-size: 14px;
+}
+
+.content-review-edit-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+}
+
+.content-review-edit-actions {
+    justify-content: flex-end;
+}
+
 .message-campaign-limits {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -2846,6 +2879,14 @@ textarea {
 
     .content-review-schedule-filters {
         grid-template-columns: 1fr;
+    }
+
+    .content-review-edit-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .content-review-edit-actions .ui-button {
+        width: 100%;
     }
 
     .post-queue-grid {

@@ -1,7 +1,7 @@
 import { Hono, type Context } from "hono";
 import { z } from "zod";
 import type { SaveContentReviewItemInput, StoredContentReviewItem } from "../store.ts";
-import { loadContentReviewItems, saveContentReviewItem } from "../store.ts";
+import { getContentReviewItem, loadContentReviewItems, saveContentReviewItem } from "../store.ts";
 import type { ContentReviewGenerator } from "../content-review/types.ts";
 import {
     createLlmContentReviewGenerator,
@@ -31,6 +31,16 @@ const RowsBodySchema = z.object({
     sheet: SheetWriteSchema.optional(),
 });
 
+const LibraryPatchSchema = z.object({
+    post_date: z.string().trim().min(1).optional(),
+    post_time: z.string().trim().min(1).optional(),
+    target_group_name: z.string().trim().min(1).optional(),
+    target_group_link: z.string().trim().optional(),
+    target_audience_note: z.string().trim().optional(),
+    generated_content: z.string().trim().min(1).optional(),
+    review_note: z.string().trim().optional(),
+});
+
 type ContentReviewRouteDeps = {
     generator: ContentReviewGenerator;
     saveItem: (input: SaveContentReviewItemInput) => StoredContentReviewItem;
@@ -51,6 +61,33 @@ async function readRowsBody(c: Context) {
     }
 
     return { ok: true as const, data: parsed.data };
+}
+
+async function readLibraryPatchBody(c: Context) {
+    let body: unknown;
+    try {
+        body = await c.req.json();
+    } catch {
+        return { ok: false as const, response: c.json({ ok: false, error: "Invalid JSON body" }, 400) };
+    }
+
+    const parsed = LibraryPatchSchema.safeParse(body);
+    if (!parsed.success) {
+        return { ok: false as const, response: c.json({ ok: false, error: parsed.error.flatten() }, 400) };
+    }
+    if (!Object.keys(parsed.data).length) {
+        return { ok: false as const, response: c.json({ ok: false, error: "At least one library field is required" }, 400) };
+    }
+
+    return { ok: true as const, data: parsed.data };
+}
+
+function patchValue<T extends Record<string, unknown>, K extends keyof T>(
+    patch: T,
+    key: K,
+    fallback: T[K] | undefined,
+) {
+    return Object.prototype.hasOwnProperty.call(patch, key) ? patch[key] : fallback;
 }
 
 export function createContentReviewRouter(deps: Partial<ContentReviewRouteDeps> = {}) {
@@ -125,6 +162,32 @@ export function createContentReviewRouter(deps: Partial<ContentReviewRouteDeps> 
 
     app.get("/library", (c) => {
         return c.json({ ok: true, data: loadContentReviewItems() });
+    });
+
+    app.patch("/library/:id", async (c) => {
+        const body = await readLibraryPatchBody(c);
+        if (!body.ok) return body.response;
+
+        const existing = getContentReviewItem(c.req.param("id"));
+        if (!existing) return c.json({ ok: false, error: "Content review item not found" }, 404);
+
+        const updated = saveItem({
+            content_id: existing.content_id,
+            post_date: patchValue(body.data, "post_date", existing.post_date) ?? existing.post_date,
+            post_time: patchValue(body.data, "post_time", existing.post_time) ?? existing.post_time,
+            target_group_name:
+                patchValue(body.data, "target_group_name", existing.target_group_name) ?? existing.target_group_name,
+            target_group_link: patchValue(body.data, "target_group_link", existing.target_group_link),
+            target_audience_note: patchValue(body.data, "target_audience_note", existing.target_audience_note),
+            generated_content:
+                patchValue(body.data, "generated_content", existing.generated_content) ?? existing.generated_content,
+            source_post_excerpt: existing.source_post_excerpt,
+            source_sheet_row_number: existing.source_sheet_row_number,
+            review_note: patchValue(body.data, "review_note", existing.review_note),
+            saved_at: existing.saved_at,
+        });
+
+        return c.json({ ok: true, data: updated });
     });
 
     return app;

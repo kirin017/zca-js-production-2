@@ -3,6 +3,32 @@
 This file satisfies the local frontend audit skill requirement. Current guidance is kept in this file and
 `docs/DESIGN_SYSTEM_NOTES.md`; superseded frontend reports were moved to `docs/archive/legacy-reports/`.
 
+## UI Next Content Library Edit Addendum
+
+Date: 2026-06-24
+
+Requested scope: continue making `/ui-next` usable for Marketing review by letting reviewers correct saved generated
+post content and schedule metadata before queueing a real group post.
+
+Current state:
+
+- `/ui-next` Campaign -> Đăng bài can load saved content review items as a posting schedule, filter by date/search,
+  and apply a saved item to the post queue composer.
+- Saved content items cannot be corrected after finalization without going back to the source Sheet or editing store data.
+- Marketing needs to adjust post date, time, target group, audience note, final content, and review note before handing
+  the content to queue review.
+
+Implementation direction:
+
+- Add `PATCH /content-review/library/:id` for review-safe metadata/content updates with 404 on missing ids and 400 on
+  invalid empty required content.
+- Add a typed `campaignApi.updateContentReviewItem()` wrapper.
+- Add an inline saved-content edit form in PostWorkbench next to the posting schedule table.
+- Keep the flow review-only: saving updates the content library; it must not create, approve, run, or post queue
+  actions.
+- Verify route persistence, UI edit/save state, table refresh, API-backed data, console health, and responsive layout at
+  1440x900, 768x1024, and 390x844.
+
 ## UI Next Tools Shared Dataset Column Management Addendum
 
 Date: 2026-06-24

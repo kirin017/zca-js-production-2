@@ -161,6 +161,19 @@ export type ContentReviewLibraryItem = {
     updated_at?: string;
 };
 
+export type ContentReviewLibraryUpdate = Partial<
+    Pick<
+        ContentReviewLibraryItem,
+        | "post_date"
+        | "post_time"
+        | "target_group_name"
+        | "target_group_link"
+        | "target_audience_note"
+        | "generated_content"
+        | "review_note"
+    >
+>;
+
 export type TemplateWorkbookMatchedGroup = {
     source_group_id?: string;
     source_group_name?: string;

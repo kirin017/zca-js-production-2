@@ -15,20 +15,6 @@ try {
     const router = createContentReviewRouter({
         generator: async (row) => `Ban viet moi cho ${row.targetGroupName}.`,
         writeUpdates: async () => ({ ok: true, status: 200, body: { updated: 2 } }),
-        saveItem: (input) => ({
-            content_id: "content_review_route_test",
-            post_date: input.post_date,
-            post_time: input.post_time,
-            target_group_name: input.target_group_name,
-            target_group_link: input.target_group_link,
-            target_audience_note: input.target_audience_note,
-            generated_content: input.generated_content,
-            source_post_excerpt: input.source_post_excerpt,
-            source_sheet_row_number: input.source_sheet_row_number,
-            review_note: input.review_note,
-            saved_at: "2026-06-23T10:00:00.000Z",
-            updated_at: "2026-06-23T10:00:00.000Z",
-        }),
     });
 
     let response = await router.request("/rows/generate", {
@@ -89,6 +75,43 @@ try {
     body = await json<{ counts?: { saved?: number }; updates?: unknown[] }>(response);
     assert.equal(body.ok, true);
     assert.equal(body.data?.counts?.saved, 1);
+    const contentId = (body.data as { rows?: Array<{ contentId?: string }> } | undefined)?.rows?.[0]?.contentId;
+    assert.equal(typeof contentId, "string");
+
+    response = await router.request(`/library/${encodeURIComponent(contentId ?? "")}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+            post_date: "2026-06-25",
+            post_time: "15:30",
+            target_group_name: "Nhom da sua",
+            generated_content: "Ban MKT da sua truoc khi dang.",
+            review_note: "Da check lan 2",
+        }),
+    });
+    assert.equal(response.status, 200);
+    body = await json<{ post_date?: string; post_time?: string; target_group_name?: string; generated_content?: string }>(
+        response,
+    );
+    assert.equal(body.ok, true);
+    assert.equal(body.data?.post_date, "2026-06-25");
+    assert.equal(body.data?.post_time, "15:30");
+    assert.equal(body.data?.target_group_name, "Nhom da sua");
+    assert.equal(body.data?.generated_content, "Ban MKT da sua truoc khi dang.");
+
+    response = await router.request(`/library/${encodeURIComponent(contentId ?? "")}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ generated_content: "" }),
+    });
+    assert.equal(response.status, 400);
+
+    response = await router.request("/library/missing_content", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ review_note: "No item" }),
+    });
+    assert.equal(response.status, 404);
 
     response = await router.request("/library");
     assert.equal(response.status, 200);

@@ -4,6 +4,7 @@ import type {
     ActionQueueItem,
     ContentReviewBatchResult,
     ContentReviewLibraryItem,
+    ContentReviewLibraryUpdate,
     ContentReviewRowsRequest,
     InviteCandidate,
     InviteSourceGroup,
@@ -118,6 +119,12 @@ export const campaignApi = {
         apiRequest<ContentReviewBatchResult>("/content-review/rows/finalize", { method: "POST", body }),
 
     contentReviewLibrary: () => apiRequest<ContentReviewLibraryItem[]>("/content-review/library"),
+
+    updateContentReviewItem: (contentId: string, body: ContentReviewLibraryUpdate) =>
+        apiRequest<ContentReviewLibraryItem>(`/content-review/library/${encodeURIComponent(contentId)}`, {
+            method: "PATCH",
+            body,
+        }),
 
     dryRunMessageCampaign: (body: MessageCampaignDryRunRequest) =>
         apiRequest<MessageCampaignDryRunResult>("/phase1/message-campaigns", {
