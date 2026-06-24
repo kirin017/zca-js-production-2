@@ -242,6 +242,69 @@ describe("ToolsPage", () => {
         expect(fetchMock.mock.calls.some(([url]) => String(url) === "/ui/tools/datasets")).toBe(true);
     });
 
+    it("loads shared datasets from the server review workspace", async () => {
+        const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+            const url = String(input);
+            if (url === "/accounts") return ok([account]);
+            if (url === "/openapi.json") return raw(openApi);
+            if (url === "/method-status") return ok({ getAllGroups: { status: "ok" }, getOwnId: { status: "ok" } });
+            if (url === "/ui/mcp/status") return ok({ bot1: { connected: false, toolCount: 0 } });
+            if (url === "/ui/tools/datasets" && (!init || init.method === "GET")) {
+                return ok([
+                    {
+                        id: "shared_dataset_1",
+                        accountId: "phase1",
+                        accountLabel: "Phase 1",
+                        method: "phase1_phoneLeads",
+                        title: "Khách SĐT",
+                        createdAt: "2026-06-24T00:00:00.000Z",
+                        publishedAt: "2026-06-24T00:01:00.000Z",
+                        columns: ["phone", "name"],
+                        rows: [{ phone: "0901000001", name: "Lead One" }],
+                    },
+                ]);
+            }
+            return ok([]);
+        });
+        vi.stubGlobal("fetch", fetchMock);
+
+        const user = userEvent.setup();
+        render(<App />);
+
+        await user.click(screen.getByRole("button", { name: "API/Công cụ" }));
+        await user.click(await screen.findByRole("button", { name: "Refresh shared datasets" }));
+
+        expect(await screen.findByText("Shared datasets loaded: 1.")).toBeInTheDocument();
+        expect(screen.getByText("Shared review datasets")).toBeInTheDocument();
+        const sharedDatasets = screen.getByLabelText("Shared datasets");
+        expect(within(sharedDatasets).getByText("Khách SĐT")).toBeInTheDocument();
+        expect(within(sharedDatasets).getByText(/1 rows · Phase 1/i)).toBeInTheDocument();
+        expect(screen.getByText("0901000001")).toBeInTheDocument();
+        expect(screen.getByText("Lead One")).toBeInTheDocument();
+    });
+
+    it("keeps the shared dataset panel usable when the server response is not an array", async () => {
+        const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+            const url = String(input);
+            if (url === "/accounts") return ok([account]);
+            if (url === "/openapi.json") return raw(openApi);
+            if (url === "/method-status") return ok({ getAllGroups: { status: "ok" }, getOwnId: { status: "ok" } });
+            if (url === "/ui/mcp/status") return ok({ bot1: { connected: false, toolCount: 0 } });
+            if (url === "/ui/tools/datasets" && (!init || init.method === "GET")) return ok({});
+            return ok([]);
+        });
+        vi.stubGlobal("fetch", fetchMock);
+
+        const user = userEvent.setup();
+        render(<App />);
+
+        await user.click(screen.getByRole("button", { name: "API/Công cụ" }));
+        await user.click(await screen.findByRole("button", { name: "Refresh shared datasets" }));
+
+        expect(await screen.findByText("Shared datasets loaded: 0.")).toBeInTheDocument();
+        expect(screen.getByText("No shared datasets loaded yet.")).toBeInTheDocument();
+    });
+
     it("loads the Phase 1 action queue as a local dataset", async () => {
         const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
             const url = String(input);

@@ -106,4 +106,36 @@ describe("toolsApi", () => {
             rows: [{ phone: "0901000001", name: "Lead One" }],
         });
     });
+
+    it("lists shared datasets from the server workspace", async () => {
+        const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+            const url = String(input);
+            if (url === "/ui/tools/datasets") {
+                expect(init).toMatchObject({ method: "GET" });
+                return ok([
+                    {
+                        id: "shared_1",
+                        accountId: "phase1",
+                        accountLabel: "Phase 1",
+                        method: "phase1_phoneLeads",
+                        title: "Khách SĐT",
+                        createdAt: "2026-06-24T00:00:00.000Z",
+                        publishedAt: "2026-06-24T00:01:00.000Z",
+                        columns: ["phone", "name"],
+                        rows: [{ phone: "0901000001", name: "Lead One" }],
+                    },
+                ]);
+            }
+            return ok({});
+        });
+        vi.stubGlobal("fetch", fetchMock);
+
+        await expect(toolsApi.sharedDatasets()).resolves.toMatchObject([
+            {
+                id: "shared_1",
+                title: "Khách SĐT",
+                rows: [{ phone: "0901000001", name: "Lead One" }],
+            },
+        ]);
+    });
 });

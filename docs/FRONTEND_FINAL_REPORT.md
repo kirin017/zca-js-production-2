@@ -6,6 +6,66 @@ artifacts.
 
 Date: 2026-06-23
 
+## UI Next Tools Shared Dataset Review
+
+Date: 2026-06-24
+
+## Request Summary
+
+Continue the shared dataset handoff by letting `/ui-next` load, inspect, and export datasets already published to the
+server-backed Tools review workspace.
+
+## Implementation Summary
+
+- Added `toolsApi.sharedDatasets()` for `GET /ui/tools/datasets`.
+- Added a `Shared review datasets` panel in Tools with explicit refresh, server dataset list, selected dataset preview,
+  and CSV download.
+- Updated Vite dev proxy so `/ui/tools/*` routes work when running `npm --prefix ui-next run dev`.
+- Added a runtime guard so non-array shared dataset payloads render an empty state instead of crashing the Tools module.
+- Kept the surface review-only. It does not approve, run, send, invite, post, create queue actions, or delete shared
+  server records.
+
+## Files Changed
+
+- `ui-next/src/features/tools/ToolsPage.tsx`
+- `ui-next/src/features/tools/ToolsPage.test.tsx`
+- `ui-next/src/features/tools/toolsApi.ts`
+- `ui-next/src/features/tools/toolsApi.test.ts`
+- `ui-next/src/test/viteConfig.test.ts`
+- `ui-next/vite.config.ts`
+- `docs/FRONTEND_AUDIT.md`
+- `docs/FRONTEND_FINAL_REPORT.md`
+- `docs/frontend-qa/ui-next-tools-shared-datasets-review-desktop-1440.png`
+- `docs/frontend-qa/ui-next-tools-shared-datasets-review-tablet-768.png`
+- `docs/frontend-qa/ui-next-tools-shared-datasets-review-mobile-390.png`
+
+## Validation Status
+
+- TDD failed first because `toolsApi.sharedDatasets`, `Refresh shared datasets`, and `/ui/tools` Vite proxy did not
+  exist.
+- Added and failed a crash-guard test with `TypeError: sharedDatasets.find is not a function`, then normalized non-array
+  responses and passed it.
+- Focused Tools/config tests passed with 3 files and 17 tests.
+- Full `ui-next` tests passed with 29 files and 170 tests.
+- `npm --prefix ui-next run build` passed after the final guard change.
+- Server QA route `GET http://localhost:3335/ui/tools/datasets` returned `{ ok: true, data: [...] }`.
+- Browser QA passed on the production bundle at 1440x900, 768x1024, and 390x844 with no horizontal page overflow and no
+  console warnings/errors.
+
+## Browser QA Evidence
+
+- Route checked on a temporary server: `http://localhost:3335/ui-next?qa=shared-datasets-*` -> `API/Công cụ`.
+- Verified malformed shared dataset response guard, valid shared dataset refresh, active list row, preview table,
+  download action visibility, and internal table scroll on mobile.
+- Screenshot evidence:
+  - `docs/frontend-qa/ui-next-tools-shared-datasets-review-desktop-1440.png`
+  - `docs/frontend-qa/ui-next-tools-shared-datasets-review-tablet-768.png`
+  - `docs/frontend-qa/ui-next-tools-shared-datasets-review-mobile-390.png`
+
+## Known Limitations
+
+- Shared datasets can be listed, previewed, and downloaded, but there is no server-side delete/edit flow yet.
+
 ## UI Next Tools Shared Dataset Publish
 
 Date: 2026-06-24

@@ -18,6 +18,7 @@ import { ApiError } from "../../shared/api/client";
 import { Badge, Button, Panel } from "../../shared/ui";
 import { useAccountContext } from "../accounts/AccountContext";
 import { extractApiMethods, isReadOnlyMethod, toolsApi } from "./toolsApi";
+import type { SharedToolDataset } from "./toolsApi";
 import type { McpStatusMap, McpTool, MethodStatusMap, ToolProbeHistoryEntry } from "./toolsTypes";
 
 const TOOLS_HISTORY_KEY = "zca_ui_next_tools_history_v1";
@@ -332,10 +333,14 @@ export function ToolsPage() {
     const [argsText, setArgsText] = useState("[]");
     const [responseText, setResponseText] = useState("");
     const [message, setMessage] = useState("Load API metadata before running probes.");
-    const [busy, setBusy] = useState<"load" | "run" | "mcp-connect" | "mcp-disconnect" | "publish-dataset" | undefined>();
+    const [busy, setBusy] = useState<
+        "load" | "run" | "mcp-connect" | "mcp-disconnect" | "publish-dataset" | "shared-datasets" | undefined
+    >();
     const [historyEntries, setHistoryEntries] = useState<ToolProbeHistoryEntry[]>(() => loadStoredHistory());
     const [datasets, setDatasets] = useState<ToolDataset[]>(() => loadStoredDatasets());
     const [activeDatasetId, setActiveDatasetId] = useState("");
+    const [sharedDatasets, setSharedDatasets] = useState<SharedToolDataset[]>([]);
+    const [activeSharedDatasetId, setActiveSharedDatasetId] = useState("");
     const [lastProbeResult, setLastProbeResult] = useState<LastProbeResult | undefined>();
     const [loadingDatasetId, setLoadingDatasetId] = useState("");
 
@@ -350,6 +355,9 @@ export function ToolsPage() {
         [lastProbeResult],
     );
     const activeDataset = datasets.find((dataset) => dataset.id === activeDatasetId) ?? datasets[0];
+    const visibleSharedDatasets = Array.isArray(sharedDatasets) ? sharedDatasets : [];
+    const activeSharedDataset =
+        visibleSharedDatasets.find((dataset) => dataset.id === activeSharedDatasetId) ?? visibleSharedDatasets[0];
 
     const filteredMethods = useMemo(() => {
         const query = methodSearch.trim().toLowerCase();
@@ -599,7 +607,7 @@ export function ToolsPage() {
         if (!activeDataset) return;
         setBusy("publish-dataset");
         try {
-            await toolsApi.publishDataset({
+            const published = await toolsApi.publishDataset({
                 accountId: activeDataset.accountId,
                 accountLabel: activeDataset.accountLabel,
                 method: activeDataset.method,
@@ -608,7 +616,26 @@ export function ToolsPage() {
                 columns: activeDataset.columns,
                 rows: activeDataset.rows,
             });
+            setSharedDatasets((current) => [published, ...current.filter((dataset) => dataset.id !== published.id)]);
+            setActiveSharedDatasetId(published.id);
             setMessage(`Shared dataset published: ${activeDataset.title}.`);
+        } catch (error) {
+            setMessage(errorMessage(error));
+        } finally {
+            setBusy(undefined);
+        }
+    }
+
+    async function loadSharedDatasets() {
+        setBusy("shared-datasets");
+        try {
+            const result = await toolsApi.sharedDatasets();
+            const nextDatasets = Array.isArray(result) ? result : [];
+            setSharedDatasets(nextDatasets);
+            setActiveSharedDatasetId((current) =>
+                current && nextDatasets.some((dataset) => dataset.id === current) ? current : nextDatasets[0]?.id ?? "",
+            );
+            setMessage(`Shared datasets loaded: ${nextDatasets.length}.`);
         } catch (error) {
             setMessage(errorMessage(error));
         } finally {
@@ -842,6 +869,81 @@ export function ToolsPage() {
                                     <Badge tone="info">{activeDataset.method}</Badge>
                                 </header>
                                 <DatasetPreviewTable columns={activeDataset.columns} rows={activeDataset.rows} maxRows={12} />
+                            </div>
+                        ) : null}
+                    </div>
+                </Panel>
+
+                <Panel
+                    title="Shared review datasets"
+                    description={`${visibleSharedDatasets.length} published dataset${visibleSharedDatasets.length === 1 ? "" : "s"} from the server workspace.`}
+                    actions={
+                        <>
+                            <Button
+                                icon={<RefreshCcw size={16} />}
+                                onClick={() => void loadSharedDatasets()}
+                                disabled={busy === "shared-datasets"}
+                            >
+                                {busy === "shared-datasets" ? "Refreshing shared datasets" : "Refresh shared datasets"}
+                            </Button>
+                            {activeSharedDataset ? (
+                                <Button
+                                    icon={<Download size={16} />}
+                                    onClick={() => downloadDatasetCsv(activeSharedDataset)}
+                                >
+                                    Download shared CSV
+                                </Button>
+                            ) : null}
+                        </>
+                    }
+                >
+                    <div className="tools-dataset-layout">
+                        <div className="tools-dataset-sidebar">
+                            <div className="tools-dataset-list" aria-label="Shared datasets">
+                                {visibleSharedDatasets.length ? (
+                                    visibleSharedDatasets.map((dataset) => (
+                                        <button
+                                            key={dataset.id}
+                                            type="button"
+                                            className={`tools-dataset-row ${dataset.id === activeSharedDataset?.id ? "active" : ""}`}
+                                            onClick={() => setActiveSharedDatasetId(dataset.id)}
+                                        >
+                                            <Database size={15} aria-hidden="true" />
+                                            <span>
+                                                <strong>{dataset.title}</strong>
+                                                <small>
+                                                    {dataset.rows.length} rows · {dataset.accountLabel}
+                                                </small>
+                                            </span>
+                                        </button>
+                                    ))
+                                ) : (
+                                    <div className="events-empty-state">
+                                        <Database size={18} aria-hidden="true" />
+                                        <span>No shared datasets loaded yet.</span>
+                                    </div>
+                                )}
+                            </div>
+                        </div>
+
+                        {activeSharedDataset ? (
+                            <div className="tools-dataset-preview-card">
+                                <header>
+                                    <div>
+                                        <strong>{activeSharedDataset.title}</strong>
+                                        <span>
+                                            Published{" "}
+                                            {new Date(activeSharedDataset.publishedAt).toLocaleString("vi-VN")} ·{" "}
+                                            {activeSharedDataset.columns.length} columns
+                                        </span>
+                                    </div>
+                                    <Badge tone="info">{activeSharedDataset.method}</Badge>
+                                </header>
+                                <DatasetPreviewTable
+                                    columns={activeSharedDataset.columns}
+                                    rows={activeSharedDataset.rows}
+                                    maxRows={12}
+                                />
                             </div>
                         ) : null}
                     </div>

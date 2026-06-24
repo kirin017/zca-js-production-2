@@ -16,6 +16,7 @@ export default defineConfig({
             "/ui/chat": "http://localhost:3324",
             "/ui/llm": "http://localhost:3324",
             "/ui/mcp": "http://localhost:3324",
+            "/ui/tools": "http://localhost:3324",
             "/method-status": "http://localhost:3324",
         },
     },

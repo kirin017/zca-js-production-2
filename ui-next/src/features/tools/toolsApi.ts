@@ -117,6 +117,7 @@ export const toolsApi = {
             body: { args },
         }),
     phase1Dataset: (path: string) => apiRequest<unknown[]>(`/phase1/${path}`),
+    sharedDatasets: () => apiRequest<SharedToolDataset[]>("/ui/tools/datasets"),
     publishDataset: (dataset: SharedToolDatasetInput) =>
         apiRequest<SharedToolDataset>("/ui/tools/datasets", {
             method: "POST",

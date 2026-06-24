@@ -3,6 +3,31 @@
 This file satisfies the local frontend audit skill requirement. Current guidance is kept in this file and
 `docs/DESIGN_SYSTEM_NOTES.md`; superseded frontend reports were moved to `docs/archive/legacy-reports/`.
 
+## UI Next Tools Shared Dataset Review Addendum
+
+Date: 2026-06-24
+
+Requested scope: continue the shared Tools dataset handoff by letting Marketing/team members load and inspect published
+datasets from the server workspace inside `/ui-next`.
+
+Current state:
+
+- `/ui-next` Tools can save browser-local datasets and publish one selected dataset to `/ui/tools/datasets`.
+- The server route can persist and list shared datasets, but `/ui-next` did not expose a review list/preview for those
+  shared records.
+- Browser QA context may return stale mocked shapes during repeated QA sessions, so the shared list must not blank the
+  page if the response payload is malformed.
+
+Implementation direction:
+
+- Add a `GET /ui/tools/datasets` wrapper in `toolsApi`.
+- Add a `Shared review datasets` panel with explicit refresh, dataset list, active preview table, and CSV download.
+- Keep the workflow review-only: no queue creation, approval, sending, inviting, posting, or server-side deletion.
+- Normalize non-array shared dataset responses to an empty list so malformed/stale responses show an empty state instead
+  of crashing the Tools module.
+- Verify API wrapper, UI loading, malformed response guard, Vite dev proxy coverage, server route shape, console health,
+  and responsive layout at 1440x900, 768x1024, and 390x844.
+
 ## UI Next Tools Shared Dataset Publish Addendum
 
 Date: 2026-06-24
