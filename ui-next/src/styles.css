@@ -1412,6 +1412,29 @@ textarea {
     margin-bottom: 12px;
 }
 
+.invite-event-list {
+    display: grid;
+    gap: 8px;
+    margin-bottom: 14px;
+}
+
+.invite-event-item {
+    display: grid;
+    grid-template-columns: minmax(96px, 0.8fr) minmax(96px, 1fr) minmax(72px, 0.6fr) minmax(150px, 1fr);
+    gap: 8px;
+    align-items: center;
+    padding: 8px 10px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: rgba(15, 23, 42, 0.54);
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.invite-event-item strong {
+    color: var(--text);
+}
+
 .invite-review-table {
     min-width: 1180px;
 }
@@ -3189,6 +3212,10 @@ textarea {
 
     .campaign-page .workbench-grid,
     .invite-message-editor {
+        grid-template-columns: 1fr;
+    }
+
+    .invite-event-item {
         grid-template-columns: 1fr;
     }
 

@@ -469,6 +469,61 @@ describe("campaignApi", () => {
         );
     });
 
+    it("loads invite candidate stats and workflow events through existing routes", async () => {
+        const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+            const url = String(input);
+            if (url === "/phase1/invite-candidates/stats") {
+                return new Response(
+                    JSON.stringify({
+                        ok: true,
+                        data: {
+                            total: 42,
+                            by_status: { pending: 5, approved: 7, queued: 11 },
+                            generated_today: 8,
+                            queued_today: 4,
+                            sent_today: 3,
+                            by_cluster: { food: 20 },
+                        },
+                    }),
+                );
+            }
+            if (url === "/phase1/invite-events?limit=25") {
+                return new Response(
+                    JSON.stringify({
+                        ok: true,
+                        data: [
+                            {
+                                event_id: "evt_1",
+                                candidate_id: "inv_1",
+                                event_type: "approved",
+                                operator: "ops",
+                                created_at: "2026-06-24T05:00:00.000Z",
+                            },
+                        ],
+                    }),
+                );
+            }
+            return new Response(JSON.stringify({ ok: true, data: {} }));
+        });
+        vi.stubGlobal("fetch", fetchMock);
+
+        await expect(campaignApi.inviteCandidateStats()).resolves.toEqual(
+            expect.objectContaining({ total: 42, generated_today: 8 }),
+        );
+        await expect(campaignApi.inviteEvents(25)).resolves.toEqual([
+            expect.objectContaining({ event_id: "evt_1", event_type: "approved" }),
+        ]);
+
+        expect(fetchMock).toHaveBeenCalledWith(
+            "/phase1/invite-candidates/stats",
+            expect.objectContaining({ method: "GET" }),
+        );
+        expect(fetchMock).toHaveBeenCalledWith(
+            "/phase1/invite-events?limit=25",
+            expect.objectContaining({ method: "GET" }),
+        );
+    });
+
     it("approves and runs queue actions through the existing action queue routes", async () => {
         const fetchMock = vi.fn(
             async () =>

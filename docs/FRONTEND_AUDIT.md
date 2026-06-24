@@ -3,6 +3,29 @@
 This file satisfies the local frontend audit skill requirement. Current guidance is kept in this file and
 `docs/DESIGN_SYSTEM_NOTES.md`; superseded frontend reports were moved to `docs/archive/legacy-reports/`.
 
+## UI Next Invite Stats And Events Addendum
+
+Date: 2026-06-24
+
+Requested scope: continue integrating legacy Campaign invite operations into `/ui-next` so operators can see the
+invite funnel totals and recent workflow events before approving or enqueueing candidates.
+
+Current state:
+
+-   Legacy `/ui` loads `GET /phase1/invite-candidates/stats` and `GET /phase1/invite-events?limit=100` when refreshing
+    the invite workflow.
+-   `/ui-next` can generate, review, edit, approve, skip, and enqueue invite candidates, but its summary only counted
+    currently loaded rows and did not show global funnel totals or event history.
+-   This is a read-only integration and should not approve, enqueue, run, or mutate queue state.
+
+Implementation direction:
+
+-   Add typed API wrappers for invite stats and invite events.
+-   Render a compact stats row in `InviteWorkbench` with total, pending, approved, queued, ready source/target counts,
+    today's generated/sent counts, and top cluster when available.
+-   Render a short event timeline for recent invite workflow events.
+-   Refresh overview data when candidates are loaded or after invite review actions complete.
+
 ## UI Next Group Convert Members Addendum
 
 Date: 2026-06-24

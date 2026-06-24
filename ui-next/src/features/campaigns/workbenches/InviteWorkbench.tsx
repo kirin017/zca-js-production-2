@@ -3,7 +3,14 @@ import { Ban, CheckCircle2, Edit3, Eye, ListChecks, ListPlus, RefreshCcw, Save }
 import { ApiError } from "../../../shared/api/client";
 import { Badge, Button, Panel, TableWrap } from "../../../shared/ui";
 import { campaignApi } from "../campaignApi";
-import type { InviteCandidate, InviteSourceGroup, InviteTargetGroup, QueueWorkbenchFilters } from "../campaignTypes";
+import type {
+    InviteCandidate,
+    InviteCandidateStats,
+    InviteEvent,
+    InviteSourceGroup,
+    InviteTargetGroup,
+    QueueWorkbenchFilters,
+} from "../campaignTypes";
 
 type InviteWorkbenchProps = {
     onOpenQueueReview?: (filters: QueueWorkbenchFilters) => void;
@@ -21,12 +28,29 @@ function errorMessage(error: unknown) {
 }
 
 function parseLines(value: string) {
-    return value.split(/\r?\n|,/).map((line) => line.trim()).filter(Boolean);
+    return value
+        .split(/\r?\n|,/)
+        .map((line) => line.trim())
+        .filter(Boolean);
 }
 
 function positiveNumber(value: string, fallback: number) {
     const parsed = Number(value);
     return Number.isFinite(parsed) && parsed > 0 ? parsed : fallback;
+}
+
+function metric(value: unknown) {
+    return typeof value === "number" ? value : 0;
+}
+
+function formatDateTime(value: string | undefined) {
+    if (!value) return "-";
+    const date = new Date(value);
+    return Number.isNaN(date.getTime()) ? value : date.toLocaleString("vi-VN", { hour12: false });
+}
+
+function isStatsLike(value: unknown): value is InviteCandidateStats {
+    return Boolean(value) && typeof value === "object" && !Array.isArray(value);
 }
 
 function candidateRecipient(candidate: InviteCandidate) {
@@ -72,12 +96,15 @@ function firstInviteQueueAction(result: Record<string, unknown>) {
     return actions.find((action): action is InviteQueueAction => Boolean(action) && typeof action === "object");
 }
 
-function inviteQueueFiltersFromResult(result: Record<string, unknown>, fallbackCampaignId: string): QueueWorkbenchFilters {
+function inviteQueueFiltersFromResult(
+    result: Record<string, unknown>,
+    fallbackCampaignId: string,
+): QueueWorkbenchFilters {
     const action = firstInviteQueueAction(result);
     const campaignId =
-        (typeof action?.campaign_id === "string" && action.campaign_id)
-        || (typeof action?.campaignId === "string" && action.campaignId)
-        || fallbackCampaignId;
+        (typeof action?.campaign_id === "string" && action.campaign_id) ||
+        (typeof action?.campaignId === "string" && action.campaignId) ||
+        fallbackCampaignId;
     const type = typeof action?.type === "string" && action.type ? action.type : "send_message";
     const status = typeof action?.status === "string" && action.status ? action.status : "approved";
 
@@ -86,6 +113,10 @@ function inviteQueueFiltersFromResult(result: Record<string, unknown>, fallbackC
         type,
         status,
     };
+}
+
+function topRecordEntry(record: Record<string, number> | undefined) {
+    return Object.entries(record ?? {}).sort((left, right) => Number(right[1] || 0) - Number(left[1] || 0))[0];
 }
 
 export function InviteWorkbench({ onOpenQueueReview }: InviteWorkbenchProps) {
@@ -110,7 +141,23 @@ export function InviteWorkbench({ onOpenQueueReview }: InviteWorkbenchProps) {
     const [busy, setBusy] = useState(false);
     const [sourceGroups, setSourceGroups] = useState<InviteSourceGroup[]>([]);
     const [targetGroups, setTargetGroups] = useState<InviteTargetGroup[]>([]);
+    const [inviteStats, setInviteStats] = useState<InviteCandidateStats>();
+    const [inviteEvents, setInviteEvents] = useState<InviteEvent[]>([]);
     const [lastInviteQueueFilters, setLastInviteQueueFilters] = useState<QueueWorkbenchFilters | undefined>();
+
+    async function loadInviteOverview() {
+        try {
+            const [nextStats, nextEvents] = await Promise.all([
+                campaignApi.inviteCandidateStats(),
+                campaignApi.inviteEvents(100),
+            ]);
+            setInviteStats(isStatsLike(nextStats) ? nextStats : undefined);
+            setInviteEvents(Array.isArray(nextEvents) ? nextEvents : []);
+        } catch {
+            setInviteStats(undefined);
+            setInviteEvents([]);
+        }
+    }
 
     async function loadCandidates(successMessage?: string) {
         try {
@@ -132,8 +179,12 @@ export function InviteWorkbench({ onOpenQueueReview }: InviteWorkbenchProps) {
         }
     }
 
+    async function refreshInviteReview(successMessage?: string) {
+        await Promise.all([loadCandidates(successMessage), loadInviteOverview()]);
+    }
+
     useEffect(() => {
-        void loadCandidates();
+        void refreshInviteReview();
         void Promise.all([campaignApi.sourceGroups(), campaignApi.targetGroups()])
             .then(([nextSourceGroups, nextTargetGroups]) => {
                 setSourceGroups(nextSourceGroups);
@@ -178,7 +229,10 @@ export function InviteWorkbench({ onOpenQueueReview }: InviteWorkbenchProps) {
 
     function sourceGroupIdsForCluster(cluster: string) {
         return sourceGroups
-            .filter((group) => group.canonical_cluster === cluster && group.status !== "paused" && group.status !== "rejected")
+            .filter(
+                (group) =>
+                    group.canonical_cluster === cluster && group.status !== "paused" && group.status !== "rejected",
+            )
             .map((group) => group.source_group_id)
             .filter(Boolean);
     }
@@ -216,7 +270,7 @@ export function InviteWorkbench({ onOpenQueueReview }: InviteWorkbenchProps) {
             });
             const generated = typeof result.generated === "number" ? result.generated : 0;
             setMessage(dryRun ? `Dry-run hoàn tất: ${generated} ứng viên.` : `Đã lưu ${generated} ứng viên pending.`);
-            if (!dryRun) await loadCandidates(`Đã lưu ${generated} ứng viên pending.`);
+            if (!dryRun) await refreshInviteReview(`Đã lưu ${generated} ứng viên pending.`);
         } catch (error) {
             setMessage(errorMessage(error));
         } finally {
@@ -231,7 +285,7 @@ export function InviteWorkbench({ onOpenQueueReview }: InviteWorkbenchProps) {
                 override_risk: overrideRisk,
                 sending_account_id: candidate.sending_account_id,
             });
-            await loadCandidates(`Đã duyệt ${candidate.candidate_id}.`);
+            await refreshInviteReview(`Đã duyệt ${candidate.candidate_id}.`);
         } catch (error) {
             setMessage(errorMessage(error));
         } finally {
@@ -242,8 +296,11 @@ export function InviteWorkbench({ onOpenQueueReview }: InviteWorkbenchProps) {
     async function skipCandidate(candidate: InviteCandidate) {
         setBusy(true);
         try {
-            await campaignApi.skipInviteCandidate(candidate.candidate_id, skipReason.trim() || "Operator skipped invite candidate");
-            await loadCandidates(`Đã bỏ qua ${candidate.candidate_id}.`);
+            await campaignApi.skipInviteCandidate(
+                candidate.candidate_id,
+                skipReason.trim() || "Operator skipped invite candidate",
+            );
+            await refreshInviteReview(`Đã bỏ qua ${candidate.candidate_id}.`);
         } catch (error) {
             setMessage(errorMessage(error));
         } finally {
@@ -278,7 +335,7 @@ export function InviteWorkbench({ onOpenQueueReview }: InviteWorkbenchProps) {
             }
             setSelectedIds([]);
             const suffix = failures.length ? ` Lỗi ${failures.length}: ${failures.slice(0, 3).join(" | ")}` : "";
-            await loadCandidates(`Đã duyệt ${approved}/${selectedCandidates.length} ứng viên đã chọn.${suffix}`);
+            await refreshInviteReview(`Đã duyệt ${approved}/${selectedCandidates.length} ứng viên đã chọn.${suffix}`);
         } finally {
             setBusy(false);
         }
@@ -309,7 +366,7 @@ export function InviteWorkbench({ onOpenQueueReview }: InviteWorkbenchProps) {
             }
             setSelectedIds([]);
             const suffix = failures.length ? ` Lỗi ${failures.length}: ${failures.slice(0, 3).join(" | ")}` : "";
-            await loadCandidates(`Đã bỏ qua ${skipped}/${selectedCandidates.length} ứng viên đã chọn.${suffix}`);
+            await refreshInviteReview(`Đã bỏ qua ${skipped}/${selectedCandidates.length} ứng viên đã chọn.${suffix}`);
         } finally {
             setBusy(false);
         }
@@ -327,7 +384,7 @@ export function InviteWorkbench({ onOpenQueueReview }: InviteWorkbenchProps) {
         setBusy(true);
         try {
             await campaignApi.updateInviteCandidateMessage(editorCandidateId, messageDraft.trim());
-            await loadCandidates(`Đã cập nhật message ${editorCandidateId}.`);
+            await refreshInviteReview(`Đã cập nhật message ${editorCandidateId}.`);
         } catch (error) {
             setMessage(errorMessage(error));
         } finally {
@@ -349,7 +406,7 @@ export function InviteWorkbench({ onOpenQueueReview }: InviteWorkbenchProps) {
             setLastInviteQueueFilters(
                 enqueued > 0 ? inviteQueueFiltersFromResult(result, campaignId.trim()) : undefined,
             );
-            await loadCandidates(`Đã xếp hàng ${enqueued} action approved; chưa chạy gửi.`);
+            await refreshInviteReview(`Đã xếp hàng ${enqueued} action approved; chưa chạy gửi.`);
         } catch (error) {
             setMessage(errorMessage(error));
         } finally {
@@ -360,13 +417,18 @@ export function InviteWorkbench({ onOpenQueueReview }: InviteWorkbenchProps) {
     const riskyCount = candidates.filter((candidate) => candidate.risk_flags?.length).length;
     const approvedCount = candidates.filter((candidate) => candidate.approval_status === "approved").length;
     const pendingCount = candidates.filter((candidate) => candidate.approval_status === "pending").length;
+    const statusStats = inviteStats?.by_status ?? {};
+    const topCluster = topRecordEntry(inviteStats?.by_cluster);
+    const readyTargetCount = targetGroups.filter((group) => group.traffic_status === "ready").length;
+    const activeSourceCount = sourceGroups.filter((group) => group.status === "active").length;
     const clusterOptions = uniqueClusters(sourceGroups, targetGroups);
     const selectedClusterSourceCount = clusterFilter ? sourceGroupIdsForCluster(clusterFilter).length : 0;
     const selectedClusterTargetCount = clusterFilter ? targetGroupIdsForCluster(clusterFilter).length : 0;
     const visibleCandidates = candidates.slice(0, 50);
     const selectedCount = selectedIds.length;
-    const allVisibleSelected = visibleCandidates.length > 0
-        && visibleCandidates.every((candidate) => selectedIds.includes(candidate.candidate_id));
+    const allVisibleSelected =
+        visibleCandidates.length > 0 &&
+        visibleCandidates.every((candidate) => selectedIds.includes(candidate.candidate_id));
     const editorCandidates = selectedIds.length
         ? candidates.filter((candidate) => selectedIds.includes(candidate.candidate_id))
         : candidates;
@@ -420,7 +482,11 @@ export function InviteWorkbench({ onOpenQueueReview }: InviteWorkbenchProps) {
                     <div className="invite-filter-grid">
                         <label>
                             Tải tối đa
-                            <input value={limit} onChange={(event) => setLimit(event.target.value)} inputMode="numeric" />
+                            <input
+                                value={limit}
+                                onChange={(event) => setLimit(event.target.value)}
+                                inputMode="numeric"
+                            />
                         </label>
                         <label>
                             Per-source limit
@@ -462,16 +528,48 @@ export function InviteWorkbench({ onOpenQueueReview }: InviteWorkbenchProps) {
                         <Button icon={<Eye size={16} />} onClick={() => generateCandidates(true)} disabled={busy}>
                             Xem thử ứng viên
                         </Button>
-                        <Button variant="primary" icon={<Save size={16} />} onClick={() => generateCandidates(false)} disabled={busy}>
+                        <Button
+                            variant="primary"
+                            icon={<Save size={16} />}
+                            onClick={() => generateCandidates(false)}
+                            disabled={busy}
+                        >
                             Lưu ứng viên pending
                         </Button>
-                        <Button icon={<RefreshCcw size={16} />} onClick={() => loadCandidates()} disabled={busy}>
+                        <Button icon={<RefreshCcw size={16} />} onClick={() => refreshInviteReview()} disabled={busy}>
                             Tải ứng viên
                         </Button>
                     </div>
                 </div>
             </Panel>
             <Panel title="Review & enqueue" description={message}>
+                <div className="invite-review-summary" aria-label="Invite workflow overview">
+                    <Badge tone="neutral">{metric(inviteStats?.total)} ứng viên</Badge>
+                    <Badge tone="warning">{metric(statusStats.pending)} chờ duyệt</Badge>
+                    <Badge tone="success">{metric(statusStats.approved)} đã duyệt</Badge>
+                    <Badge tone="info">{metric(statusStats.queued)} đã xếp hàng</Badge>
+                    <Badge tone="neutral">
+                        {activeSourceCount} / {readyTargetCount} nguồn-đích sẵn sàng
+                    </Badge>
+                    <Badge tone="neutral">Hôm nay sinh {metric(inviteStats?.generated_today)}</Badge>
+                    <Badge tone="neutral">Gửi {metric(inviteStats?.sent_today)}</Badge>
+                    {topCluster ? (
+                        <Badge tone="info">
+                            Top cụm {topCluster[0]} {metric(topCluster[1])}
+                        </Badge>
+                    ) : null}
+                </div>
+                <div className="invite-event-list" aria-label="Invite workflow timeline">
+                    {inviteEvents.slice(0, 5).map((event) => (
+                        <div className="invite-event-item" key={event.event_id}>
+                            <strong>{event.event_type}</strong>
+                            <span>{event.candidate_id}</span>
+                            <span>{event.operator || "system"}</span>
+                            <span>{formatDateTime(event.created_at)}</span>
+                        </div>
+                    ))}
+                    {!inviteEvents.length ? <p className="muted-text">Chưa có sự kiện kéo thành viên.</p> : null}
+                </div>
                 <div className="invite-review-summary" aria-label="Invite candidate review summary">
                     <Badge tone="warning">Pending {pendingCount}</Badge>
                     <Badge tone="success">Approved {approvedCount}</Badge>
@@ -519,7 +617,10 @@ export function InviteWorkbench({ onOpenQueueReview }: InviteWorkbenchProps) {
                 <div className="invite-message-editor">
                     <label>
                         Candidate để sửa tin
-                        <select value={editorCandidateId} onChange={(event) => chooseEditorCandidate(event.target.value)}>
+                        <select
+                            value={editorCandidateId}
+                            onChange={(event) => chooseEditorCandidate(event.target.value)}
+                        >
                             <option value="">Chọn candidate</option>
                             {editorCandidates.map((candidate) => (
                                 <option key={candidate.candidate_id} value={candidate.candidate_id}>
@@ -542,13 +643,22 @@ export function InviteWorkbench({ onOpenQueueReview }: InviteWorkbenchProps) {
                     </Button>
                 </div>
                 <div className="button-row invite-review-actions">
-                    <Button icon={<RefreshCcw size={16} />} onClick={() => loadCandidates()} disabled={busy}>
+                    <Button icon={<RefreshCcw size={16} />} onClick={() => refreshInviteReview()} disabled={busy}>
                         Làm mới review
                     </Button>
-                    <Button icon={<CheckCircle2 size={16} />} onClick={approveSelectedCandidates} disabled={busy || !selectedCount}>
+                    <Button
+                        icon={<CheckCircle2 size={16} />}
+                        onClick={approveSelectedCandidates}
+                        disabled={busy || !selectedCount}
+                    >
                         Duyệt đã chọn
                     </Button>
-                    <Button variant="danger" icon={<Ban size={16} />} onClick={skipSelectedCandidates} disabled={busy || !selectedCount}>
+                    <Button
+                        variant="danger"
+                        icon={<Ban size={16} />}
+                        onClick={skipSelectedCandidates}
+                        disabled={busy || !selectedCount}
+                    >
                         Bỏ qua đã chọn
                     </Button>
                     <Button variant="primary" icon={<ListPlus size={16} />} onClick={enqueueApproved} disabled={busy}>
@@ -574,7 +684,9 @@ export function InviteWorkbench({ onOpenQueueReview }: InviteWorkbenchProps) {
                                             type="checkbox"
                                             aria-label="Chọn tất cả ứng viên hiển thị"
                                             checked={allVisibleSelected}
-                                            onChange={(event) => selectVisibleCandidates(event.target.checked, visibleCandidates)}
+                                            onChange={(event) =>
+                                                selectVisibleCandidates(event.target.checked, visibleCandidates)
+                                            }
                                         />
                                     </label>
                                 </th>
@@ -604,8 +716,14 @@ export function InviteWorkbench({ onOpenQueueReview }: InviteWorkbenchProps) {
                                         <span>{candidateUid(candidate)}</span>
                                     </td>
                                     <td>
-                                        <strong>{candidate.target_group_name || candidate.target_group_id || "Chưa có target"}</strong>
-                                        <span>{candidate.target_group_id || candidate.target_link || "missing target"}</span>
+                                        <strong>
+                                            {candidate.target_group_name ||
+                                                candidate.target_group_id ||
+                                                "Chưa có target"}
+                                        </strong>
+                                        <span>
+                                            {candidate.target_group_id || candidate.target_link || "missing target"}
+                                        </span>
                                         {safeZaloLink(candidate.target_link) ? (
                                             <a
                                                 className="inline-link"
@@ -620,13 +738,21 @@ export function InviteWorkbench({ onOpenQueueReview }: InviteWorkbenchProps) {
                                     <td>{candidate.sending_account_id || "unassigned"}</td>
                                     <td>
                                         <div className="invite-risk-list">
-                                            {candidate.risk_flags?.length
-                                                ? candidate.risk_flags.map((flag) => <Badge key={flag} tone="warning">{flag}</Badge>)
-                                                : <Badge tone="success">OK</Badge>}
+                                            {candidate.risk_flags?.length ? (
+                                                candidate.risk_flags.map((flag) => (
+                                                    <Badge key={flag} tone="warning">
+                                                        {flag}
+                                                    </Badge>
+                                                ))
+                                            ) : (
+                                                <Badge tone="success">OK</Badge>
+                                            )}
                                         </div>
                                     </td>
                                     <td>
-                                        <p className="invite-message-preview">{candidate.message_text || "Chưa có message"}</p>
+                                        <p className="invite-message-preview">
+                                            {candidate.message_text || "Chưa có message"}
+                                        </p>
                                         <span>{candidate.template_key || candidate.campaign_id || ""}</span>
                                     </td>
                                     <td>
@@ -643,7 +769,9 @@ export function InviteWorkbench({ onOpenQueueReview }: InviteWorkbenchProps) {
                                                 className="compact-button"
                                                 icon={<CheckCircle2 size={14} />}
                                                 onClick={() => approveCandidate(candidate, true)}
-                                                disabled={busy || !canApprove(candidate) || !candidate.risk_flags?.length}
+                                                disabled={
+                                                    busy || !canApprove(candidate) || !candidate.risk_flags?.length
+                                                }
                                             >
                                                 Override
                                             </Button>

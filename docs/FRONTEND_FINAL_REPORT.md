@@ -4,6 +4,66 @@ Current source of truth: use the latest dated section first. Older sections are 
 browser evidence has been moved to `docs/archive/frontend-qa-legacy/` so `docs/frontend-qa/` can hold only current QA
 artifacts.
 
+## UI Next Invite Stats And Events
+
+Date: 2026-06-24
+
+## Request Summary
+
+Continue integrating legacy Campaign invite operations into `/ui-next` by showing global invite stats and recent
+workflow events in the `Kéo thành viên` workbench.
+
+## Implementation Summary
+
+-   Added typed API helpers for `GET /phase1/invite-candidates/stats` and `GET /phase1/invite-events?limit=100`.
+-   Added a read-only invite overview row with total, pending, approved, queued, ready source/target counts, generated
+    today, sent today, and top cluster.
+-   Added a compact recent-event timeline to show invite approval/queue history without opening the old console.
+-   Refreshed overview data with candidate loads and after review/enqueue actions finish.
+-   Kept the stats/events integration read-only; it does not approve, enqueue, run, or mutate queue state.
+
+## Files Changed
+
+-   `ui-next/src/features/campaigns/campaignApi.ts`
+-   `ui-next/src/features/campaigns/campaignApi.test.ts`
+-   `ui-next/src/features/campaigns/campaignTypes.ts`
+-   `ui-next/src/features/campaigns/workbenches/InviteWorkbench.tsx`
+-   `ui-next/src/features/campaigns/workbenches/InviteWorkbench.test.tsx`
+-   `ui-next/src/styles.css`
+-   `docs/FRONTEND_AUDIT.md`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+-   `docs/frontend-qa/ui-next-invite-stats-desktop-1440.png`
+-   `docs/frontend-qa/ui-next-invite-stats-tablet-768.png`
+-   `docs/frontend-qa/ui-next-invite-stats-mobile-390.png`
+
+## Validation Status
+
+-   TDD failed first because `campaignApi.inviteCandidateStats` did not exist.
+-   TDD failed first because `InviteWorkbench` had no `Invite workflow overview` section.
+-   Focused API and InviteWorkbench stats/events regressions passed.
+-   Full UI Next tests passed with 29 files and 218 tests.
+-   `npm --prefix ui-next run build` passed, including UI Next typecheck.
+-   `bun run lint` passed.
+-   `bun run build` passed.
+
+## Browser QA Evidence
+
+-   Route checked: `http://localhost:3324/ui-next`.
+-   Playwright route-mocked invite candidates, source groups, target groups, invite stats, and invite events.
+-   Browser QA exercised the `Kéo thành viên` overview/timeline at desktop, tablet, and mobile viewports.
+-   No approve, enqueue, queue run, or Zalo send action occurred during browser QA.
+-   Desktop, tablet, and mobile checks rendered without console errors or page-level horizontal overflow.
+-   Screenshot evidence:
+    -   `docs/frontend-qa/ui-next-invite-stats-desktop-1440.png`
+    -   `docs/frontend-qa/ui-next-invite-stats-tablet-768.png`
+    -   `docs/frontend-qa/ui-next-invite-stats-mobile-390.png`
+
+## Known Limitations
+
+-   The event timeline is intentionally compact and shows the newest five invite events; detailed per-candidate audit can
+    still be expanded in a later slice.
+-   Browser QA used route mocks and did not call real invite approval or queue endpoints.
+
 ## UI Next Group Convert Members Workflow
 
 Date: 2026-06-24

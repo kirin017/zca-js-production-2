@@ -48,6 +48,67 @@ afterEach(() => {
 });
 
 describe("InviteWorkbench", () => {
+    it("loads invite workflow stats and event timeline without mutating queue state", async () => {
+        const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+            const url = String(input);
+            if (url === "/phase1/invite-candidates?limit=100") return ok([pendingCandidate, approvedCandidate]);
+            if (url === "/phase1/invite-source-groups") {
+                return ok([
+                    { source_group_id: "src_healthy", source_group_name: "Nguon An Lanh", status: "active" },
+                    { source_group_id: "src_paused", source_group_name: "Nguon Tam Dung", status: "paused" },
+                ]);
+            }
+            if (url === "/phase1/invite-target-groups") {
+                return ok([
+                    { target_group_id: "tg_healthy", target_group_name: "Nhom An Lanh", traffic_status: "ready" },
+                ]);
+            }
+            if (url === "/phase1/invite-candidates/stats") {
+                return ok({
+                    total: 42,
+                    by_status: { pending: 5, approved: 7, queued: 11, skipped: 2 },
+                    by_cluster: { food: 20, health: 12 },
+                    generated_today: 8,
+                    queued_today: 4,
+                    sent_today: 3,
+                });
+            }
+            if (url === "/phase1/invite-events?limit=100") {
+                return ok([
+                    {
+                        event_id: "evt_approved",
+                        candidate_id: "inv_1",
+                        event_type: "approved",
+                        operator: "ops",
+                        created_at: "2026-06-24T05:00:00.000Z",
+                    },
+                    {
+                        event_id: "evt_queued",
+                        candidate_id: "inv_2",
+                        event_type: "queued",
+                        created_at: "2026-06-24T04:00:00.000Z",
+                    },
+                ]);
+            }
+            if (url.includes("/approve") || url.includes("/enqueue-approved") || url.includes("/run-next")) {
+                throw new Error(`Overview must stay read-only: ${url}`);
+            }
+            return ok([]);
+        });
+        vi.stubGlobal("fetch", fetchMock);
+
+        render(<InviteWorkbench />);
+
+        const overview = await screen.findByLabelText("Invite workflow overview");
+        expect(within(overview).getByText("42 ứng viên")).toBeInTheDocument();
+        expect(within(overview).getByText("5 chờ duyệt")).toBeInTheDocument();
+        expect(within(overview).getByText("11 đã xếp hàng")).toBeInTheDocument();
+        expect(within(overview).getByText("1 / 1 nguồn-đích sẵn sàng")).toBeInTheDocument();
+        expect(screen.getByLabelText("Invite workflow timeline")).toHaveTextContent("approved");
+        expect(screen.getByLabelText("Invite workflow timeline")).toHaveTextContent("inv_1");
+        expect(fetchMock).not.toHaveBeenCalledWith(expect.stringContaining("/run-next"), expect.anything());
+    });
+
     it("reviews invite candidates and keeps enqueue-approved as queue-only", async () => {
         const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
             const url = String(input);

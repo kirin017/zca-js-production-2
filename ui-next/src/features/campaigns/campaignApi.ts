@@ -28,6 +28,8 @@ import type {
     GroupScanMemberResult,
     GroupScanProgress,
     InviteCandidate,
+    InviteCandidateStats,
+    InviteEvent,
     InviteSourceGroup,
     InviteSourceGroupImportRequest,
     InviteSourceGroupImportResult,
@@ -130,6 +132,14 @@ export const campaignApi = {
 
     inviteCandidates: (query: URLSearchParams = new URLSearchParams()) =>
         apiRequest<InviteCandidate[]>(`/phase1/invite-candidates${query.size ? `?${query.toString()}` : ""}`),
+
+    inviteCandidateStats: () => apiRequest<InviteCandidateStats>("/phase1/invite-candidates/stats"),
+
+    inviteEvents: (limit = 100) => {
+        const query = new URLSearchParams();
+        query.set("limit", String(limit));
+        return apiRequest<InviteEvent[]>(`/phase1/invite-events?${query.toString()}`);
+    },
 
     generateInviteCandidates: (body: Record<string, unknown>) =>
         apiRequest<Record<string, unknown>>("/phase1/invite-candidates/generate", { method: "POST", body }),

@@ -87,6 +87,28 @@ export type InviteCandidate = {
     updated_at?: string;
 };
 
+export type InviteCandidateStats = {
+    total?: number;
+    by_status?: Record<string, number>;
+    by_cluster?: Record<string, number>;
+    by_target_group?: Record<string, number>;
+    by_source_group?: Record<string, number>;
+    by_account?: Record<string, number>;
+    generated_today?: number;
+    queued_today?: number;
+    sent_today?: number;
+    failed_today?: number;
+};
+
+export type InviteEvent = {
+    event_id: string;
+    candidate_id: string;
+    event_type: string;
+    operator?: string;
+    event_payload?: Record<string, unknown>;
+    created_at: string;
+};
+
 export type ActionQueueItem = {
     action_id: string;
     type: string;
