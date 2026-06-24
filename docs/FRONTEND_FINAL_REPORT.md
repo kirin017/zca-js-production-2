@@ -4,6 +4,71 @@ Current source of truth: use the latest dated section first. Older sections are 
 browser evidence has been moved to `docs/archive/frontend-qa-legacy/` so `docs/frontend-qa/` can hold only current QA
 artifacts.
 
+## UI Next Events CRM Ops
+
+Date: 2026-06-24
+
+## Request Summary
+
+Continue integrating legacy Phase 1 operations into `/ui-next` by adding Events CRM notification review and
+customer-stage review controls.
+
+## Implementation Summary
+
+-   Added typed Events API helpers for Phase 1 notifications and customer-stage history/update routes.
+-   Added a `Thông báo Phase 1` panel with notification summary, refresh, test notification form, and recent
+    notification list.
+-   Added a `Giai đoạn khách hàng` panel with strict customer lookup, stage update form, and stage history list.
+-   Kept notification creation and stage updates behind explicit operator clicks; page load only performs GET requests.
+-   Did not call `/phase1/zalo-crm/sync-conversation` from the new notification/stage review workflow.
+
+## Files Changed
+
+-   `ui-next/src/features/events/EventsPage.tsx`
+-   `ui-next/src/features/events/EventsPage.test.tsx`
+-   `ui-next/src/features/events/eventsApi.ts`
+-   `ui-next/src/features/events/eventsApi.test.ts`
+-   `ui-next/src/styles.css`
+-   `docs/FRONTEND_AUDIT.md`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+-   `docs/frontend-qa/ui-next-events-crm-ops-desktop-1440.png`
+-   `docs/frontend-qa/ui-next-events-crm-ops-tablet-768.png`
+-   `docs/frontend-qa/ui-next-events-crm-ops-mobile-390.png`
+
+## Validation Status
+
+-   TDD failed first because `listPhase1Notifications` did not exist.
+-   TDD failed first because Events had no `Thông báo Phase 1` panel.
+-   Focused `eventsApi.test.ts` passed.
+-   Focused `EventsPage.test.tsx` passed.
+-   Full UI Next tests passed with 30 files and 234 tests.
+-   `npm --prefix ui-next run build` passed.
+-   `bun run build` passed.
+-   `bun run lint` passed.
+-   `GET http://localhost:3324/ui-next` returned 200 from existing server PID 12140 before browser QA.
+
+## Browser QA Evidence
+
+-   Route checked: `http://localhost:3324/ui-next?qa=events-crm-ops-2026-06-24`.
+-   Playwright route-mocked `/accounts`, `/phase1/zalo-crm/config`, `/phase1/notifications`,
+    `/phase1/notifications/test`, `/phase1/customer-stage-history`, and
+    `/phase1/customers/uid_1/stage?strict=true`.
+-   Browser QA selected `Sự kiện`, verified notification/stage panels, created one test notification, and updated
+    `uid_1` to `sales_ready` with strict lookup.
+-   Desktop 1440x900, tablet 768x1024, and mobile 390x844 rendered without console errors, page errors, or page-level
+    horizontal overflow.
+-   Browser QA observed one notification POST, one stage PATCH, and zero `/phase1/zalo-crm/sync-conversation` calls.
+-   Screenshot evidence:
+    -   `docs/frontend-qa/ui-next-events-crm-ops-desktop-1440.png`
+    -   `docs/frontend-qa/ui-next-events-crm-ops-tablet-768.png`
+    -   `docs/frontend-qa/ui-next-events-crm-ops-mobile-390.png`
+
+## Known Limitations
+
+-   Browser QA used route mocks and did not mutate live notification or customer-stage data.
+-   The new panels expose notification/stage review only; remaining legacy CRM automation coverage should be handled in
+    separate migration slices.
+
 ## UI Next Agent Jobs
 
 Date: 2026-06-24

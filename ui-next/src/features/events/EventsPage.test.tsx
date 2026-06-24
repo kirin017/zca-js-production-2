@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { App } from "../../app/App";
@@ -105,6 +105,139 @@ describe("EventsPage", () => {
         expect(screen.getByText("20,000ms")).toBeInTheDocument();
         expect(fetchMock.mock.calls.some(([url]) => String(url) === "/phase1/zalo-crm/config")).toBe(true);
         expect(screen.queryByRole("link", { name: /Advanced listener in UI cũ/i })).not.toBeInTheDocument();
+    });
+
+    it("loads Phase 1 notifications and updates customer stage only after operator clicks", async () => {
+        let notifications = [
+            {
+                notification_id: "noti_1",
+                type: "new_inbox",
+                status: "sent",
+                account_id: "bot1",
+                thread_id: "uid_1",
+                owner: "mkt",
+                message: "Tin nhắn mới cần check",
+                created_at: "2026-06-24T08:00:00.000Z",
+            },
+        ];
+        let stageHistory = [
+            {
+                history_id: "stage_1",
+                customer_id: "uid_1",
+                old_stage: "new_lead",
+                new_stage: "engaged",
+                reason: "Đã trả lời",
+                operator: "mkt",
+                created_at: "2026-06-24T08:15:00.000Z",
+            },
+        ];
+        const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+            const url = String(input);
+            if (url === "/accounts") return ok([account]);
+            if (url === "/phase1/zalo-crm/config") {
+                return ok({
+                    base_url_configured: true,
+                    sync_path: "/crm/sync",
+                    mock_allowed: false,
+                    has_secret: true,
+                    has_org_id: true,
+                    has_api_key: false,
+                    timeout_ms: 20000,
+                });
+            }
+            if (url === "/phase1/notifications" && (!init || init.method === "GET")) return ok(notifications);
+            if (url === "/phase1/customer-stage-history" && (!init || init.method === "GET")) return ok(stageHistory);
+            if (url === "/phase1/notifications/test" && init?.method === "POST") {
+                expect(JSON.parse(String(init.body))).toEqual({
+                    type: "queue_failed",
+                    account_id: "bot1",
+                    thread_id: "uid_1",
+                    owner: "mkt",
+                    message: "Queue lỗi cần check",
+                });
+                notifications = [
+                    {
+                        notification_id: "noti_test",
+                        type: "queue_failed",
+                        status: "sent",
+                        account_id: "bot1",
+                        thread_id: "uid_1",
+                        owner: "mkt",
+                        message: "Queue lỗi cần check",
+                        created_at: "2026-06-24T09:00:00.000Z",
+                    },
+                    ...notifications,
+                ];
+                return ok(notifications[0]);
+            }
+            if (url === "/phase1/customers/uid_1/stage?strict=true" && init?.method === "PATCH") {
+                expect(JSON.parse(String(init.body))).toEqual({
+                    stage: "sales_ready",
+                    reason: "Có nhu cầu",
+                    operator: "mkt",
+                    strict: true,
+                });
+                stageHistory = [
+                    {
+                        history_id: "stage_2",
+                        customer_id: "uid_1",
+                        old_stage: "engaged",
+                        new_stage: "sales_ready",
+                        reason: "Có nhu cầu",
+                        operator: "mkt",
+                        created_at: "2026-06-24T09:05:00.000Z",
+                    },
+                    ...stageHistory,
+                ];
+                return ok({
+                    history: stageHistory[0],
+                    updated: { phone_lead: false, group_members: 1 },
+                });
+            }
+            if (url.includes("/notifications/test") || url.includes("/stage")) {
+                throw new Error(`Unexpected CRM ops write: ${url}`);
+            }
+            return ok([]);
+        });
+        vi.stubGlobal("fetch", fetchMock);
+        vi.stubGlobal("EventSource", MockEventSource);
+
+        const user = userEvent.setup();
+        render(<App />);
+
+        await user.click(screen.getByRole("button", { name: "Sự kiện" }));
+
+        expect(await screen.findByRole("heading", { name: "Thông báo Phase 1" })).toBeInTheDocument();
+        expect(screen.getByText("Tin nhắn mới cần check")).toBeInTheDocument();
+        expect(screen.getByRole("heading", { name: "Giai đoạn khách hàng" })).toBeInTheDocument();
+        expect(screen.getByText("uid_1")).toBeInTheDocument();
+        expect(screen.getByText("new_lead → engaged")).toBeInTheDocument();
+        expect(fetchMock.mock.calls.some(([url]) => String(url) === "/phase1/notifications/test")).toBe(false);
+        expect(fetchMock.mock.calls.some(([url]) => String(url).includes("/stage?strict=true"))).toBe(false);
+
+        fireEvent.change(screen.getByLabelText("Loại notification"), { target: { value: "queue_failed" } });
+        fireEvent.change(screen.getByLabelText("Notification account"), { target: { value: "bot1" } });
+        fireEvent.change(screen.getByLabelText("Notification thread"), { target: { value: "uid_1" } });
+        fireEvent.change(screen.getByLabelText("Notification owner"), { target: { value: "mkt" } });
+        fireEvent.change(screen.getByLabelText("Notification message"), { target: { value: "Queue lỗi cần check" } });
+        await user.click(screen.getByRole("button", { name: "Gửi notification test" }));
+
+        expect(await screen.findByText("Đã tạo notification noti_test.")).toBeInTheDocument();
+        expect(screen.getByText("Queue lỗi cần check")).toBeInTheDocument();
+
+        fireEvent.change(screen.getByLabelText("Customer ID"), { target: { value: "uid_1" } });
+        fireEvent.change(screen.getByLabelText("Giai đoạn khách"), { target: { value: "sales_ready" } });
+        fireEvent.change(screen.getByLabelText("Stage reason"), { target: { value: "Có nhu cầu" } });
+        fireEvent.change(screen.getByLabelText("Stage operator"), { target: { value: "mkt" } });
+        await user.click(screen.getByLabelText("Strict customer lookup"));
+        await user.click(screen.getByRole("button", { name: "Cập nhật giai đoạn khách" }));
+
+        expect(await screen.findByText("Đã cập nhật giai đoạn uid_1 thành sales_ready.")).toBeInTheDocument();
+        expect(screen.getAllByText("sales_ready").length).toBeGreaterThan(0);
+        expect(fetchMock).not.toHaveBeenCalledWith(
+            "/phase1/zalo-crm/sync-conversation",
+            expect.objectContaining({ method: "POST" }),
+        );
     });
 
     it("connects to the selected account listener and records incoming SSE events", async () => {

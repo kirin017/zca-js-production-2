@@ -1,11 +1,19 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { PlugZap, Radio, RefreshCcw, Save, Square, Trash2 } from "lucide-react";
+import { Bell, GitBranch, PlugZap, Radio, RefreshCcw, Save, Square, Trash2 } from "lucide-react";
 import { Badge, Button, Panel } from "../../shared/ui";
 import { useAccountContext } from "../accounts/AccountContext";
 import {
     getZaloCrmConfig,
+    listCustomerStageHistory,
+    listPhase1Notifications,
     saveListenerEventToPhase1,
+    sendTestPhase1Notification,
     syncListenerEventToCrm,
+    updateCustomerStage,
+    type CustomerStage,
+    type CustomerStageHistory,
+    type Phase1Notification,
+    type Phase1NotificationType,
     type Phase1ListenerEventPayload,
     type ZaloCrmConfig,
 } from "./eventsApi";
@@ -37,11 +45,29 @@ const EVENT_LABELS: Record<ListenerEventType, string> = {
 
 const DEFAULT_ENABLED_TYPES = LISTENER_EVENT_TYPES.filter((type) => type !== "ping");
 const SYSTEM_EVENT_TYPES = new Set<ListenerEventType>(["connected", "disconnected", "error", "ping", "ready"]);
+const PHASE1_NOTIFICATION_TYPES: Phase1NotificationType[] = [
+    "new_inbox",
+    "sla_overdue",
+    "account_risk",
+    "queue_failed",
+];
+const CUSTOMER_STAGES: CustomerStage[] = [
+    "new_lead",
+    "engaged",
+    "sales_ready",
+    "ordered",
+    "paid",
+    "cskh",
+    "repeat",
+    "lost",
+    "opt_out",
+];
 
 type SavedPhase1Event = { event_id: string; account_id: string };
 type EventSaveStatus = { status: "loading" | "success" | "error"; message: string; savedEvent?: SavedPhase1Event };
 type EventCrmStatus = { status: "loading" | "success" | "error"; message: string };
 type CrmConfigStatus = { status: "idle" | "loading" | "success" | "error"; message: string };
+type Phase1OpsStatus = { status: "idle" | "loading" | "success" | "error"; message: string };
 
 function connectionLabel(state: ListenerConnectionState) {
     if (state === "connecting") return "Connecting";
@@ -72,6 +98,20 @@ function crmReadinessLabel(config?: ZaloCrmConfig) {
 function formatTimeoutMs(value?: number) {
     if (!Number.isFinite(value)) return "Not reported";
     return `${new Intl.NumberFormat("en-US").format(value ?? 0)}ms`;
+}
+
+function formatDateTime(value?: string) {
+    if (!value) return "Chưa có";
+    const parsed = new Date(value);
+    return Number.isNaN(parsed.getTime()) ? value : parsed.toLocaleString("vi-VN");
+}
+
+function notificationTone(notification: Phase1Notification) {
+    if (notification.status === "failed" || notification.type === "queue_failed" || notification.type === "account_risk") {
+        return "danger";
+    }
+    if (notification.type === "sla_overdue") return "warning";
+    return "neutral";
 }
 
 function parsePayload(rawData: string) {
@@ -181,6 +221,22 @@ export function EventsPage() {
     const [manualCrmAccountId, setManualCrmAccountId] = useState("");
     const [manualCrmStatus, setManualCrmStatus] = useState<EventCrmStatus | undefined>();
     const [enabledTypes, setEnabledTypes] = useState<Set<ListenerEventType>>(() => new Set(DEFAULT_ENABLED_TYPES));
+    const [notifications, setNotifications] = useState<Phase1Notification[]>([]);
+    const [stageHistory, setStageHistory] = useState<CustomerStageHistory[]>([]);
+    const [phase1OpsStatus, setPhase1OpsStatus] = useState<Phase1OpsStatus>({
+        status: "idle",
+        message: "Phase 1 CRM ops not loaded.",
+    });
+    const [notificationType, setNotificationType] = useState<Phase1NotificationType>("new_inbox");
+    const [notificationAccountId, setNotificationAccountId] = useState("");
+    const [notificationThreadId, setNotificationThreadId] = useState("");
+    const [notificationOwner, setNotificationOwner] = useState("");
+    const [notificationMessage, setNotificationMessage] = useState("");
+    const [stageCustomerId, setStageCustomerId] = useState("");
+    const [stageDraft, setStageDraft] = useState<CustomerStage>("engaged");
+    const [stageReason, setStageReason] = useState("");
+    const [stageOperator, setStageOperator] = useState("");
+    const [stageStrict, setStageStrict] = useState(false);
 
     const visibleEvents = useMemo(
         () => events.filter((event) => enabledTypes.has(event.type)),
@@ -210,6 +266,7 @@ export function EventsPage() {
 
     useEffect(() => {
         setManualCrmAccountId(selectedAccount?.accountId ?? "");
+        setNotificationAccountId((current) => current || selectedAccount?.accountId || "");
     }, [selectedAccount?.accountId]);
 
     async function loadCrmConfig() {
@@ -236,6 +293,28 @@ export function EventsPage() {
 
     useEffect(() => {
         void loadCrmConfig();
+    }, []);
+
+    async function loadPhase1Ops(successMessage?: string) {
+        setPhase1OpsStatus({ status: "loading", message: "Đang tải thông báo và lịch sử stage..." });
+        try {
+            const [nextNotifications, nextStageHistory] = await Promise.all([
+                listPhase1Notifications(),
+                listCustomerStageHistory(),
+            ]);
+            setNotifications(nextNotifications);
+            setStageHistory(nextStageHistory);
+            setPhase1OpsStatus({
+                status: "success",
+                message: successMessage ?? `Đã tải ${nextNotifications.length} notification và ${nextStageHistory.length} stage event.`,
+            });
+        } catch (error) {
+            setPhase1OpsStatus({ status: "error", message: error instanceof Error ? error.message : String(error) });
+        }
+    }
+
+    useEffect(() => {
+        void loadPhase1Ops();
     }, []);
 
     function recordEvent(type: ListenerEventType, event: Event) {
@@ -374,6 +453,51 @@ export function EventsPage() {
             setManualCrmStatus({ status: "success", message: `Đã đồng bộ CRM thủ công: ${eventId}` });
         } catch (error) {
             setManualCrmStatus({ status: "error", message: error instanceof Error ? error.message : String(error) });
+        }
+    }
+
+    async function createTestNotification() {
+        setPhase1OpsStatus({ status: "loading", message: "Đang tạo notification test..." });
+        try {
+            const notification = await sendTestPhase1Notification({
+                type: notificationType,
+                account_id: notificationAccountId.trim() || undefined,
+                thread_id: notificationThreadId.trim() || undefined,
+                owner: notificationOwner.trim() || undefined,
+                message: notificationMessage.trim() || undefined,
+            });
+            setNotifications((current) => [notification, ...current.filter((item) => item.notification_id !== notification.notification_id)]);
+            setPhase1OpsStatus({ status: "success", message: `Đã tạo notification ${notification.notification_id}.` });
+        } catch (error) {
+            setPhase1OpsStatus({ status: "error", message: error instanceof Error ? error.message : String(error) });
+        }
+    }
+
+    async function saveCustomerStage() {
+        const customerId = stageCustomerId.trim();
+        if (!customerId) {
+            setPhase1OpsStatus({ status: "error", message: "Nhập Customer ID trước khi cập nhật giai đoạn." });
+            return;
+        }
+
+        setPhase1OpsStatus({ status: "loading", message: "Đang cập nhật giai đoạn khách..." });
+        try {
+            const result = await updateCustomerStage(customerId, {
+                stage: stageDraft,
+                reason: stageReason.trim() || undefined,
+                operator: stageOperator.trim() || undefined,
+                strict: stageStrict,
+            });
+            setStageHistory((current) => [
+                result.history,
+                ...current.filter((item) => item.history_id !== result.history.history_id),
+            ]);
+            setPhase1OpsStatus({
+                status: "success",
+                message: `Đã cập nhật giai đoạn ${result.history.customer_id} thành ${result.history.new_stage}.`,
+            });
+        } catch (error) {
+            setPhase1OpsStatus({ status: "error", message: error instanceof Error ? error.message : String(error) });
         }
     }
 
@@ -611,6 +735,204 @@ export function EventsPage() {
                                 <span>{events.length ? "No events match the active filters." : "No listener events yet."}</span>
                             </div>
                         )}
+                    </div>
+                </Panel>
+            </section>
+
+            <section className="events-ops-grid">
+                <Panel
+                    title="Thông báo Phase 1"
+                    description={phase1OpsStatus.message}
+                    actions={
+                        <Button
+                            icon={<RefreshCcw size={16} aria-hidden="true" />}
+                            onClick={() => void loadPhase1Ops()}
+                            disabled={phase1OpsStatus.status === "loading"}
+                        >
+                            Làm mới CRM ops
+                        </Button>
+                    }
+                >
+                    <div className="events-ops-stack">
+                        <div className="events-ops-summary" aria-label="Tóm tắt notification Phase 1">
+                            <Badge tone="neutral">{notifications.length} notification</Badge>
+                            <Badge tone="info">
+                                {notifications.filter((item) => item.type === "new_inbox").length} inbox mới
+                            </Badge>
+                            <Badge tone="warning">
+                                {notifications.filter((item) => item.type === "sla_overdue").length} quá SLA
+                            </Badge>
+                            <Badge tone="danger">
+                                {notifications.filter((item) => item.status === "failed" || item.type === "queue_failed").length} lỗi
+                            </Badge>
+                        </div>
+                        <div className="events-notification-form">
+                            <label>
+                                Loại notification
+                                <select
+                                    value={notificationType}
+                                    onChange={(event) => setNotificationType(event.target.value as Phase1NotificationType)}
+                                >
+                                    {PHASE1_NOTIFICATION_TYPES.map((type) => (
+                                        <option key={type} value={type}>
+                                            {type}
+                                        </option>
+                                    ))}
+                                </select>
+                            </label>
+                            <label>
+                                Notification account
+                                <input
+                                    value={notificationAccountId}
+                                    onChange={(event) => setNotificationAccountId(event.target.value)}
+                                    placeholder={selectedAccount?.accountId ?? "bot1"}
+                                />
+                            </label>
+                            <label>
+                                Notification thread
+                                <input
+                                    value={notificationThreadId}
+                                    onChange={(event) => setNotificationThreadId(event.target.value)}
+                                    placeholder="uid_1"
+                                />
+                            </label>
+                            <label>
+                                Notification owner
+                                <input
+                                    value={notificationOwner}
+                                    onChange={(event) => setNotificationOwner(event.target.value)}
+                                    placeholder="mkt"
+                                />
+                            </label>
+                            <label className="events-ops-wide-field">
+                                Notification message
+                                <input
+                                    value={notificationMessage}
+                                    onChange={(event) => setNotificationMessage(event.target.value)}
+                                    placeholder="Queue lỗi cần check"
+                                />
+                            </label>
+                        </div>
+                        <Button
+                            variant="primary"
+                            icon={<Bell size={16} aria-hidden="true" />}
+                            onClick={() => void createTestNotification()}
+                            disabled={phase1OpsStatus.status === "loading"}
+                        >
+                            Gửi notification test
+                        </Button>
+                        <div className="events-ops-list" aria-label="Danh sách notification Phase 1">
+                            {notifications.length ? (
+                                notifications.slice(0, 8).map((notification) => (
+                                    <article key={notification.notification_id} className="events-ops-row">
+                                        <header>
+                                            <div>
+                                                <strong>{notification.message || notification.notification_id}</strong>
+                                                <span>
+                                                    {notification.account_id || "no account"} ·{" "}
+                                                    {notification.thread_id || "no thread"}
+                                                </span>
+                                            </div>
+                                            <Badge tone={notificationTone(notification)}>{notification.type}</Badge>
+                                        </header>
+                                        <small>
+                                            {notification.status} · {notification.owner || "no owner"} ·{" "}
+                                            {formatDateTime(notification.created_at)}
+                                        </small>
+                                    </article>
+                                ))
+                            ) : (
+                                <div className="events-empty-state">
+                                    <Bell size={18} aria-hidden="true" />
+                                    <span>Chưa có notification Phase 1.</span>
+                                </div>
+                            )}
+                        </div>
+                    </div>
+                </Panel>
+
+                <Panel title="Giai đoạn khách hàng" description="Cập nhật stage cho phone lead hoặc group member đã lưu.">
+                    <div className="events-ops-stack">
+                        <div className="events-stage-form">
+                            <label>
+                                Customer ID
+                                <input
+                                    value={stageCustomerId}
+                                    onChange={(event) => setStageCustomerId(event.target.value)}
+                                    placeholder="uid_1 hoặc SĐT"
+                                />
+                            </label>
+                            <label>
+                                Giai đoạn khách
+                                <select value={stageDraft} onChange={(event) => setStageDraft(event.target.value as CustomerStage)}>
+                                    {CUSTOMER_STAGES.map((stage) => (
+                                        <option key={stage} value={stage}>
+                                            {stage}
+                                        </option>
+                                    ))}
+                                </select>
+                            </label>
+                            <label>
+                                Stage reason
+                                <input
+                                    value={stageReason}
+                                    onChange={(event) => setStageReason(event.target.value)}
+                                    placeholder="Có nhu cầu"
+                                />
+                            </label>
+                            <label>
+                                Stage operator
+                                <input
+                                    value={stageOperator}
+                                    onChange={(event) => setStageOperator(event.target.value)}
+                                    placeholder="mkt"
+                                />
+                            </label>
+                            <label className="inline-checkbox events-ops-wide-field">
+                                <input
+                                    type="checkbox"
+                                    checked={stageStrict}
+                                    onChange={(event) => setStageStrict(event.target.checked)}
+                                />
+                                <span>Strict customer lookup</span>
+                            </label>
+                        </div>
+                        <Button
+                            variant="primary"
+                            icon={<GitBranch size={16} aria-hidden="true" />}
+                            onClick={() => void saveCustomerStage()}
+                            disabled={phase1OpsStatus.status === "loading"}
+                        >
+                            Cập nhật giai đoạn khách
+                        </Button>
+                        <div className="events-ops-list" aria-label="Lịch sử giai đoạn khách hàng">
+                            {stageHistory.length ? (
+                                stageHistory.slice(0, 8).map((item) => (
+                                    <article key={item.history_id} className="events-ops-row">
+                                        <header>
+                                            <div>
+                                                <strong>{item.customer_id}</strong>
+                                                <span>
+                                                    {item.old_stage || "none"} → {item.new_stage}
+                                                </span>
+                                            </div>
+                                            <Badge tone={item.new_stage === "lost" || item.new_stage === "opt_out" ? "danger" : "info"}>
+                                                {item.new_stage}
+                                            </Badge>
+                                        </header>
+                                        <small>
+                                            {item.reason || "Không có lý do"} · {item.operator || "no operator"} ·{" "}
+                                            {formatDateTime(item.created_at)}
+                                        </small>
+                                    </article>
+                                ))
+                            ) : (
+                                <div className="events-empty-state">
+                                    <GitBranch size={18} aria-hidden="true" />
+                                    <span>Chưa có lịch sử stage.</span>
+                                </div>
+                            )}
+                        </div>
                     </div>
                 </Panel>
             </section>

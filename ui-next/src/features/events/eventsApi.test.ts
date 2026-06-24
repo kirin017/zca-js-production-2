@@ -1,5 +1,13 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { getZaloCrmConfig, saveListenerEventToPhase1, syncListenerEventToCrm } from "./eventsApi";
+import {
+    getZaloCrmConfig,
+    listCustomerStageHistory,
+    listPhase1Notifications,
+    saveListenerEventToPhase1,
+    sendTestPhase1Notification,
+    syncListenerEventToCrm,
+    updateCustomerStage,
+} from "./eventsApi";
 
 afterEach(() => {
     vi.unstubAllGlobals();
@@ -128,5 +136,127 @@ describe("eventsApi", () => {
                 method: "GET",
             }),
         );
+    });
+
+    it("loads notifications and manages customer stage review routes explicitly", async () => {
+        const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+            const url = String(input);
+            if (url === "/phase1/notifications") {
+                expect(init).toMatchObject({ method: "GET" });
+                return new Response(
+                    JSON.stringify({
+                        ok: true,
+                        data: [
+                            {
+                                notification_id: "noti_1",
+                                type: "new_inbox",
+                                status: "sent",
+                                account_id: "bot1",
+                                thread_id: "uid_1",
+                                message: "Tin nhắn mới",
+                                created_at: "2026-06-24T08:00:00.000Z",
+                            },
+                        ],
+                    }),
+                );
+            }
+            if (url === "/phase1/notifications/test" && init?.method === "POST") {
+                expect(JSON.parse(String(init.body))).toEqual({
+                    type: "queue_failed",
+                    account_id: "bot1",
+                    thread_id: "uid_1",
+                    owner: "mkt",
+                    message: "Queue lỗi cần check",
+                });
+                return new Response(
+                    JSON.stringify({
+                        ok: true,
+                        data: {
+                            notification_id: "noti_test",
+                            type: "queue_failed",
+                            status: "sent",
+                            account_id: "bot1",
+                            thread_id: "uid_1",
+                            owner: "mkt",
+                            message: "Queue lỗi cần check",
+                            created_at: "2026-06-24T09:00:00.000Z",
+                        },
+                    }),
+                );
+            }
+            if (url === "/phase1/customer-stage-history") {
+                expect(init).toMatchObject({ method: "GET" });
+                return new Response(
+                    JSON.stringify({
+                        ok: true,
+                        data: [
+                            {
+                                history_id: "stage_1",
+                                customer_id: "uid_1",
+                                old_stage: "new_lead",
+                                new_stage: "engaged",
+                                reason: "Đã trả lời",
+                                operator: "mkt",
+                                created_at: "2026-06-24T08:15:00.000Z",
+                            },
+                        ],
+                    }),
+                );
+            }
+            if (url === "/phase1/customers/uid_1/stage?strict=true" && init?.method === "PATCH") {
+                expect(JSON.parse(String(init.body))).toEqual({
+                    stage: "sales_ready",
+                    reason: "Có nhu cầu",
+                    operator: "mkt",
+                    strict: true,
+                });
+                return new Response(
+                    JSON.stringify({
+                        ok: true,
+                        data: {
+                            history: {
+                                history_id: "stage_2",
+                                customer_id: "uid_1",
+                                old_stage: "engaged",
+                                new_stage: "sales_ready",
+                                reason: "Có nhu cầu",
+                                operator: "mkt",
+                                created_at: "2026-06-24T09:05:00.000Z",
+                            },
+                            updated: { phone_lead: false, group_members: 1 },
+                        },
+                    }),
+                );
+            }
+            return new Response(JSON.stringify({ ok: true, data: {} }));
+        });
+        vi.stubGlobal("fetch", fetchMock);
+
+        await expect(listPhase1Notifications()).resolves.toMatchObject([
+            { notification_id: "noti_1", type: "new_inbox", status: "sent" },
+        ]);
+        await expect(
+            sendTestPhase1Notification({
+                type: "queue_failed",
+                account_id: "bot1",
+                thread_id: "uid_1",
+                owner: "mkt",
+                message: "Queue lỗi cần check",
+            }),
+        ).resolves.toMatchObject({ notification_id: "noti_test", type: "queue_failed" });
+        await expect(listCustomerStageHistory()).resolves.toMatchObject([
+            { history_id: "stage_1", customer_id: "uid_1", new_stage: "engaged" },
+        ]);
+        await expect(
+            updateCustomerStage("uid_1", {
+                stage: "sales_ready",
+                reason: "Có nhu cầu",
+                operator: "mkt",
+                strict: true,
+            }),
+        ).resolves.toMatchObject({
+            history: { history_id: "stage_2", customer_id: "uid_1", new_stage: "sales_ready" },
+            updated: { group_members: 1 },
+        });
     });
 });

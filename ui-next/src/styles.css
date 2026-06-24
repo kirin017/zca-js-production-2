@@ -2711,6 +2711,77 @@ textarea {
     text-align: center;
 }
 
+.events-ops-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+}
+
+.events-ops-grid > .ui-panel,
+.events-ops-stack,
+.events-ops-list,
+.events-ops-row {
+    min-width: 0;
+}
+
+.events-ops-stack,
+.events-ops-list,
+.events-ops-row {
+    display: grid;
+    gap: 10px;
+}
+
+.events-ops-summary {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.events-notification-form,
+.events-stage-form {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+}
+
+.events-ops-wide-field {
+    grid-column: 1 / -1;
+}
+
+.events-ops-row {
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.03);
+    padding: 10px 12px;
+}
+
+.events-ops-row header {
+    display: flex;
+    min-width: 0;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.events-ops-row header > div {
+    display: grid;
+    min-width: 0;
+    gap: 3px;
+}
+
+.events-ops-row strong,
+.events-ops-row span,
+.events-ops-row small {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.events-ops-row span,
+.events-ops-row small {
+    color: var(--muted);
+    font-size: 12px;
+}
+
 .tools-page {
     display: grid;
     gap: 16px;
@@ -3537,6 +3608,9 @@ textarea {
     .ai-layout,
     .events-status-grid,
     .events-layout,
+    .events-ops-grid,
+    .events-notification-form,
+    .events-stage-form,
     .events-manual-crm-grid,
     .tools-status-grid,
     .tools-layout,

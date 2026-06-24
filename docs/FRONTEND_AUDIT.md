@@ -3,6 +3,29 @@
 This file satisfies the local frontend audit skill requirement. Current guidance is kept in this file and
 `docs/DESIGN_SYSTEM_NOTES.md`; superseded frontend reports were moved to `docs/archive/legacy-reports/`.
 
+## UI Next Events CRM Ops Addendum
+
+Date: 2026-06-24
+
+Requested scope: continue integrating legacy Phase 1 event/CRM operations into `/ui-next` by exposing notification
+review and customer-stage review surfaces from the old operational flow.
+
+Current state:
+
+-   Backend already supports `GET /phase1/notifications`, `POST /phase1/notifications/test`,
+    `GET /phase1/customer-stage-history`, and `PATCH /phase1/customers/:customerId/stage`.
+-   `/ui-next` Events already had listener controls, manual event save, CRM sync, and readiness status.
+-   Operators still lacked a safe UI to inspect generated Phase 1 notifications or update customer stages before
+    posting/CRM handoff.
+
+Implementation direction:
+
+-   Add typed Events API helpers for notification list/test creation and customer-stage history/update.
+-   Add two read-first ops panels under Events: `Thông báo Phase 1` and `Giai đoạn khách hàng`.
+-   Keep all writes behind explicit operator clicks; loading Events must not create test notifications, update stages,
+    or sync CRM conversations.
+-   Verify desktop/tablet/mobile layout because Events already contains dense listener controls and CRM panels.
+
 ## UI Next Agent Jobs Addendum
 
 Date: 2026-06-24
