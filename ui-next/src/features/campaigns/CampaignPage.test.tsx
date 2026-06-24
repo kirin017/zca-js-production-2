@@ -171,6 +171,76 @@ describe("CampaignPage", () => {
         expect(fetchMock).not.toHaveBeenCalledWith(expect.stringContaining("/run-next"), expect.anything());
     });
 
+    it("requires confirmation before running live phone lead conversion", async () => {
+        const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+            const url = String(input);
+            if (url === "/phase1/phone-leads") return ok([]);
+            if (url === "/phase1/phone-leads/convert" && init?.method === "POST") {
+                expect(JSON.parse(String(init.body))).toEqual({
+                    account_id: "bot_1",
+                    text: "0901000001\n0912000002",
+                    source_id: "source_phone",
+                    campaign_id: "phone_june",
+                    segment: "mẹ bỉm",
+                    limit: 2,
+                });
+                return ok({
+                    imported: 2,
+                    enqueued: 2,
+                    executed: [{ action_id: "act_phone", status: "success" }],
+                    phone_leads: [
+                        {
+                            phone: "84901000001",
+                            zalo_uid: "uid_1",
+                            profile_name: "Nguyen An",
+                            stage: "new_lead",
+                            source_id: "source_phone",
+                            segment: "mẹ bỉm",
+                            updated_at: "2026-06-24T06:02:00.000Z",
+                        },
+                        {
+                            phone: "84912000002",
+                            stage: "new_lead",
+                            source_id: "source_phone",
+                            segment: "mẹ bỉm",
+                            updated_at: "2026-06-24T06:03:00.000Z",
+                        },
+                    ],
+                });
+            }
+            if (url.includes("/run-next")) {
+                throw new Error(`Phone lead convert must not call run-next directly: ${url}`);
+            }
+            return ok([]);
+        });
+        vi.stubGlobal("fetch", fetchMock);
+
+        const user = userEvent.setup();
+        render(<CampaignPage />);
+
+        await user.click(screen.getByRole("button", { name: /Khách SĐT/i }));
+        expect(await screen.findByRole("heading", { name: "Khách SĐT" })).toBeInTheDocument();
+        fireEvent.change(screen.getByLabelText("Số điện thoại"), { target: { value: "0901000001\n0912000002" } });
+        fireEvent.change(screen.getByLabelText("Tài khoản dò Zalo"), { target: { value: "bot_1" } });
+        fireEvent.change(screen.getByLabelText("Nguồn SĐT"), { target: { value: "source_phone" } });
+        fireEvent.change(screen.getByLabelText("Campaign SĐT"), { target: { value: "phone_june" } });
+        fireEvent.change(screen.getByLabelText("Phân khúc SĐT"), { target: { value: "mẹ bỉm" } });
+        fireEvent.change(screen.getByLabelText("Giới hạn dò"), { target: { value: "2" } });
+
+        await user.click(screen.getByRole("button", { name: "Chạy dò SĐT → Zalo" }));
+        expect(screen.getByText(/Xác nhận chạy dò SĐT sang Zalo cho 2 số/i)).toBeInTheDocument();
+        expect(fetchMock).not.toHaveBeenCalledWith(
+            "/phase1/phone-leads/convert",
+            expect.objectContaining({ method: "POST" }),
+        );
+
+        await user.click(screen.getByRole("button", { name: "Xác nhận dò SĐT → Zalo" }));
+        expect(await screen.findByText(/Đã dò 2 SĐT, hiện có 1 Zalo/i)).toBeInTheDocument();
+        expect(screen.getByText("uid_1")).toBeInTheDocument();
+        expect(screen.getByText("Nguyen An")).toBeInTheDocument();
+        expect(fetchMock).not.toHaveBeenCalledWith(expect.stringContaining("/run-next"), expect.anything());
+    });
+
     it("previews and queues group invite actions without running them", async () => {
         const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
             const url = String(input);

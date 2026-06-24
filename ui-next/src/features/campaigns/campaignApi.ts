@@ -43,6 +43,8 @@ import type {
     MessageCampaignStatsResponse,
     Phase1Dashboard,
     PhoneLead,
+    PhoneLeadConvertRequest,
+    PhoneLeadConvertResult,
     PhoneLeadImportRequest,
     PhoneLeadImportResult,
     PhoneLeadResolveRequest,
@@ -99,6 +101,12 @@ export const campaignApi = {
 
     resolvePhoneLeads: (body: PhoneLeadResolveRequest) =>
         apiRequest<PhoneLeadResolveResult>("/phase1/phone-leads/resolve", {
+            method: "POST",
+            body,
+        }),
+
+    convertPhoneLeads: (body: PhoneLeadConvertRequest) =>
+        apiRequest<PhoneLeadConvertResult>("/phase1/phone-leads/convert", {
             method: "POST",
             body,
         }),

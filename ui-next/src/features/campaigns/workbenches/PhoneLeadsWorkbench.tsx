@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ListChecks, RefreshCw, SearchCheck, UploadCloud } from "lucide-react";
+import { ListChecks, Play, RefreshCw, SearchCheck, UploadCloud } from "lucide-react";
 import { ApiError } from "../../../shared/api/client";
 import { Badge, Button, Panel, TableWrap } from "../../../shared/ui";
 import { campaignApi } from "../campaignApi";
@@ -60,6 +60,7 @@ export function PhoneLeadsWorkbench({ onOpenQueueReview }: PhoneLeadsWorkbenchPr
     const [resolvedFilter, setResolvedFilter] = useState("all");
     const [leads, setLeads] = useState<PhoneLead[]>([]);
     const [lastQueueFilters, setLastQueueFilters] = useState<QueueWorkbenchFilters>();
+    const [confirmLiveConvert, setConfirmLiveConvert] = useState(false);
     const [busy, setBusy] = useState(false);
     const [message, setMessage] = useState("Nhập SĐT trước, sau đó lưu hoặc xếp hàng dò Zalo.");
 
@@ -84,6 +85,7 @@ export function PhoneLeadsWorkbench({ onOpenQueueReview }: PhoneLeadsWorkbenchPr
         }
 
         setBusy(true);
+        setConfirmLiveConvert(false);
         setLastQueueFilters(undefined);
         try {
             const result = await campaignApi.importPhoneLeads({
@@ -114,6 +116,7 @@ export function PhoneLeadsWorkbench({ onOpenQueueReview }: PhoneLeadsWorkbenchPr
         }
 
         setBusy(true);
+        setConfirmLiveConvert(false);
         setLastQueueFilters(undefined);
         try {
             const result = await campaignApi.resolvePhoneLeads({
@@ -130,6 +133,47 @@ export function PhoneLeadsWorkbench({ onOpenQueueReview }: PhoneLeadsWorkbenchPr
                 type: "resolve_phone",
                 status: "queued",
             });
+        } catch (error) {
+            setMessage(errorMessage(error));
+        } finally {
+            setBusy(false);
+        }
+    }
+
+    async function runLiveConvert() {
+        const phones = parseLines(phonesText);
+        if (!accountId.trim()) {
+            setMessage("Nhập tài khoản dò Zalo trước.");
+            return;
+        }
+        if (!phones.length) {
+            setMessage("Nhập ít nhất một số điện thoại trước khi chạy dò live.");
+            return;
+        }
+        if (!confirmLiveConvert) {
+            setConfirmLiveConvert(true);
+            setMessage(
+                `Xác nhận chạy dò SĐT sang Zalo cho ${phones.length} số. Bấm Xác nhận dò SĐT → Zalo để chạy live.`,
+            );
+            return;
+        }
+
+        setBusy(true);
+        setLastQueueFilters(undefined);
+        try {
+            const result = await campaignApi.convertPhoneLeads({
+                account_id: accountId.trim(),
+                text: phonesText,
+                source_id: sourceId.trim() || undefined,
+                campaign_id: campaignId.trim() || undefined,
+                segment: segment.trim() || undefined,
+                limit: positiveNumber(limit, phones.length),
+            });
+            const nextLeads = Array.isArray(result.phone_leads) ? result.phone_leads : [];
+            const resolvedCount = nextLeads.filter((lead) => lead.zalo_uid).length;
+            setLeads(nextLeads);
+            setConfirmLiveConvert(false);
+            setMessage(`Đã dò ${metric(result.imported)} SĐT, hiện có ${resolvedCount} Zalo.`);
         } catch (error) {
             setMessage(errorMessage(error));
         } finally {
@@ -156,7 +200,10 @@ export function PhoneLeadsWorkbench({ onOpenQueueReview }: PhoneLeadsWorkbenchPr
                         Số điện thoại
                         <textarea
                             value={phonesText}
-                            onChange={(event) => setPhonesText(event.target.value)}
+                            onChange={(event) => {
+                                setPhonesText(event.target.value);
+                                setConfirmLiveConvert(false);
+                            }}
                             rows={8}
                             placeholder={"0901000001\n0912000002"}
                         />
@@ -166,7 +213,10 @@ export function PhoneLeadsWorkbench({ onOpenQueueReview }: PhoneLeadsWorkbenchPr
                             Tài khoản dò Zalo
                             <input
                                 value={accountId}
-                                onChange={(event) => setAccountId(event.target.value)}
+                                onChange={(event) => {
+                                    setAccountId(event.target.value);
+                                    setConfirmLiveConvert(false);
+                                }}
                                 placeholder="bot_1"
                             />
                         </label>
@@ -174,7 +224,10 @@ export function PhoneLeadsWorkbench({ onOpenQueueReview }: PhoneLeadsWorkbenchPr
                             Nguồn SĐT
                             <input
                                 value={sourceId}
-                                onChange={(event) => setSourceId(event.target.value)}
+                                onChange={(event) => {
+                                    setSourceId(event.target.value);
+                                    setConfirmLiveConvert(false);
+                                }}
                                 placeholder="source_phone"
                             />
                         </label>
@@ -182,7 +235,10 @@ export function PhoneLeadsWorkbench({ onOpenQueueReview }: PhoneLeadsWorkbenchPr
                             Campaign SĐT
                             <input
                                 value={campaignId}
-                                onChange={(event) => setCampaignId(event.target.value)}
+                                onChange={(event) => {
+                                    setCampaignId(event.target.value);
+                                    setConfirmLiveConvert(false);
+                                }}
                                 placeholder="phone_june"
                             />
                         </label>
@@ -190,13 +246,23 @@ export function PhoneLeadsWorkbench({ onOpenQueueReview }: PhoneLeadsWorkbenchPr
                             Phân khúc SĐT
                             <input
                                 value={segment}
-                                onChange={(event) => setSegment(event.target.value)}
+                                onChange={(event) => {
+                                    setSegment(event.target.value);
+                                    setConfirmLiveConvert(false);
+                                }}
                                 placeholder="mẹ bỉm"
                             />
                         </label>
                         <label>
                             Giới hạn dò
-                            <input value={limit} onChange={(event) => setLimit(event.target.value)} inputMode="numeric" />
+                            <input
+                                value={limit}
+                                onChange={(event) => {
+                                    setLimit(event.target.value);
+                                    setConfirmLiveConvert(false);
+                                }}
+                                inputMode="numeric"
+                            />
                         </label>
                     </div>
                     <div className="button-row">
@@ -213,6 +279,14 @@ export function PhoneLeadsWorkbench({ onOpenQueueReview }: PhoneLeadsWorkbenchPr
                         </Button>
                         <Button icon={<RefreshCw size={16} />} onClick={() => void loadLeads()} disabled={busy}>
                             Làm mới
+                        </Button>
+                        <Button
+                            variant={confirmLiveConvert ? "danger" : "secondary"}
+                            icon={<Play size={16} />}
+                            onClick={() => void runLiveConvert()}
+                            disabled={busy}
+                        >
+                            {confirmLiveConvert ? "Xác nhận dò SĐT → Zalo" : "Chạy dò SĐT → Zalo"}
                         </Button>
                     </div>
                 </div>

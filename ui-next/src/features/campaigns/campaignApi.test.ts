@@ -549,6 +549,50 @@ describe("campaignApi", () => {
         );
     });
 
+    it("converts phone leads through the live legacy route when explicitly requested", async () => {
+        const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+            if (String(input) === "/phase1/phone-leads/convert") {
+                expect(JSON.parse(String(init?.body))).toEqual({
+                    account_id: "bot_1",
+                    text: "0901000001\n0912000002",
+                    source_id: "source_phone",
+                    campaign_id: "phone_june",
+                    segment: "mẹ bỉm",
+                    limit: 2,
+                });
+                return new Response(
+                    JSON.stringify({
+                        ok: true,
+                        data: {
+                            imported: 2,
+                            enqueued: 2,
+                            executed: [{ action_id: "act_phone", status: "success" }],
+                            phone_leads: [{ phone: "84901000001", zalo_uid: "uid_1" }],
+                        },
+                    }),
+                );
+            }
+            return new Response(JSON.stringify({ ok: true, data: {} }));
+        });
+        vi.stubGlobal("fetch", fetchMock);
+
+        await expect(
+            campaignApi.convertPhoneLeads({
+                account_id: "bot_1",
+                text: "0901000001\n0912000002",
+                source_id: "source_phone",
+                campaign_id: "phone_june",
+                segment: "mẹ bỉm",
+                limit: 2,
+            }),
+        ).resolves.toEqual(expect.objectContaining({ imported: 2, enqueued: 2 }));
+
+        expect(fetchMock).toHaveBeenCalledWith(
+            "/phase1/phone-leads/convert",
+            expect.objectContaining({ method: "POST" }),
+        );
+    });
+
     it("loads invite candidate stats and workflow events through existing routes", async () => {
         const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
             const url = String(input);

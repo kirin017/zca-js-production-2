@@ -3,6 +3,27 @@
 This file satisfies the local frontend audit skill requirement. Current guidance is kept in this file and
 `docs/DESIGN_SYSTEM_NOTES.md`; superseded frontend reports were moved to `docs/archive/legacy-reports/`.
 
+## UI Next Phone Leads Live Convert Addendum
+
+Date: 2026-06-24
+
+Requested scope: continue integrating the legacy phone-lead workflow by exposing `POST /phase1/phone-leads/convert` in
+`/ui-next` without making live Zalo account actions easy to trigger accidentally.
+
+Current state:
+
+-   Legacy `/ui` has a direct `Dò SĐT → Zalo` action that imports phone leads and runs resolve actions immediately.
+-   `/ui-next` now has the safe phone-lead import and queue-resolve workflow, but not the live convert path.
+-   Because convert executes live account work, the new UI should require an explicit confirmation click before calling
+    the backend route.
+
+Implementation direction:
+
+-   Add a typed `convertPhoneLeads` API wrapper for `POST /phase1/phone-leads/convert`.
+-   Add a `Chạy dò SĐT → Zalo` control to `PhoneLeadsWorkbench` that changes to `Xác nhận dò SĐT → Zalo` on first click.
+-   Reset the confirmation state whenever phone/account/source/campaign/segment/limit input changes.
+-   After convert returns, refresh the local lead table from `phone_leads` and summarize resolved Zalo UID count.
+
 ## UI Next Phone Leads Queue Addendum
 
 Date: 2026-06-24

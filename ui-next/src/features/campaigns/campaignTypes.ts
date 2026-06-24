@@ -187,6 +187,23 @@ export type PhoneLeadResolveResult = {
     executed?: unknown[];
 };
 
+export type PhoneLeadConvertRequest = {
+    account_id: string;
+    text?: string;
+    phones?: string[];
+    source_id?: string;
+    campaign_id?: string;
+    segment?: string;
+    limit?: number;
+};
+
+export type PhoneLeadConvertResult = {
+    imported: number;
+    enqueued?: number;
+    executed?: unknown[];
+    phone_leads: PhoneLead[];
+};
+
 export type GroupCandidate = {
     group_link: string;
     group_id?: string;
