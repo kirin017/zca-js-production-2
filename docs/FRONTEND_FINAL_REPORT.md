@@ -4,6 +4,74 @@ Current source of truth: use the latest dated section first. Older sections are 
 browser evidence has been moved to `docs/archive/frontend-qa-legacy/` so `docs/frontend-qa/` can hold only current QA
 artifacts.
 
+## UI Next Group Member Scan Queue
+
+Date: 2026-06-24
+
+## Request Summary
+
+Continue integrating legacy Campaign operations into `/ui-next` by adding safe `scan_group_member` queue creation from
+the `Nhóm` workbench.
+
+## Implementation Summary
+
+- Added a typed API helper for `POST /phase1/group-candidates/:groupId/scan-members`.
+- Extended `GroupsWorkbench` with scan group ID/link, max member count, and join-before-scan controls.
+- Forced `run:false` so the workbench only creates a queued `scan_group_member` action; real scan/join execution stays
+  in Queue.
+- Added Queue handoff filtered to the returned campaign, `scan_group_member`, and returned status.
+- Kept the controls inside the existing Campaign form/grid and `inline-checkbox` patterns.
+
+## Files Changed
+
+- `ui-next/src/features/campaigns/CampaignPage.test.tsx`
+- `ui-next/src/features/campaigns/campaignApi.ts`
+- `ui-next/src/features/campaigns/campaignApi.test.ts`
+- `ui-next/src/features/campaigns/campaignTypes.ts`
+- `ui-next/src/features/campaigns/workbenches/GroupsWorkbench.tsx`
+- `docs/FRONTEND_AUDIT.md`
+- `docs/FRONTEND_FINAL_REPORT.md`
+- `docs/frontend-qa/ui-next-group-scan-form-desktop-1440.png`
+- `docs/frontend-qa/ui-next-group-scan-form-tablet-768.png`
+- `docs/frontend-qa/ui-next-group-scan-form-mobile-390.png`
+- `docs/frontend-qa/ui-next-group-scan-desktop-1440.png`
+- `docs/frontend-qa/ui-next-group-scan-tablet-768.png`
+- `docs/frontend-qa/ui-next-group-scan-mobile-390.png`
+
+## Validation Status
+
+- TDD failed first because `campaignApi.scanGroupMembers` did not exist.
+- TDD failed first because Campaign `Nhóm` had no `Nhóm cần quét` scan controls.
+- Focused API and Campaign scan-queue regressions passed.
+- Full UI Next tests passed with 29 files and 208 tests.
+- `npm --prefix ui-next run build` passed, including UI Next typecheck.
+- `bun run lint` passed.
+- `bun run build` passed.
+- `GET http://localhost:3324/ui-next` returned 200 on the already-running main server.
+
+## Browser QA Evidence
+
+- Route checked: `http://localhost:3324/ui-next`.
+- Playwright MCP route-mocked `group-candidates`, `group-candidates/progress`,
+  `group-candidates/:groupId/scan-members`, and `action-queue`.
+- Browser QA exercised scan form fill, `scan_group_member` queue creation with `run:false`, Queue handoff, and filtering
+  to `campaign_id=groups_june`, `type=scan_group_member`, `status=queued`.
+- No real group scan, group join, queue run, or Zalo API execution occurred during browser QA.
+- Desktop, tablet, and mobile checks rendered without console errors or page-level horizontal overflow.
+- Screenshot evidence:
+  - `docs/frontend-qa/ui-next-group-scan-form-desktop-1440.png`
+  - `docs/frontend-qa/ui-next-group-scan-form-tablet-768.png`
+  - `docs/frontend-qa/ui-next-group-scan-form-mobile-390.png`
+  - `docs/frontend-qa/ui-next-group-scan-desktop-1440.png`
+  - `docs/frontend-qa/ui-next-group-scan-tablet-768.png`
+  - `docs/frontend-qa/ui-next-group-scan-mobile-390.png`
+
+## Known Limitations
+
+- This slice queues member scans for review only; it intentionally does not run real scans or join groups.
+- Member table browsing and gender enrichment remain legacy workflows to integrate in a later slice.
+- Candidate and Queue tables keep the existing internal horizontal scroll pattern on narrow mobile screens.
+
 ## UI Next Groups Import/Inspect
 
 Date: 2026-06-24

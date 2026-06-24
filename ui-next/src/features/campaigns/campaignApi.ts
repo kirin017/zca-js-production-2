@@ -18,6 +18,8 @@ import type {
     GroupInviteBatchRequest,
     GroupInviteBatchResult,
     GroupInviteStats,
+    GroupScanMemberRequest,
+    GroupScanMemberResult,
     GroupScanProgress,
     InviteCandidate,
     InviteSourceGroup,
@@ -86,6 +88,12 @@ export const campaignApi = {
 
     inspectGroupCandidates: (body: GroupCandidateInspectRequest) =>
         apiRequest<GroupCandidateInspectResult>("/phase1/group-candidates/inspect", {
+            method: "POST",
+            body,
+        }),
+
+    scanGroupMembers: (groupId: string, body: GroupScanMemberRequest) =>
+        apiRequest<GroupScanMemberResult>(`/phase1/group-candidates/${encodeURIComponent(groupId)}/scan-members`, {
             method: "POST",
             body,
         }),

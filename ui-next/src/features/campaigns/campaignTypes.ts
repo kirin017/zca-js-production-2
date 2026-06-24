@@ -177,6 +177,20 @@ export type GroupCandidateInspectResult = {
     executed?: unknown[];
 };
 
+export type GroupScanMemberRequest = {
+    account_id: string;
+    campaign_id?: string;
+    max_members?: number;
+    join_before_scan?: boolean;
+    run?: boolean;
+};
+
+export type GroupScanMemberResult = {
+    action: ActionQueueItem;
+    joined?: unknown[];
+    executed?: unknown;
+};
+
 export type GroupInviteBatchRequest = {
     account_id: string;
     target_group_id: string;

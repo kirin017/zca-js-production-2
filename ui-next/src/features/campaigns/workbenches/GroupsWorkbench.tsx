@@ -36,6 +36,10 @@ function metric(value: unknown) {
     return typeof value === "number" ? value : 0;
 }
 
+function groupIdentifier(group: GroupCandidate) {
+    return group.group_id || group.group_link;
+}
+
 function queueFiltersFromActions(
     actions: GroupCandidateInspectResultShape[],
     campaignId: string,
@@ -45,6 +49,19 @@ function queueFiltersFromActions(
     return {
         campaignId: action.campaign_id || campaignId,
         type: "inspect_group",
+        status: action.status || "queued",
+    };
+}
+
+function queueFiltersFromAction(
+    action: GroupCandidateInspectResultShape | undefined,
+    campaignId: string,
+    type: string,
+): QueueWorkbenchFilters | undefined {
+    if (!action) return undefined;
+    return {
+        campaignId: action.campaign_id || campaignId,
+        type,
         status: action.status || "queued",
     };
 }
@@ -62,6 +79,9 @@ export function GroupsWorkbench({ onOpenQueueReview }: GroupsWorkbenchProps) {
     const [keywordsText, setKeywordsText] = useState("");
     const [painSignalsText, setPainSignalsText] = useState("");
     const [inspectLimit, setInspectLimit] = useState("10");
+    const [scanGroupId, setScanGroupId] = useState("");
+    const [scanMaxMembers, setScanMaxMembers] = useState("1000");
+    const [scanJoinBeforeScan, setScanJoinBeforeScan] = useState(false);
     const [groups, setGroups] = useState<GroupCandidate[]>([]);
     const [progress, setProgress] = useState<GroupScanProgress>();
     const [message, setMessage] = useState("Nhập link nhóm trước, sau đó queue kiểm tra.");
@@ -76,6 +96,9 @@ export function GroupsWorkbench({ onOpenQueueReview }: GroupsWorkbenchProps) {
             ]);
             setGroups(Array.isArray(nextGroups) ? nextGroups : []);
             setProgress(nextProgress);
+            if (!scanGroupId.trim() && Array.isArray(nextGroups) && nextGroups[0]) {
+                setScanGroupId(groupIdentifier(nextGroups[0]));
+            }
             if (successMessage) setMessage(successMessage);
         } catch (error) {
             setMessage(errorMessage(error));
@@ -109,7 +132,9 @@ export function GroupsWorkbench({ onOpenQueueReview }: GroupsWorkbenchProps) {
                 keywords: parseCsv(keywordsText),
                 pain_signals: parseCsv(painSignalsText),
             });
-            setGroups(result.group_candidates ?? []);
+            const importedGroups = result.group_candidates ?? [];
+            setGroups(importedGroups);
+            if (!scanGroupId.trim() && importedGroups[0]) setScanGroupId(groupIdentifier(importedGroups[0]));
             setMessage(`Đã nhập ${metric(result.imported)} nhóm.`);
             await loadProgress();
         } catch (error) {
@@ -142,6 +167,38 @@ export function GroupsWorkbench({ onOpenQueueReview }: GroupsWorkbenchProps) {
             const nextMessage = `Đã xếp hàng ${metric(result.enqueued)} action inspect_group.`;
             setMessage(nextMessage);
             setLastQueueFilters(queueFiltersFromActions(result.actions ?? [], campaignId.trim()));
+            await loadGroups(nextMessage);
+        } catch (error) {
+            setMessage(errorMessage(error));
+        } finally {
+            setBusy(false);
+        }
+    }
+
+    async function queueScanMembers() {
+        if (!accountId.trim()) {
+            setMessage("Nhập tài khoản kiểm tra trước.");
+            return;
+        }
+        if (!scanGroupId.trim()) {
+            setMessage("Nhập ID nhóm hoặc link nhóm cần quét trước.");
+            return;
+        }
+        setBusy(true);
+        setLastQueueFilters(undefined);
+        try {
+            const result = await campaignApi.scanGroupMembers(scanGroupId.trim(), {
+                account_id: accountId.trim(),
+                campaign_id: campaignId.trim() || undefined,
+                max_members: positiveNumber(scanMaxMembers, 1000),
+                join_before_scan: scanJoinBeforeScan,
+                run: false,
+            });
+            const nextMessage = result.action
+                ? "Đã xếp hàng 1 action scan_group_member."
+                : "Đã gửi yêu cầu xếp hàng quét thành viên.";
+            setMessage(nextMessage);
+            setLastQueueFilters(queueFiltersFromAction(result.action, campaignId.trim(), "scan_group_member"));
             await loadGroups(nextMessage);
         } catch (error) {
             setMessage(errorMessage(error));
@@ -229,6 +286,52 @@ export function GroupsWorkbench({ onOpenQueueReview }: GroupsWorkbenchProps) {
                             Làm mới
                         </Button>
                     </div>
+                    <div className="form-stack group-scan-controls">
+                        <div className="invite-enqueue-grid">
+                            <label>
+                                Nhóm cần quét
+                                <input
+                                    value={scanGroupId}
+                                    onChange={(event) => setScanGroupId(event.target.value)}
+                                    placeholder="group_id hoặc link nhóm"
+                                    list="group-scan-options"
+                                />
+                            </label>
+                            <datalist id="group-scan-options">
+                                {groups.map((group) => (
+                                    <option key={group.group_link} value={groupIdentifier(group)}>
+                                        {group.name || group.group_link}
+                                    </option>
+                                ))}
+                            </datalist>
+                            <label>
+                                Tối đa thành viên
+                                <input
+                                    value={scanMaxMembers}
+                                    onChange={(event) => setScanMaxMembers(event.target.value)}
+                                    inputMode="numeric"
+                                />
+                            </label>
+                            <label className="inline-checkbox">
+                                <input
+                                    type="checkbox"
+                                    checked={scanJoinBeforeScan}
+                                    onChange={(event) => setScanJoinBeforeScan(event.target.checked)}
+                                />
+                                Vào nhóm trước khi quét
+                            </label>
+                        </div>
+                        <div className="button-row">
+                            <Button
+                                variant="primary"
+                                icon={<SearchCheck size={16} />}
+                                onClick={() => void queueScanMembers()}
+                                disabled={busy}
+                            >
+                                Xếp hàng quét thành viên
+                            </Button>
+                        </div>
+                    </div>
                 </div>
             </Panel>
             <Panel title="Preview & validation" description={message}>
@@ -244,7 +347,9 @@ export function GroupsWorkbench({ onOpenQueueReview }: GroupsWorkbenchProps) {
                 <div className="button-row">
                     {onOpenQueueReview && lastQueueFilters ? (
                         <Button icon={<ListChecks size={16} />} onClick={() => onOpenQueueReview(lastQueueFilters)}>
-                            Mở hàng đợi kiểm tra
+                            {lastQueueFilters.type === "scan_group_member"
+                                ? "Mở hàng đợi quét"
+                                : "Mở hàng đợi kiểm tra"}
                         </Button>
                     ) : null}
                 </div>

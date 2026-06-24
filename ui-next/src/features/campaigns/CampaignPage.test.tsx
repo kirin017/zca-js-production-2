@@ -441,6 +441,111 @@ describe("CampaignPage", () => {
         expect(fetchMock).not.toHaveBeenCalledWith(expect.stringContaining("/run-next"), expect.anything());
     });
 
+    it("queues group member scan actions without running scans", async () => {
+        const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+            const url = String(input);
+            if (url === "/phase1/group-candidates") {
+                return ok([
+                    {
+                        group_link: "https://zalo.me/g/abc",
+                        group_id: "group_abc",
+                        name: "Nhóm A",
+                        member_count: 480,
+                        score: 8,
+                        status: "inspected",
+                        recommended_action: "scan_members",
+                    },
+                ]);
+            }
+            if (url === "/phase1/group-candidates/progress") {
+                return ok({
+                    total_groups: 1,
+                    inspected_groups: 1,
+                    joined_groups: 0,
+                    member_rows: 0,
+                    queued_actions: 0,
+                    running_actions: 0,
+                    inspect_percent: 100,
+                });
+            }
+            if (url === "/phase1/group-candidates/group_abc/scan-members" && init?.method === "POST") {
+                const body = JSON.parse(String(init.body));
+                expect(body).toEqual({
+                    account_id: "bot_1",
+                    campaign_id: "groups_june",
+                    max_members: 300,
+                    join_before_scan: true,
+                    run: false,
+                });
+                return ok({
+                    action: {
+                        action_id: "act_scan_members",
+                        type: "scan_group_member",
+                        status: "queued",
+                        account_id: "bot_1",
+                        campaign_id: "groups_june",
+                        target_type: "group",
+                        target_id: "group_abc",
+                    },
+                    joined: [],
+                    executed: undefined,
+                });
+            }
+            if (url === "/phase1/action-queue") {
+                return ok([
+                    {
+                        action_id: "act_scan_members",
+                        type: "scan_group_member",
+                        status: "queued",
+                        account_id: "bot_1",
+                        campaign_id: "groups_june",
+                        target_type: "group",
+                        target_id: "group_abc",
+                    },
+                    {
+                        action_id: "act_inspect_group",
+                        type: "inspect_group",
+                        status: "queued",
+                        account_id: "bot_1",
+                        campaign_id: "groups_june",
+                        target_type: "group_link",
+                        target_id: "https://zalo.me/g/abc",
+                    },
+                ]);
+            }
+            if (url.includes("/run-next")) {
+                throw new Error(`Group scan workflow must not run actions: ${url}`);
+            }
+            return ok([]);
+        });
+        vi.stubGlobal("fetch", fetchMock);
+
+        const user = userEvent.setup();
+        render(<CampaignPage />);
+
+        await user.click(screen.getByRole("button", { name: /Nhóm.*Nhập link/i }));
+        expect(await screen.findByRole("heading", { name: "Nhóm" })).toBeInTheDocument();
+        fireEvent.change(screen.getByLabelText("Tài khoản kiểm tra"), { target: { value: "bot_1" } });
+        fireEvent.change(screen.getByLabelText("Mã chiến dịch nhóm"), { target: { value: "groups_june" } });
+        fireEvent.change(screen.getByLabelText("Nhóm cần quét"), { target: { value: "group_abc" } });
+        fireEvent.change(screen.getByLabelText("Tối đa thành viên"), { target: { value: "300" } });
+        await user.click(screen.getByLabelText("Vào nhóm trước khi quét"));
+
+        await user.click(screen.getByRole("button", { name: "Xếp hàng quét thành viên" }));
+        expect(await screen.findByText(/Đã xếp hàng 1 action scan_group_member/i)).toBeInTheDocument();
+        await user.click(screen.getByRole("button", { name: "Mở hàng đợi quét" }));
+
+        expect(await screen.findByRole("heading", { name: "Hàng đợi/Kiểm lỗi" })).toBeInTheDocument();
+        expect(screen.getByLabelText(/Campaign ID/i)).toHaveValue("groups_june");
+        expect(screen.getByLabelText(/Lọc loại/i)).toHaveValue("scan_group_member");
+        expect(screen.getByLabelText(/Lọc trạng thái/i)).toHaveValue("queued");
+        await waitFor(() => {
+            expect(screen.getByText("act_scan_members")).toBeInTheDocument();
+        });
+        expect(screen.queryByText("act_inspect_group")).not.toBeInTheDocument();
+        expect(fetchMock).not.toHaveBeenCalledWith(expect.stringContaining("/run-next"), expect.anything());
+    });
+
     it("opens the queue workbench filtered to a created message campaign", async () => {
         const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
             const url = String(input);

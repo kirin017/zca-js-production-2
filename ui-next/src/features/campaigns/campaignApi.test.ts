@@ -782,4 +782,49 @@ describe("campaignApi", () => {
             }),
         );
     });
+
+    it("queues group member scan actions without running them", async () => {
+        const fetchMock = vi.fn(
+            async () =>
+                new Response(
+                    JSON.stringify({
+                        ok: true,
+                        data: {
+                            action: {
+                                action_id: "act_scan_members",
+                                type: "scan_group_member",
+                                status: "queued",
+                                target_type: "group",
+                                target_id: "group/abc",
+                            },
+                            joined: [],
+                            executed: undefined,
+                        },
+                    }),
+                ),
+        );
+        vi.stubGlobal("fetch", fetchMock);
+
+        await campaignApi.scanGroupMembers("group/abc", {
+            account_id: "bot_1",
+            campaign_id: "groups_june",
+            max_members: 300,
+            join_before_scan: true,
+            run: false,
+        });
+
+        expect(fetchMock).toHaveBeenCalledWith(
+            "/phase1/group-candidates/group%2Fabc/scan-members",
+            expect.objectContaining({
+                method: "POST",
+                body: JSON.stringify({
+                    account_id: "bot_1",
+                    campaign_id: "groups_june",
+                    max_members: 300,
+                    join_before_scan: true,
+                    run: false,
+                }),
+            }),
+        );
+    });
 });

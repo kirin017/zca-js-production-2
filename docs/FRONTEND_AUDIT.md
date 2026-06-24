@@ -3,6 +3,33 @@
 This file satisfies the local frontend audit skill requirement. Current guidance is kept in this file and
 `docs/DESIGN_SYSTEM_NOTES.md`; superseded frontend reports were moved to `docs/archive/legacy-reports/`.
 
+## UI Next Group Member Scan Queue Addendum
+
+Date: 2026-06-24
+
+Requested scope: continue integrating legacy Campaign group operations into `/ui-next` so ops can queue group-member
+scans from the new `Nhóm` workbench without returning to the old console.
+
+Current state:
+
+- Legacy `/ui` can call `POST /phase1/group-candidates/:groupId/scan-members`, but the legacy UI uses `run:true`,
+  which can execute real scan work immediately.
+- `/ui-next` already imports group links and queues `inspect_group`, but it did not expose the follow-up
+  `scan_group_member` action creation path.
+- Operators need the scan setup to remain review-first so a scan action can be checked in Queue before any real Zalo
+  group join or member scan is run.
+
+Implementation direction:
+
+- Add a typed `scanGroupMembers` wrapper for
+  `POST /phase1/group-candidates/:groupId/scan-members`.
+- Extend `GroupsWorkbench` with group ID/link, max member count, and optional join-before-scan controls.
+- Force `run:false` from `/ui-next`; the workbench creates a `scan_group_member` queue action only.
+- Reuse the existing Campaign form/grid patterns and `inline-checkbox` control so the new scan setup stays compact on
+  mobile.
+- Add a Queue handoff filtered to returned `campaign_id`, `type=scan_group_member`, and returned status.
+- Use route-mocked browser QA for form state and Queue handoff so no real scan, join, or Zalo API execution occurs.
+
 ## UI Next Groups Import/Inspect Addendum
 
 Date: 2026-06-24
