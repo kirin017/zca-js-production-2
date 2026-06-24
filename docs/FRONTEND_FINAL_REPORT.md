@@ -4,6 +4,71 @@ Current source of truth: use the latest dated section first. Older sections are 
 browser evidence has been moved to `docs/archive/frontend-qa-legacy/` so `docs/frontend-qa/` can hold only current QA
 artifacts.
 
+## UI Next Raw Message Review
+
+Date: 2026-06-24
+
+## Request Summary
+
+Continue integrating legacy message operations into `/ui-next` by adding local raw-message review actions to the
+Messages diagnostics panel.
+
+## Implementation Summary
+
+-   Added typed helpers for `PATCH /messages/:accountId/:messageId` and `DELETE /messages/:accountId/:messageId`.
+-   Added per-message Diagnostics controls for pin/unpin, internal note save, and hide.
+-   Updates raw message cards in place after backend responses, including `Đã ghim` and `Đã ẩn` badges.
+-   Preserves local note edits while a pin/hide response resolves, so fast operator input is not reset to stale note
+    text.
+-   Kept the workflow local to the message store; it does not send Zalo messages or run blocking sync.
+
+## Files Changed
+
+-   `ui-next/src/features/messages/messageTypes.ts`
+-   `ui-next/src/features/messages/messagesApi.ts`
+-   `ui-next/src/features/messages/messagesApi.test.ts`
+-   `ui-next/src/features/messages/MessagesPage.tsx`
+-   `ui-next/src/features/messages/MessagesPage.test.tsx`
+-   `ui-next/src/styles.css`
+-   `docs/FRONTEND_AUDIT.md`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+-   `docs/frontend-qa/ui-next-raw-message-review-desktop-1440.png`
+-   `docs/frontend-qa/ui-next-raw-message-review-tablet-768.png`
+-   `docs/frontend-qa/ui-next-raw-message-review-mobile-390.png`
+
+## Validation Status
+
+-   TDD failed first because `updateMessage` did not exist.
+-   TDD failed first because raw Diagnostics cards had no `Ghim raw message` action.
+-   Regression failed first because a delayed pin response reset the note textarea and saved `old note`.
+-   Focused `messagesApi.test.ts` and `MessagesPage.test.tsx` passed with 32 tests.
+-   Full UI Next tests passed with 30 files and 241 tests.
+-   `npm --prefix ui-next run build` passed.
+-   `bun run build` passed.
+-   `bun run lint` passed.
+-   `GET http://localhost:3324/ui-next` returned 200 from the existing main server.
+
+## Browser QA Evidence
+
+-   Route checked: `http://localhost:3324/ui-next?qa=raw-message-review-*`.
+-   Playwright route-mocked `/accounts`, `/messages/inbox/conversations`, `/messages/bot1/stats`,
+    `/messages/bot1/sync-runs?limit=30`, filtered `/messages/bot1`, `PATCH /messages/bot1/msg_diag`,
+    `DELETE /messages/bot1/msg_diag`, and harmless Campaign default GETs.
+-   Browser QA opened `Tin nhắn`, loaded Diagnostics with hidden messages, pinned a raw message, typed and saved a note
+    while the pin response was delayed, then hid the raw message.
+-   Desktop 1440x900, tablet 768x1024, and mobile 390x844 rendered without console errors, page errors, 404s, or
+    horizontal overflow.
+-   Browser QA observed zero unexpected send calls, blocking `/messages/:accountId/sync` calls, or Phase 1 write calls.
+-   Screenshot evidence:
+    -   `docs/frontend-qa/ui-next-raw-message-review-desktop-1440.png`
+    -   `docs/frontend-qa/ui-next-raw-message-review-tablet-768.png`
+    -   `docs/frontend-qa/ui-next-raw-message-review-mobile-390.png`
+
+## Known Limitations
+
+-   This slice only covers local raw-message metadata review. Direct Zalo sending from the Messages module remains
+    intentionally outside scope.
+
 ## UI Next Message Diagnostics
 
 Date: 2026-06-24

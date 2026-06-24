@@ -8,9 +8,11 @@ import {
     getMessageConversations,
     getMessageThread,
     saveConversationEvent,
+    hideMessage,
     suggestMessageReply,
     syncConversationToCrm,
     syncRecentMessages,
+    updateMessage,
     updateMessageThreadState,
 } from "./messagesApi";
 import type {
@@ -569,5 +571,51 @@ describe("messagesApi", () => {
             "/messages/acc%2F1?q=lead+%26+sale&threadId=thread+1%2F2&threadType=user&direction=inbound&includeHidden=true&limit=10",
             expect.objectContaining({ method: "GET" }),
         );
+    });
+
+    it("updates and hides raw message metadata without sending a message", async () => {
+        const updatedMessage: SyncedMessage = {
+            message_id: "msg/1",
+            account_id: "acc/1",
+            thread_id: "u1",
+            thread_type: "user",
+            direction: "inbound",
+            synced_at: "2026-06-22T01:00:00.000Z",
+            updated_at: "2026-06-22T01:02:00.000Z",
+            message_text: "Can tu van",
+            pinned: true,
+            note: "Follow up",
+        };
+        const hiddenMessage = { ...updatedMessage, hidden: true };
+        const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+            const url = String(input);
+            if (url === "/messages/acc%2F1/msg%2F1" && init?.method === "PATCH") {
+                return new Response(JSON.stringify({ ok: true, data: updatedMessage }));
+            }
+            if (url === "/messages/acc%2F1/msg%2F1" && init?.method === "DELETE") {
+                return new Response(JSON.stringify({ ok: true, data: hiddenMessage }));
+            }
+
+            return new Response(JSON.stringify({ ok: false, error: `Unhandled ${url}` }), { status: 404 });
+        });
+        vi.stubGlobal("fetch", fetchMock);
+
+        await expect(updateMessage("acc/1", "msg/1", { pinned: true, note: "Follow up" })).resolves.toEqual(
+            updatedMessage,
+        );
+        await expect(hideMessage("acc/1", "msg/1")).resolves.toEqual(hiddenMessage);
+
+        expect(fetchMock).toHaveBeenCalledWith(
+            "/messages/acc%2F1/msg%2F1",
+            expect.objectContaining({
+                method: "PATCH",
+                body: JSON.stringify({ pinned: true, note: "Follow up" }),
+            }),
+        );
+        expect(fetchMock).toHaveBeenCalledWith(
+            "/messages/acc%2F1/msg%2F1",
+            expect.objectContaining({ method: "DELETE" }),
+        );
+        expect(fetchMock.mock.calls.some(([url]) => String(url).includes("/send"))).toBe(false);
     });
 });

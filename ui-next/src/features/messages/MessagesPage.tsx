@@ -1,4 +1,4 @@
-import { CheckCircle2, RefreshCcw, RotateCcw, UploadCloud } from "lucide-react";
+import { CheckCircle2, EyeOff, Pin, RefreshCcw, RotateCcw, Save, UploadCloud } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ApiError } from "../../shared/api/client";
 import { Badge, Button, Panel } from "../../shared/ui";
@@ -13,9 +13,11 @@ import {
     getMessages,
     getMessageThread,
     getRecentSyncQueueStatus,
+    hideMessage,
     saveConversationEvent,
     suggestMessageReply,
     syncConversationToCrm,
+    updateMessage,
     updateMessageThreadState,
 } from "./messagesApi";
 import type {
@@ -203,6 +205,7 @@ export function MessagesPage() {
     const [diagnosticsStats, setDiagnosticsStats] = useState<MessageStats | undefined>();
     const [diagnosticsRuns, setDiagnosticsRuns] = useState<MessageSyncRun[]>([]);
     const [diagnosticsList, setDiagnosticsList] = useState<MessageListResponse | undefined>();
+    const [rawMessageNotes, setRawMessageNotes] = useState<Record<string, string>>({});
 
     const conversationRequestId = useRef(0);
     const threadRequestId = useRef(0);
@@ -577,8 +580,54 @@ export function MessagesPage() {
             setDiagnosticsStats(stats);
             setDiagnosticsRuns(runs);
             setDiagnosticsList(list);
+            setRawMessageNotes(
+                Object.fromEntries(list.items.map((message) => [message.message_id, message.note ?? ""])),
+            );
             setDiagnosticsStatus("success");
             setDiagnosticsMessage(`Đã tải diagnostics cho ${selectedAccountId}.`);
+        } catch (error) {
+            setDiagnosticsStatus("error");
+            setDiagnosticsMessage(errorMessage(error));
+        }
+    }
+
+    function replaceDiagnosticMessage(updated: SyncedMessage, options: { syncNote?: boolean } = {}) {
+        setDiagnosticsList((current) => {
+            if (!current) return current;
+            return {
+                ...current,
+                items: current.items.map((message) => (message.message_id === updated.message_id ? updated : message)),
+            };
+        });
+        if (options.syncNote) {
+            setRawMessageNotes((current) => ({ ...current, [updated.message_id]: updated.note ?? "" }));
+        }
+    }
+
+    async function updateRawMessage(message: SyncedMessage, patch: { pinned?: boolean; note?: string }) {
+        if (!selectedAccountId) return;
+
+        setDiagnosticsMessage(undefined);
+        try {
+            const updated = await updateMessage(selectedAccountId, message.message_id, patch);
+            replaceDiagnosticMessage(updated, { syncNote: "note" in patch });
+            setDiagnosticsStatus("success");
+            setDiagnosticsMessage("Đã cập nhật raw message.");
+        } catch (error) {
+            setDiagnosticsStatus("error");
+            setDiagnosticsMessage(errorMessage(error));
+        }
+    }
+
+    async function hideRawMessage(message: SyncedMessage) {
+        if (!selectedAccountId) return;
+
+        setDiagnosticsMessage(undefined);
+        try {
+            const updated = await hideMessage(selectedAccountId, message.message_id);
+            replaceDiagnosticMessage(updated);
+            setDiagnosticsStatus("success");
+            setDiagnosticsMessage("Đã ẩn raw message.");
         } catch (error) {
             setDiagnosticsStatus("error");
             setDiagnosticsMessage(errorMessage(error));
@@ -1020,12 +1069,63 @@ export function MessagesPage() {
                                         {diagnosticsList.items.slice(0, 10).map((message) => (
                                             <li key={message.message_id}>
                                                 <article className="message-event">
-                                                    <strong>{senderLabel(message)}</strong>
+                                                    <div className="message-diagnostics-heading">
+                                                        <strong>{senderLabel(message)}</strong>
+                                                        <span className="message-diagnostics-badges">
+                                                            {message.pinned ? <Badge tone="warning">Đã ghim</Badge> : null}
+                                                            {message.hidden ? <Badge tone="neutral">Đã ẩn</Badge> : null}
+                                                        </span>
+                                                    </div>
                                                     <p>{messageText(message)}</p>
                                                     <time>
                                                         {message.thread_id} · {threadTypeLabel(message.thread_type)} ·{" "}
                                                         {directionLabel(message.direction)}
                                                     </time>
+                                                    <label className="message-raw-note">
+                                                        Ghi chú raw message {message.message_id}
+                                                        <textarea
+                                                            rows={2}
+                                                            value={rawMessageNotes[message.message_id] ?? message.note ?? ""}
+                                                            onChange={(event) =>
+                                                                setRawMessageNotes((current) => ({
+                                                                    ...current,
+                                                                    [message.message_id]: event.target.value,
+                                                                }))
+                                                            }
+                                                        />
+                                                    </label>
+                                                    <div className="button-row message-raw-actions">
+                                                        <Button
+                                                            type="button"
+                                                            icon={<Pin size={16} aria-hidden="true" />}
+                                                            onClick={() =>
+                                                                void updateRawMessage(message, { pinned: !message.pinned })
+                                                            }
+                                                        >
+                                                            {message.pinned ? "Bỏ ghim raw message" : "Ghim raw message"}
+                                                        </Button>
+                                                        <Button
+                                                            type="button"
+                                                            icon={<Save size={16} aria-hidden="true" />}
+                                                            onClick={() =>
+                                                                void updateRawMessage(message, {
+                                                                    note:
+                                                                        rawMessageNotes[message.message_id]?.trim() ||
+                                                                        undefined,
+                                                                })
+                                                            }
+                                                        >
+                                                            Lưu ghi chú raw message
+                                                        </Button>
+                                                        <Button
+                                                            type="button"
+                                                            variant="danger"
+                                                            icon={<EyeOff size={16} aria-hidden="true" />}
+                                                            onClick={() => void hideRawMessage(message)}
+                                                        >
+                                                            Ẩn raw message
+                                                        </Button>
+                                                    </div>
                                                 </article>
                                             </li>
                                         ))}

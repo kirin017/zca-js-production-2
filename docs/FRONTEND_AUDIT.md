@@ -3,6 +3,26 @@
 This file satisfies the local frontend audit skill requirement. Current guidance is kept in this file and
 `docs/DESIGN_SYSTEM_NOTES.md`; superseded frontend reports were moved to `docs/archive/legacy-reports/`.
 
+## UI Next Raw Message Review Addendum
+
+Date: 2026-06-24
+
+Requested scope: continue migrating legacy Messages operations by adding local raw-message review actions to the new
+`Diagnostics đồng bộ` panel.
+
+Current state:
+
+-   Legacy `/ui` supports raw message pin, note, and hide actions from the message diagnostics list.
+-   `/ui-next` now has read-only diagnostics for stats, sync-runs, and filtered raw messages.
+-   Operators still lack the local review actions needed to mark important synced messages without returning to legacy UI.
+
+Implementation direction:
+
+-   Add typed helpers for `PATCH /messages/:accountId/:messageId` and `DELETE /messages/:accountId/:messageId`.
+-   Add per-message controls in Diagnostics for pin/unpin, internal note save, and hide.
+-   Keep actions local to the message store; do not add direct Zalo send, blocking sync, or Phase 1 write calls.
+-   Verify mobile because raw-message action rows add multiple buttons and textarea controls inside a narrow ops column.
+
 ## UI Next Message Diagnostics Addendum
 
 Date: 2026-06-24

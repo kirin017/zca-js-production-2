@@ -20,7 +20,9 @@ import type {
     SyncConversationToCrmResponse,
     SyncRecentMessagesParams,
     SyncRecentMessagesResponse,
+    SyncedMessage,
     UpdateMessageThreadStateParams,
+    UpdateMessageInput,
 } from "./messageTypes";
 
 type QueryValue = string | number | boolean | null | undefined;
@@ -100,6 +102,22 @@ export function getMessageSyncRuns(accountId: string, limit = 30): Promise<Messa
 
 export function getMessages(accountId: string, filters?: MessageListFilters): Promise<MessageListResponse> {
     return apiRequest<MessageListResponse>(`/messages/${encodeURIComponent(accountId)}${buildMessageListQuery(filters)}`);
+}
+
+export function updateMessage(accountId: string, messageId: string, body: UpdateMessageInput): Promise<SyncedMessage> {
+    return apiRequest<SyncedMessage>(
+        `/messages/${encodeURIComponent(accountId)}/${encodeURIComponent(messageId)}`,
+        {
+            method: "PATCH",
+            body,
+        },
+    );
+}
+
+export function hideMessage(accountId: string, messageId: string): Promise<SyncedMessage> {
+    return apiRequest<SyncedMessage>(`/messages/${encodeURIComponent(accountId)}/${encodeURIComponent(messageId)}`, {
+        method: "DELETE",
+    });
 }
 
 export function updateMessageThreadState(params: UpdateMessageThreadStateParams): Promise<MessageThreadState> {

@@ -115,6 +115,13 @@ export type MessageListResponse = {
     offset: number;
 };
 
+export type UpdateMessageInput = {
+    hidden?: boolean;
+    pinned?: boolean;
+    tags?: string[];
+    note?: string;
+};
+
 export type MessageThreadResponse = {
     items: SyncedMessage[];
     total: number;

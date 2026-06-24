@@ -774,4 +774,222 @@ describe("MessagesPage", () => {
         expect(fetchMock.mock.calls.some(([url]) => String(url).includes("/send"))).toBe(false);
         expect(fetchMock.mock.calls.some(([url]) => String(url).endsWith("/sync"))).toBe(false);
     });
+
+    it("updates local raw message review metadata from diagnostics without sending", async () => {
+        const fetchMock = createFetchMock({
+            "/messages/bot1/stats": () =>
+                ok({
+                    total: 12,
+                    visible: 11,
+                    hidden: 1,
+                    pinned: 2,
+                    threads: 4,
+                    groups: 1,
+                    users: 3,
+                    inbound: 9,
+                    outbound: 3,
+                }),
+            "/messages/bot1/sync-runs?limit=30": () => ok([]),
+            "/messages/bot1?includeHidden=true&limit=10": () =>
+                ok({
+                    items: [
+                        {
+                            message_id: "msg_diag",
+                            account_id: "bot1",
+                            thread_id: "u1",
+                            thread_type: "user",
+                            direction: "inbound",
+                            sender_name: "Khach A",
+                            message_text: "Can tu van them",
+                            synced_at: "2026-06-22T09:00:01.000Z",
+                            updated_at: "2026-06-22T09:00:01.000Z",
+                            pinned: false,
+                            note: "old note",
+                        },
+                    ],
+                    total: 1,
+                    limit: 10,
+                    offset: 0,
+                }),
+            "/messages/bot1/msg_diag": (init?: RequestInit) => {
+                if (init?.method === "PATCH") {
+                    const body = JSON.parse(String(init.body));
+                    return ok({
+                        message_id: "msg_diag",
+                        account_id: "bot1",
+                        thread_id: "u1",
+                        thread_type: "user",
+                        direction: "inbound",
+                        sender_name: "Khach A",
+                        message_text: "Can tu van them",
+                        synced_at: "2026-06-22T09:00:01.000Z",
+                        updated_at: "2026-06-22T09:02:01.000Z",
+                        ...body,
+                    });
+                }
+                if (init?.method === "DELETE") {
+                    return ok({
+                        message_id: "msg_diag",
+                        account_id: "bot1",
+                        thread_id: "u1",
+                        thread_type: "user",
+                        direction: "inbound",
+                        sender_name: "Khach A",
+                        message_text: "Can tu van them",
+                        synced_at: "2026-06-22T09:00:01.000Z",
+                        updated_at: "2026-06-22T09:03:01.000Z",
+                        hidden: true,
+                    });
+                }
+                return error("Unhandled message mutation", 404);
+            },
+        });
+        vi.stubGlobal("fetch", fetchMock);
+        const user = userEvent.setup();
+
+        renderMessagesPage();
+
+        await screen.findByRole("heading", { name: "Diagnostics đồng bộ" });
+        fireEvent.click(screen.getByLabelText("Diagnostics include hidden"));
+        await user.click(screen.getByRole("button", { name: "Tải diagnostics" }));
+        await screen.findByText("Can tu van them");
+
+        await user.click(screen.getByRole("button", { name: "Ghim raw message" }));
+        fireEvent.change(screen.getByLabelText("Ghi chú raw message msg_diag"), {
+            target: { value: "Follow up sau khi MKT check" },
+        });
+        await user.click(screen.getByRole("button", { name: "Lưu ghi chú raw message" }));
+        await user.click(screen.getByRole("button", { name: "Ẩn raw message" }));
+
+        await waitFor(() =>
+            expect(fetchMock).toHaveBeenCalledWith(
+                "/messages/bot1/msg_diag",
+                expect.objectContaining({
+                    method: "PATCH",
+                    body: JSON.stringify({ pinned: true }),
+                }),
+            ),
+        );
+        expect(fetchMock).toHaveBeenCalledWith(
+            "/messages/bot1/msg_diag",
+            expect.objectContaining({
+                method: "PATCH",
+                body: JSON.stringify({ note: "Follow up sau khi MKT check" }),
+            }),
+        );
+        expect(fetchMock).toHaveBeenCalledWith(
+            "/messages/bot1/msg_diag",
+            expect.objectContaining({ method: "DELETE" }),
+        );
+        expect(screen.getByText("Đã ẩn")).toBeInTheDocument();
+        expect(fetchMock.mock.calls.some(([url]) => String(url).includes("/send"))).toBe(false);
+    });
+
+    it("preserves local raw note edits while a pin update resolves", async () => {
+        let resolvePinUpdate: ((response: Response) => void) | undefined;
+        const pinUpdate = new Promise<Response>((resolve) => {
+            resolvePinUpdate = resolve;
+        });
+        const fetchMock = createFetchMock({
+            "/messages/bot1/stats": () =>
+                ok({
+                    total: 12,
+                    visible: 11,
+                    hidden: 1,
+                    pinned: 2,
+                    threads: 4,
+                    groups: 1,
+                    users: 3,
+                    inbound: 9,
+                    outbound: 3,
+                }),
+            "/messages/bot1/sync-runs?limit=30": () => ok([]),
+            "/messages/bot1?includeHidden=true&limit=10": () =>
+                ok({
+                    items: [
+                        {
+                            message_id: "msg_diag",
+                            account_id: "bot1",
+                            thread_id: "u1",
+                            thread_type: "user",
+                            direction: "inbound",
+                            sender_name: "Khach A",
+                            message_text: "Can tu van them",
+                            synced_at: "2026-06-22T09:00:01.000Z",
+                            updated_at: "2026-06-22T09:00:01.000Z",
+                            pinned: false,
+                            note: "old note",
+                        },
+                    ],
+                    total: 1,
+                    limit: 10,
+                    offset: 0,
+                }),
+            "/messages/bot1/msg_diag": (init?: RequestInit) => {
+                const body = JSON.parse(String(init?.body ?? "{}"));
+                if (init?.method === "PATCH" && body.pinned === true) {
+                    return pinUpdate;
+                }
+                if (init?.method === "PATCH" && "note" in body) {
+                    return ok({
+                        message_id: "msg_diag",
+                        account_id: "bot1",
+                        thread_id: "u1",
+                        thread_type: "user",
+                        direction: "inbound",
+                        sender_name: "Khach A",
+                        message_text: "Can tu van them",
+                        synced_at: "2026-06-22T09:00:01.000Z",
+                        updated_at: "2026-06-22T09:03:01.000Z",
+                        pinned: true,
+                        note: body.note,
+                    });
+                }
+
+                return error("Unhandled message mutation", 404);
+            },
+        });
+        vi.stubGlobal("fetch", fetchMock);
+        const user = userEvent.setup();
+
+        renderMessagesPage();
+
+        await screen.findByRole("heading", { name: "Diagnostics đồng bộ" });
+        fireEvent.click(screen.getByLabelText("Diagnostics include hidden"));
+        await user.click(screen.getByRole("button", { name: "Tải diagnostics" }));
+        await screen.findByText("Can tu van them");
+
+        await user.click(screen.getByRole("button", { name: "Ghim raw message" }));
+        fireEvent.change(screen.getByLabelText("Ghi chú raw message msg_diag"), {
+            target: { value: "Follow up sau khi MKT check" },
+        });
+        resolvePinUpdate?.(
+            ok({
+                message_id: "msg_diag",
+                account_id: "bot1",
+                thread_id: "u1",
+                thread_type: "user",
+                direction: "inbound",
+                sender_name: "Khach A",
+                message_text: "Can tu van them",
+                synced_at: "2026-06-22T09:00:01.000Z",
+                updated_at: "2026-06-22T09:02:01.000Z",
+                pinned: true,
+                note: "old note",
+            }),
+        );
+        await screen.findByText("Đã ghim");
+        await user.click(screen.getByRole("button", { name: "Lưu ghi chú raw message" }));
+
+        await waitFor(() =>
+            expect(fetchMock).toHaveBeenCalledWith(
+                "/messages/bot1/msg_diag",
+                expect.objectContaining({
+                    method: "PATCH",
+                    body: JSON.stringify({ note: "Follow up sau khi MKT check" }),
+                }),
+            ),
+        );
+        expect(screen.getByLabelText("Ghi chú raw message msg_diag")).toHaveValue("Follow up sau khi MKT check");
+    });
 });

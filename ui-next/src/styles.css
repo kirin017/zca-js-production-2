@@ -1076,6 +1076,20 @@ textarea {
     gap: 10px;
 }
 
+.message-diagnostics-badges,
+.message-raw-actions {
+    display: flex;
+    min-width: 0;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.message-raw-note {
+    display: grid;
+    min-width: 0;
+    gap: 6px;
+}
+
 .message-draft-panel {
     min-width: 0;
 }
