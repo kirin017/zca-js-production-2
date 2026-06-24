@@ -2432,6 +2432,30 @@ textarea {
     font-size: 13px;
 }
 
+.tools-write-confirm-card {
+    display: grid;
+    gap: 12px;
+    border: 1px solid rgba(239, 68, 68, 0.42);
+    border-radius: 8px;
+    background: rgba(239, 68, 68, 0.08);
+    padding: 12px;
+}
+
+.tools-write-confirm-card > div {
+    display: grid;
+    gap: 4px;
+}
+
+.tools-write-confirm-card span {
+    color: var(--muted);
+    font-size: 13px;
+    overflow-wrap: anywhere;
+}
+
+.tools-write-confirm-card input {
+    width: 100%;
+}
+
 .tools-actions {
     flex-wrap: wrap;
 }

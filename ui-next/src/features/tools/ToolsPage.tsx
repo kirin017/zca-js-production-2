@@ -30,6 +30,7 @@ const TOOLS_DATASETS_KEY = "zca_ui_next_tools_datasets_v1";
 const TOOLS_DATASET_LIMIT = 20;
 const TOOLS_DATASET_ROW_LIMIT = 500;
 const TOOLS_DATASET_COLUMN_LIMIT = 30;
+const WRITE_CONFIRMATION_PHRASE = "RUN WRITE METHOD";
 
 const PHASE1_DATASET_LOADERS = [
     {
@@ -436,6 +437,7 @@ export function ToolsPage() {
     const [methodSearch, setMethodSearch] = useState("");
     const [toolSearch, setToolSearch] = useState("");
     const [argsText, setArgsText] = useState("[]");
+    const [writeConfirmation, setWriteConfirmation] = useState("");
     const [responseText, setResponseText] = useState("");
     const [message, setMessage] = useState("Load API metadata before running probes.");
     const [busy, setBusy] = useState<
@@ -466,6 +468,7 @@ export function ToolsPage() {
     const selectedMethodStatus = methodStatus[selectedMethod];
     const statusCounts = useMemo(() => countStatuses(methods, methodStatus), [methodStatus, methods]);
     const methodIsReadOnly = isReadOnlyMethod(selectedMethod);
+    const writeConfirmationValid = writeConfirmation === WRITE_CONFIRMATION_PHRASE;
     const mcpToolCount = selectedMcpStatus?.toolCount ?? mcpTools.length;
     const probeDatasetPreview = useMemo(
         () => (lastProbeResult ? buildDatasetRows(lastProbeResult.response) : undefined),
@@ -545,14 +548,20 @@ export function ToolsPage() {
         setSharedDatasetRowsDraft(activeSharedDataset ? activeSharedDataset.rows.map((row) => ({ ...row })) : []);
     }, [activeSharedDataset?.id, activeSharedDataset?.title, activeSharedDataset?.updatedAt]);
 
-    async function runProbe() {
+    useEffect(() => {
+        setWriteConfirmation("");
+    }, [argsText, selectedAccount?.accountId, selectedMethod]);
+
+    async function executeSelectedMethod(confirmedWrite: boolean) {
         if (!selectedAccount) {
             setMessage("Select an active account before running an API probe.");
             return;
         }
         if (!methodIsReadOnly) {
-            setMessage("Write method blocked in UI Next.");
-            return;
+            if (!confirmedWrite || !writeConfirmationValid) {
+                setMessage(`Type ${WRITE_CONFIRMATION_PHRASE} before running write method ${selectedMethod}.`);
+                return;
+            }
         }
 
         setBusy("run");
@@ -587,7 +596,12 @@ export function ToolsPage() {
                 durationMs: Math.max(0, Math.round(performance.now() - startedAt)),
                 createdAt: new Date().toISOString(),
             });
-            setMessage(`Probe completed for ${selectedMethod}.`);
+            setMessage(
+                methodIsReadOnly
+                    ? `Probe completed for ${selectedMethod}.`
+                    : `Write method ${selectedMethod} ran with confirmation.`,
+            );
+            if (!methodIsReadOnly) setWriteConfirmation("");
         } catch (error) {
             const nextMessage = errorMessage(error);
             setMessage(nextMessage);
@@ -606,6 +620,18 @@ export function ToolsPage() {
         } finally {
             setBusy(undefined);
         }
+    }
+
+    async function runProbe() {
+        if (!methodIsReadOnly) {
+            setMessage("Write method requires confirmation before running.");
+            return;
+        }
+        await executeSelectedMethod(false);
+    }
+
+    async function runConfirmedWriteMethod() {
+        await executeSelectedMethod(true);
     }
 
     async function connectSelectedMcp() {
@@ -950,7 +976,7 @@ export function ToolsPage() {
             <header className="campaign-hero tools-hero">
                 <p className="eyebrow">API operations</p>
                 <h1>API & Tools Hub</h1>
-                <p>Browse backend methods, inspect MCP tools, and run explicit read-only probes for the selected account.</p>
+                <p>Browse backend methods, inspect MCP tools, and run guarded probes for the selected account.</p>
             </header>
 
             <section className="tools-status-grid" aria-label="API and tool status summary">
@@ -972,7 +998,7 @@ export function ToolsPage() {
                     <span>Selected method</span>
                     <strong>{selectedMethod || "No method"}</strong>
                     <Badge tone={methodIsReadOnly ? "success" : "warning"}>
-                        {methodIsReadOnly ? "Read-only probe" : "Write method blocked"}
+                        {methodIsReadOnly ? "Read-only probe" : "Write confirmation"}
                     </Badge>
                 </div>
             </section>
@@ -1017,16 +1043,16 @@ export function ToolsPage() {
                     </div>
                 </Panel>
 
-                <Panel title="Read-only probe" description={message}>
+                <Panel title="API method runner" description={message}>
                     <div className="form-stack">
                         <div className={`tools-safety-card ${methodIsReadOnly ? "tools-safety-ok" : "tools-safety-warning"}`}>
                             {methodIsReadOnly ? <Play size={18} aria-hidden="true" /> : <ShieldAlert size={18} aria-hidden="true" />}
                             <div>
-                                <strong>{methodIsReadOnly ? "Read-only method" : "Write method blocked"}</strong>
+                                <strong>{methodIsReadOnly ? "Read-only method" : "Write method requires confirmation"}</strong>
                                 <span>
                                     {methodIsReadOnly
                                         ? `POST /api/${selectedAccount?.accountId ?? ":accountId"}/${selectedMethod}`
-                                        : "Use the legacy UI or an approved workflow for write methods."}
+                                        : `POST /api/${selectedAccount?.accountId ?? ":accountId"}/${selectedMethod} will run only after operator confirmation.`}
                                 </span>
                             </div>
                         </div>
@@ -1035,6 +1061,25 @@ export function ToolsPage() {
                             Args JSON array
                             <textarea value={argsText} onChange={(event) => setArgsText(event.target.value)} rows={5} />
                         </label>
+                        {!methodIsReadOnly ? (
+                            <div className="tools-write-confirm-card">
+                                <div>
+                                    <strong>Confirm write execution</strong>
+                                    <span>
+                                        Review the account, method, and args first. Type {WRITE_CONFIRMATION_PHRASE} to enable this
+                                        request.
+                                    </span>
+                                </div>
+                                <label>
+                                    Write confirmation
+                                    <input
+                                        value={writeConfirmation}
+                                        onChange={(event) => setWriteConfirmation(event.target.value)}
+                                        placeholder={WRITE_CONFIRMATION_PHRASE}
+                                    />
+                                </label>
+                            </div>
+                        ) : null}
                         <div className="button-row tools-actions">
                             <Button
                                 variant="primary"
@@ -1044,6 +1089,16 @@ export function ToolsPage() {
                             >
                                 Run read-only probe
                             </Button>
+                            {!methodIsReadOnly ? (
+                                <Button
+                                    variant="danger"
+                                    icon={<ShieldAlert size={16} />}
+                                    onClick={runConfirmedWriteMethod}
+                                    disabled={!selectedAccount || busy === "run" || !writeConfirmationValid}
+                                >
+                                    Run confirmed write method
+                                </Button>
+                            ) : null}
                             <a className="legacy-link tools-legacy-link" href="/docs">
                                 Open Swagger docs
                             </a>

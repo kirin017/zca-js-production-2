@@ -75,7 +75,7 @@ describe("ToolsPage", () => {
         expect(await screen.findByText("zalo_get_groups")).toBeInTheDocument();
     });
 
-    it("runs a read-only method probe and blocks write methods", async () => {
+    it("runs a read-only method probe and requires explicit confirmation for write methods", async () => {
         const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
             const url = String(input);
             if (url === "/accounts") return ok([account]);
@@ -88,9 +88,17 @@ describe("ToolsPage", () => {
                 expect(JSON.parse(String(init?.body))).toEqual({ args: [] });
                 return ok("111");
             }
+            if (url === "/api/bot1/sendMessage") {
+                expect(init).toMatchObject({ method: "POST" });
+                expect(JSON.parse(String(init?.body))).toEqual({
+                    args: [{ threadId: "group1", message: "Xin chao" }],
+                });
+                return ok({ delivered: true, method: "sendMessage" });
+            }
             return ok([]);
         });
         vi.stubGlobal("fetch", fetchMock);
+        const writeRequests = () => fetchMock.mock.calls.filter(([input]) => String(input) === "/api/bot1/sendMessage");
 
         const user = userEvent.setup();
         render(<App />);
@@ -105,7 +113,25 @@ describe("ToolsPage", () => {
         await user.click(screen.getByRole("button", { name: /sendMessage/i }));
 
         expect(screen.getByRole("button", { name: /Run read-only probe/i })).toBeDisabled();
-        expect(screen.getAllByText(/Write method blocked/i).length).toBeGreaterThan(0);
+        expect(screen.getAllByText(/Write method requires confirmation/i).length).toBeGreaterThan(0);
+        expect(writeRequests()).toHaveLength(0);
+
+        fireEvent.change(screen.getByLabelText(/Args JSON array/i), {
+            target: { value: '[{"threadId":"group1","message":"Xin chao"}]' },
+        });
+        const runWriteButton = screen.getByRole("button", { name: /Run confirmed write method/i });
+        expect(runWriteButton).toBeDisabled();
+
+        fireEvent.change(screen.getByLabelText(/Write confirmation/i), { target: { value: "RUN" } });
+        expect(runWriteButton).toBeDisabled();
+        expect(writeRequests()).toHaveLength(0);
+
+        fireEvent.change(screen.getByLabelText(/Write confirmation/i), { target: { value: "RUN WRITE METHOD" } });
+        expect(runWriteButton).toBeEnabled();
+        await user.click(runWriteButton);
+
+        expect((await screen.findAllByText(/delivered/i)).length).toBeGreaterThan(0);
+        expect(writeRequests()).toHaveLength(1);
     });
 
     it("records read-only probe history and restores a saved entry", async () => {

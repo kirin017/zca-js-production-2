@@ -3,6 +3,33 @@
 This file satisfies the local frontend audit skill requirement. Current guidance is kept in this file and
 `docs/DESIGN_SYSTEM_NOTES.md`; superseded frontend reports were moved to `docs/archive/legacy-reports/`.
 
+## UI Next Tools Write Method Confirmation Addendum
+
+Date: 2026-06-24
+
+Requested scope: continue reducing `/ui-next` dependency on legacy API tooling by allowing write methods to run from
+API & Tools Hub only after an explicit operator confirmation.
+
+Current state:
+
+- `/ui-next` API & Tools Hub can load backend method metadata, run read-only probes, save probe responses as datasets,
+  inspect shared datasets, and manage MCP connection state.
+- Non-read-only/write methods are selected from the same method catalog but the runner blocks them completely with a
+  legacy-workflow instruction.
+- The backend generic API runner already supports `POST /api/:accountId/:method`; the missing parity is the guarded UI
+  flow, not a new backend route.
+
+Implementation direction:
+
+- Keep read-only probes unchanged and disabled for write methods.
+- Replace the legacy write-method block with a warning card, labeled `Write confirmation` input, and a separate danger
+  action for `Run confirmed write method`.
+- Require the exact operator phrase `RUN WRITE METHOD` before enabling the write action.
+- Reset confirmation whenever the selected method, selected account, or args JSON changes.
+- Reuse the existing response/history/dataset pipeline after a confirmed method call.
+- Verify the guard with tests so no write request is sent before confirmation, then verify layout at 1440x900,
+  768x1024, and 390x844 without clicking a real write request against live Zalo accounts.
+
 ## UI Next AI MCP Session Controls Addendum
 
 Date: 2026-06-24

@@ -4,6 +4,62 @@ Current source of truth: use the latest dated section first. Older sections are 
 browser evidence has been moved to `docs/archive/frontend-qa-legacy/` so `docs/frontend-qa/` can hold only current QA
 artifacts.
 
+## UI Next Tools Write Method Confirmation
+
+Date: 2026-06-24
+
+## Request Summary
+
+Continue integrating legacy API tooling into `/ui-next` by allowing selected write methods to run from API & Tools Hub
+only after explicit operator confirmation.
+
+## Implementation Summary
+
+- Replaced the write-method legacy block with a guarded confirmation flow in API & Tools Hub.
+- Added a labeled `Write confirmation` input and a separate danger action for `Run confirmed write method`.
+- Requires `RUN WRITE METHOD` before enabling the write action.
+- Resets the confirmation when the method, account, or args JSON changes.
+- Reuses the existing API method response, history, and dataset-preview pipeline after confirmed execution.
+
+## Files Changed
+
+- `ui-next/src/features/tools/ToolsPage.tsx`
+- `ui-next/src/features/tools/ToolsPage.test.tsx`
+- `ui-next/src/styles.css`
+- `docs/FRONTEND_AUDIT.md`
+- `docs/FRONTEND_FINAL_REPORT.md`
+- `docs/frontend-qa/ui-next-tools-write-confirm-desktop-1440.png`
+- `docs/frontend-qa/ui-next-tools-write-confirm-tablet-768.png`
+- `docs/frontend-qa/ui-next-tools-write-confirm-mobile-390.png`
+
+## Validation Status
+
+- TDD failed first because `sendMessage` still showed the old blocked copy and no confirmed write action existed.
+- Focused Tools test passed with 1 file and 16 tests.
+- Full UI Next tests passed with 29 files and 189 tests.
+- `npm --prefix ui-next run typecheck` passed.
+- `npm --prefix ui-next run build` passed.
+- `bun run lint` passed.
+- `bun run build` passed.
+- Browser QA passed at 1440x900, 768x1024, and 390x844 against `http://localhost:3324/ui-next`.
+
+## Browser QA Evidence
+
+- Route checked: `http://localhost:3324/ui-next` -> API/Công cụ -> `sendMessage`.
+- Verified write warning copy, labeled confirmation input, read-only button disabled for write methods, write button
+  disabled before confirmation and enabled after `RUN WRITE METHOD`.
+- Verified no horizontal overflow, no visible text clipping/overlap, mobile action buttons full-width, and no console
+  errors or warnings.
+- Screenshot evidence:
+  - `docs/frontend-qa/ui-next-tools-write-confirm-desktop-1440.png`
+  - `docs/frontend-qa/ui-next-tools-write-confirm-tablet-768.png`
+  - `docs/frontend-qa/ui-next-tools-write-confirm-mobile-390.png`
+
+## Known Limitations
+
+- Browser QA did not click the final write execution button because the running server had live Zalo accounts selected.
+  Confirmed execution is covered by the mocked Vitest regression.
+
 ## UI Next AI MCP Session Controls
 
 Date: 2026-06-24
