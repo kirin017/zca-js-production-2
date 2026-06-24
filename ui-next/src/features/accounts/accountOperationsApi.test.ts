@@ -191,6 +191,45 @@ describe("accountOperationsApi", () => {
         );
     });
 
+    it("updates Phase 1 account status and risk flags through the existing status route", async () => {
+        const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+            const url = String(input);
+            if (url === "/accounts/bot%2F1/status" && init?.method === "PATCH") {
+                expect(JSON.parse(String(init.body))).toEqual({
+                    status: "limited",
+                    risk_flags: ["daily_limit", "manual_review"],
+                });
+                return new Response(
+                    JSON.stringify({
+                        ok: true,
+                        data: {
+                            account_id: "bot/1",
+                            status: "limited",
+                            risk_flags: ["daily_limit", "manual_review"],
+                        },
+                    }),
+                );
+            }
+            return new Response(JSON.stringify({ ok: false, error: `unexpected ${url}` }), { status: 500 });
+        });
+        vi.stubGlobal("fetch", fetchMock);
+
+        await expect(
+            accountOperationsApi.updateStatus("bot/1", {
+                status: "limited",
+                risk_flags: ["daily_limit", "manual_review"],
+            }),
+        ).resolves.toMatchObject({ status: "limited", risk_flags: ["daily_limit", "manual_review"] });
+
+        expect(fetchMock).toHaveBeenCalledWith(
+            "/accounts/bot%2F1/status",
+            expect.objectContaining({
+                method: "PATCH",
+                body: JSON.stringify({ status: "limited", risk_flags: ["daily_limit", "manual_review"] }),
+            }),
+        );
+    });
+
     it("syncs managed account snapshots through the account manager route", async () => {
         const fetchMock = vi.fn(async () =>
             new Response(

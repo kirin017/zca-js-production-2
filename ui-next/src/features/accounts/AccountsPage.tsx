@@ -28,7 +28,13 @@ import {
     type ProfileSetCreateInput,
     type ProxyEntry,
 } from "./accountOperationsApi";
-import { PHASE1_ACCOUNT_ROLES, type AccountSummary, type Phase1AccountRole } from "./accountTypes";
+import {
+    PHASE1_ACCOUNT_ROLES,
+    PHASE1_ACCOUNT_STATUSES,
+    type AccountSummary,
+    type Phase1AccountRole,
+    type Phase1AccountStatus,
+} from "./accountTypes";
 
 type ActionStatus = "idle" | "loading" | "success" | "error";
 
@@ -58,6 +64,14 @@ const roleLabels: Record<Phase1AccountRole, string> = {
     group_care: "group_care",
     inbox_sale: "inbox_sale",
     cskh: "cskh",
+};
+
+const statusLabels: Record<Phase1AccountStatus, string> = {
+    warming: "warming",
+    active: "active",
+    limited: "limited",
+    reported: "reported",
+    locked: "locked",
 };
 
 const exportOptions = [
@@ -232,6 +246,8 @@ export function AccountsPage() {
     const [profileStatus, setProfileStatus] = useState<ActionStatus>("idle");
     const [profileMessage, setProfileMessage] = useState("Đang tải bộ hồ sơ chiến dịch.");
     const [roleDraft, setRoleDraft] = useState<Phase1AccountRole>("scan");
+    const [statusDraft, setStatusDraft] = useState<Phase1AccountStatus>("active");
+    const [riskFlagsDraft, setRiskFlagsDraft] = useState("");
     const [selectedProfileSetId, setSelectedProfileSetId] = useState("");
     const [profileCampaignId, setProfileCampaignId] = useState("");
     const [profileDisplayName, setProfileDisplayName] = useState("");
@@ -319,8 +335,17 @@ export function AccountsPage() {
     useEffect(() => {
         setSelectedProxyUrl(selectedAccount?.proxyUrl ?? "");
         setRoleDraft(selectedAccount?.role ?? "scan");
+        setStatusDraft(selectedAccount?.status ?? "active");
+        setRiskFlagsDraft((selectedAccount?.risk_flags ?? []).join(", "));
         setSelectedProfileSetId(selectedAccount?.profile_set_id ?? "");
-    }, [selectedAccount?.accountId, selectedAccount?.profile_set_id, selectedAccount?.proxyUrl, selectedAccount?.role]);
+    }, [
+        selectedAccount?.accountId,
+        selectedAccount?.profile_set_id,
+        selectedAccount?.proxyUrl,
+        selectedAccount?.risk_flags,
+        selectedAccount?.role,
+        selectedAccount?.status,
+    ]);
 
     useEffect(() => {
         if (selectedProfileSetId && !profileSets.some((profileSet) => profileSet.profile_set_id === selectedProfileSetId)) {
@@ -498,6 +523,40 @@ export function AccountsPage() {
             await loadReadinessOverview();
             setProfileStatus("success");
             setProfileMessage(`Đã cập nhật vai trò ${selectedAccount.accountId} thành ${roleDraft}.`);
+        } catch (profileError) {
+            setProfileStatus("error");
+            setProfileMessage(errorMessage(profileError));
+        }
+    }
+
+    function parsedRiskFlags() {
+        return Array.from(
+            new Set(
+                riskFlagsDraft
+                    .split(",")
+                    .map((item) => item.trim())
+                    .filter(Boolean),
+            ),
+        );
+    }
+
+    async function handleUpdateStatus() {
+        if (!selectedAccount) {
+            setProfileStatus("error");
+            setProfileMessage("Chọn tài khoản trước khi cập nhật trạng thái.");
+            return;
+        }
+
+        setProfileStatus("loading");
+        try {
+            await accountOperationsApi.updateStatus(selectedAccount.accountId, {
+                status: statusDraft,
+                risk_flags: parsedRiskFlags(),
+            });
+            await refreshAccounts();
+            await loadReadinessOverview();
+            setProfileStatus("success");
+            setProfileMessage(`Đã cập nhật trạng thái ${selectedAccount.accountId} thành ${statusDraft}.`);
         } catch (profileError) {
             setProfileStatus("error");
             setProfileMessage(errorMessage(profileError));
@@ -988,6 +1047,39 @@ export function AccountsPage() {
                                     onClick={() => void handleUpdateRole()}
                                 >
                                     Lưu vai trò
+                                </Button>
+                            </div>
+                            <div className="account-profile-status-row">
+                                <label>
+                                    Trạng thái Phase 1
+                                    <select
+                                        value={statusDraft}
+                                        disabled={!selectedAccount || profileStatus === "loading"}
+                                        onChange={(event) => setStatusDraft(event.target.value as Phase1AccountStatus)}
+                                    >
+                                        {PHASE1_ACCOUNT_STATUSES.map((accountStatus) => (
+                                            <option key={accountStatus} value={accountStatus}>
+                                                {statusLabels[accountStatus]}
+                                            </option>
+                                        ))}
+                                    </select>
+                                </label>
+                                <label>
+                                    Risk flags
+                                    <input
+                                        value={riskFlagsDraft}
+                                        disabled={!selectedAccount || profileStatus === "loading"}
+                                        onChange={(event) => setRiskFlagsDraft(event.target.value)}
+                                        placeholder="daily_limit, manual_review"
+                                    />
+                                </label>
+                                <Button
+                                    type="button"
+                                    icon={<RefreshCcw size={16} aria-hidden="true" />}
+                                    disabled={!selectedAccount || profileStatus === "loading"}
+                                    onClick={() => void handleUpdateStatus()}
+                                >
+                                    Lưu trạng thái
                                 </Button>
                             </div>
                             <label>

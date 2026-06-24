@@ -3,6 +3,26 @@
 This file satisfies the local frontend audit skill requirement. Current guidance is kept in this file and
 `docs/DESIGN_SYSTEM_NOTES.md`; superseded frontend reports were moved to `docs/archive/legacy-reports/`.
 
+## UI Next Account Status Risk Addendum
+
+Date: 2026-06-24
+
+Requested scope: continue integrating legacy Phase 1 account operations into `/ui-next` by exposing account status and
+risk flag updates from the old UI.
+
+Current state:
+
+-   Legacy `/ui` supports account status updates with `PATCH /accounts/:accountId/status`.
+-   The backend accepts status plus `risk_flags`, and the dashboard uses those fields for account risk counts.
+-   `/ui-next` now has role/profile-set controls in Accounts detail, but status/risk was still missing.
+
+Implementation direction:
+
+-   Add typed account status/risk API helper.
+-   Add `Trạng thái Phase 1` and `Risk flags` controls to `Hồ sơ chiến dịch`.
+-   Save status/risk as account metadata only; do not run queue actions.
+-   Keep the dense Accounts panel responsive at desktop/tablet/mobile sizes.
+
 ## UI Next Account Profile Sets Addendum
 
 Date: 2026-06-24

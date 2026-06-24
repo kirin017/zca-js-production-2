@@ -1,5 +1,5 @@
 import { apiRequest } from "../../shared/api/client";
-import type { Phase1AccountRole } from "./accountTypes";
+import type { Phase1AccountRole, Phase1AccountStatus } from "./accountTypes";
 
 export type RemoveAccountResponse = {
     accountId: string;
@@ -182,6 +182,18 @@ export type AccountRoleUpdateResponse = {
     role?: Phase1AccountRole;
 };
 
+export type AccountStatusUpdateInput = {
+    status: Phase1AccountStatus;
+    risk_flags?: string[];
+};
+
+export type AccountStatusUpdateResponse = {
+    account_id?: string;
+    accountId?: string;
+    status?: Phase1AccountStatus;
+    risk_flags?: string[];
+};
+
 export type ApplyProfileSetResponse = {
     account?: {
         account_id?: string;
@@ -224,6 +236,11 @@ export const accountOperationsApi = {
         apiRequest<AccountRoleUpdateResponse>(`/accounts/${encodeURIComponent(accountId)}/role`, {
             method: "PATCH",
             body: { role },
+        }),
+    updateStatus: (accountId: string, input: AccountStatusUpdateInput) =>
+        apiRequest<AccountStatusUpdateResponse>(`/accounts/${encodeURIComponent(accountId)}/status`, {
+            method: "PATCH",
+            body: input,
         }),
     createProfileSet: (input: ProfileSetCreateInput) =>
         apiRequest<ProfileSet>("/profile-sets", {

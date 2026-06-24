@@ -224,6 +224,48 @@ describe("AccountsPage", () => {
         expect(fetchMock.mock.calls.some(([url]) => String(url).includes("/run-next"))).toBe(false);
     });
 
+    it("updates account status and risk flags without running actions", async () => {
+        const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+            const url = String(input);
+            if (url === "/accounts") {
+                return ok([{ ...accounts[0], role: "scan", status: "active", risk_flags: [] }, accounts[1]]);
+            }
+            if (url === "/proxies") return ok([]);
+            if (url === "/profile-sets") return ok([]);
+            if (url === "/ui/accounts/manage") return ok({ accounts: [], proxies: [] });
+            if (url === "/accounts/bot-active/status" && init?.method === "PATCH") {
+                expect(JSON.parse(String(init.body))).toEqual({
+                    status: "limited",
+                    risk_flags: ["daily_limit", "manual_review"],
+                });
+                return ok({
+                    account_id: "bot-active",
+                    status: "limited",
+                    risk_flags: ["daily_limit", "manual_review"],
+                });
+            }
+            if (url.includes("/run-next")) {
+                throw new Error(`Status workflow must not run actions: ${url}`);
+            }
+            return ok([]);
+        });
+        vi.stubGlobal("fetch", fetchMock);
+
+        renderAccountsPage();
+
+        expect(await screen.findByRole("heading", { name: "Hồ sơ chiến dịch" })).toBeInTheDocument();
+        const statusSelect = screen.getByLabelText("Trạng thái Phase 1");
+        await waitFor(() => expect(statusSelect).not.toBeDisabled());
+
+        fireEvent.change(statusSelect, { target: { value: "limited" } });
+        await waitFor(() => expect(statusSelect).toHaveValue("limited"));
+        fireEvent.change(screen.getByLabelText("Risk flags"), { target: { value: "daily_limit, manual_review" } });
+        fireEvent.click(screen.getByRole("button", { name: "Lưu trạng thái" }));
+
+        expect(await screen.findByText("Đã cập nhật trạng thái bot-active thành limited.")).toBeInTheDocument();
+        expect(fetchMock.mock.calls.some(([url]) => String(url).includes("/run-next"))).toBe(false);
+    });
+
     it("filters and searches accounts", async () => {
         vi.stubGlobal("fetch", vi.fn(async () => ok(accounts)));
         const user = userEvent.setup();

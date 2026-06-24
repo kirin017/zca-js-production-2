@@ -4,6 +4,65 @@ Current source of truth: use the latest dated section first. Older sections are 
 browser evidence has been moved to `docs/archive/frontend-qa-legacy/` so `docs/frontend-qa/` can hold only current QA
 artifacts.
 
+## UI Next Account Status Risk
+
+Date: 2026-06-24
+
+## Request Summary
+
+Continue integrating legacy Phase 1 account operations into `/ui-next` by adding account status and risk-flag controls
+to Account Operations Hub.
+
+## Implementation Summary
+
+-   Added Phase 1 account status typing to account summaries.
+-   Added a typed API helper for `PATCH /accounts/:accountId/status`.
+-   Added `Trạng thái Phase 1` and comma-separated `Risk flags` controls to the existing `Hồ sơ chiến dịch` panel.
+-   Kept status/risk save metadata-only; it does not call queue approval or run routes.
+
+## Files Changed
+
+-   `ui-next/src/features/accounts/AccountsPage.tsx`
+-   `ui-next/src/features/accounts/AccountsPage.test.tsx`
+-   `ui-next/src/features/accounts/accountOperationsApi.ts`
+-   `ui-next/src/features/accounts/accountOperationsApi.test.ts`
+-   `ui-next/src/features/accounts/accountTypes.ts`
+-   `ui-next/src/styles.css`
+-   `docs/FRONTEND_AUDIT.md`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+-   `docs/frontend-qa/ui-next-account-status-desktop-1440.png`
+-   `docs/frontend-qa/ui-next-account-status-tablet-768.png`
+-   `docs/frontend-qa/ui-next-account-status-mobile-390.png`
+
+## Validation Status
+
+-   TDD failed first because `accountOperationsApi.updateStatus` did not exist.
+-   TDD failed first because AccountsPage had no `Trạng thái Phase 1` control.
+-   Focused account API and AccountsPage tests passed.
+-   Full UI Next tests passed with 30 files and 230 tests.
+-   `npm --prefix ui-next run build` passed, including UI Next typecheck.
+-   `bun run build` passed.
+-   `bun run lint` passed.
+-   `GET http://localhost:3324/ui-next` returned 200 from the running main server before browser QA.
+
+## Browser QA Evidence
+
+-   Route checked: `http://localhost:3324/ui-next`.
+-   Playwright route-mocked `/accounts`, `/accounts/:accountId/status`, `/profile-sets`, `/proxies`, and readiness.
+-   Browser QA selected `Tài khoản`, changed status to `limited`, entered risk flags, and saved.
+-   Desktop 1440x900, tablet 768x1024, and mobile 390x844 rendered without console errors or page-level horizontal
+    overflow.
+-   Browser QA did not call `approve` or `run-next`.
+-   Screenshot evidence:
+    -   `docs/frontend-qa/ui-next-account-status-desktop-1440.png`
+    -   `docs/frontend-qa/ui-next-account-status-tablet-768.png`
+    -   `docs/frontend-qa/ui-next-account-status-mobile-390.png`
+
+## Known Limitations
+
+-   Browser QA used route mocks and did not alter live account health state.
+-   Downstream dashboard risk counts depend on backend data refresh after status/risk save.
+
 ## UI Next Account Profile Sets
 
 Date: 2026-06-24
