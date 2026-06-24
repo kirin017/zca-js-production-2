@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { App } from "../../app/App";
 import { formatDatasetDownloadDate } from "./ToolsPage";
+import type { SharedToolDataset } from "./toolsApi";
 
 const account = { accountId: "bot1", displayName: "Bot One", active: true, ownId: "111" };
 const openApi = {
@@ -331,7 +332,7 @@ describe("ToolsPage", () => {
     });
 
     it("renames the selected shared dataset from the review panel", async () => {
-        let sharedDataset = {
+        let sharedDataset: SharedToolDataset = {
             id: "shared_dataset_1",
             accountId: "phase1",
             accountLabel: "Phase 1",
@@ -381,7 +382,7 @@ describe("ToolsPage", () => {
     });
 
     it("edits shared dataset cells from the review panel", async () => {
-        let sharedDataset = {
+        let sharedDataset: SharedToolDataset = {
             id: "shared_dataset_1",
             accountId: "phase1",
             accountLabel: "Phase 1",
@@ -494,6 +495,60 @@ describe("ToolsPage", () => {
 
         expect(await screen.findByText("Shared dataset rows saved: Khách SĐT.")).toBeInTheDocument();
         expect(screen.getByDisplayValue("Lead Three")).toBeInTheDocument();
+    });
+
+    it("renames, adds, and removes shared dataset columns before saving", async () => {
+        let sharedDataset: SharedToolDataset = {
+            id: "shared_dataset_1",
+            accountId: "phase1",
+            accountLabel: "Phase 1",
+            method: "phase1_phoneLeads",
+            title: "Khách SĐT",
+            createdAt: "2026-06-24T00:00:00.000Z",
+            publishedAt: "2026-06-24T00:01:00.000Z",
+            updatedAt: undefined as string | undefined,
+            columns: ["phone", "name", "source"],
+            rows: [{ phone: "0901000001", name: "Lead One", source: "Group A" }],
+        };
+        const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+            const url = String(input);
+            if (url === "/accounts") return ok([account]);
+            if (url === "/openapi.json") return raw(openApi);
+            if (url === "/method-status") return ok({ getAllGroups: { status: "ok" }, getOwnId: { status: "ok" } });
+            if (url === "/ui/mcp/status") return ok({ bot1: { connected: false, toolCount: 0 } });
+            if (url === "/ui/tools/datasets" && (!init || init.method === "GET")) return ok([sharedDataset]);
+            if (url === "/ui/tools/datasets/shared_dataset_1" && init?.method === "PATCH") {
+                expect(JSON.parse(String(init.body))).toEqual({
+                    columns: ["phone", "full_name", "note"],
+                    rows: [{ phone: "0901000001", full_name: "Lead One", note: "Ready" }],
+                });
+                sharedDataset = {
+                    ...sharedDataset,
+                    columns: ["phone", "full_name", "note"],
+                    rows: [{ phone: "0901000001", full_name: "Lead One", note: "Ready" }],
+                    updatedAt: "2026-06-24T00:05:00.000Z",
+                };
+                return ok(sharedDataset);
+            }
+            return ok([]);
+        });
+        vi.stubGlobal("fetch", fetchMock);
+
+        const user = userEvent.setup();
+        render(<App />);
+
+        await user.click(screen.getByRole("button", { name: "API/Công cụ" }));
+        await user.click(await screen.findByRole("button", { name: "Refresh shared datasets" }));
+        fireEvent.change(await screen.findByLabelText("Shared dataset column 2"), { target: { value: "full_name" } });
+        await user.click(await screen.findByRole("button", { name: "Remove shared column source" }));
+        await user.click(await screen.findByRole("button", { name: "Add shared column" }));
+        fireEvent.change(await screen.findByLabelText("Shared dataset column 3"), { target: { value: "note" } });
+        fireEvent.change(await screen.findByLabelText("Shared dataset cell note row 1"), { target: { value: "Ready" } });
+        await user.click(await screen.findByRole("button", { name: "Save shared rows" }));
+
+        expect(await screen.findByText("Shared dataset rows saved: Khách SĐT.")).toBeInTheDocument();
+        expect(screen.getByDisplayValue("full_name")).toBeInTheDocument();
+        expect(screen.getByDisplayValue("Ready")).toBeInTheDocument();
     });
 
     it("keeps the shared dataset panel usable when the server response is not an array", async () => {

@@ -219,4 +219,37 @@ describe("toolsApi", () => {
             updatedAt: "2026-06-24T00:03:00.000Z",
         });
     });
+
+    it("updates shared dataset columns and rows in the server workspace", async () => {
+        const columns = ["phone", "full_name", "note"];
+        const rows = [{ phone: "0901000001", full_name: "Lead Checked", note: "OK" }];
+        const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+            const url = String(input);
+            if (url === "/ui/tools/datasets/shared_1") {
+                expect(init).toMatchObject({ method: "PATCH" });
+                expect(JSON.parse(String(init?.body))).toEqual({ columns, rows });
+                return ok({
+                    id: "shared_1",
+                    accountId: "phase1",
+                    accountLabel: "Phase 1",
+                    method: "phase1_phoneLeads",
+                    title: "Phone Leads Checked",
+                    createdAt: "2026-06-24T00:00:00.000Z",
+                    publishedAt: "2026-06-24T00:01:00.000Z",
+                    updatedAt: "2026-06-24T00:04:00.000Z",
+                    columns,
+                    rows,
+                });
+            }
+            return ok({});
+        });
+        vi.stubGlobal("fetch", fetchMock);
+
+        await expect(toolsApi.updateSharedDatasetStructure("shared_1", columns, rows)).resolves.toMatchObject({
+            id: "shared_1",
+            columns,
+            rows,
+            updatedAt: "2026-06-24T00:04:00.000Z",
+        });
+    });
 });

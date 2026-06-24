@@ -145,4 +145,9 @@ export const toolsApi = {
             method: "PATCH",
             body: { rows },
         }),
+    updateSharedDatasetStructure: (id: string, columns: string[], rows: SharedToolDatasetRow[]) =>
+        apiRequest<SharedToolDataset>(`/ui/tools/datasets/${encodeURIComponent(id)}`, {
+            method: "PATCH",
+            body: { columns, rows },
+        }),
 };

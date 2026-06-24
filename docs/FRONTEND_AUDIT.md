@@ -3,6 +3,32 @@
 This file satisfies the local frontend audit skill requirement. Current guidance is kept in this file and
 `docs/DESIGN_SYSTEM_NOTES.md`; superseded frontend reports were moved to `docs/archive/legacy-reports/`.
 
+## UI Next Tools Shared Dataset Column Management Addendum
+
+Date: 2026-06-24
+
+Requested scope: continue making the shared Tools dataset review workspace usable by letting reviewers adjust column
+names and shape before Marketing checks or schedules the real post data.
+
+Current state:
+
+- `/ui-next` Tools can edit existing shared dataset cell values, add/remove rows, rename datasets, delete datasets, and
+  export CSV.
+- Reviewers still cannot rename a column, add a missing review column, or remove stale source columns from the shared
+  server-backed review copy without leaving the UI.
+- The workflow must remain review-only and must not create queue actions, send messages, invite users, or post content.
+
+Implementation direction:
+
+- Add draft-only column controls above the editable shared dataset table: rename, add, and remove columns.
+- Keep `Save shared rows` as the only persistence action and send both normalized columns and rows when the column
+  shape changes.
+- Reject empty or duplicate column names before calling the server, and keep at least one column in the draft.
+- Extend `PATCH /ui/tools/datasets/:id` to accept validated `columns` updates while preserving the existing review
+  metadata.
+- Verify route persistence, API wrapper behavior, UI save state, console health, and responsive layout at 1440x900,
+  768x1024, and 390x844.
+
 ## UI Next Tools Shared Dataset Row Management Addendum
 
 Date: 2026-06-24

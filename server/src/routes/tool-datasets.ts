@@ -94,7 +94,19 @@ function normalizeIncomingDataset(value: unknown): Omit<SharedToolDataset, "id" 
     };
 }
 
-type PatchSharedToolDataset = Partial<Pick<SharedToolDataset, "title" | "rows">>;
+type PatchSharedToolDataset = Partial<Pick<SharedToolDataset, "title" | "columns" | "rows">>;
+
+function normalizeDatasetColumns(value: unknown) {
+    if (!Array.isArray(value)) return undefined;
+
+    const columns = value
+        .filter((column): column is string => typeof column === "string")
+        .map((column) => column.trim())
+        .filter(Boolean)
+        .slice(0, COLUMN_LIMIT);
+
+    return columns.length && new Set(columns).size === columns.length ? columns : undefined;
+}
 
 function normalizeDatasetRows(value: unknown) {
     const sourceRows = Array.isArray(value) ? value.filter(isRecord).slice(0, ROW_LIMIT) : [];
@@ -124,6 +136,12 @@ function normalizePatchDataset(value: unknown): PatchSharedToolDataset | undefin
         const rows = normalizeDatasetRows(value.rows);
         if (!rows) return undefined;
         patch.rows = rows;
+    }
+
+    if ("columns" in value) {
+        const columns = normalizeDatasetColumns(value.columns);
+        if (!columns) return undefined;
+        patch.columns = columns;
     }
 
     return Object.keys(patch).length ? patch : undefined;
@@ -163,7 +181,7 @@ app.patch("/:id", async (c) => {
 
     const patch = normalizePatchDataset(body);
     if (!patch) {
-        return c.json({ ok: false, error: "Dataset title or rows are required" }, 400);
+        return c.json({ ok: false, error: "Dataset title, columns, or rows are required" }, 400);
     }
 
     const id = c.req.param("id");
@@ -174,15 +192,14 @@ app.patch("/:id", async (c) => {
         return c.json({ ok: false, error: "Dataset not found" }, 404);
     }
 
+    const columns = patch.columns ?? datasets[index].columns;
+    const rows = patch.rows ?? datasets[index].rows;
     const dataset: SharedToolDataset = {
         ...datasets[index],
         ...(patch.title ? { title: patch.title } : {}),
-        ...(patch.rows
-            ? {
-                  rows: patch.rows.map((row) =>
-                      Object.fromEntries(datasets[index].columns.map((column) => [column, row[column] ?? null])),
-                  ),
-              }
+        ...(patch.columns ? { columns } : {}),
+        ...(patch.columns || patch.rows
+            ? { rows: rows.map((row) => Object.fromEntries(columns.map((column) => [column, row[column] ?? null]))) }
             : {}),
         updatedAt: new Date().toISOString(),
     };

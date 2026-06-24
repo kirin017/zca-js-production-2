@@ -106,6 +106,28 @@ try {
     response = await app.request(`/ui/tools/datasets/${encodeURIComponent(publishedId)}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+            columns: ["phone", "full_name", "note"],
+            rows: [{ phone: "0901000002", full_name: "Lead Two", note: "Checked" }],
+        }),
+    });
+    assert.equal(response.status, 200);
+    json = await response.json();
+    assert.equal(json.ok, true);
+    assert.deepEqual(json.data.columns, ["phone", "full_name", "note"]);
+    assert.equal(json.data.rows[0].full_name, "Lead Two");
+    assert.equal(json.data.rows[0].note, "Checked");
+
+    response = await app.request(`/ui/tools/datasets/${encodeURIComponent(publishedId)}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ columns: [] }),
+    });
+    assert.equal(response.status, 400);
+
+    response = await app.request(`/ui/tools/datasets/${encodeURIComponent(publishedId)}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ rows: [] }),
     });
     assert.equal(response.status, 400);

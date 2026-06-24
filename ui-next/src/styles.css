@@ -2527,6 +2527,32 @@ textarea {
     gap: 10px;
 }
 
+.tools-dataset-column-editor {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: flex-end;
+}
+
+.tools-dataset-column-field {
+    display: grid;
+    grid-template-columns: minmax(130px, 1fr) auto;
+    gap: 6px;
+    align-items: end;
+    min-width: min(240px, 100%);
+}
+
+.tools-dataset-column-field label {
+    display: grid;
+    gap: 5px;
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.tools-dataset-column-field input {
+    min-width: 0;
+}
+
 .tools-dataset-row-actions-head,
 .tools-dataset-row-actions {
     position: sticky;

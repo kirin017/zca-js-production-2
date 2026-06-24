@@ -327,20 +327,54 @@ function EditableDatasetPreviewTable({
     columns,
     rows,
     maxRows = 8,
+    onAddColumn,
     onAddRow,
+    onChangeColumn,
     onChange,
+    onRemoveColumn,
     onRemoveRow,
 }: DatasetTableData & {
     maxRows?: number;
+    onAddColumn: () => void;
     onAddRow: () => void;
+    onChangeColumn: (columnIndex: number, value: string) => void;
     onChange: (rowIndex: number, column: string, value: ToolDatasetCell) => void;
+    onRemoveColumn: (columnIndex: number) => void;
     onRemoveRow: (rowIndex: number) => void;
 }) {
     const visibleRows = rows.slice(0, maxRows);
+    const canRemoveColumns = columns.length > 1;
     const canRemoveRows = rows.length > 1;
 
     return (
         <div className="tools-dataset-editor">
+            <div className="tools-dataset-column-editor" aria-label="Shared dataset columns">
+                {columns.map((column, index) => (
+                    <div key={`shared-dataset-column-${index}`} className="tools-dataset-column-field">
+                        <label>
+                            Column {index + 1}
+                            <input
+                                aria-label={`Shared dataset column ${index + 1}`}
+                                value={column}
+                                onChange={(event) => onChangeColumn(index, event.target.value)}
+                            />
+                        </label>
+                        <button
+                            type="button"
+                            className="tools-dataset-row-remove"
+                            aria-label={`Remove shared column ${column || index + 1}`}
+                            title="Remove column"
+                            disabled={!canRemoveColumns}
+                            onClick={() => onRemoveColumn(index)}
+                        >
+                            <Trash2 size={14} />
+                        </button>
+                    </div>
+                ))}
+                <Button variant="ghost" icon={<Plus size={16} />} onClick={onAddColumn}>
+                    Add shared column
+                </Button>
+            </div>
             <div className="tools-dataset-table-wrap">
                 <table className="tools-dataset-table">
                     <thead>
@@ -422,6 +456,7 @@ export function ToolsPage() {
     const [sharedDatasets, setSharedDatasets] = useState<SharedToolDataset[]>([]);
     const [activeSharedDatasetId, setActiveSharedDatasetId] = useState("");
     const [sharedDatasetTitleDraft, setSharedDatasetTitleDraft] = useState("");
+    const [sharedDatasetColumnsDraft, setSharedDatasetColumnsDraft] = useState<string[]>([]);
     const [sharedDatasetRowsDraft, setSharedDatasetRowsDraft] = useState<ToolDatasetRow[]>([]);
     const [lastProbeResult, setLastProbeResult] = useState<LastProbeResult | undefined>();
     const [loadingDatasetId, setLoadingDatasetId] = useState("");
@@ -440,8 +475,11 @@ export function ToolsPage() {
     const visibleSharedDatasets = Array.isArray(sharedDatasets) ? sharedDatasets : [];
     const activeSharedDataset =
         visibleSharedDatasets.find((dataset) => dataset.id === activeSharedDatasetId) ?? visibleSharedDatasets[0];
+    const sharedColumnsDirty =
+        Boolean(activeSharedDataset) && JSON.stringify(sharedDatasetColumnsDraft) !== JSON.stringify(activeSharedDataset?.columns ?? []);
     const sharedRowsDirty =
-        Boolean(activeSharedDataset) && JSON.stringify(sharedDatasetRowsDraft) !== JSON.stringify(activeSharedDataset?.rows ?? []);
+        Boolean(activeSharedDataset) &&
+        (sharedColumnsDirty || JSON.stringify(sharedDatasetRowsDraft) !== JSON.stringify(activeSharedDataset?.rows ?? []));
 
     const filteredMethods = useMemo(() => {
         const query = methodSearch.trim().toLowerCase();
@@ -503,6 +541,7 @@ export function ToolsPage() {
 
     useEffect(() => {
         setSharedDatasetTitleDraft(activeSharedDataset?.title ?? "");
+        setSharedDatasetColumnsDraft(activeSharedDataset ? [...activeSharedDataset.columns] : []);
         setSharedDatasetRowsDraft(activeSharedDataset ? activeSharedDataset.rows.map((row) => ({ ...row })) : []);
     }, [activeSharedDataset?.id, activeSharedDataset?.title, activeSharedDataset?.updatedAt]);
 
@@ -785,11 +824,60 @@ export function ToolsPage() {
         );
     }
 
+    function updateSharedColumnDraft(columnIndex: number, value: string) {
+        setSharedDatasetColumnsDraft((current) => {
+            const previousColumn = current[columnIndex];
+            const next = current.map((column, index) => (index === columnIndex ? value : column));
+            if (previousColumn !== value) {
+                setSharedDatasetRowsDraft((rows) =>
+                    rows.map((row) => {
+                        const nextRow = { ...row, [value]: row[previousColumn] ?? "" };
+                        delete nextRow[previousColumn];
+                        return nextRow;
+                    }),
+                );
+            }
+
+            return next;
+        });
+    }
+
+    function addSharedColumnDraft() {
+        setSharedDatasetColumnsDraft((current) => {
+            let nextName = `column_${current.length + 1}`;
+            let suffix = current.length + 1;
+            while (current.includes(nextName)) {
+                suffix += 1;
+                nextName = `column_${suffix}`;
+            }
+            setSharedDatasetRowsDraft((rows) => rows.map((row) => ({ ...row, [nextName]: "" })));
+            return [...current, nextName];
+        });
+    }
+
+    function removeSharedColumnDraft(columnIndex: number) {
+        setSharedDatasetColumnsDraft((current) => {
+            if (current.length <= 1) {
+                setMessage("Shared dataset must keep at least one column.");
+                return current;
+            }
+
+            const removedColumn = current[columnIndex];
+            setSharedDatasetRowsDraft((rows) =>
+                rows.map((row) => {
+                    const nextRow = { ...row };
+                    delete nextRow[removedColumn];
+                    return nextRow;
+                }),
+            );
+            return current.filter((_, index) => index !== columnIndex);
+        });
+    }
+
     function addSharedRowDraft() {
-        if (!activeSharedDataset) return;
         setSharedDatasetRowsDraft((current) => [
             ...current,
-            Object.fromEntries(activeSharedDataset.columns.map((column) => [column, ""])),
+            Object.fromEntries(sharedDatasetColumnsDraft.map((column) => [column, ""])),
         ]);
     }
 
@@ -811,17 +899,30 @@ export function ToolsPage() {
             return;
         }
 
+        const columns = sharedDatasetColumnsDraft.map((column) => column.trim());
+        if (!columns.length || columns.some((column) => !column)) {
+            setMessage("Shared dataset columns are required.");
+            return;
+        }
+        if (new Set(columns).size !== columns.length) {
+            setMessage("Shared dataset columns must be unique.");
+            return;
+        }
+
         const rows = sharedDatasetRowsDraft.map((row) =>
-            Object.fromEntries(activeSharedDataset.columns.map((column) => [column, row[column] ?? null])),
+            Object.fromEntries(sharedDatasetColumnsDraft.map((column, index) => [columns[index], row[column] ?? null])),
         );
 
         setBusy("save-shared-rows");
         try {
-            const saved = await toolsApi.updateSharedDatasetRows(activeSharedDataset.id, rows);
+            const saved = sharedColumnsDirty
+                ? await toolsApi.updateSharedDatasetStructure(activeSharedDataset.id, columns, rows)
+                : await toolsApi.updateSharedDatasetRows(activeSharedDataset.id, rows);
             setSharedDatasets((current) =>
                 (Array.isArray(current) ? current : []).map((dataset) => (dataset.id === saved.id ? saved : dataset)),
             );
             setActiveSharedDatasetId(saved.id);
+            setSharedDatasetColumnsDraft([...saved.columns]);
             setSharedDatasetRowsDraft(saved.rows.map((row) => ({ ...row })));
             setMessage(`Shared dataset rows saved: ${saved.title}.`);
         } catch (error) {
@@ -1169,11 +1270,14 @@ export function ToolsPage() {
                                     </Button>
                                 </div>
                                 <EditableDatasetPreviewTable
-                                    columns={activeSharedDataset.columns}
+                                    columns={sharedDatasetColumnsDraft}
                                     rows={sharedDatasetRowsDraft}
                                     maxRows={12}
+                                    onAddColumn={addSharedColumnDraft}
                                     onAddRow={addSharedRowDraft}
+                                    onChangeColumn={updateSharedColumnDraft}
                                     onChange={updateSharedRowDraft}
+                                    onRemoveColumn={removeSharedColumnDraft}
                                     onRemoveRow={removeSharedRowDraft}
                                 />
                             </div>

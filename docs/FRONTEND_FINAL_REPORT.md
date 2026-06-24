@@ -4,6 +4,67 @@ Current source of truth: use the latest dated section first. Older sections are 
 browser evidence has been moved to `docs/archive/frontend-qa-legacy/` so `docs/frontend-qa/` can hold only current QA
 artifacts.
 
+## UI Next Tools Shared Dataset Column Management
+
+Date: 2026-06-24
+
+## Request Summary
+
+Continue the shared Tools dataset review workspace by letting `/ui-next` rename, add, and remove shared dataset columns
+before Marketing saves the server-backed review copy.
+
+## Implementation Summary
+
+- Extended `PATCH /ui/tools/datasets/:id` to accept validated `columns` updates with the saved row set.
+- Added `toolsApi.updateSharedDatasetStructure()` for column-and-row saves.
+- Added labeled column draft controls in the shared review table for rename, add, and remove actions.
+- Preserved draft row values when renaming columns through the UI and normalized column names before persistence.
+- Kept persistence explicit through `Save shared rows`; column edits do not create queue actions, sends, invites, or
+  posts.
+
+## Files Changed
+
+- `server/src/routes/tool-datasets.ts`
+- `scripts/check-ui-tool-datasets-routes.ts`
+- `ui-next/src/features/tools/ToolsPage.tsx`
+- `ui-next/src/features/tools/ToolsPage.test.tsx`
+- `ui-next/src/features/tools/toolsApi.ts`
+- `ui-next/src/features/tools/toolsApi.test.ts`
+- `ui-next/src/styles.css`
+- `docs/FRONTEND_AUDIT.md`
+- `docs/FRONTEND_FINAL_REPORT.md`
+- `docs/frontend-qa/ui-next-tools-shared-dataset-column-manage-desktop-1440.png`
+- `docs/frontend-qa/ui-next-tools-shared-dataset-column-manage-tablet-768.png`
+- `docs/frontend-qa/ui-next-tools-shared-dataset-column-manage-mobile-390.png`
+
+## Validation Status
+
+- TDD failed first because `toolsApi.updateSharedDatasetStructure`, shared column labels, and route column persistence
+  did not exist.
+- Focused Tools tests passed with 2 files and 25 tests.
+- `node --experimental-strip-types scripts/check-ui-tool-datasets-routes.ts` passed and covered column updates,
+  invalid empty columns 400, row edit, row count changes, rename, delete, missing-id delete 404, and invalid publish
+  payload 400.
+- `npm --prefix ui-next run build` passed.
+- Browser QA passed at 1440x900, 768x1024, and 390x844 against a temporary live server on
+  `http://localhost:3337/ui-next` with no horizontal page overflow and no console warnings/errors.
+
+## Browser QA Evidence
+
+- Route checked: `http://localhost:3337/ui-next?qa=shared-dataset-column-manage-*` -> `API/Công cụ`.
+- Verified shared dataset refresh, column rename, column remove, column add, cell editing in the new column, save, and
+  live route persistence.
+- Screenshot evidence:
+  - `docs/frontend-qa/ui-next-tools-shared-dataset-column-manage-desktop-1440.png`
+  - `docs/frontend-qa/ui-next-tools-shared-dataset-column-manage-tablet-768.png`
+  - `docs/frontend-qa/ui-next-tools-shared-dataset-column-manage-mobile-390.png`
+
+## Known Limitations
+
+- The shared review workspace can now edit existing values, add/remove rows, rename/add/remove columns, rename
+  datasets, delete datasets, and export CSV.
+- Approving, scheduling, or posting content from this workspace remains out of scope for this slice.
+
 Date: 2026-06-23
 
 ## UI Next Tools Shared Dataset Row Management
