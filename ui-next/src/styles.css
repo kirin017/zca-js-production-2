@@ -1149,6 +1149,23 @@ textarea {
     padding-left: 18px;
 }
 
+.message-send-confirm {
+    display: grid;
+    min-width: 0;
+    gap: 10px;
+    border: 1px solid rgba(251, 113, 133, 0.48);
+    border-radius: 8px;
+    background: rgba(127, 29, 29, 0.22);
+    padding: 12px;
+}
+
+.message-send-confirm p {
+    margin: 0;
+    color: var(--text);
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+
 .message-timeline {
     display: flex;
     min-width: 0;

@@ -370,6 +370,56 @@ describe("MessagesPage", () => {
         ).toBe(false);
     });
 
+    it("sends the selected draft only after explicit confirmation", async () => {
+        const sentMessage = {
+            message_id: "sent-ui-next",
+            account_id: "bot1",
+            thread_id: "u1",
+            thread_type: "user",
+            direction: "outbound",
+            sender_name: "Bot One",
+            message_text: "Em gui lai thong tin minh can.",
+            sent_at: "2026-06-24T09:15:00.000Z",
+            synced_at: "2026-06-24T09:15:00.000Z",
+            updated_at: "2026-06-24T09:15:00.000Z",
+        };
+        const fetchMock = createFetchMock({
+            "/messages/bot1/thread/user/u1/send": (init?: RequestInit) => {
+                expect(init?.method).toBe("POST");
+                expect(JSON.parse(String(init?.body))).toEqual({ text: "Em gui lai thong tin minh can." });
+                return ok({ response: { msgId: "zalo-sent-ui-next" }, message: sentMessage });
+            },
+        });
+        vi.stubGlobal("fetch", fetchMock);
+        const user = userEvent.setup();
+
+        renderMessagesPage();
+
+        await user.click(await screen.findByRole("button", { name: /Khach A/i }));
+        fireEvent.change(await screen.findByLabelText("Nội dung draft"), {
+            target: { value: "  Em gui lai thong tin minh can.  " },
+        });
+
+        expect(fetchMock.mock.calls.some(([url]) => String(url).includes("/send"))).toBe(false);
+
+        await user.click(screen.getByRole("button", { name: "Gửi thật" }));
+        expect(fetchMock.mock.calls.some(([url]) => String(url).includes("/send"))).toBe(false);
+
+        await user.click(screen.getByRole("button", { name: "Xác nhận gửi" }));
+
+        await waitFor(() =>
+            expect(fetchMock).toHaveBeenCalledWith(
+                "/messages/bot1/thread/user/u1/send",
+                expect.objectContaining({
+                    method: "POST",
+                    body: JSON.stringify({ text: "Em gui lai thong tin minh can." }),
+                }),
+            ),
+        );
+        expect(screen.getByText("Đã gửi tin nhắn.")).toBeInTheDocument();
+        expect(screen.getByText("Em gui lai thong tin minh can.", { selector: ".message-event p" })).toBeInTheDocument();
+    });
+
     it("deletes a server draft for the selected conversation", async () => {
         const fetchMock = createFetchMock({
             "/messages/drafts/bot1/user/u1": (init?: RequestInit) => {

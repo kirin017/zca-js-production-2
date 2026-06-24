@@ -1,4 +1,4 @@
-import { WandSparkles } from "lucide-react";
+import { Send, WandSparkles } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { Button, Panel } from "../../shared/ui";
 import { validateDraftContent } from "./draftValidation";
@@ -29,6 +29,7 @@ type DraftComposerPanelProps = {
     error?: string;
     onSave: (body: SaveMessageDraftBody) => Promise<void> | void;
     onDelete: () => Promise<void> | void;
+    onSend?: (text: string) => Promise<void> | void;
     aiInstructionDefault?: string;
     onSuggestAi?: (instruction: string) => Promise<string> | string;
 };
@@ -53,6 +54,7 @@ export function DraftComposerPanel({
     error,
     onSave,
     onDelete,
+    onSend,
     aiInstructionDefault = "",
     onSuggestAi,
 }: DraftComposerPanelProps) {
@@ -61,6 +63,7 @@ export function DraftComposerPanel({
     const [aiInstruction, setAiInstruction] = useState(aiInstructionDefault);
     const [suggestStatus, setSuggestStatus] = useState<DraftActionStatus>("idle");
     const [suggestMessage, setSuggestMessage] = useState<string | undefined>();
+    const [sendConfirmOpen, setSendConfirmOpen] = useState(false);
 
     useEffect(() => {
         setSelectedTemplateId(draft?.templateId ?? "");
@@ -68,10 +71,13 @@ export function DraftComposerPanel({
         setAiInstruction(aiInstructionDefault);
         setSuggestStatus("idle");
         setSuggestMessage(undefined);
+        setSendConfirmOpen(false);
     }, [aiInstructionDefault, conversation?.accountId, conversation?.threadType, conversation?.threadId, draft]);
 
+    const trimmedContent = content.trim();
     const warnings = useMemo(() => validateDraftContent(content), [content]);
     const isBusy = loadStatus === "loading" || actionStatus === "loading" || suggestStatus === "loading";
+    const canSend = Boolean(onSend && trimmedContent);
 
     if (!conversation) {
         return (
@@ -105,6 +111,13 @@ export function DraftComposerPanel({
         }
     }
 
+    async function handleConfirmSend() {
+        if (!onSend || !trimmedContent) return;
+
+        await onSend(trimmedContent);
+        setSendConfirmOpen(false);
+    }
+
     return (
         <Panel title="Draft hiện tại" description={`${conversation.title} · ${conversation.threadType}`}>
             <div className="form-stack message-draft-panel">
@@ -113,6 +126,7 @@ export function DraftComposerPanel({
                     <li>Sửa nội dung</li>
                     <li>Kiểm tra preview</li>
                     <li>Lưu draft</li>
+                    <li>Gửi sau xác nhận</li>
                 </ol>
 
                 {loadStatus === "loading" ? <div className="account-state">Đang tải draft...</div> : null}
@@ -161,7 +175,10 @@ export function DraftComposerPanel({
                         value={content}
                         disabled={isBusy}
                         placeholder="Nhập nội dung để preview và lưu draft. Chưa gửi thật ở bước này."
-                        onChange={(event) => setContent(event.target.value)}
+                        onChange={(event) => {
+                            setContent(event.target.value);
+                            setSendConfirmOpen(false);
+                        }}
                     />
                 </label>
 
@@ -194,6 +211,21 @@ export function DraftComposerPanel({
                     </div>
                 ) : null}
 
+                {sendConfirmOpen ? (
+                    <div className="message-send-confirm" role="group" aria-label="Xác nhận gửi tin nhắn">
+                        <strong>Chuẩn bị gửi thật đến {conversation.title}.</strong>
+                        <p>{trimmedContent}</p>
+                        <div className="button-row">
+                            <Button type="button" variant="danger" disabled={isBusy} onClick={() => void handleConfirmSend()}>
+                                Xác nhận gửi
+                            </Button>
+                            <Button type="button" disabled={isBusy} onClick={() => setSendConfirmOpen(false)}>
+                                Hủy
+                            </Button>
+                        </div>
+                    </div>
+                ) : null}
+
                 <div className="button-row">
                     <Button
                         type="button"
@@ -219,6 +251,15 @@ export function DraftComposerPanel({
                     </Button>
                     <Button type="button" variant="danger" disabled={isBusy || !draft} onClick={() => void onDelete()}>
                         Xóa draft
+                    </Button>
+                    <Button
+                        type="button"
+                        variant="danger"
+                        icon={<Send size={16} aria-hidden="true" />}
+                        disabled={isBusy || !canSend}
+                        onClick={() => setSendConfirmOpen(true)}
+                    >
+                        Gửi thật
                     </Button>
                 </div>
             </div>

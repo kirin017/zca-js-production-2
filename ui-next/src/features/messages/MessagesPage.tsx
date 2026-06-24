@@ -15,6 +15,7 @@ import {
     getRecentSyncQueueStatus,
     hideMessage,
     saveConversationEvent,
+    sendThreadMessage,
     suggestMessageReply,
     syncConversationToCrm,
     updateMessage,
@@ -158,7 +159,7 @@ function buildConversationFilters({
 
 function matchesConversation(
     conversation: Pick<MessageConversationSummary, "account_id" | "thread_id" | "thread_type">,
-    state: MessageThreadState,
+    state: Pick<MessageThreadState, "account_id" | "thread_id" | "thread_type">,
 ) {
     return conversationKey(conversation) === threadStateKey(state);
 }
@@ -418,6 +419,55 @@ export function MessagesPage() {
             ),
         );
         setThreadResponse((current) => (current ? { ...current, state } : current));
+    }, []);
+
+    const appendSentMessage = useCallback((message: SyncedMessage) => {
+        const sentAt = message.sent_at ?? message.synced_at ?? message.updated_at;
+
+        setThreadResponse((current) => {
+            if (!current) {
+                return {
+                    items: [message],
+                    total: 1,
+                    limit: DEFAULT_LIMIT,
+                    offset: DEFAULT_OFFSET,
+                };
+            }
+
+            if (current.items.some((item) => item.message_id === message.message_id)) return current;
+
+            return {
+                ...current,
+                items: [...current.items, message],
+                total: Math.max(current.total + 1, current.items.length + 1),
+            };
+        });
+        setActiveConversation((current) =>
+            current && matchesConversation(current, message)
+                ? {
+                      ...current,
+                      message_count: current.message_count + 1,
+                      outbound_count: current.outbound_count + 1,
+                      latest_message: message,
+                      latest_message_at: sentAt,
+                      latest_outbound_at: sentAt,
+                  }
+                : current,
+        );
+        setConversations((current) =>
+            current.map((conversation) =>
+                matchesConversation(conversation, message)
+                    ? {
+                          ...conversation,
+                          message_count: conversation.message_count + 1,
+                          outbound_count: conversation.outbound_count + 1,
+                          latest_message: message,
+                          latest_message_at: sentAt,
+                          latest_outbound_at: sentAt,
+                      }
+                    : conversation,
+            ),
+        );
     }, []);
 
     async function updateHandledState(handled: boolean) {
@@ -696,6 +746,32 @@ export function MessagesPage() {
         return suggestion.text;
     }
 
+    async function handleSendDraft(text: string) {
+        if (!activeConversation) return;
+
+        setDraftActionStatus("loading");
+        setDraftMessage(undefined);
+        setDraftError(undefined);
+
+        try {
+            const sent = await sendThreadMessage({
+                accountId: activeConversation.account_id,
+                threadType: activeConversation.thread_type,
+                threadId: activeConversation.thread_id,
+                text,
+            });
+
+            if (sent.message) appendSentMessage(sent.message);
+
+            setDraftActionStatus("success");
+            setDraftStatus("success");
+            setDraftMessage("Đã gửi tin nhắn.");
+        } catch (error) {
+            setDraftActionStatus("error");
+            setDraftMessage(errorMessage(error));
+        }
+    }
+
     const activeKey = activeConversation ? conversationKey(activeConversation) : undefined;
     const activeHandled = threadResponse?.state?.handled ?? activeConversation?.handled ?? false;
     const activeSyncAccountCount =
@@ -880,6 +956,7 @@ export function MessagesPage() {
                         error={draftError}
                         onSave={handleSaveDraft}
                         onDelete={handleDeleteDraft}
+                        onSend={activeConversation ? handleSendDraft : undefined}
                         aiInstructionDefault={DEFAULT_AI_REPLY_INSTRUCTION}
                         onSuggestAi={activeConversation ? handleSuggestDraftReply : undefined}
                     />

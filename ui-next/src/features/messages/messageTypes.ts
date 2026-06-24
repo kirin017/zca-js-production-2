@@ -177,6 +177,18 @@ export type MessageReplySuggestionResponse = {
     text: string;
 };
 
+export type SendThreadMessageParams = {
+    accountId: string;
+    threadType: MessageThreadType;
+    threadId: string;
+    text: string;
+};
+
+export type SendThreadMessageResponse = {
+    response: unknown;
+    message?: SyncedMessage;
+};
+
 export type UpdateMessageThreadStateParams = {
     accountId: string;
     threadType: MessageThreadType;

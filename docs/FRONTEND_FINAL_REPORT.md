@@ -4,6 +4,68 @@ Current source of truth: use the latest dated section first. Older sections are 
 browser evidence has been moved to `docs/archive/frontend-qa-legacy/` so `docs/frontend-qa/` can hold only current QA
 artifacts.
 
+## UI Next Message Send Guard
+
+Date: 2026-06-24
+
+## Request Summary
+
+Continue integrating legacy message operations into `/ui-next` by allowing operators to send a reviewed draft from the
+Messages inbox without introducing auto-send behavior.
+
+## Implementation Summary
+
+-   Added a typed `sendThreadMessage` API wrapper for `POST /messages/:accountId/thread/:threadType/:threadId/send`.
+-   Added a guarded `Gửi thật` flow inside `DraftComposerPanel`: first click opens an inline confirmation, and only
+    `Xác nhận gửi` calls the send endpoint.
+-   Reused the existing draft action status area for loading, success, and error feedback.
+-   Appends the backend-returned outbound message to the active timeline and refreshes the active conversation summary.
+
+## Files Changed
+
+-   `ui-next/src/features/messages/DraftComposerPanel.tsx`
+-   `ui-next/src/features/messages/DraftComposerPanel.test.tsx`
+-   `ui-next/src/features/messages/MessagesPage.tsx`
+-   `ui-next/src/features/messages/MessagesPage.test.tsx`
+-   `ui-next/src/features/messages/messagesApi.ts`
+-   `ui-next/src/features/messages/messagesApi.test.ts`
+-   `ui-next/src/features/messages/messageTypes.ts`
+-   `ui-next/src/styles.css`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+-   `docs/frontend-qa/ui-next-message-send-desktop-1440.png`
+-   `docs/frontend-qa/ui-next-message-send-tablet-768.png`
+-   `docs/frontend-qa/ui-next-message-send-mobile-390.png`
+
+## Validation Status
+
+-   TDD failed first because `sendThreadMessage` did not exist.
+-   TDD failed first because the draft composer and Messages page had no `Gửi thật` / `Xác nhận gửi` flow.
+-   Focused `messagesApi.test.ts`, `DraftComposerPanel.test.tsx`, and `MessagesPage.test.tsx` passed.
+-   Full UI Next tests passed with 30 files and 247 tests.
+-   `npm --prefix ui-next run build` passed.
+-   `bun run lint` passed.
+-   `bun run build` passed.
+
+## Browser QA Evidence
+
+-   Route checked: `http://localhost:3324/ui-next?qa=message-send-*`.
+-   Existing main server was already listening on port 3324; `GET /ui` and `GET /ui-next` returned 200.
+-   Playwright route-mocked accounts, dashboard invite group reads, inbox conversations, thread, draft, sync queue, and
+    `POST /messages/bot1/thread/user/u1/send`.
+-   Browser QA opened `Tin nhắn`, selected `Khach A`, entered a draft, confirmed no `/send` call before `Gửi thật`,
+    confirmed no `/send` call before `Xác nhận gửi`, then confirmed exactly one POST with trimmed text after confirmation.
+-   Desktop 1440x900, tablet 768x1024, and mobile 390x844 rendered without console errors, page errors, HTTP errors, or
+    horizontal overflow.
+-   Browser QA observed zero QR login, run-next, queue-approve, or other unsafe calls.
+-   Screenshot evidence:
+    -   `docs/frontend-qa/ui-next-message-send-desktop-1440.png`
+    -   `docs/frontend-qa/ui-next-message-send-tablet-768.png`
+    -   `docs/frontend-qa/ui-next-message-send-mobile-390.png`
+
+## Known Limitations
+
+-   Browser QA used a route-mocked send endpoint. The guarded UI flow was verified without sending a real Zalo message.
+
 ## UI Next Content Review Daily Board
 
 Date: 2026-06-24

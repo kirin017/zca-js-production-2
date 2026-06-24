@@ -79,6 +79,34 @@ describe("DraftComposerPanel", () => {
         });
     });
 
+    it("requires an explicit confirmation before sending the draft", async () => {
+        const user = userEvent.setup();
+        const onSend = vi.fn(async () => undefined);
+        render(
+            <DraftComposerPanel
+                conversation={conversation}
+                draft={null}
+                loadStatus="success"
+                actionStatus="idle"
+                onSave={vi.fn()}
+                onDelete={vi.fn()}
+                onSend={onSend}
+            />,
+        );
+
+        fireEvent.change(screen.getByLabelText("Nội dung draft"), {
+            target: { value: "  Em gui lai thong tin minh can.  " },
+        });
+        await user.click(screen.getByRole("button", { name: "Gửi thật" }));
+
+        expect(onSend).not.toHaveBeenCalled();
+        expect(screen.getByText("Chuẩn bị gửi thật đến Khach A.")).toBeInTheDocument();
+
+        await user.click(screen.getByRole("button", { name: "Xác nhận gửi" }));
+
+        await waitFor(() => expect(onSend).toHaveBeenCalledWith("Em gui lai thong tin minh can."));
+    });
+
     it("uses editable AI instructions to generate draft content without saving it", async () => {
         const user = userEvent.setup();
         const onSave = vi.fn(async () => undefined);

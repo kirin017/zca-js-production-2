@@ -10,6 +10,8 @@ import type {
     RecentSyncQueueSnapshot,
     SaveConversationEventParams,
     SaveConversationEventResponse,
+    SendThreadMessageParams,
+    SendThreadMessageResponse,
     MessageStats,
     MessageSyncRun,
     MessageThreadParams,
@@ -142,6 +144,18 @@ export function suggestMessageReply(params: MessageReplySuggestionParams): Promi
             method: "POST",
             body: {
                 instruction: params.instruction,
+            },
+        },
+    );
+}
+
+export function sendThreadMessage(params: SendThreadMessageParams): Promise<SendThreadMessageResponse> {
+    return apiRequest<SendThreadMessageResponse>(
+        `${buildThreadPath(params.accountId, params.threadType, params.threadId)}/send`,
+        {
+            method: "POST",
+            body: {
+                text: params.text.trim(),
             },
         },
     );

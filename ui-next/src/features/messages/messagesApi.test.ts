@@ -9,6 +9,7 @@ import {
     getMessageThread,
     saveConversationEvent,
     hideMessage,
+    sendThreadMessage,
     suggestMessageReply,
     syncConversationToCrm,
     syncRecentMessages,
@@ -324,6 +325,52 @@ describe("messagesApi", () => {
             expect.objectContaining({
                 method: "POST",
                 body: JSON.stringify({ instruction: "Trả lời ngắn, lịch sự" }),
+            }),
+        );
+    });
+
+    it("sends a text reply to a selected thread with encoded path segments", async () => {
+        const sentMessage: SyncedMessage = {
+            message_id: "sent-1",
+            account_id: "acc/1",
+            thread_id: "thread 1/2",
+            thread_type: "user",
+            direction: "outbound",
+            synced_at: "2026-06-24T09:15:00.000Z",
+            updated_at: "2026-06-24T09:15:00.000Z",
+            message_text: "Em gui lai thong tin minh can.",
+        };
+        const fetchMock = vi.fn(
+            async () =>
+                new Response(
+                    JSON.stringify({
+                        ok: true,
+                        data: {
+                            response: { msgId: "zalo-sent-1" },
+                            message: sentMessage,
+                        },
+                    }),
+                ),
+        );
+        vi.stubGlobal("fetch", fetchMock);
+
+        await expect(
+            sendThreadMessage({
+                accountId: "acc/1",
+                threadType: "user",
+                threadId: "thread 1/2",
+                text: "  Em gui lai thong tin minh can.  ",
+            }),
+        ).resolves.toEqual({
+            response: { msgId: "zalo-sent-1" },
+            message: sentMessage,
+        });
+
+        expect(fetchMock).toHaveBeenCalledWith(
+            "/messages/acc%2F1/thread/user/thread%201%2F2/send",
+            expect.objectContaining({
+                method: "POST",
+                body: JSON.stringify({ text: "Em gui lai thong tin minh can." }),
             }),
         );
     });
