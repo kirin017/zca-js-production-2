@@ -4,6 +4,62 @@ Current source of truth: use the latest dated section first. Older sections are 
 browser evidence has been moved to `docs/archive/frontend-qa-legacy/` so `docs/frontend-qa/` can hold only current QA
 artifacts.
 
+## UI Next Account Friend Removal
+
+Date: 2026-06-24
+
+## Request Summary
+
+Continue integrating legacy account-management functionality into `/ui-next` by moving saved-snapshot friend removal
+out of the old account workflow.
+
+## Implementation Summary
+
+- Added a typed `removeFriend()` account operation for `POST /ui/accounts/manage/:accountId/friends/remove`.
+- Account Operations now shows a guarded `Loại bạn ...` action for each previewed saved friend after snapshot load.
+- Added a second-step confirmation before the destructive POST is sent.
+- Refreshes the preview snapshot from the backend response after removal.
+- Removes the `Mở workflow tài khoản trong UI cũ` link from the Account safe-actions panel.
+- Reused existing card, button, danger, and validation styles; added responsive row rules so friend actions stack on
+  mobile.
+
+## Files Changed
+
+- `ui-next/src/features/accounts/accountOperationsApi.ts`
+- `ui-next/src/features/accounts/AccountsPage.tsx`
+- `ui-next/src/features/accounts/AccountsPage.test.tsx`
+- `ui-next/src/styles.css`
+- `docs/FRONTEND_AUDIT.md`
+- `docs/FRONTEND_FINAL_REPORT.md`
+- `docs/frontend-qa/ui-next-account-friend-remove-desktop-1440.png`
+- `docs/frontend-qa/ui-next-account-friend-remove-tablet-768.png`
+- `docs/frontend-qa/ui-next-account-friend-remove-mobile-390.png`
+
+## Validation Status
+
+- TDD failed first because the loaded snapshot rendered friends but had no `Loại bạn ...` action.
+- Focused Account test passed with 1 file and 10 tests.
+- Full UI Next tests passed with 29 files and 192 tests.
+- `npm --prefix ui-next run build` passed, including UI Next typecheck.
+- `bun run lint` passed.
+- `bun run build` passed.
+- Browser QA passed at 1440x900, 768x1024, and 390x844 against `http://localhost:3324/ui-next`.
+
+## Browser QA Evidence
+
+- Route checked: `http://localhost:3324/ui-next` -> Tài khoản.
+- Verified saved snapshot load, visible friend removal actions, second-step confirmation, cancel path, no account
+  legacy workflow link, no horizontal overflow, and no console warnings/errors.
+- Screenshot evidence:
+  - `docs/frontend-qa/ui-next-account-friend-remove-desktop-1440.png`
+  - `docs/frontend-qa/ui-next-account-friend-remove-tablet-768.png`
+  - `docs/frontend-qa/ui-next-account-friend-remove-mobile-390.png`
+
+## Known Limitations
+
+- Browser QA did not click `Xác nhận loại ...` against live Zalo data; the destructive POST path is covered by the
+  mocked automated test.
+
 ## UI Next Events ZaloCRM Readiness
 
 Date: 2026-06-24

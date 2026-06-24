@@ -3,6 +3,31 @@
 This file satisfies the local frontend audit skill requirement. Current guidance is kept in this file and
 `docs/DESIGN_SYSTEM_NOTES.md`; superseded frontend reports were moved to `docs/archive/legacy-reports/`.
 
+## UI Next Account Friend Removal Addendum
+
+Date: 2026-06-24
+
+Requested scope: continue integrating remaining legacy account-management functions into `/ui-next` so operators do
+not need to open the old account workflow.
+
+Current state:
+
+- `/ui-next` Account Operations already covers QR login/relogin, account filters, safe account deletion, snapshot sync,
+  backend snapshot export, bot runtime controls, and proxy management.
+- The account safe-actions panel still links to `Mở workflow tài khoản trong UI cũ`.
+- Legacy account manager supports removing a saved friend through `POST /ui/accounts/manage/:accountId/friends/remove`,
+  but `/ui-next` only previews friends and cannot start that guarded operation.
+
+Implementation direction:
+
+- Add a typed account operation for removing one friend from the selected account snapshot.
+- Surface destructive friend removal beside each previewed friend only after snapshot data is loaded.
+- Require a second explicit confirmation before posting to `/friends/remove`.
+- Update the visible snapshot from the backend response and keep the operation disabled for offline accounts.
+- Remove the account workflow link to legacy `/ui`.
+- Verify no accidental POST happens before confirmation, responsive row layout at 1440x900, 768x1024, and 390x844, and
+  no browser console errors.
+
 ## UI Next Events ZaloCRM Readiness Addendum
 
 Date: 2026-06-24

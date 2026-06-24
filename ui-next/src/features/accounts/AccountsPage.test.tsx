@@ -488,4 +488,73 @@ describe("AccountsPage", () => {
         expect(screen.getByText("Nhom Ban Si")).toBeInTheDocument();
         expect(screen.getByText("120 thành viên")).toBeInTheDocument();
     });
+
+    it("removes saved snapshot friends only after explicit confirmation", async () => {
+        const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+            const url = String(input);
+            if (url === "/accounts") return ok(accounts);
+            if (url === "/proxies") return ok([]);
+            if (url === "/ui/accounts/manage/bot-active" && (!init || init.method === "GET")) {
+                return ok({
+                    session: { accountId: "bot-active", active: true, displayName: "Bot Active" },
+                    snapshot: {
+                        accountId: "bot-active",
+                        friends: {
+                            total: 2,
+                            syncedAt: "2026-06-24T02:01:00.000Z",
+                            source: "api",
+                            items: [
+                                { userId: "u1", displayName: "Nguyen Van A", username: "nguyenvana" },
+                                { userId: "u2", displayName: "Tran Thi B", username: "tranthib" },
+                            ],
+                        },
+                        groups: { total: 0, items: [] },
+                    },
+                    mcp: { connected: true, toolCount: 7 },
+                    bot: null,
+                    botLogs: [],
+                });
+            }
+            if (url === "/ui/accounts/manage/bot-active/friends/remove" && init?.method === "POST") {
+                return ok({
+                    accountId: "bot-active",
+                    friends: {
+                        total: 1,
+                        syncedAt: "2026-06-24T03:00:00.000Z",
+                        source: "api",
+                        items: [{ userId: "u2", displayName: "Tran Thi B", username: "tranthib" }],
+                    },
+                    groups: { total: 0, items: [] },
+                });
+            }
+            return ok([]);
+        });
+        vi.stubGlobal("fetch", fetchMock);
+        const user = userEvent.setup();
+
+        renderAccountsPage();
+
+        await user.click(await screen.findByRole("button", { name: "Tải snapshot đã lưu" }));
+        expect(await screen.findByText("Nguyen Van A")).toBeInTheDocument();
+
+        await user.click(screen.getByRole("button", { name: "Loại bạn Nguyen Van A" }));
+        expect(fetchMock.mock.calls.some(([url]) => String(url).includes("/friends/remove"))).toBe(false);
+
+        await user.click(screen.getByRole("button", { name: "Xác nhận loại Nguyen Van A" }));
+
+        await waitFor(() =>
+            expect(fetchMock).toHaveBeenCalledWith(
+                "/ui/accounts/manage/bot-active/friends/remove",
+                expect.objectContaining({
+                    method: "POST",
+                    body: JSON.stringify({ friendId: "u1" }),
+                }),
+            ),
+        );
+        expect(await screen.findByText("Đã loại Nguyen Van A khỏi bạn bè của bot-active.")).toBeInTheDocument();
+        expect(screen.getByText("1 bạn bè đã lưu")).toBeInTheDocument();
+        expect(screen.queryByText("Nguyen Van A")).not.toBeInTheDocument();
+        expect(screen.getByText("Tran Thi B")).toBeInTheDocument();
+        expect(screen.queryByRole("link", { name: "Mở workflow tài khoản trong UI cũ" })).not.toBeInTheDocument();
+    });
 });

@@ -636,6 +636,27 @@ textarea {
     border-top: 1px solid var(--border);
 }
 
+.account-snapshot-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 8px;
+}
+
+.account-snapshot-row-main {
+    display: grid;
+    min-width: 0;
+    gap: 3px;
+}
+
+.account-snapshot-row .ui-button {
+    min-height: 32px;
+    padding: 0 10px;
+}
+
+.account-friend-confirm .button-row {
+    margin-top: 8px;
+}
+
 .account-export-grid {
     display: grid;
     min-width: 0;
@@ -3044,6 +3065,14 @@ textarea {
 
     .account-proxy-row {
         grid-template-columns: 1fr;
+    }
+
+    .account-snapshot-row {
+        grid-template-columns: 1fr;
+    }
+
+    .account-snapshot-row .ui-button {
+        width: 100%;
     }
 
     .messages-layout {

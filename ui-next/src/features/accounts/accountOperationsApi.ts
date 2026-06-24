@@ -100,6 +100,10 @@ export type SyncAccountInput = {
     targets: ManagedAccountSyncTarget[];
 };
 
+export type RemoveManagedFriendInput = {
+    friendId: string;
+};
+
 export type AccountExportTarget = "friends" | "groups";
 
 export type AccountExportFormat = "csv" | "json";
@@ -172,6 +176,11 @@ export const accountOperationsApi = {
     detail: (accountId: string) =>
         apiRequest<ManagedAccountDetail>(`/ui/accounts/manage/${encodeURIComponent(accountId)}`, {
             method: "GET",
+        }),
+    removeFriend: (accountId: string, input: RemoveManagedFriendInput) =>
+        apiRequest<ManagedAccountSnapshot>(`/ui/accounts/manage/${encodeURIComponent(accountId)}/friends/remove`, {
+            method: "POST",
+            body: input,
         }),
     startBot: (accountId: string) =>
         apiRequest<ManagedBotStatus>(`/ui/accounts/manage/${encodeURIComponent(accountId)}/bot/start`, {

@@ -1,4 +1,4 @@
-import { Download, FileText, Play, PlugZap, Plus, RefreshCcw, Square, Trash2, Unplug } from "lucide-react";
+import { Download, FileText, Play, PlugZap, Plus, RefreshCcw, Square, Trash2, Unplug, UserMinus } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { ApiError } from "../../shared/api/client";
 import { Badge, Button, Panel } from "../../shared/ui";
@@ -28,6 +28,11 @@ import {
 import type { AccountSummary } from "./accountTypes";
 
 type ActionStatus = "idle" | "loading" | "success" | "error";
+
+type PendingRemoveFriend = {
+    friendId: string;
+    label: string;
+};
 
 const filters: Array<{ id: AccountFilter; label: string }> = [
     { id: "all", label: "Tất cả" },
@@ -172,6 +177,9 @@ export function AccountsPage() {
     const [snapshotStatus, setSnapshotStatus] = useState<ActionStatus>("idle");
     const [snapshotMessage, setSnapshotMessage] = useState("Chưa tải snapshot đã lưu trong phiên này.");
     const [snapshotDetail, setSnapshotDetail] = useState<ManagedAccountDetail | undefined>();
+    const [friendRemoveStatus, setFriendRemoveStatus] = useState<ActionStatus>("idle");
+    const [friendRemoveMessage, setFriendRemoveMessage] = useState<string | undefined>();
+    const [pendingRemoveFriend, setPendingRemoveFriend] = useState<PendingRemoveFriend | undefined>();
     const [botStatus, setBotStatus] = useState<ActionStatus>("idle");
     const [botMessage, setBotMessage] = useState("Chưa tải log bot trong phiên này.");
     const [botRuntime, setBotRuntime] = useState<ManagedBotStatus | undefined>();
@@ -234,6 +242,9 @@ export function AccountsPage() {
         setSnapshotDetail(undefined);
         setSnapshotStatus("idle");
         setSnapshotMessage("Chưa tải snapshot đã lưu trong phiên này.");
+        setFriendRemoveStatus("idle");
+        setFriendRemoveMessage(undefined);
+        setPendingRemoveFriend(undefined);
     }, [selectedAccount?.accountId]);
 
     useEffect(() => {
@@ -392,6 +403,7 @@ export function AccountsPage() {
             });
             setSyncSnapshot(snapshot);
             setSnapshotDetail(undefined);
+            setPendingRemoveFriend(undefined);
             await refreshAccounts();
             setSyncStatus("success");
             setSyncMessage(`Đã đồng bộ snapshot cho ${selectedAccount.accountId}.`);
@@ -418,12 +430,43 @@ export function AccountsPage() {
                 bot: detail.bot,
                 botLogs: detail.botLogs,
             });
+            setPendingRemoveFriend(undefined);
             setSnapshotStatus("success");
             setSnapshotMessage(`Đã tải snapshot đã lưu cho ${selectedAccount.accountId}.`);
         } catch (snapshotError) {
             setSnapshotDetail(undefined);
             setSnapshotStatus("error");
             setSnapshotMessage(errorMessage(snapshotError));
+        }
+    }
+
+    async function handleRemoveFriend() {
+        if (!selectedAccount || !pendingRemoveFriend) {
+            setFriendRemoveStatus("error");
+            setFriendRemoveMessage("Chọn bạn bè trong snapshot trước khi loại.");
+            return;
+        }
+        if (!selectedAccount.active) {
+            setFriendRemoveStatus("error");
+            setFriendRemoveMessage("Tài khoản đang offline. Quét QR lại trước khi loại bạn.");
+            return;
+        }
+
+        const accountId = selectedAccount.accountId;
+        const friend = pendingRemoveFriend;
+
+        setFriendRemoveStatus("loading");
+        try {
+            const snapshot = await accountOperationsApi.removeFriend(accountId, { friendId: friend.friendId });
+            setSyncSnapshot(snapshot);
+            setSnapshotDetail((currentDetail) => (currentDetail ? { ...currentDetail, snapshot } : currentDetail));
+            setPendingRemoveFriend(undefined);
+            await refreshAccounts();
+            setFriendRemoveStatus("success");
+            setFriendRemoveMessage(`Đã loại ${friend.label} khỏi bạn bè của ${accountId}.`);
+        } catch (removeError) {
+            setFriendRemoveStatus("error");
+            setFriendRemoveMessage(errorMessage(removeError));
         }
     }
 
@@ -690,9 +733,6 @@ export function AccountsPage() {
                                     </Button>
                                 </div>
                             ) : null}
-                            <a className="legacy-link" href="/ui">
-                                Mở workflow tài khoản trong UI cũ
-                            </a>
                         </div>
                     </Panel>
 
@@ -797,13 +837,68 @@ export function AccountsPage() {
                                     <div className="account-snapshot-lists">
                                         <section aria-label="Bạn bè trong snapshot">
                                             <h3>Bạn bè gần đây</h3>
+                                            {friendRemoveMessage ? (
+                                                <div
+                                                    className={
+                                                        friendRemoveStatus === "error"
+                                                            ? "validation-danger"
+                                                            : "account-state"
+                                                    }
+                                                >
+                                                    {friendRemoveMessage}
+                                                </div>
+                                            ) : null}
+                                            {pendingRemoveFriend ? (
+                                                <div className="validation-danger account-confirm-panel account-friend-confirm">
+                                                    <p>
+                                                        Loại {pendingRemoveFriend.label} khỏi danh sách bạn bè của{" "}
+                                                        {selectedAccount?.accountId ?? "tài khoản này"}?
+                                                    </p>
+                                                    <div className="button-row">
+                                                        <Button
+                                                            type="button"
+                                                            variant="danger"
+                                                            disabled={friendRemoveStatus === "loading"}
+                                                            onClick={() => void handleRemoveFriend()}
+                                                        >
+                                                            Xác nhận loại {pendingRemoveFriend.label}
+                                                        </Button>
+                                                        <Button
+                                                            type="button"
+                                                            disabled={friendRemoveStatus === "loading"}
+                                                            onClick={() => setPendingRemoveFriend(undefined)}
+                                                        >
+                                                            Hủy
+                                                        </Button>
+                                                    </div>
+                                                </div>
+                                            ) : null}
                                             {previewFriends.length ? (
-                                                previewFriends.slice(0, 5).map((friend) => (
-                                                    <article key={friend.userId}>
-                                                        <strong>{friendLabel(friend)}</strong>
-                                                        <span>{friend.username || friend.status || friend.userId}</span>
-                                                    </article>
-                                                ))
+                                                previewFriends.slice(0, 5).map((friend) => {
+                                                    const label = friendLabel(friend);
+
+                                                    return (
+                                                        <article key={friend.userId} className="account-snapshot-row">
+                                                            <div className="account-snapshot-row-main">
+                                                                <strong>{label}</strong>
+                                                                <span>{friend.username || friend.status || friend.userId}</span>
+                                                            </div>
+                                                            <Button
+                                                                type="button"
+                                                                variant="danger"
+                                                                icon={<UserMinus size={16} aria-hidden="true" />}
+                                                                disabled={!selectedAccount?.active || friendRemoveStatus === "loading"}
+                                                                onClick={() => {
+                                                                    setFriendRemoveStatus("idle");
+                                                                    setFriendRemoveMessage(undefined);
+                                                                    setPendingRemoveFriend({ friendId: friend.userId, label });
+                                                                }}
+                                                            >
+                                                                Loại bạn {label}
+                                                            </Button>
+                                                        </article>
+                                                    );
+                                                })
                                             ) : (
                                                 <div className="account-state">Snapshot chưa có danh sách bạn bè.</div>
                                             )}
