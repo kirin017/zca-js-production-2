@@ -1,6 +1,9 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
     enqueueRecentMessagesSync,
+    getMessageStats,
+    getMessageSyncRuns,
+    getMessages,
     getRecentSyncQueueStatus,
     getMessageConversations,
     getMessageThread,
@@ -496,6 +499,74 @@ describe("messagesApi", () => {
 
         expect(fetchMock).toHaveBeenCalledWith(
             "/messages/sync/recent/queue?accountId=acc%2F1",
+            expect.objectContaining({ method: "GET" }),
+        );
+    });
+
+    it("loads message diagnostics with encoded filters", async () => {
+        const run = {
+            sync_id: "sync_diag",
+            account_id: "acc/1",
+            mode: "recent",
+            status: "success",
+            requested_limit: 5,
+            scanned_threads: 1,
+            fetched: 2,
+            inserted: 1,
+            updated: 1,
+            duplicates: 0,
+            errors: [],
+            started_at: "2026-06-22T01:00:00.000Z",
+        };
+        const message = {
+            message_id: "msg_diag",
+            account_id: "acc/1",
+            thread_id: "thread 1/2",
+            thread_type: "user",
+            direction: "inbound",
+            synced_at: "2026-06-22T01:00:00.000Z",
+            updated_at: "2026-06-22T01:00:01.000Z",
+            message_text: "lead & sale",
+        };
+        const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+            const url = String(input);
+            if (url === "/messages/acc%2F1/stats") {
+                return new Response(JSON.stringify({ ok: true, data: syncRecentMessagesResponse.stats }));
+            }
+            if (url === "/messages/acc%2F1/sync-runs?limit=30") {
+                return new Response(JSON.stringify({ ok: true, data: [run] }));
+            }
+            if (
+                url ===
+                "/messages/acc%2F1?q=lead+%26+sale&threadId=thread+1%2F2&threadType=user&direction=inbound&includeHidden=true&limit=10"
+            ) {
+                return new Response(JSON.stringify({ ok: true, data: { items: [message], total: 1, limit: 10, offset: 0 } }));
+            }
+
+            return new Response(JSON.stringify({ ok: false, error: `Unhandled ${url}` }), { status: 404 });
+        });
+        vi.stubGlobal("fetch", fetchMock);
+
+        await expect(getMessageStats("acc/1")).resolves.toEqual(syncRecentMessagesResponse.stats);
+        await expect(getMessageSyncRuns("acc/1", 30)).resolves.toEqual([run]);
+        await expect(
+            getMessages("acc/1", {
+                q: "lead & sale",
+                threadId: "thread 1/2",
+                threadType: "user",
+                direction: "inbound",
+                includeHidden: true,
+                limit: 10,
+            }),
+        ).resolves.toEqual({ items: [message], total: 1, limit: 10, offset: 0 });
+
+        expect(fetchMock).toHaveBeenCalledWith("/messages/acc%2F1/stats", expect.objectContaining({ method: "GET" }));
+        expect(fetchMock).toHaveBeenCalledWith(
+            "/messages/acc%2F1/sync-runs?limit=30",
+            expect.objectContaining({ method: "GET" }),
+        );
+        expect(fetchMock).toHaveBeenCalledWith(
+            "/messages/acc%2F1?q=lead+%26+sale&threadId=thread+1%2F2&threadType=user&direction=inbound&includeHidden=true&limit=10",
             expect.objectContaining({ method: "GET" }),
         );
     });

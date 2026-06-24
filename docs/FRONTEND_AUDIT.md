@@ -3,6 +3,30 @@
 This file satisfies the local frontend audit skill requirement. Current guidance is kept in this file and
 `docs/DESIGN_SYSTEM_NOTES.md`; superseded frontend reports were moved to `docs/archive/legacy-reports/`.
 
+## UI Next Message Diagnostics Addendum
+
+Date: 2026-06-24
+
+Requested scope: continue integrating legacy message operations into `/ui-next` by exposing the old message sync
+diagnostics surface inside the new Messages UI.
+
+Current state:
+
+-   Legacy `/ui` supports per-account message stats, sync-runs, and a raw message list through
+    `/messages/:accountId/stats`, `/messages/:accountId/sync-runs`, and `/messages/:accountId`.
+-   `/ui-next` Messages already has the higher-level inbox/conversation flow, CRM save, drafts, and background recent
+    sync queue.
+-   Operators still lack a quick way in `/ui-next` to verify whether the raw message store and recent sync runs look
+    healthy before working the inbox.
+
+Implementation direction:
+
+-   Add typed read-only helpers for message stats, sync-runs, and filtered raw message list.
+-   Add a compact `Diagnostics đồng bộ` panel under Messages controls with search/thread/direction/hidden filters.
+-   Keep this slice read-only: do not add legacy blocking `/messages/:accountId/sync`, send, hide, delete, or per-message
+    patch actions.
+-   Verify desktop/tablet/mobile layout because the Messages route already has three dense columns.
+
 ## UI Next Message Batch Addendum
 
 Date: 2026-06-24

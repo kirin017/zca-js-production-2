@@ -691,4 +691,87 @@ describe("MessagesPage", () => {
 
         expect(await screen.findByText("Không tải được hội thoại: inbox unavailable")).toBeInTheDocument();
     });
+
+    it("loads message diagnostics for the selected account without sending or blocking sync", async () => {
+        const fetchMock = createFetchMock({
+            "/messages/bot1/stats": () =>
+                ok({
+                    total: 12,
+                    visible: 11,
+                    hidden: 1,
+                    pinned: 2,
+                    threads: 4,
+                    groups: 1,
+                    users: 3,
+                    inbound: 9,
+                    outbound: 3,
+                    lastSyncedAt: "2026-06-22T09:00:02.000Z",
+                }),
+            "/messages/bot1/sync-runs?limit=30": () =>
+                ok([
+                    {
+                        sync_id: "sync_diag",
+                        account_id: "bot1",
+                        mode: "recent",
+                        status: "success",
+                        requested_limit: 5,
+                        scanned_threads: 2,
+                        fetched: 3,
+                        inserted: 2,
+                        updated: 1,
+                        duplicates: 0,
+                        errors: [],
+                        started_at: "2026-06-22T09:00:00.000Z",
+                    },
+                ]),
+            "/messages/bot1?q=tu+van&threadType=user&direction=inbound&includeHidden=true&limit=10": () =>
+                ok({
+                    items: [
+                        {
+                            message_id: "msg_diag",
+                            account_id: "bot1",
+                            thread_id: "u1",
+                            thread_type: "user",
+                            direction: "inbound",
+                            sender_name: "Khach A",
+                            message_text: "Can tu van them",
+                            synced_at: "2026-06-22T09:00:01.000Z",
+                            updated_at: "2026-06-22T09:00:01.000Z",
+                        },
+                    ],
+                    total: 1,
+                    limit: 10,
+                    offset: 0,
+                }),
+        });
+        vi.stubGlobal("fetch", fetchMock);
+        const user = userEvent.setup();
+
+        renderMessagesPage();
+
+        expect(await screen.findByRole("heading", { name: "Diagnostics đồng bộ" })).toBeInTheDocument();
+        fireEvent.change(screen.getByLabelText("Diagnostics search"), { target: { value: "tu van" } });
+        fireEvent.change(screen.getByLabelText("Diagnostics thread type"), { target: { value: "user" } });
+        fireEvent.change(screen.getByLabelText("Diagnostics direction"), { target: { value: "inbound" } });
+        fireEvent.click(screen.getByLabelText("Diagnostics include hidden"));
+
+        await user.click(screen.getByRole("button", { name: "Tải diagnostics" }));
+
+        await waitFor(() =>
+            expect(fetchMock).toHaveBeenCalledWith("/messages/bot1/stats", expect.objectContaining({ method: "GET" })),
+        );
+        expect(fetchMock).toHaveBeenCalledWith(
+            "/messages/bot1/sync-runs?limit=30",
+            expect.objectContaining({ method: "GET" }),
+        );
+        expect(fetchMock).toHaveBeenCalledWith(
+            "/messages/bot1?q=tu+van&threadType=user&direction=inbound&includeHidden=true&limit=10",
+            expect.objectContaining({ method: "GET" }),
+        );
+        expect(screen.getByText("12 total")).toBeInTheDocument();
+        expect(screen.getByText("sync_diag")).toBeInTheDocument();
+        expect(screen.getByText("Can tu van them")).toBeInTheDocument();
+        expect(fetchMock.mock.calls.some(([url]) => String(url).includes("/send"))).toBe(false);
+        expect(fetchMock.mock.calls.some(([url]) => String(url).endsWith("/sync"))).toBe(false);
+    });
 });

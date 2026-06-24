@@ -1057,6 +1057,25 @@ textarea {
     padding: 0;
 }
 
+.message-diagnostics-metrics,
+.message-diagnostics-heading {
+    display: flex;
+    min-width: 0;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.message-diagnostics-heading {
+    justify-content: space-between;
+}
+
+.message-diagnostics-list {
+    display: grid;
+    min-width: 0;
+    gap: 10px;
+}
+
 .message-draft-panel {
     min-width: 0;
 }

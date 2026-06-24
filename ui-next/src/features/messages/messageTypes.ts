@@ -95,6 +95,26 @@ export type MessageThreadParams = {
     offset?: number | null;
 };
 
+export type MessageListFilters = {
+    q?: string | null;
+    threadId?: string | null;
+    threadType?: MessageThreadType | null;
+    direction?: MessageDirection | null;
+    includeHidden?: boolean | null;
+    pinned?: boolean | null;
+    from?: string | null;
+    to?: string | null;
+    limit?: number | null;
+    offset?: number | null;
+};
+
+export type MessageListResponse = {
+    items: SyncedMessage[];
+    total: number;
+    limit: number;
+    offset: number;
+};
+
 export type MessageThreadResponse = {
     items: SyncedMessage[];
     total: number;

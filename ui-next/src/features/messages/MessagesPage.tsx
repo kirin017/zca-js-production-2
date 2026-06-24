@@ -8,6 +8,9 @@ import { deleteMessageDraft, getMessageDraft, saveMessageDraft } from "./message
 import {
     enqueueRecentMessagesSync,
     getMessageConversations,
+    getMessageStats,
+    getMessageSyncRuns,
+    getMessages,
     getMessageThread,
     getRecentSyncQueueStatus,
     saveConversationEvent,
@@ -18,6 +21,10 @@ import {
 import type {
     MessageConversationFilters,
     MessageConversationSummary,
+    MessageDirection,
+    MessageListResponse,
+    MessageStats,
+    MessageSyncRun,
     RecentSyncQueueSnapshot,
     MessageThreadResponse,
     MessageThreadState,
@@ -34,6 +41,7 @@ const DEFAULT_AI_REPLY_INSTRUCTION = "Trả lời ngắn, lịch sự, không ch
 type ConversationScope = "selected" | "all";
 type LoadStatus = "idle" | "loading" | "success" | "error";
 type ThreadTypeFilter = "all" | MessageThreadType;
+type MessageDirectionFilter = "all" | MessageDirection;
 
 function errorMessage(error: unknown) {
     return error instanceof ApiError ? error.message : String(error);
@@ -73,6 +81,13 @@ function threadTypeLabel(threadType: MessageThreadType) {
 function directionLabel(direction?: SyncedMessage["direction"]) {
     if (direction === "outbound") return "Đã gửi";
     return "Tin đến";
+}
+
+function syncRunStatusTone(status?: MessageSyncRun["status"]) {
+    if (status === "success") return "success";
+    if (status === "failed") return "danger";
+    if (status === "partial") return "warning";
+    return "info";
 }
 
 function senderLabel(message?: SyncedMessage) {
@@ -179,6 +194,15 @@ export function MessagesPage() {
     const [syncStatus, setSyncStatus] = useState<LoadStatus>("idle");
     const [syncMessage, setSyncMessage] = useState<string | undefined>();
     const [syncQueue, setSyncQueue] = useState<RecentSyncQueueSnapshot | undefined>();
+    const [diagnosticsSearch, setDiagnosticsSearch] = useState("");
+    const [diagnosticsThreadType, setDiagnosticsThreadType] = useState<ThreadTypeFilter>("all");
+    const [diagnosticsDirection, setDiagnosticsDirection] = useState<MessageDirectionFilter>("all");
+    const [diagnosticsIncludeHidden, setDiagnosticsIncludeHidden] = useState(false);
+    const [diagnosticsStatus, setDiagnosticsStatus] = useState<LoadStatus>("idle");
+    const [diagnosticsMessage, setDiagnosticsMessage] = useState<string | undefined>();
+    const [diagnosticsStats, setDiagnosticsStats] = useState<MessageStats | undefined>();
+    const [diagnosticsRuns, setDiagnosticsRuns] = useState<MessageSyncRun[]>([]);
+    const [diagnosticsList, setDiagnosticsList] = useState<MessageListResponse | undefined>();
 
     const conversationRequestId = useRef(0);
     const threadRequestId = useRef(0);
@@ -524,6 +548,43 @@ export function MessagesPage() {
         }
     }
 
+    async function loadDiagnostics() {
+        if (!selectedAccountId) {
+            setDiagnosticsStatus("idle");
+            setDiagnosticsMessage("Chọn một tài khoản để tải diagnostics.");
+            setDiagnosticsStats(undefined);
+            setDiagnosticsRuns([]);
+            setDiagnosticsList(undefined);
+            return;
+        }
+
+        setDiagnosticsStatus("loading");
+        setDiagnosticsMessage(undefined);
+
+        try {
+            const [stats, runs, list] = await Promise.all([
+                getMessageStats(selectedAccountId),
+                getMessageSyncRuns(selectedAccountId, 30),
+                getMessages(selectedAccountId, {
+                    q: diagnosticsSearch.trim() || undefined,
+                    threadType: diagnosticsThreadType === "all" ? undefined : diagnosticsThreadType,
+                    direction: diagnosticsDirection === "all" ? undefined : diagnosticsDirection,
+                    includeHidden: diagnosticsIncludeHidden || undefined,
+                    limit: 10,
+                }),
+            ]);
+
+            setDiagnosticsStats(stats);
+            setDiagnosticsRuns(runs);
+            setDiagnosticsList(list);
+            setDiagnosticsStatus("success");
+            setDiagnosticsMessage(`Đã tải diagnostics cho ${selectedAccountId}.`);
+        } catch (error) {
+            setDiagnosticsStatus("error");
+            setDiagnosticsMessage(errorMessage(error));
+        }
+    }
+
     async function handleSaveDraft(body: SaveMessageDraftBody) {
         if (!activeConversation) return;
 
@@ -861,6 +922,114 @@ export function MessagesPage() {
                             {syncMessage ? (
                                 <div className={syncStatus === "error" ? "validation-danger" : "validation-success"}>
                                     {syncMessage}
+                                </div>
+                            ) : null}
+                        </div>
+                    </Panel>
+                    <Panel
+                        title="Diagnostics đồng bộ"
+                        description="Kiểm tra stats, sync-runs và raw messages của tài khoản đang chọn."
+                    >
+                        <div className="form-stack">
+                            <label>
+                                Diagnostics search
+                                <input
+                                    value={diagnosticsSearch}
+                                    placeholder="Nội dung, sender hoặc thread"
+                                    onChange={(event) => setDiagnosticsSearch(event.target.value)}
+                                />
+                            </label>
+                            <label>
+                                Diagnostics thread type
+                                <select
+                                    value={diagnosticsThreadType}
+                                    onChange={(event) => setDiagnosticsThreadType(event.target.value as ThreadTypeFilter)}
+                                >
+                                    <option value="all">Tất cả</option>
+                                    <option value="user">Cá nhân</option>
+                                    <option value="group">Nhóm</option>
+                                </select>
+                            </label>
+                            <label>
+                                Diagnostics direction
+                                <select
+                                    value={diagnosticsDirection}
+                                    onChange={(event) => setDiagnosticsDirection(event.target.value as MessageDirectionFilter)}
+                                >
+                                    <option value="all">Tất cả</option>
+                                    <option value="inbound">Tin đến</option>
+                                    <option value="outbound">Đã gửi</option>
+                                </select>
+                            </label>
+                            <label>
+                                Diagnostics include hidden
+                                <input
+                                    type="checkbox"
+                                    checked={diagnosticsIncludeHidden}
+                                    onChange={(event) => setDiagnosticsIncludeHidden(event.target.checked)}
+                                />
+                            </label>
+                            <Button
+                                type="button"
+                                icon={<RefreshCcw size={16} aria-hidden="true" />}
+                                disabled={!selectedAccountId || diagnosticsStatus === "loading"}
+                                onClick={() => void loadDiagnostics()}
+                            >
+                                Tải diagnostics
+                            </Button>
+                            {diagnosticsMessage ? (
+                                <div className={diagnosticsStatus === "error" ? "validation-danger" : "validation-success"}>
+                                    {diagnosticsMessage}
+                                </div>
+                            ) : null}
+                            {diagnosticsStats ? (
+                                <div className="message-diagnostics-metrics" aria-label="Message diagnostics stats">
+                                    <Badge tone="info">{diagnosticsStats.total} total</Badge>
+                                    <Badge tone="success">{diagnosticsStats.visible} visible</Badge>
+                                    <Badge tone="warning">{diagnosticsStats.hidden} hidden</Badge>
+                                    <Badge tone="info">{diagnosticsStats.threads} threads</Badge>
+                                    <Badge tone="info">{diagnosticsStats.inbound} inbound</Badge>
+                                    <Badge tone="info">{diagnosticsStats.outbound} outbound</Badge>
+                                </div>
+                            ) : null}
+                            {diagnosticsRuns.length ? (
+                                <ol className="message-timeline" aria-label="Diagnostics sync runs">
+                                    {diagnosticsRuns.slice(0, 5).map((run) => (
+                                        <li key={run.sync_id}>
+                                            <article className="message-event">
+                                                <div className="message-diagnostics-heading">
+                                                    <strong>{run.sync_id}</strong>
+                                                    <Badge tone={syncRunStatusTone(run.status)}>{run.status}</Badge>
+                                                </div>
+                                                <p>
+                                                    {run.mode} · fetched {run.fetched} · mới {run.inserted} · cập nhật{" "}
+                                                    {run.updated}
+                                                </p>
+                                                <time>{formatTime(run.started_at)}</time>
+                                            </article>
+                                        </li>
+                                    ))}
+                                </ol>
+                            ) : diagnosticsStatus === "success" ? (
+                                <div className="account-state">Chưa có sync-runs cho tài khoản này.</div>
+                            ) : null}
+                            {diagnosticsList ? (
+                                <div className="message-diagnostics-list">
+                                    <div className="account-state">{diagnosticsList.total} raw messages trong bộ lọc.</div>
+                                    <ol className="message-timeline" aria-label="Diagnostics raw messages">
+                                        {diagnosticsList.items.slice(0, 10).map((message) => (
+                                            <li key={message.message_id}>
+                                                <article className="message-event">
+                                                    <strong>{senderLabel(message)}</strong>
+                                                    <p>{messageText(message)}</p>
+                                                    <time>
+                                                        {message.thread_id} · {threadTypeLabel(message.thread_type)} ·{" "}
+                                                        {directionLabel(message.direction)}
+                                                    </time>
+                                                </article>
+                                            </li>
+                                        ))}
+                                    </ol>
                                 </div>
                             ) : null}
                         </div>

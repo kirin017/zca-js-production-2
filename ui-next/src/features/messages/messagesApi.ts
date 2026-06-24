@@ -1,6 +1,8 @@
 import { apiRequest } from "../../shared/api/client";
 import type {
     EnqueueRecentMessagesResponse,
+    MessageListFilters,
+    MessageListResponse,
     MessageConversationFilters,
     MessageConversationsResponse,
     MessageReplySuggestionParams,
@@ -8,6 +10,8 @@ import type {
     RecentSyncQueueSnapshot,
     SaveConversationEventParams,
     SaveConversationEventResponse,
+    MessageStats,
+    MessageSyncRun,
     MessageThreadParams,
     MessageThreadResponse,
     MessageThreadState,
@@ -57,6 +61,22 @@ function buildPaginationQuery(limit?: number | null, offset?: number | null): st
     return params.size ? `?${params.toString()}` : "";
 }
 
+function buildMessageListQuery(filters: MessageListFilters = {}): string {
+    const params = new URLSearchParams();
+    appendQueryParam(params, "q", filters.q);
+    appendQueryParam(params, "threadId", filters.threadId);
+    appendQueryParam(params, "threadType", filters.threadType);
+    appendQueryParam(params, "direction", filters.direction);
+    appendQueryParam(params, "includeHidden", filters.includeHidden);
+    appendQueryParam(params, "pinned", filters.pinned);
+    appendQueryParam(params, "from", filters.from);
+    appendQueryParam(params, "to", filters.to);
+    appendQueryParam(params, "limit", filters.limit);
+    appendQueryParam(params, "offset", filters.offset);
+
+    return params.size ? `?${params.toString()}` : "";
+}
+
 export function getMessageConversations(
     filters?: MessageConversationFilters,
 ): Promise<MessageConversationsResponse> {
@@ -67,6 +87,19 @@ export function getMessageConversations(
 export function getMessageThread(params: MessageThreadParams): Promise<MessageThreadResponse> {
     const path = buildThreadPath(params.accountId, params.threadType, params.threadId);
     return apiRequest<MessageThreadResponse>(`${path}${buildPaginationQuery(params.limit, params.offset)}`);
+}
+
+export function getMessageStats(accountId: string): Promise<MessageStats> {
+    return apiRequest<MessageStats>(`/messages/${encodeURIComponent(accountId)}/stats`);
+}
+
+export function getMessageSyncRuns(accountId: string, limit = 30): Promise<MessageSyncRun[]> {
+    const query = new URLSearchParams({ limit: String(limit) }).toString();
+    return apiRequest<MessageSyncRun[]>(`/messages/${encodeURIComponent(accountId)}/sync-runs?${query}`);
+}
+
+export function getMessages(accountId: string, filters?: MessageListFilters): Promise<MessageListResponse> {
+    return apiRequest<MessageListResponse>(`/messages/${encodeURIComponent(accountId)}${buildMessageListQuery(filters)}`);
 }
 
 export function updateMessageThreadState(params: UpdateMessageThreadStateParams): Promise<MessageThreadState> {

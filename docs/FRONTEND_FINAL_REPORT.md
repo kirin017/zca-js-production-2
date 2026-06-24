@@ -4,6 +4,68 @@ Current source of truth: use the latest dated section first. Older sections are 
 browser evidence has been moved to `docs/archive/frontend-qa-legacy/` so `docs/frontend-qa/` can hold only current QA
 artifacts.
 
+## UI Next Message Diagnostics
+
+Date: 2026-06-24
+
+## Request Summary
+
+Continue integrating legacy message operations into `/ui-next` by adding per-account message diagnostics to the new
+Messages module.
+
+## Implementation Summary
+
+-   Added typed read-only helpers for `/messages/:accountId/stats`, `/messages/:accountId/sync-runs`, and filtered
+    `/messages/:accountId` raw message list.
+-   Added a `Diagnostics đồng bộ` panel under Messages controls with search, thread type, direction, and hidden-message
+    filters.
+-   Shows account message totals, recent sync-runs, and up to 10 raw messages for quick sync health review.
+-   Kept this slice read-only; it does not call blocking sync, send, hide, delete, or per-message patch routes.
+
+## Files Changed
+
+-   `ui-next/src/features/messages/messageTypes.ts`
+-   `ui-next/src/features/messages/messagesApi.ts`
+-   `ui-next/src/features/messages/messagesApi.test.ts`
+-   `ui-next/src/features/messages/MessagesPage.tsx`
+-   `ui-next/src/features/messages/MessagesPage.test.tsx`
+-   `ui-next/src/styles.css`
+-   `docs/FRONTEND_AUDIT.md`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+-   `docs/frontend-qa/ui-next-message-diagnostics-desktop-1440.png`
+-   `docs/frontend-qa/ui-next-message-diagnostics-tablet-768.png`
+-   `docs/frontend-qa/ui-next-message-diagnostics-mobile-390.png`
+
+## Validation Status
+
+-   TDD failed first because `getMessageStats` did not exist.
+-   TDD failed first because Messages had no `Diagnostics đồng bộ` panel.
+-   Focused `messagesApi.test.ts` and `MessagesPage.test.tsx` passed with 29 tests.
+-   Full UI Next tests passed with 30 files and 238 tests.
+-   `npm --prefix ui-next run build` passed.
+-   `bun run build` passed.
+-   `bun run lint` passed.
+-   `GET http://localhost:3324/ui-next` returned 200 from the existing main server.
+
+## Browser QA Evidence
+
+-   Route checked: `http://localhost:3324/ui-next?qa=message-diagnostics-2026-06-24-clean`.
+-   Playwright route-mocked `/accounts`, `/messages/inbox/conversations`, `/messages/bot1/stats`,
+    `/messages/bot1/sync-runs?limit=30`, filtered `/messages/bot1`, and harmless Campaign default GETs.
+-   Browser QA opened `Tin nhắn`, filled diagnostics filters, loaded stats, sync-runs, and raw messages.
+-   Desktop 1440x900, tablet 768x1024, and mobile 390x844 rendered without console errors, page errors, or page-level
+    horizontal overflow.
+-   Browser QA observed zero unexpected send, blocking sync, or Phase 1 write calls.
+-   Screenshot evidence:
+    -   `docs/frontend-qa/ui-next-message-diagnostics-desktop-1440.png`
+    -   `docs/frontend-qa/ui-next-message-diagnostics-tablet-768.png`
+    -   `docs/frontend-qa/ui-next-message-diagnostics-mobile-390.png`
+
+## Known Limitations
+
+-   This slice intentionally omits legacy blocking sync and raw message mutation actions; it is a diagnostics/read-only
+    migration only.
+
 ## UI Next Message Batch
 
 Date: 2026-06-24
