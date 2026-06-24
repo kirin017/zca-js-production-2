@@ -262,6 +262,45 @@ export function GroupsWorkbench({ onOpenQueueReview }: GroupsWorkbenchProps) {
         }
     }
 
+    async function convertLinksToMembers() {
+        const links = parseLines(linksText);
+        if (!accountId.trim()) {
+            setMessage("Nhập tài khoản kiểm tra trước.");
+            return;
+        }
+        if (!links.length) {
+            setMessage("Nhập link nhóm cần inspect và quét trước.");
+            return;
+        }
+        setBusy(true);
+        setLastQueueFilters(undefined);
+        setMessage("Đang inspect và quét thành viên...");
+        try {
+            const result = await campaignApi.convertGroupCandidateMembers({
+                account_id: accountId.trim(),
+                text: linksText,
+                source_id: sourceId.trim() || undefined,
+                campaign_id: campaignId.trim() || undefined,
+                keywords: parseCsv(keywordsText),
+                pain_signals: parseCsv(painSignalsText),
+                max_members: positiveNumber(scanMaxMembers, 1000),
+                join_before_scan: scanJoinBeforeScan,
+            });
+            const nextMembers = Array.isArray(result.group_members) ? result.group_members : [];
+            const groupIds = Array.from(new Set(nextMembers.map((member) => member.group_id).filter(Boolean)));
+            if (groupIds.length === 1) setMemberGroupId(groupIds[0]);
+            setMembers(nextMembers);
+            setMemberMessage(`Đã tải ${metric(nextMembers.length)} thành viên từ workflow.`);
+            setLastQueueFilters(queueFiltersFromAction(result.scanned?.[0], campaignId.trim(), "scan_group_member"));
+            const nextMessage = `Đã chuyển ${metric(result.imported)} nhóm, lấy được ${metric(nextMembers.length)} thành viên.`;
+            await loadGroups(nextMessage);
+        } catch (error) {
+            setMessage(`Chuyển link nhóm lỗi: ${errorMessage(error)}`);
+        } finally {
+            setBusy(false);
+        }
+    }
+
     async function scoreGroup() {
         if (!scoreGroupId.trim()) {
             setMessage("Nhập ID nhóm hoặc link nhóm cần chấm điểm trước.");
@@ -348,7 +387,7 @@ export function GroupsWorkbench({ onOpenQueueReview }: GroupsWorkbenchProps) {
 
     return (
         <section className="workbench-grid">
-            <Panel title="Nhóm" description="Nhập link nhóm nguồn và queue kiểm tra; không chạy API thật tại màn này.">
+            <Panel title="Nhóm" description="Nhập link nhóm nguồn, queue kiểm tra hoặc chạy workflow quét khi cần.">
                 <div className="form-stack">
                     <label>
                         Link nhóm
@@ -468,6 +507,13 @@ export function GroupsWorkbench({ onOpenQueueReview }: GroupsWorkbenchProps) {
                                 disabled={busy}
                             >
                                 Xếp hàng quét thành viên
+                            </Button>
+                            <Button
+                                icon={<RefreshCcw size={16} />}
+                                onClick={() => void convertLinksToMembers()}
+                                disabled={busy}
+                            >
+                                Chạy inspect + quét ngay
                             </Button>
                         </div>
                     </div>

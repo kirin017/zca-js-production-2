@@ -546,6 +546,109 @@ describe("CampaignPage", () => {
         expect(fetchMock).not.toHaveBeenCalledWith(expect.stringContaining("/run-next"), expect.anything());
     });
 
+    it("runs the explicit convert-members group workflow and loads scanned members", async () => {
+        const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+            const url = String(input);
+            if (url === "/phase1/group-candidates") {
+                return ok([
+                    {
+                        group_link: "https://zalo.me/g/abc",
+                        group_id: "group_abc",
+                        name: "Nhóm A",
+                        member_count: 480,
+                        score: 8,
+                        status: "inspected",
+                    },
+                ]);
+            }
+            if (url === "/phase1/group-candidates/progress") {
+                return ok({
+                    total_groups: 1,
+                    inspected_groups: 1,
+                    joined_groups: 0,
+                    member_rows: 2,
+                    queued_actions: 0,
+                    running_actions: 0,
+                    inspect_percent: 100,
+                });
+            }
+            if (url === "/phase1/group-candidates/convert-members" && init?.method === "POST") {
+                expect(JSON.parse(String(init.body))).toEqual({
+                    account_id: "bot_1",
+                    text: "https://zalo.me/g/abc",
+                    source_id: "source_june",
+                    campaign_id: "groups_june",
+                    keywords: ["healthy", "mẹ bỉm"],
+                    pain_signals: ["đau họng"],
+                    max_members: 300,
+                    join_before_scan: true,
+                });
+
+                return ok({
+                    imported: 1,
+                    inspected: [{ action_id: "act_inspect", type: "inspect_group", status: "success" }],
+                    joined: [],
+                    scanned: [
+                        {
+                            action_id: "act_scan",
+                            type: "scan_group_member",
+                            status: "success",
+                            campaign_id: "groups_june",
+                        },
+                    ],
+                    group_members: [
+                        {
+                            group_id: "group_abc",
+                            zalo_uid: "uid_1",
+                            name: "Tran Anh",
+                            gender: "unknown",
+                            stage: "new_lead",
+                            source_id: "source_june",
+                            updated_at: "2026-06-24T05:00:00.000Z",
+                        },
+                        {
+                            group_id: "group_abc",
+                            zalo_uid: "uid_2",
+                            name: "Le Binh",
+                            gender: "male",
+                            stage: "warm",
+                            source_id: "source_june",
+                            updated_at: "2026-06-24T04:00:00.000Z",
+                        },
+                    ],
+                });
+            }
+            if (url.includes("/run-next")) {
+                throw new Error(`Convert-members workflow must not call run-next: ${url}`);
+            }
+            return ok([]);
+        });
+        vi.stubGlobal("fetch", fetchMock);
+
+        const user = userEvent.setup();
+        render(<CampaignPage />);
+
+        await user.click(screen.getByRole("button", { name: /Nhóm.*Nhập link/i }));
+        expect(await screen.findByRole("heading", { name: "Nhóm" })).toBeInTheDocument();
+        fireEvent.change(screen.getByLabelText("Link nhóm"), { target: { value: "https://zalo.me/g/abc" } });
+        fireEvent.change(screen.getByLabelText("Tài khoản kiểm tra"), { target: { value: "bot_1" } });
+        fireEvent.change(screen.getByLabelText("Mã chiến dịch nhóm"), { target: { value: "groups_june" } });
+        fireEvent.change(screen.getByLabelText("Nguồn"), { target: { value: "source_june" } });
+        fireEvent.change(screen.getByLabelText("Từ khóa/ngách"), { target: { value: "healthy, mẹ bỉm" } });
+        fireEvent.change(screen.getByLabelText("Tín hiệu nhu cầu"), { target: { value: "đau họng" } });
+        fireEvent.change(screen.getByLabelText("Tối đa thành viên"), { target: { value: "300" } });
+        await user.click(screen.getByLabelText("Vào nhóm trước khi quét"));
+
+        await user.click(screen.getByRole("button", { name: "Chạy inspect + quét ngay" }));
+
+        expect(await screen.findByText(/Đã chuyển 1 nhóm, lấy được 2 thành viên/i)).toBeInTheDocument();
+        expect(screen.getByLabelText("Nhóm đã quét")).toHaveValue("group_abc");
+        expect(screen.getByText("uid_1")).toBeInTheDocument();
+        expect(screen.getByText("Tran Anh")).toBeInTheDocument();
+        expect(screen.getByText("warm")).toBeInTheDocument();
+        expect(fetchMock).not.toHaveBeenCalledWith(expect.stringContaining("/run-next"), expect.anything());
+    });
+
     it("loads scanned group members read-only from the groups workbench", async () => {
         const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
             const url = String(input);

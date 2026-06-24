@@ -214,6 +214,29 @@ export type GroupMember = {
     updated_at?: string;
 };
 
+export type GroupCandidateConvertMembersRequest = {
+    account_id: string;
+    text?: string;
+    links?: string[];
+    group_links?: string[];
+    source_id?: string;
+    campaign_id?: string;
+    keywords?: string[];
+    pain_signals?: string[];
+    max_members?: number;
+    join_before_scan?: boolean;
+    join_group?: boolean;
+    join_delay_ms?: number;
+};
+
+export type GroupCandidateConvertMembersResult = {
+    imported: number;
+    inspected?: ActionQueueItem[];
+    joined?: ActionQueueItem[];
+    scanned?: ActionQueueItem[];
+    group_members?: GroupMember[];
+};
+
 export type GroupMemberGenderEnrichRequest = {
     account_id: string;
     group_id?: string;

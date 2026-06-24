@@ -11,6 +11,8 @@ import type {
     FriendRequestBatchResult,
     FriendRequestStats,
     GroupCandidate,
+    GroupCandidateConvertMembersRequest,
+    GroupCandidateConvertMembersResult,
     GroupCandidateImportRequest,
     GroupCandidateImportResult,
     GroupCandidateInspectRequest,
@@ -98,6 +100,12 @@ export const campaignApi = {
 
     scanGroupMembers: (groupId: string, body: GroupScanMemberRequest) =>
         apiRequest<GroupScanMemberResult>(`/phase1/group-candidates/${encodeURIComponent(groupId)}/scan-members`, {
+            method: "POST",
+            body,
+        }),
+
+    convertGroupCandidateMembers: (body: GroupCandidateConvertMembersRequest) =>
+        apiRequest<GroupCandidateConvertMembersResult>("/phase1/group-candidates/convert-members", {
             method: "POST",
             body,
         }),

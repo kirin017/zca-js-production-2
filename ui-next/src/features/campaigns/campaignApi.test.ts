@@ -828,6 +828,53 @@ describe("campaignApi", () => {
         );
     });
 
+    it("runs the legacy convert-members workflow through the existing route", async () => {
+        const fetchMock = vi.fn(
+            async () =>
+                new Response(
+                    JSON.stringify({
+                        ok: true,
+                        data: {
+                            imported: 1,
+                            inspected: [{ action_id: "act_inspect", status: "success" }],
+                            joined: [],
+                            scanned: [{ action_id: "act_scan", status: "success" }],
+                            group_members: [{ group_id: "group_abc", zalo_uid: "uid_1" }],
+                        },
+                    }),
+                ),
+        );
+        vi.stubGlobal("fetch", fetchMock);
+
+        await campaignApi.convertGroupCandidateMembers({
+            account_id: "bot_1",
+            text: "https://zalo.me/g/abc",
+            source_id: "source_june",
+            campaign_id: "groups_june",
+            keywords: ["healthy", "mẹ bỉm"],
+            pain_signals: ["đau họng"],
+            max_members: 300,
+            join_before_scan: true,
+        });
+
+        expect(fetchMock).toHaveBeenCalledWith(
+            "/phase1/group-candidates/convert-members",
+            expect.objectContaining({
+                method: "POST",
+                body: JSON.stringify({
+                    account_id: "bot_1",
+                    text: "https://zalo.me/g/abc",
+                    source_id: "source_june",
+                    campaign_id: "groups_june",
+                    keywords: ["healthy", "mẹ bỉm"],
+                    pain_signals: ["đau họng"],
+                    max_members: 300,
+                    join_before_scan: true,
+                }),
+            }),
+        );
+    });
+
     it("loads scanned group members with an optional group filter", async () => {
         const fetchMock = vi.fn(
             async () =>

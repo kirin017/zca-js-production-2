@@ -4,6 +4,66 @@ Current source of truth: use the latest dated section first. Older sections are 
 browser evidence has been moved to `docs/archive/frontend-qa-legacy/` so `docs/frontend-qa/` can hold only current QA
 artifacts.
 
+## UI Next Group Convert Members Workflow
+
+Date: 2026-06-24
+
+## Request Summary
+
+Continue integrating legacy Campaign group operations into `/ui-next` by exposing the explicit inspect-and-scan workflow
+for pasted group links.
+
+## Implementation Summary
+
+-   Added a typed API helper for `POST /phase1/group-candidates/convert-members`.
+-   Added `Chạy inspect + quét ngay` to the `Nhóm` workbench, separate from the queue-only scan button.
+-   Reused existing link/account/campaign/source/keyword/pain/max-member/join inputs for the live workflow payload.
+-   Loaded returned group members into the member table and auto-filled `Nhóm đã quét` when the result contains one group.
+-   Kept the action explicit because the backend route runs real inspect/scan account actions.
+
+## Files Changed
+
+-   `ui-next/src/features/campaigns/CampaignPage.test.tsx`
+-   `ui-next/src/features/campaigns/campaignApi.ts`
+-   `ui-next/src/features/campaigns/campaignApi.test.ts`
+-   `ui-next/src/features/campaigns/campaignTypes.ts`
+-   `ui-next/src/features/campaigns/workbenches/GroupsWorkbench.tsx`
+-   `docs/FRONTEND_AUDIT.md`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+-   `docs/frontend-qa/ui-next-group-convert-desktop-1440.png`
+-   `docs/frontend-qa/ui-next-group-convert-tablet-768.png`
+-   `docs/frontend-qa/ui-next-group-convert-mobile-390.png`
+
+## Validation Status
+
+-   TDD failed first because `campaignApi.convertGroupCandidateMembers` did not exist.
+-   TDD failed first because Campaign `Nhóm` had no `Chạy inspect + quét ngay` control.
+-   Focused API and Campaign convert-members regressions passed.
+-   Full UI Next tests passed with 29 files and 216 tests.
+-   `npm --prefix ui-next run build` passed, including UI Next typecheck.
+-   `bun run lint` passed.
+-   `bun run build` passed.
+
+## Browser QA Evidence
+
+-   Route checked: `http://localhost:3324/ui-next`.
+-   Playwright route-mocked `group-candidates`, `group-candidates/progress`, and
+    `group-candidates/convert-members`.
+-   Browser QA exercised the explicit live-workflow button, member table population, and desktop/tablet/mobile rendering.
+-   No real Zalo API, queue run, or `/run-next` action occurred during browser QA.
+-   Desktop, tablet, and mobile checks rendered without console errors or page-level horizontal overflow.
+-   Screenshot evidence:
+    -   `docs/frontend-qa/ui-next-group-convert-desktop-1440.png`
+    -   `docs/frontend-qa/ui-next-group-convert-tablet-768.png`
+    -   `docs/frontend-qa/ui-next-group-convert-mobile-390.png`
+
+## Known Limitations
+
+-   The real backend route runs inspect/scan actions immediately; operators should use the queue-only controls when they
+    want a review queue instead.
+-   Browser QA used route mocks and did not call real Zalo inspect, join, or scan APIs.
+-   Candidate/member tables keep the existing internal horizontal scroll pattern on narrow mobile screens.
+
 ## UI Next Group Member Gender Enrichment
 
 Date: 2026-06-24

@@ -3,6 +3,31 @@
 This file satisfies the local frontend audit skill requirement. Current guidance is kept in this file and
 `docs/DESIGN_SYSTEM_NOTES.md`; superseded frontend reports were moved to `docs/archive/legacy-reports/`.
 
+## UI Next Group Convert Members Addendum
+
+Date: 2026-06-24
+
+Requested scope: continue integrating legacy Campaign group operations into `/ui-next` so ops can run the legacy
+inspect-and-scan workflow from pasted group links when they intentionally need immediate member data.
+
+Current state:
+
+-   Legacy `/ui` exposes `POST /phase1/group-candidates/convert-members`, which imports links, runs inspect actions,
+    optionally joins groups, runs member scans, and returns scanned group members.
+-   `/ui-next` already has safer queued inspect/scan controls plus member review and gender enrichment, but it did not
+    expose the combined live workflow.
+-   Because the route executes live account actions, the UI should keep it explicit and separate from the queue-only
+    `Xếp hàng quét thành viên` control.
+
+Implementation direction:
+
+-   Add a typed `convertGroupCandidateMembers` wrapper for `POST /phase1/group-candidates/convert-members`.
+-   Add an explicit `Chạy inspect + quét ngay` button in `GroupsWorkbench` using the existing link, account, campaign,
+    source, keyword, pain signal, max-member, and join-before-scan inputs.
+-   After the workflow returns, populate the scanned-member table and auto-fill the group filter when only one group was
+    scanned.
+-   Use route-mocked tests and browser QA to verify the payload and confirm no `/run-next` route is invoked.
+
 ## UI Next Group Member Gender Enrichment Addendum
 
 Date: 2026-06-24
