@@ -22,6 +22,22 @@ describe("workbenchUtils", () => {
         expect(result[0].source_group_id).toBe("1");
     });
 
+    it("filters imported source groups by backend source_link", () => {
+        const result = filterSourceGroups(
+            [
+                { source_group_id: "src_food", source_group_name: "Nguon F&B", source_link: "https://zalo.me/g/food" },
+                {
+                    source_group_id: "src_trade",
+                    source_group_name: "Nguon Ban Si",
+                    source_link: "https://zalo.me/g/trade",
+                },
+            ],
+            { search: "g/food" },
+        );
+
+        expect(result.map((group) => group.source_group_id)).toEqual(["src_food"]);
+    });
+
     it("detects unresolved double-curly placeholders", () => {
         expect(unresolvedTemplateTokens("Xin chào {{name}}, CTA {{CTA/chuyển đổi}}")).toEqual([
             "name",

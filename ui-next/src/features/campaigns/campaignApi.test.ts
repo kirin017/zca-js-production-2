@@ -125,6 +125,60 @@ describe("campaignApi", () => {
         );
     });
 
+    it("imports source groups through the existing bulk route", async () => {
+        const fetchMock = vi.fn(
+            async () =>
+                new Response(
+                    JSON.stringify({
+                        ok: true,
+                        data: {
+                            imported: 2,
+                            matched: 1,
+                            needs_review: 1,
+                            groups: [
+                                {
+                                    source_group_id: "src_food",
+                                    source_group_name: "Nguon F&B",
+                                    canonical_cluster: "GR LIÊN MINH / ĐIỂM BÁN / CHỦ SHOP",
+                                },
+                            ],
+                        },
+                    }),
+                ),
+        );
+        vi.stubGlobal("fetch", fetchMock);
+
+        await campaignApi.importSourceGroups({
+            rows: [
+                {
+                    source_group_id: "src_food",
+                    source_group_name: "Nguon F&B",
+                    canonical_cluster: "GR LIÊN MINH / ĐIỂM BÁN / CHỦ SHOP",
+                    matched_target_group_id: "tg_trade",
+                    status: "needs_review",
+                },
+            ],
+        });
+
+        expect(fetchMock).toHaveBeenCalledWith(
+            "/phase1/invite-source-groups/import",
+            expect.objectContaining({
+                method: "POST",
+                body: JSON.stringify({
+                    rows: [
+                        {
+                            source_group_id: "src_food",
+                            source_group_name: "Nguon F&B",
+                            canonical_cluster: "GR LIÊN MINH / ĐIỂM BÁN / CHỦ SHOP",
+                            matched_target_group_id: "tg_trade",
+                            status: "needs_review",
+                        },
+                    ],
+                }),
+            }),
+        );
+    });
+
     it("generates content review rows through the new review route", async () => {
         const fetchMock = vi.fn(
             async () =>
@@ -280,7 +334,11 @@ describe("campaignApi", () => {
                 new Response(
                     JSON.stringify({
                         ok: true,
-                        data: { campaign_id: "mkt_june", enqueued: 1, actions: [{ action_id: "act_1", status: "queued" }] },
+                        data: {
+                            campaign_id: "mkt_june",
+                            enqueued: 1,
+                            actions: [{ action_id: "act_1", status: "queued" }],
+                        },
                     }),
                 ),
         );

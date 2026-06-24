@@ -4,6 +4,71 @@ Current source of truth: use the latest dated section first. Older sections are 
 browser evidence has been moved to `docs/archive/frontend-qa-legacy/` so `docs/frontend-qa/` can hold only current QA
 artifacts.
 
+## UI Next Source Group Bulk Import
+
+Date: 2026-06-24
+
+## Request Summary
+
+Continue integrating legacy Campaign source-group management into `/ui-next` so operators can import reviewed source
+group batches without switching back to the old console.
+
+## Implementation Summary
+
+- Added a typed `campaignApi.importSourceGroups()` wrapper for `POST /phase1/invite-source-groups/import`.
+- Added an `Import nhóm nguồn` CSV/TSV/JSON paste block to `Chiến dịch -> Nguồn nhóm`.
+- Normalized pasted `source_group_link` values into backend `source_link` values before import.
+- Updated the one-by-one source group form to send `source_link`, while still rendering either `source_link` or legacy
+  `source_group_link` in the table.
+- Kept the workflow review-only: the import UI updates source metadata and does not generate candidates, create queue
+  actions, approve, run, send messages, or post content.
+
+## Files Changed
+
+- `ui-next/src/features/campaigns/campaignApi.ts`
+- `ui-next/src/features/campaigns/campaignTypes.ts`
+- `ui-next/src/features/campaigns/campaignApi.test.ts`
+- `ui-next/src/features/campaigns/workbenches/SourceGroupsWorkbench.tsx`
+- `ui-next/src/features/campaigns/workbenches/SourceGroupsWorkbench.test.tsx`
+- `docs/FRONTEND_AUDIT.md`
+- `docs/FRONTEND_FINAL_REPORT.md`
+- `docs/frontend-qa/ui-next-source-group-bulk-import-desktop-1440.png`
+- `docs/frontend-qa/ui-next-source-group-bulk-import-tablet-768.png`
+- `docs/frontend-qa/ui-next-source-group-bulk-import-mobile-390.png`
+
+## Validation Status
+
+- TDD failed first because `campaignApi.importSourceGroups` did not exist.
+- TDD failed first for the workbench because the `Dữ liệu nhóm nguồn CSV/TSV/JSON` import control did not exist.
+- TDD failed first for the manual source form because it posted `source_group_link` instead of backend `source_link`.
+- Focused source group workbench tests passed with 1 file and 5 tests.
+- Campaign feature tests passed with 9 files and 66 tests.
+- Full UI Next tests passed with 29 files and 199 tests.
+- `npm --prefix ui-next run build` passed, including UI Next typecheck.
+- `bun run lint` passed.
+- `bun run build` passed.
+- `GET http://localhost:3324/ui-next` returned 200, and the live route loaded in browser MCP.
+
+## Browser QA Evidence
+
+- Route checked: `http://localhost:3324/ui-next`.
+- Visual evidence covers the Source Groups import block after a mocked import at 1440x900, 768x1024, and 390x844.
+- Screenshot review confirmed the import textarea, button, success status, review counters, and source table render on
+  desktop, tablet, and mobile without visible horizontal overflow.
+- Side-effect safety is covered by route-mocked workbench tests that fail if source import calls invite candidate,
+  action queue, or run-next routes.
+- Screenshot evidence:
+  - `docs/frontend-qa/ui-next-source-group-bulk-import-desktop-1440.png`
+  - `docs/frontend-qa/ui-next-source-group-bulk-import-tablet-768.png`
+  - `docs/frontend-qa/ui-next-source-group-bulk-import-mobile-390.png`
+
+## Known Limitations
+
+- Browser MCP in this session exposed navigation/snapshot/screenshot only, so console and network side-effect assertions
+  are recorded through automated tests rather than a live browser route interceptor.
+- The import UI intentionally stores/reviews source groups only. Candidate generation and queue execution remain in the
+  existing explicit campaign workflows.
+
 ## UI Next Proxy Shortcut
 
 Date: 2026-06-24

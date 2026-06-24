@@ -11,6 +11,7 @@ export type Phase1Dashboard = {
 export type InviteSourceGroup = {
     source_group_id: string;
     source_group_link?: string;
+    source_link?: string;
     source_group_name?: string;
     canonical_cluster?: string;
     priority?: string;
@@ -42,6 +43,17 @@ export type InviteTargetGroupImportResult = {
     ready: number;
     not_ready: number;
     groups: InviteTargetGroup[];
+};
+
+export type InviteSourceGroupImportRequest = {
+    rows: Array<Partial<InviteSourceGroup> & Record<string, unknown>>;
+};
+
+export type InviteSourceGroupImportResult = {
+    imported: number;
+    matched: number;
+    needs_review: number;
+    groups: InviteSourceGroup[];
 };
 
 export type InviteCandidate = {
@@ -312,9 +324,9 @@ export type MessageCampaignStats = {
 export type MessageCampaignStatsResponse =
     | MessageCampaignStats
     | {
-        total_campaigns?: number;
-        campaigns?: MessageCampaignStats[];
-    };
+          total_campaigns?: number;
+          campaigns?: MessageCampaignStats[];
+      };
 
 export type MessageCampaignApproveResult = {
     campaign_id: string;

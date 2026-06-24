@@ -9,6 +9,8 @@ import type {
     ContentReviewRowsRequest,
     InviteCandidate,
     InviteSourceGroup,
+    InviteSourceGroupImportRequest,
+    InviteSourceGroupImportResult,
     InviteTargetGroup,
     InviteTargetGroupImportRequest,
     InviteTargetGroupImportResult,
@@ -29,6 +31,12 @@ export const campaignApi = {
     sourceGroups: () => apiRequest<InviteSourceGroup[]>("/phase1/invite-source-groups"),
 
     targetGroups: () => apiRequest<InviteTargetGroup[]>("/phase1/invite-target-groups"),
+
+    importSourceGroups: (body: InviteSourceGroupImportRequest) =>
+        apiRequest<InviteSourceGroupImportResult>("/phase1/invite-source-groups/import", {
+            method: "POST",
+            body,
+        }),
 
     importTargetGroups: (body: InviteTargetGroupImportRequest) =>
         apiRequest<InviteTargetGroupImportResult>("/phase1/invite-target-groups/import", {
@@ -151,8 +159,11 @@ export const campaignApi = {
         ),
 
     approveMessageCampaign: (campaignId: string, accountId?: string) =>
-        apiRequest<MessageCampaignApproveResult>(`/phase1/message-campaigns/${encodeURIComponent(campaignId)}/approve`, {
-            method: "POST",
-            body: accountId ? { account_id: accountId } : {},
-        }),
+        apiRequest<MessageCampaignApproveResult>(
+            `/phase1/message-campaigns/${encodeURIComponent(campaignId)}/approve`,
+            {
+                method: "POST",
+                body: accountId ? { account_id: accountId } : {},
+            },
+        ),
 };

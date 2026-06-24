@@ -13,6 +13,7 @@ export function filterSourceGroups(
             group.source_group_id,
             group.source_group_name,
             group.source_group_link,
+            group.source_link,
             group.canonical_cluster,
             group.source_account,
             group.owner_account,

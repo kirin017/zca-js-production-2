@@ -3,6 +3,33 @@
 This file satisfies the local frontend audit skill requirement. Current guidance is kept in this file and
 `docs/DESIGN_SYSTEM_NOTES.md`; superseded frontend reports were moved to `docs/archive/legacy-reports/`.
 
+## UI Next Source Group Bulk Import Addendum
+
+Date: 2026-06-24
+
+Requested scope: continue integrating legacy Campaign source-group management into `/ui-next` so ops can import a
+reviewed batch of source groups without returning to the old console.
+
+Current state:
+
+- Legacy `/ui` exposes `Import nhóm nguồn` backed by `POST /phase1/invite-source-groups/import`.
+- `/ui-next` `Chiến dịch -> Nguồn nhóm` can create/edit/delete one source group and map source groups to target groups.
+- The new Source Groups workbench did not expose the bulk import route, so reviewed source lists still required old UI
+  handoff.
+- The one-by-one source form also used the UI-only `source_group_link` field, while the backend route expects
+  `source_link`.
+
+Implementation direction:
+
+- Add a typed `campaignApi.importSourceGroups()` wrapper for the existing backend route.
+- Add a pasted CSV/TSV/JSON bulk import block inside Source Groups using the existing campaign row parser.
+- Normalize `source_group_link` to backend `source_link` before import so older pasted data still works.
+- Update the source form to send `source_link` and render either backend `source_link` or local `source_group_link`.
+- Keep the workflow review-only: import source metadata only, with no invite generation, queue creation, approval, run,
+  messaging, or posting side effects.
+- Verify targeted API/workbench tests, full UI tests/build, browser QA at 1440x900, 768x1024, and 390x844, and no
+  horizontal overflow.
+
 ## UI Next Proxy Shortcut Addendum
 
 Date: 2026-06-24

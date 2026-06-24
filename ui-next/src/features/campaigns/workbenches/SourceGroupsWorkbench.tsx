@@ -4,7 +4,7 @@ import { ApiError } from "../../../shared/api/client";
 import { Badge, Button, Panel, TableWrap } from "../../../shared/ui";
 import { campaignApi } from "../campaignApi";
 import type { InviteSourceGroup, InviteTargetGroup } from "../campaignTypes";
-import { filterSourceGroups } from "./workbenchUtils";
+import { filterSourceGroups, parseTemplateRowsText } from "./workbenchUtils";
 
 type SourceGroupStatus = NonNullable<InviteSourceGroup["status"]>;
 
@@ -18,6 +18,21 @@ const INVITE_TARGET_CLUSTERS = [
 ] as const;
 const DEFAULT_STATUS: SourceGroupStatus = "active";
 const DEFAULT_PRIORITY = "Medium";
+const DEFAULT_SOURCE_IMPORT_ROWS = JSON.stringify(
+    {
+        rows: [
+            {
+                source_group_id: "src_healthy",
+                source_group_name: "Healthy moms",
+                canonical_cluster: "GR ĂN LÀNH - SỐNG KHỎE",
+                matched_target_group_id: "tg_healthy",
+                status: "needs_review",
+            },
+        ],
+    },
+    null,
+    2,
+);
 
 function errorMessage(error: unknown) {
     return error instanceof ApiError ? error.message : String(error);
@@ -32,8 +47,9 @@ function normalizeText(value: string) {
 }
 
 function isInternalTarget(target: InviteTargetGroup) {
-    return [target.target_group_id, target.target_group_name, target.target_link, target.owner_account]
-        .some((value) => normalizeText(String(value ?? "")).includes("cdtet"));
+    return [target.target_group_id, target.target_group_name, target.target_link, target.owner_account].some((value) =>
+        normalizeText(String(value ?? "")).includes("cdtet"),
+    );
 }
 
 function sourceStatus(value?: string): SourceGroupStatus {
@@ -43,6 +59,20 @@ function sourceStatus(value?: string): SourceGroupStatus {
 function sourcePriority(value?: string): string {
     if (value && SOURCE_GROUP_PRIORITIES.some((item) => item === value)) return value;
     return DEFAULT_PRIORITY;
+}
+
+function sourceLink(group: InviteSourceGroup) {
+    return group.source_group_link || group.source_link || "";
+}
+
+function normalizeSourceImportRows(rows: Record<string, string>[]) {
+    return rows.map((row) => {
+        if (!row.source_group_link || row.source_link) return row;
+        return {
+            ...row,
+            source_link: row.source_group_link,
+        };
+    });
 }
 
 export function SourceGroupsWorkbench() {
@@ -62,6 +92,7 @@ export function SourceGroupsWorkbench() {
     const [targetCluster, setTargetCluster] = useState("");
     const [targetLink, setTargetLink] = useState("");
     const [targetLinkEnabled, setTargetLinkEnabled] = useState(true);
+    const [sourceImportRowsText, setSourceImportRowsText] = useState(DEFAULT_SOURCE_IMPORT_ROWS);
     const [message, setMessage] = useState("Chưa tải nhóm nguồn.");
 
     async function loadGroups(successMessage?: string) {
@@ -87,7 +118,11 @@ export function SourceGroupsWorkbench() {
 
     const publicTargets = targets
         .filter((target) => !isInternalTarget(target))
-        .sort((a, b) => String(a.target_group_name || a.target_group_id).localeCompare(String(b.target_group_name || b.target_group_id)));
+        .sort((a, b) =>
+            String(a.target_group_name || a.target_group_id).localeCompare(
+                String(b.target_group_name || b.target_group_id),
+            ),
+        );
 
     function targetLabel(groupTargetId?: string) {
         if (!groupTargetId) return "Chưa map";
@@ -121,7 +156,7 @@ export function SourceGroupsWorkbench() {
         }
 
         const body: Partial<InviteSourceGroup> = {
-            source_group_link: link.trim() || undefined,
+            source_link: link.trim() || undefined,
             source_group_name: name.trim() || undefined,
             status: formStatus,
             priority: formPriority,
@@ -146,13 +181,15 @@ export function SourceGroupsWorkbench() {
 
     function editGroup(group: InviteSourceGroup) {
         setEditingId(group.source_group_id);
-        setLink(group.source_group_link || "");
+        setLink(sourceLink(group));
         setName(group.source_group_name || "");
         setFormStatus(sourceStatus(group.status));
         setFormPriority(sourcePriority(group.priority));
-        setTargetId(publicTargets.some((target) => target.target_group_id === group.matched_target_group_id)
-            ? group.matched_target_group_id || ""
-            : "");
+        setTargetId(
+            publicTargets.some((target) => target.target_group_id === group.matched_target_group_id)
+                ? group.matched_target_group_id || ""
+                : "",
+        );
         setMessage(`Đang sửa nhóm nguồn ${group.source_group_name || group.source_group_id}.`);
     }
 
@@ -205,6 +242,30 @@ export function SourceGroupsWorkbench() {
         }
     }
 
+    async function importSourceGroups() {
+        const parsed = parseTemplateRowsText(sourceImportRowsText);
+        if (parsed.error) {
+            setMessage(`Dữ liệu nhóm nguồn lỗi: ${parsed.error}`);
+            return;
+        }
+        if (!parsed.rows.length) {
+            setMessage("Dán ít nhất một dòng nhóm nguồn trước khi import.");
+            return;
+        }
+
+        try {
+            const result = await campaignApi.importSourceGroups({
+                rows: normalizeSourceImportRows(parsed.rows),
+            });
+            if (Array.isArray(result.groups)) setGroups(result.groups);
+            setMessage(
+                `Đã import ${result.imported} nhóm nguồn · matched ${result.matched} · cần review ${result.needs_review}.`,
+            );
+        } catch (error) {
+            setMessage(errorMessage(error));
+        }
+    }
+
     const filtered = filterSourceGroups(groups, { search, status, priority });
     const matchedCount = groups.filter((group) => group.matched_target_group_id).length;
     const reviewCount = groups.filter((group) => group.status === "needs_review").length;
@@ -226,12 +287,19 @@ export function SourceGroupsWorkbench() {
                     </label>
                     <label>
                         Tên gợi nhớ
-                        <input value={name} onChange={(event) => setName(event.target.value)} placeholder="Healthy moms" />
+                        <input
+                            value={name}
+                            onChange={(event) => setName(event.target.value)}
+                            placeholder="Healthy moms"
+                        />
                     </label>
                     <div className="source-group-form-grid">
                         <label>
                             Trạng thái form
-                            <select value={formStatus} onChange={(event) => setFormStatus(sourceStatus(event.target.value))}>
+                            <select
+                                value={formStatus}
+                                onChange={(event) => setFormStatus(sourceStatus(event.target.value))}
+                            >
                                 {SOURCE_GROUP_STATUSES.map((item) => (
                                     <option key={item} value={item}>
                                         {item}
@@ -241,7 +309,10 @@ export function SourceGroupsWorkbench() {
                         </label>
                         <label>
                             Ưu tiên
-                            <select value={formPriority} onChange={(event) => setFormPriority(sourcePriority(event.target.value))}>
+                            <select
+                                value={formPriority}
+                                onChange={(event) => setFormPriority(sourcePriority(event.target.value))}
+                            >
                                 {SOURCE_GROUP_PRIORITIES.map((item) => (
                                     <option key={item} value={item}>
                                         {item}
@@ -262,7 +333,11 @@ export function SourceGroupsWorkbench() {
                         </select>
                     </label>
                     <div className="button-row">
-                        <Button variant="primary" icon={editingId ? <Save size={16} /> : <Plus size={16} />} onClick={saveGroup}>
+                        <Button
+                            variant="primary"
+                            icon={editingId ? <Save size={16} /> : <Plus size={16} />}
+                            onClick={saveGroup}
+                        >
                             {editingId ? "Cập nhật nhóm nguồn" : "Lưu nhóm nguồn"}
                         </Button>
                         {editingId ? (
@@ -349,6 +424,30 @@ export function SourceGroupsWorkbench() {
                             <p className="muted-text">Chưa có nhóm đích công khai để map.</p>
                         )}
                     </div>
+                    <div className="target-group-import-block">
+                        <header>
+                            <h3>Import nhóm nguồn</h3>
+                            <Badge tone="neutral">{parseTemplateRowsText(sourceImportRowsText).rows.length} dòng</Badge>
+                        </header>
+                        <label>
+                            Dữ liệu nhóm nguồn CSV/TSV/JSON
+                            <textarea
+                                value={sourceImportRowsText}
+                                onChange={(event) => setSourceImportRowsText(event.target.value)}
+                                rows={7}
+                                placeholder='{"rows":[{"source_group_id":"src_healthy","source_group_name":"Healthy moms"}]}'
+                            />
+                        </label>
+                        <div className="button-row target-group-actions">
+                            <Button
+                                variant="primary"
+                                icon={<UploadCloud size={16} />}
+                                onClick={() => void importSourceGroups()}
+                            >
+                                Import nhóm nguồn hàng loạt
+                            </Button>
+                        </div>
+                    </div>
                 </div>
             </Panel>
             <Panel title="Preview & validation" description={message}>
@@ -397,7 +496,7 @@ export function SourceGroupsWorkbench() {
                                 <tr key={group.source_group_id}>
                                     <td>
                                         <strong>{group.source_group_name || group.source_group_id}</strong>
-                                        <span>{group.source_group_link || group.source_group_id}</span>
+                                        <span>{sourceLink(group) || group.source_group_id}</span>
                                         <span>{group.canonical_cluster || "Chưa phân cụm"}</span>
                                         <span>{group.source_account || group.owner_account || "Chưa có account"}</span>
                                     </td>
@@ -405,7 +504,9 @@ export function SourceGroupsWorkbench() {
                                         <select
                                             aria-label={`Trạng thái ${group.source_group_id}`}
                                             value={sourceStatus(group.status)}
-                                            onChange={(event) => void quickUpdate(group, { status: sourceStatus(event.target.value) })}
+                                            onChange={(event) =>
+                                                void quickUpdate(group, { status: sourceStatus(event.target.value) })
+                                            }
                                         >
                                             {SOURCE_GROUP_STATUSES.map((item) => (
                                                 <option key={item} value={item}>
@@ -418,7 +519,9 @@ export function SourceGroupsWorkbench() {
                                         <select
                                             aria-label={`Ưu tiên ${group.source_group_id}`}
                                             value={sourcePriority(group.priority)}
-                                            onChange={(event) => void quickUpdate(group, { priority: event.target.value })}
+                                            onChange={(event) =>
+                                                void quickUpdate(group, { priority: event.target.value })
+                                            }
                                         >
                                             {SOURCE_GROUP_PRIORITIES.map((item) => (
                                                 <option key={item} value={item}>
@@ -430,10 +533,17 @@ export function SourceGroupsWorkbench() {
                                     <td>
                                         <select
                                             aria-label={`Mapping ${group.source_group_id}`}
-                                            value={publicTargets.some((target) => target.target_group_id === group.matched_target_group_id)
-                                                ? group.matched_target_group_id
-                                                : ""}
-                                            onChange={(event) => void quickUpdate(group, { matched_target_group_id: event.target.value })}
+                                            value={
+                                                publicTargets.some(
+                                                    (target) =>
+                                                        target.target_group_id === group.matched_target_group_id,
+                                                )
+                                                    ? group.matched_target_group_id
+                                                    : ""
+                                            }
+                                            onChange={(event) =>
+                                                void quickUpdate(group, { matched_target_group_id: event.target.value })
+                                            }
                                         >
                                             <option value="">Chưa map</option>
                                             {publicTargets.map((target) => (
@@ -445,11 +555,18 @@ export function SourceGroupsWorkbench() {
                                         <span>{targetLabel(group.matched_target_group_id)}</span>
                                     </td>
                                     <td>
-                                        {typeof group.member_count === "number" ? `${group.member_count} members` : "Chưa có member"}
+                                        {typeof group.member_count === "number"
+                                            ? `${group.member_count} members`
+                                            : "Chưa có member"}
                                         <span>
-                                            Score {typeof group.conversion_score === "number" ? group.conversion_score : "n/a"}
+                                            Score{" "}
+                                            {typeof group.conversion_score === "number"
+                                                ? group.conversion_score
+                                                : "n/a"}
                                         </span>
-                                        {group.matched_keywords?.length ? <span>{group.matched_keywords.join(", ")}</span> : null}
+                                        {group.matched_keywords?.length ? (
+                                            <span>{group.matched_keywords.join(", ")}</span>
+                                        ) : null}
                                     </td>
                                     <td>
                                         <div className="table-action-row">
