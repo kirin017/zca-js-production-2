@@ -7,6 +7,7 @@ import {
     Pencil,
     Play,
     PlugZap,
+    Plus,
     RefreshCcw,
     Save,
     Search,
@@ -326,40 +327,66 @@ function EditableDatasetPreviewTable({
     columns,
     rows,
     maxRows = 8,
+    onAddRow,
     onChange,
+    onRemoveRow,
 }: DatasetTableData & {
     maxRows?: number;
+    onAddRow: () => void;
     onChange: (rowIndex: number, column: string, value: ToolDatasetCell) => void;
+    onRemoveRow: (rowIndex: number) => void;
 }) {
     const visibleRows = rows.slice(0, maxRows);
+    const canRemoveRows = rows.length > 1;
 
     return (
-        <div className="tools-dataset-table-wrap">
-            <table className="tools-dataset-table">
-                <thead>
-                    <tr>
-                        {columns.map((column) => (
-                            <th key={column}>{column}</th>
-                        ))}
-                    </tr>
-                </thead>
-                <tbody>
-                    {visibleRows.map((row, index) => (
-                        <tr key={`shared-dataset-row-${index}`}>
+        <div className="tools-dataset-editor">
+            <div className="tools-dataset-table-wrap">
+                <table className="tools-dataset-table">
+                    <thead>
+                        <tr>
                             {columns.map((column) => (
-                                <td key={column}>
-                                    <input
-                                        className="tools-dataset-cell-input"
-                                        aria-label={`Shared dataset cell ${column} row ${index + 1}`}
-                                        value={formatDatasetCell(row[column])}
-                                        onChange={(event) => onChange(index, column, event.target.value)}
-                                    />
-                                </td>
+                                <th key={column}>{column}</th>
                             ))}
+                            <th className="tools-dataset-row-actions-head">Actions</th>
                         </tr>
-                    ))}
-                </tbody>
-            </table>
+                    </thead>
+                    <tbody>
+                        {visibleRows.map((row, index) => (
+                            <tr key={`shared-dataset-row-${index}`}>
+                                {columns.map((column) => (
+                                    <td key={column}>
+                                        <input
+                                            className="tools-dataset-cell-input"
+                                            aria-label={`Shared dataset cell ${column} row ${index + 1}`}
+                                            value={formatDatasetCell(row[column])}
+                                            onChange={(event) => onChange(index, column, event.target.value)}
+                                        />
+                                    </td>
+                                ))}
+                                <td className="tools-dataset-row-actions">
+                                    <button
+                                        type="button"
+                                        className="tools-dataset-row-remove"
+                                        aria-label={`Remove shared row ${index + 1}`}
+                                        title="Remove row"
+                                        disabled={!canRemoveRows}
+                                        onClick={() => onRemoveRow(index)}
+                                    >
+                                        <Trash2 size={14} />
+                                    </button>
+                                </td>
+                            </tr>
+                        ))}
+                    </tbody>
+                </table>
+            </div>
+            <div className="button-row tools-dataset-row-toolbar">
+                <Button variant="ghost" icon={<Plus size={16} />} onClick={onAddRow}>
+                    Add shared row
+                </Button>
+                <Badge tone="neutral">{rows.length} rows in draft</Badge>
+            </div>
         </div>
     );
 }
@@ -758,6 +785,25 @@ export function ToolsPage() {
         );
     }
 
+    function addSharedRowDraft() {
+        if (!activeSharedDataset) return;
+        setSharedDatasetRowsDraft((current) => [
+            ...current,
+            Object.fromEntries(activeSharedDataset.columns.map((column) => [column, ""])),
+        ]);
+    }
+
+    function removeSharedRowDraft(rowIndex: number) {
+        setSharedDatasetRowsDraft((current) => {
+            if (current.length <= 1) {
+                setMessage("Shared dataset must keep at least one row.");
+                return current;
+            }
+
+            return current.filter((_, index) => index !== rowIndex);
+        });
+    }
+
     async function saveSharedDatasetRows() {
         if (!activeSharedDataset) return;
         if (!sharedDatasetRowsDraft.length) {
@@ -1126,7 +1172,9 @@ export function ToolsPage() {
                                     columns={activeSharedDataset.columns}
                                     rows={sharedDatasetRowsDraft}
                                     maxRows={12}
+                                    onAddRow={addSharedRowDraft}
                                     onChange={updateSharedRowDraft}
+                                    onRemoveRow={removeSharedRowDraft}
                                 />
                             </div>
                         ) : null}

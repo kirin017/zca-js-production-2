@@ -6,6 +6,63 @@ artifacts.
 
 Date: 2026-06-23
 
+## UI Next Tools Shared Dataset Row Management
+
+Date: 2026-06-24
+
+## Request Summary
+
+Continue the shared Tools dataset review workspace by letting `/ui-next` add missed rows and remove stale rows before
+Marketing saves the shared review copy.
+
+## Implementation Summary
+
+- Added `Add shared row` to append a blank draft row using the active shared dataset columns.
+- Added per-row `Remove shared row N` controls in the editable shared dataset table.
+- Kept persistence explicit through the existing `Save shared rows` action and `PATCH /ui/tools/datasets/:id`.
+- Prevented removing the final row so the UI respects backend non-empty rows validation.
+- Made the row action column sticky and wider so delete controls remain visible in the mobile table.
+- Extended the route smoke to verify increasing and decreasing shared row counts persists.
+
+## Files Changed
+
+- `scripts/check-ui-tool-datasets-routes.ts`
+- `ui-next/src/features/tools/ToolsPage.tsx`
+- `ui-next/src/features/tools/ToolsPage.test.tsx`
+- `ui-next/src/styles.css`
+- `docs/FRONTEND_AUDIT.md`
+- `docs/FRONTEND_FINAL_REPORT.md`
+- `docs/frontend-qa/ui-next-tools-shared-dataset-row-manage-desktop-1440.png`
+- `docs/frontend-qa/ui-next-tools-shared-dataset-row-manage-tablet-768.png`
+- `docs/frontend-qa/ui-next-tools-shared-dataset-row-manage-mobile-390.png`
+
+## Validation Status
+
+- TDD failed first because `Remove shared row 1` and `Add shared row` did not exist in the shared review table.
+- Focused Tools tests passed with 2 files and 23 tests.
+- `node --experimental-strip-types scripts/check-ui-tool-datasets-routes.ts` passed and covered row edit, row count
+  increase, row count decrease, empty rows 400, rename, delete, missing-id delete 404, and invalid publish payload 400.
+- `npm --prefix ui-next run build` passed.
+- Browser QA passed at 1440x900, 768x1024, and 390x844 against a temporary live server on
+  `http://localhost:3336/ui-next` with no horizontal page overflow, no console warnings/errors, and sticky remove
+  buttons visible in the viewport.
+
+## Browser QA Evidence
+
+- Route checked: `http://localhost:3336/ui-next?qa=shared-dataset-row-manage-sticky-*` -> `API/Công cụ`.
+- Verified shared dataset refresh, row remove, row add, cell editing on the new row, save, live route persistence, and
+  mobile sticky action visibility.
+- Screenshot evidence:
+  - `docs/frontend-qa/ui-next-tools-shared-dataset-row-manage-desktop-1440.png`
+  - `docs/frontend-qa/ui-next-tools-shared-dataset-row-manage-tablet-768.png`
+  - `docs/frontend-qa/ui-next-tools-shared-dataset-row-manage-mobile-390.png`
+
+## Known Limitations
+
+- The shared review workspace can now edit existing values, add/remove rows, rename datasets, delete datasets, and
+  export CSV.
+- Editing columns and approving or posting content from this workspace remain out of scope for this slice.
+
 ## UI Next Tools Shared Dataset Row Edit
 
 Date: 2026-06-24

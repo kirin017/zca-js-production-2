@@ -3,6 +3,29 @@
 This file satisfies the local frontend audit skill requirement. Current guidance is kept in this file and
 `docs/DESIGN_SYSTEM_NOTES.md`; superseded frontend reports were moved to `docs/archive/legacy-reports/`.
 
+## UI Next Tools Shared Dataset Row Management Addendum
+
+Date: 2026-06-24
+
+Requested scope: continue making the shared Tools dataset review workspace usable by letting reviewers adjust row count
+before saving the server-backed review copy.
+
+Current state:
+
+- `/ui-next` Tools can edit existing shared dataset cell values, rename datasets, delete datasets, and export CSV.
+- Reviewers still cannot add a missed row or remove a stale row from the shared review copy without leaving the UI.
+- The workflow must remain review-only and must not create queue actions, send messages, invite users, or post content.
+
+Implementation direction:
+
+- Add draft-only row controls to the editable shared dataset table: add a blank row and remove a selected row.
+- Keep `Save shared rows` as the only persistence action and continue using `PATCH /ui/tools/datasets/:id` with full
+  rows.
+- Prevent deleting the last remaining row so the UI stays aligned with the backend non-empty rows validation.
+- Keep row action controls visible inside horizontally scrollable tables, especially on 390px mobile.
+- Verify UI behavior, route persistence for row count changes, console health, and responsive layout at 1440x900,
+  768x1024, and 390x844.
+
 ## UI Next Tools Shared Dataset Row Edit Addendum
 
 Date: 2026-06-24

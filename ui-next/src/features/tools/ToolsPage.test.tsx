@@ -433,6 +433,69 @@ describe("ToolsPage", () => {
         );
     });
 
+    it("adds and removes shared dataset rows before saving", async () => {
+        let sharedDataset = {
+            id: "shared_dataset_1",
+            accountId: "phase1",
+            accountLabel: "Phase 1",
+            method: "phase1_phoneLeads",
+            title: "Khách SĐT",
+            createdAt: "2026-06-24T00:00:00.000Z",
+            publishedAt: "2026-06-24T00:01:00.000Z",
+            updatedAt: undefined as string | undefined,
+            columns: ["phone", "name"],
+            rows: [
+                { phone: "0901000001", name: "Lead One" },
+                { phone: "0901000002", name: "Lead Two" },
+            ],
+        };
+        const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+            const url = String(input);
+            if (url === "/accounts") return ok([account]);
+            if (url === "/openapi.json") return raw(openApi);
+            if (url === "/method-status") return ok({ getAllGroups: { status: "ok" }, getOwnId: { status: "ok" } });
+            if (url === "/ui/mcp/status") return ok({ bot1: { connected: false, toolCount: 0 } });
+            if (url === "/ui/tools/datasets" && (!init || init.method === "GET")) return ok([sharedDataset]);
+            if (url === "/ui/tools/datasets/shared_dataset_1" && init?.method === "PATCH") {
+                expect(JSON.parse(String(init.body))).toEqual({
+                    rows: [
+                        { phone: "0901000002", name: "Lead Two" },
+                        { phone: "0901000003", name: "Lead Three" },
+                    ],
+                });
+                sharedDataset = {
+                    ...sharedDataset,
+                    rows: [
+                        { phone: "0901000002", name: "Lead Two" },
+                        { phone: "0901000003", name: "Lead Three" },
+                    ],
+                    updatedAt: "2026-06-24T00:04:00.000Z",
+                };
+                return ok(sharedDataset);
+            }
+            return ok([]);
+        });
+        vi.stubGlobal("fetch", fetchMock);
+
+        const user = userEvent.setup();
+        render(<App />);
+
+        await user.click(screen.getByRole("button", { name: "API/Công cụ" }));
+        await user.click(await screen.findByRole("button", { name: "Refresh shared datasets" }));
+        await user.click(await screen.findByRole("button", { name: "Remove shared row 1" }));
+        await user.click(await screen.findByRole("button", { name: "Add shared row" }));
+        fireEvent.change(await screen.findByLabelText("Shared dataset cell phone row 2"), {
+            target: { value: "0901000003" },
+        });
+        fireEvent.change(await screen.findByLabelText("Shared dataset cell name row 2"), {
+            target: { value: "Lead Three" },
+        });
+        await user.click(await screen.findByRole("button", { name: "Save shared rows" }));
+
+        expect(await screen.findByText("Shared dataset rows saved: Khách SĐT.")).toBeInTheDocument();
+        expect(screen.getByDisplayValue("Lead Three")).toBeInTheDocument();
+    });
+
     it("keeps the shared dataset panel usable when the server response is not an array", async () => {
         const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
             const url = String(input);
