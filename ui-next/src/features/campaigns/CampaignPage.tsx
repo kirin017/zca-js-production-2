@@ -1,5 +1,6 @@
 import { useState } from "react";
 import type { CampaignGoalId, QueueWorkbenchFilters } from "./campaignTypes";
+import { AgentJobsWorkbench } from "./workbenches/AgentJobsWorkbench";
 import { GoalCards } from "./GoalCards";
 import { FriendRequestWorkbench } from "./workbenches/FriendRequestWorkbench";
 import { GroupsWorkbench } from "./workbenches/GroupsWorkbench";
@@ -25,6 +26,7 @@ function renderWorkbench(goal: CampaignGoalId, options: CampaignWorkbenchOptions
     if (goal === "friend-requests") return <FriendRequestWorkbench onOpenQueueReview={options.openQueueReview} />;
     if (goal === "post") return <PostWorkbench onOpenQueueReview={options.openQueueReview} />;
     if (goal === "messages") return <MessageWorkbench onOpenQueueReview={options.openQueueReview} />;
+    if (goal === "agent-jobs") return <AgentJobsWorkbench />;
     return <QueueWorkbench initialFilters={options.queueFilters} />;
 }
 

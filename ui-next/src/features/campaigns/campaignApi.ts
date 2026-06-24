@@ -4,6 +4,12 @@ import type {
     ActionQueueItem,
     ActionQueueStats,
     ActionQueueUpdateRequest,
+    AgentJob,
+    AgentJobClaimRequest,
+    AgentJobCreateRequest,
+    AgentJobLifecycleRequest,
+    AgentJobQuery,
+    AgentJobRequeueRequest,
     ContentReviewBatchResult,
     ContentReviewLibraryItem,
     ContentReviewLibraryUpdate,
@@ -57,6 +63,58 @@ import type {
 
 export const campaignApi = {
     dashboard: () => apiRequest<Phase1Dashboard>("/phase1/dashboard"),
+
+    agentJobs: (query: AgentJobQuery = {}) => {
+        const params = new URLSearchParams();
+        if (query.status) params.set("status", query.status);
+        if (query.type) params.set("type", query.type);
+        if (query.campaignId?.trim()) params.set("campaign_id", query.campaignId.trim());
+        if (query.assignedAgent?.trim()) params.set("assigned_agent", query.assignedAgent.trim());
+        params.set("limit", String(query.limit ?? 200));
+        return apiRequest<AgentJob[]>(`/phase1/agent-jobs?${params.toString()}`);
+    },
+
+    createAgentJob: (body: AgentJobCreateRequest) =>
+        apiRequest<AgentJob>("/phase1/agent-jobs", {
+            method: "POST",
+            body,
+        }),
+
+    claimAgentJob: (body: AgentJobClaimRequest) =>
+        apiRequest<AgentJob>("/phase1/agent-jobs/claim", {
+            method: "POST",
+            body,
+        }),
+
+    completeAgentJob: (jobId: string, body: AgentJobLifecycleRequest) =>
+        apiRequest<AgentJob>(`/phase1/agent-jobs/${encodeURIComponent(jobId)}/complete`, {
+            method: "POST",
+            body,
+        }),
+
+    failAgentJob: (jobId: string, body: AgentJobLifecycleRequest) =>
+        apiRequest<AgentJob>(`/phase1/agent-jobs/${encodeURIComponent(jobId)}/fail`, {
+            method: "POST",
+            body,
+        }),
+
+    blockAgentJob: (jobId: string, body: AgentJobLifecycleRequest) =>
+        apiRequest<AgentJob>(`/phase1/agent-jobs/${encodeURIComponent(jobId)}/block`, {
+            method: "POST",
+            body,
+        }),
+
+    cancelAgentJob: (jobId: string, body: AgentJobLifecycleRequest) =>
+        apiRequest<AgentJob>(`/phase1/agent-jobs/${encodeURIComponent(jobId)}/cancel`, {
+            method: "POST",
+            body,
+        }),
+
+    requeueAgentJob: (jobId: string, body: AgentJobRequeueRequest) =>
+        apiRequest<AgentJob>(`/phase1/agent-jobs/${encodeURIComponent(jobId)}/requeue`, {
+            method: "POST",
+            body,
+        }),
 
     sourceGroups: () => apiRequest<InviteSourceGroup[]>("/phase1/invite-source-groups"),
 

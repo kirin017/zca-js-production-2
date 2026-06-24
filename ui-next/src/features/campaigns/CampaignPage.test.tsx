@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { CampaignPage } from "./CampaignPage";
+import type { AgentJob } from "./campaignTypes";
 
 function ok(data: unknown) {
     return new Response(JSON.stringify({ ok: true, data }));
@@ -16,7 +17,7 @@ describe("CampaignPage", () => {
         render(<CampaignPage />);
         const goalGrid = screen.getByLabelText("Mục tiêu chiến dịch");
         const cards = within(goalGrid).getAllByRole("button", {
-            name: /Nhóm|Nguồn nhóm|Khách SĐT|Kéo thành viên|Mời nhóm|Kết bạn|Đăng bài|Nhắn tin|Hàng đợi/i,
+            name: /Nhóm|Nguồn nhóm|Khách SĐT|Kéo thành viên|Mời nhóm|Kết bạn|Đăng bài|Nhắn tin|Agent jobs|Hàng đợi/i,
         });
 
         expect(cards.map((card) => card.textContent)).toEqual([
@@ -28,8 +29,89 @@ describe("CampaignPage", () => {
             expect.stringContaining("Kết bạn"),
             expect.stringContaining("Đăng bài"),
             expect.stringContaining("Nhắn tin"),
+            expect.stringContaining("Agent jobs"),
             expect.stringContaining("Hàng đợi"),
         ]);
+    });
+
+    it("manages Phase 1 agent jobs without auto-claiming or auto-completing", async () => {
+        const queuedJob: AgentJob = {
+            job_id: "job_generate_1",
+            type: "generate_content",
+            status: "queued",
+            priority: 80,
+            campaign_id: "camp_content",
+            account_id: "bot_1",
+            assigned_agent: "agent_mkt",
+            requested_by: "operator",
+            input: { brief: "group post" },
+            depends_on: ["job_source_1"],
+            action_ids: [],
+            created_at: "2026-06-24T08:00:00.000Z",
+            updated_at: "2026-06-24T08:00:00.000Z",
+        };
+        let jobs: AgentJob[] = [queuedJob];
+        const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+            const url = String(input);
+            if (url.startsWith("/phase1/agent-jobs") && (!init || init.method === "GET")) return ok(jobs);
+            if (url === "/phase1/agent-jobs/claim" && init?.method === "POST") {
+                expect(JSON.parse(String(init.body))).toEqual({ job_id: "job_generate_1", agent_id: "agent_mkt" });
+                jobs = [{ ...queuedJob, status: "running", claimed_by: "agent_mkt", attempt_count: 1 }];
+                return ok(jobs[0]);
+            }
+            if (url === "/phase1/agent-jobs/job_generate_1/complete" && init?.method === "POST") {
+                expect(JSON.parse(String(init.body))).toEqual({ output: { saved: 3 }, action_ids: ["act_post_1"] });
+                jobs = [{ ...jobs[0], status: "success", output: { saved: 3 }, action_ids: ["act_post_1"] }];
+                return ok(jobs[0]);
+            }
+            if (url === "/phase1/agent-jobs/job_generate_1/requeue" && init?.method === "POST") {
+                expect(JSON.parse(String(init.body))).toEqual({
+                    priority: 60,
+                    assigned_agent: "agent_ops",
+                    reason: "Retry sheet fixed",
+                });
+                jobs = [{ ...queuedJob, priority: 60, assigned_agent: "agent_ops", reason: "Retry sheet fixed" }];
+                return ok(jobs[0]);
+            }
+            if (url.includes("/claim") || url.includes("/complete") || url.includes("/requeue")) {
+                throw new Error(`Unexpected agent job write: ${url}`);
+            }
+            return ok([]);
+        });
+        vi.stubGlobal("fetch", fetchMock);
+
+        const user = userEvent.setup();
+        render(<CampaignPage />);
+
+        await user.click(screen.getByRole("button", { name: /Agent jobs/i }));
+
+        expect(await screen.findByRole("heading", { name: "Agent jobs" })).toBeInTheDocument();
+        expect(screen.getByText("job_generate_1")).toBeInTheDocument();
+        expect(screen.getAllByText("generate_content").length).toBeGreaterThan(0);
+        expect(fetchMock.mock.calls.filter(([url]) => String(url) === "/phase1/agent-jobs/claim")).toHaveLength(0);
+        expect(fetchMock.mock.calls.filter(([url]) => String(url).includes("/complete"))).toHaveLength(0);
+
+        fireEvent.change(screen.getByLabelText("Agent ID thao tác"), { target: { value: "agent_mkt" } });
+        await user.click(screen.getByRole("button", { name: "Claim job job_generate_1" }));
+
+        expect(await screen.findByText("Đã claim job_generate_1 cho agent_mkt.")).toBeInTheDocument();
+        expect(screen.getAllByText("running").length).toBeGreaterThan(0);
+
+        fireEvent.change(screen.getByLabelText("Agent output JSON"), { target: { value: '{"saved":3}' } });
+        fireEvent.change(screen.getByLabelText("Agent action IDs"), { target: { value: "act_post_1" } });
+        await user.click(screen.getByRole("button", { name: "Complete job job_generate_1" }));
+
+        expect(await screen.findByText("Đã hoàn tất job_generate_1.")).toBeInTheDocument();
+        expect(screen.getAllByText("success").length).toBeGreaterThan(0);
+
+        fireEvent.change(screen.getByLabelText("Requeue priority"), { target: { value: "60" } });
+        fireEvent.change(screen.getByLabelText("Requeue assigned agent"), { target: { value: "agent_ops" } });
+        fireEvent.change(screen.getByLabelText("Agent reason/error note"), { target: { value: "Retry sheet fixed" } });
+        await user.click(screen.getByRole("button", { name: "Requeue job job_generate_1" }));
+
+        expect(await screen.findByText("Đã đưa lại job_generate_1 vào hàng đợi.")).toBeInTheDocument();
+        expect(screen.getAllByText("queued").length).toBeGreaterThan(0);
+        expect(fetchMock).not.toHaveBeenCalledWith(expect.stringContaining("/phase1/action-queue/run-next"), expect.anything());
     });
 
     it("opens the selected goal workbench", async () => {

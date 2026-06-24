@@ -7,6 +7,7 @@ export type CampaignGoalId =
     | "friend-requests"
     | "post"
     | "messages"
+    | "agent-jobs"
     | "queue";
 
 export type Phase1Dashboard = {
@@ -150,6 +151,89 @@ export type ActionQueueCreateRequest = {
 export type ActionQueueUpdateRequest = Partial<
     Pick<ActionQueueItem, "account_id" | "target_type" | "target_id" | "campaign_id" | "template_id" | "payload">
 >;
+
+export type AgentJobType =
+    | "discover_sources"
+    | "inspect_candidates"
+    | "score_candidates"
+    | "analyze_care_sample"
+    | "build_mapping"
+    | "generate_content"
+    | "build_queue"
+    | "run_approved_queue"
+    | "audit_campaign";
+
+export type AgentJobStatus = "queued" | "running" | "success" | "failed" | "blocked" | "cancelled";
+
+export type AgentJob = {
+    job_id: string;
+    type: AgentJobType;
+    status: AgentJobStatus;
+    priority: number;
+    campaign_id?: string;
+    account_id?: string;
+    source_id?: string;
+    assigned_agent?: string;
+    requested_by?: string;
+    claimed_by?: string;
+    input?: Record<string, unknown>;
+    output?: Record<string, unknown>;
+    error?: string;
+    reason?: string;
+    depends_on?: string[];
+    action_ids?: string[];
+    created_at: string;
+    updated_at: string;
+    started_at?: string;
+    completed_at?: string;
+    attempt_count?: number;
+};
+
+export type AgentJobQuery = {
+    status?: AgentJobStatus | "";
+    type?: AgentJobType | "";
+    campaignId?: string;
+    assignedAgent?: string;
+    limit?: number;
+};
+
+export type AgentJobCreateRequest = {
+    type: AgentJobType;
+    status?: AgentJobStatus;
+    priority?: number;
+    campaign_id?: string;
+    account_id?: string;
+    source_id?: string;
+    assigned_agent?: string;
+    requested_by?: string;
+    claimed_by?: string;
+    input?: Record<string, unknown>;
+    output?: Record<string, unknown>;
+    reason?: string;
+    depends_on?: string[];
+    action_ids?: string[];
+};
+
+export type AgentJobClaimRequest = {
+    job_id?: string;
+    agent_id: string;
+    campaign_id?: string;
+    types?: AgentJobType[];
+    limit?: number;
+};
+
+export type AgentJobLifecycleRequest = {
+    output?: Record<string, unknown>;
+    action_ids?: string[];
+    error?: string;
+    reason?: string;
+};
+
+export type AgentJobRequeueRequest = {
+    priority?: number;
+    assigned_agent?: string;
+    reason?: string;
+};
 
 export type PhoneLead = {
     phone: string;

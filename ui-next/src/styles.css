@@ -1674,6 +1674,85 @@ textarea {
     font-size: 22px;
 }
 
+.agent-job-control-grid,
+.agent-job-form-grid,
+.agent-job-lifecycle-grid {
+    display: grid;
+    min-width: 0;
+    gap: 10px;
+}
+
+.agent-job-control-grid,
+.agent-job-form-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.agent-job-lifecycle-grid {
+    grid-template-columns: minmax(180px, 1fr) minmax(160px, 0.8fr);
+}
+
+.agent-job-kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+}
+
+.agent-job-kpi-grid button {
+    display: grid;
+    min-width: 0;
+    gap: 4px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.03);
+    color: var(--text);
+    padding: 10px;
+    text-align: left;
+    cursor: pointer;
+}
+
+.agent-job-kpi-grid button:hover {
+    border-color: var(--primary);
+}
+
+.agent-job-kpi-grid span {
+    color: var(--muted);
+    font-size: 12px;
+    overflow-wrap: anywhere;
+}
+
+.agent-job-kpi-grid strong {
+    font-size: 22px;
+}
+
+.agent-job-create-panel,
+.agent-job-lifecycle-panel {
+    display: grid;
+    min-width: 0;
+    gap: 12px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.03);
+    padding: 12px;
+}
+
+.agent-job-create-panel > strong {
+    overflow-wrap: anywhere;
+}
+
+.agent-job-create-panel textarea,
+.agent-job-lifecycle-panel textarea {
+    min-height: 120px;
+    resize: vertical;
+    font-family: "Cascadia Mono", "SFMono-Regular", Consolas, monospace;
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+.agent-job-table strong {
+    display: block;
+    overflow-wrap: anywhere;
+}
+
 .queue-edit-panel {
     display: grid;
     gap: 12px;
@@ -3431,6 +3510,13 @@ textarea {
     }
 
     .queue-kpi-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .agent-job-control-grid,
+    .agent-job-form-grid,
+    .agent-job-lifecycle-grid,
+    .agent-job-kpi-grid {
         grid-template-columns: 1fr;
     }
 

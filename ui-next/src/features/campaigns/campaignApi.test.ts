@@ -14,6 +14,132 @@ describe("campaignApi", () => {
         expect(fetchMock).toHaveBeenCalledWith("/phase1/dashboard", expect.objectContaining({ method: "GET" }));
     });
 
+    it("manages Phase 1 agent jobs through explicit lifecycle endpoints", async () => {
+        const queuedJob = {
+            job_id: "job_generate_1",
+            type: "generate_content",
+            status: "queued",
+            priority: 80,
+            campaign_id: "camp_content",
+            assigned_agent: "agent_mkt",
+            input: { brief: "group post" },
+            depends_on: ["job_source_1"],
+            action_ids: [],
+            created_at: "2026-06-24T08:00:00.000Z",
+            updated_at: "2026-06-24T08:00:00.000Z",
+        };
+        const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+            const url = String(input);
+            if (
+                url ===
+                "/phase1/agent-jobs?status=queued&type=generate_content&campaign_id=camp_content&assigned_agent=agent_mkt&limit=50"
+            ) {
+                expect(init).toMatchObject({ method: "GET" });
+                return new Response(JSON.stringify({ ok: true, data: [queuedJob] }));
+            }
+            if (url === "/phase1/agent-jobs" && init?.method === "POST") {
+                expect(JSON.parse(String(init.body))).toEqual({
+                    type: "generate_content",
+                    priority: 80,
+                    campaign_id: "camp_content",
+                    account_id: "bot_1",
+                    assigned_agent: "agent_mkt",
+                    requested_by: "operator",
+                    input: { brief: "group post" },
+                    depends_on: ["job_source_1"],
+                    action_ids: [],
+                });
+                return new Response(JSON.stringify({ ok: true, data: queuedJob }));
+            }
+            if (url === "/phase1/agent-jobs/claim" && init?.method === "POST") {
+                expect(JSON.parse(String(init.body))).toEqual({
+                    job_id: "job_generate_1",
+                    agent_id: "agent_mkt",
+                });
+                return new Response(
+                    JSON.stringify({
+                        ok: true,
+                        data: { ...queuedJob, status: "running", claimed_by: "agent_mkt", attempt_count: 1 },
+                    }),
+                );
+            }
+            if (url === "/phase1/agent-jobs/job_generate_1/complete" && init?.method === "POST") {
+                expect(JSON.parse(String(init.body))).toEqual({
+                    output: { saved: 3 },
+                    action_ids: ["act_post_1"],
+                });
+                return new Response(JSON.stringify({ ok: true, data: { ...queuedJob, status: "success" } }));
+            }
+            if (url === "/phase1/agent-jobs/job_generate_1/fail" && init?.method === "POST") {
+                expect(JSON.parse(String(init.body))).toEqual({ error: "LLM timeout" });
+                return new Response(JSON.stringify({ ok: true, data: { ...queuedJob, status: "failed" } }));
+            }
+            if (url === "/phase1/agent-jobs/job_generate_1/block" && init?.method === "POST") {
+                expect(JSON.parse(String(init.body))).toEqual({ reason: "Missing source sheet" });
+                return new Response(JSON.stringify({ ok: true, data: { ...queuedJob, status: "blocked" } }));
+            }
+            if (url === "/phase1/agent-jobs/job_generate_1/cancel" && init?.method === "POST") {
+                expect(JSON.parse(String(init.body))).toEqual({ reason: "Duplicate request" });
+                return new Response(JSON.stringify({ ok: true, data: { ...queuedJob, status: "cancelled" } }));
+            }
+            if (url === "/phase1/agent-jobs/job_generate_1/requeue" && init?.method === "POST") {
+                expect(JSON.parse(String(init.body))).toEqual({
+                    priority: 60,
+                    assigned_agent: "agent_ops",
+                    reason: "Retry after sheet fixed",
+                });
+                return new Response(JSON.stringify({ ok: true, data: { ...queuedJob, status: "queued" } }));
+            }
+            return new Response(JSON.stringify({ ok: true, data: {} }));
+        });
+        vi.stubGlobal("fetch", fetchMock);
+
+        await expect(
+            campaignApi.agentJobs({
+                status: "queued",
+                type: "generate_content",
+                campaignId: "camp_content",
+                assignedAgent: "agent_mkt",
+                limit: 50,
+            }),
+        ).resolves.toEqual([queuedJob]);
+        await expect(
+            campaignApi.createAgentJob({
+                type: "generate_content",
+                priority: 80,
+                campaign_id: "camp_content",
+                account_id: "bot_1",
+                assigned_agent: "agent_mkt",
+                requested_by: "operator",
+                input: { brief: "group post" },
+                depends_on: ["job_source_1"],
+                action_ids: [],
+            }),
+        ).resolves.toMatchObject({ job_id: "job_generate_1" });
+        await expect(campaignApi.claimAgentJob({ job_id: "job_generate_1", agent_id: "agent_mkt" })).resolves.toMatchObject({
+            status: "running",
+        });
+        await expect(
+            campaignApi.completeAgentJob("job_generate_1", { output: { saved: 3 }, action_ids: ["act_post_1"] }),
+        ).resolves.toMatchObject({ status: "success" });
+        await expect(campaignApi.failAgentJob("job_generate_1", { error: "LLM timeout" })).resolves.toMatchObject({
+            status: "failed",
+        });
+        await expect(campaignApi.blockAgentJob("job_generate_1", { reason: "Missing source sheet" })).resolves.toMatchObject({
+            status: "blocked",
+        });
+        await expect(campaignApi.cancelAgentJob("job_generate_1", { reason: "Duplicate request" })).resolves.toMatchObject({
+            status: "cancelled",
+        });
+        await expect(
+            campaignApi.requeueAgentJob("job_generate_1", {
+                priority: 60,
+                assigned_agent: "agent_ops",
+                reason: "Retry after sheet fixed",
+            }),
+        ).resolves.toMatchObject({ status: "queued" });
+    });
+
     it("creates a source group through existing route", async () => {
         const fetchMock = vi.fn(
             async () =>

@@ -3,6 +3,30 @@
 This file satisfies the local frontend audit skill requirement. Current guidance is kept in this file and
 `docs/DESIGN_SYSTEM_NOTES.md`; superseded frontend reports were moved to `docs/archive/legacy-reports/`.
 
+## UI Next Agent Jobs Addendum
+
+Date: 2026-06-24
+
+Requested scope: continue integrating legacy Phase 1 operations into `/ui-next` by exposing the backend
+`/phase1/agent-jobs` workflow in the new Campaign UI.
+
+Current state:
+
+-   Backend already supports agent job list/create/claim and lifecycle routes for complete, fail, block, cancel, and
+    requeue.
+-   `/ui-next` had campaign workbenches for sources, leads, invites, posts, messages, and action queue review, but no
+    operator UI for agent jobs.
+-   Operators had to fall back to legacy/API tooling to inspect or move agent jobs through their lifecycle.
+
+Implementation direction:
+
+-   Add typed agent job models and `campaignApi` helpers for all explicit agent-job endpoints.
+-   Add an `Agent jobs` campaign goal and workbench with filters, KPI summary, create form, lifecycle controls, table,
+    and JSON detail.
+-   Keep the workflow manual: opening the page must not claim, complete, approve, or run queue actions.
+-   Verify desktop/tablet/mobile layout; the wide job table may scroll internally like other ops tables, but the page
+    must not overflow horizontally.
+
 ## UI Next Account Status Risk Addendum
 
 Date: 2026-06-24

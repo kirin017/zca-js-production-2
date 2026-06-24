@@ -4,6 +4,74 @@ Current source of truth: use the latest dated section first. Older sections are 
 browser evidence has been moved to `docs/archive/frontend-qa-legacy/` so `docs/frontend-qa/` can hold only current QA
 artifacts.
 
+## UI Next Agent Jobs
+
+Date: 2026-06-24
+
+## Request Summary
+
+Continue integrating legacy Phase 1 operations into `/ui-next` by adding the missing agent-job workflow to the Campaign
+UI.
+
+## Implementation Summary
+
+-   Added typed Phase 1 agent-job models and `campaignApi` helpers for list, create, claim, complete, fail, block,
+    cancel, and requeue.
+-   Added an `Agent jobs` campaign goal and workbench with filters, status summary, create form, lifecycle inputs,
+    job table, and raw JSON detail.
+-   Kept all lifecycle writes behind explicit operator clicks; opening the workbench only loads jobs.
+-   Did not call action queue `approve` or `run-next` routes from this workflow.
+
+## Files Changed
+
+-   `ui-next/src/features/campaigns/CampaignPage.tsx`
+-   `ui-next/src/features/campaigns/CampaignPage.test.tsx`
+-   `ui-next/src/features/campaigns/GoalCards.tsx`
+-   `ui-next/src/features/campaigns/campaignApi.ts`
+-   `ui-next/src/features/campaigns/campaignApi.test.ts`
+-   `ui-next/src/features/campaigns/campaignTypes.ts`
+-   `ui-next/src/features/campaigns/workbenches/AgentJobsWorkbench.tsx`
+-   `ui-next/src/styles.css`
+-   `docs/FRONTEND_AUDIT.md`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+-   `docs/frontend-qa/ui-next-agent-jobs-desktop-1440.png`
+-   `docs/frontend-qa/ui-next-agent-jobs-tablet-768.png`
+-   `docs/frontend-qa/ui-next-agent-jobs-mobile-390.png`
+
+## Validation Status
+
+-   TDD failed first because `campaignApi.agentJobs` did not exist.
+-   TDD failed first because Campaign goals had no `Agent jobs` workbench.
+-   Focused `campaignApi.test.ts` passed.
+-   Focused `CampaignPage.test.tsx` passed.
+-   Full UI Next tests passed with 30 files and 232 tests.
+-   `npm --prefix ui-next run build` passed.
+-   `bun run build` passed.
+-   `bun run lint` passed.
+-   `GET http://localhost:3324/ui-next` returned 200 from existing server PID 12140 before browser QA.
+
+## Browser QA Evidence
+
+-   Route checked: `http://localhost:3324/ui-next?qa=agent-jobs-2026-06-24`.
+-   Playwright route-mocked `/accounts`, `/phase1/invite-source-groups`, `/phase1/invite-target-groups`, and
+    `/phase1/agent-jobs` lifecycle routes.
+-   Browser QA selected `Chiến dịch`, opened `Agent jobs`, entered an agent id, claimed a job, completed it with output
+    and action id, then requeued it.
+-   Desktop 1440x900, tablet 768x1024, and mobile 390x844 rendered without console errors or page-level horizontal
+    overflow.
+-   The wide job table scrolls internally on narrow panels, consistent with other operations tables.
+-   Browser QA did not call action queue `approve` or `run-next`.
+-   Screenshot evidence:
+    -   `docs/frontend-qa/ui-next-agent-jobs-desktop-1440.png`
+    -   `docs/frontend-qa/ui-next-agent-jobs-tablet-768.png`
+    -   `docs/frontend-qa/ui-next-agent-jobs-mobile-390.png`
+
+## Known Limitations
+
+-   Browser QA used route mocks and did not mutate live agent-job data.
+-   Agent jobs are now manageable in `/ui-next`; remaining migration areas still include notification/customer-stage
+    review surfaces outside this slice.
+
 ## UI Next Account Status Risk
 
 Date: 2026-06-24
