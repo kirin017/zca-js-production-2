@@ -3,6 +3,28 @@
 This file satisfies the local frontend audit skill requirement. Current guidance is kept in this file and
 `docs/DESIGN_SYSTEM_NOTES.md`; superseded frontend reports were moved to `docs/archive/legacy-reports/`.
 
+## UI Next Cookie Login Addendum
+
+Date: 2026-06-24
+
+Requested scope: continue migrating legacy account operations by adding the old cookie/IMEI login flow to `/ui-next`.
+
+Current state:
+
+-   Legacy `/ui` supports `POST /accounts/login` with account id, IMEI, user agent, cookie JSON, optional language, and
+    optional proxy.
+-   `/ui-next` supports QR login and QR relogin, but operators cannot paste an existing credential bundle into the new
+    Accounts hub.
+-   Cookie login is sensitive and should stay explicit: no automatic submit, clear validation for JSON parse errors, and
+    no QR/EventSource side effects.
+
+Implementation direction:
+
+-   Add a typed `loginWithCookie` wrapper for `POST /accounts/login`.
+-   Add a compact Cookie login panel in Accounts near QR login, reusing saved proxy options and existing form styling.
+-   Support auto-fill from a credentials JSON blob containing `imei`, `userAgent`, and `cookie`.
+-   Refresh accounts/readiness after success and select the logged-in account when returned by the server.
+
 ## UI Next Raw Message Review Addendum
 
 Date: 2026-06-24

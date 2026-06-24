@@ -4,6 +4,70 @@ Current source of truth: use the latest dated section first. Older sections are 
 browser evidence has been moved to `docs/archive/frontend-qa-legacy/` so `docs/frontend-qa/` can hold only current QA
 artifacts.
 
+## UI Next Cookie Login
+
+Date: 2026-06-24
+
+## Request Summary
+
+Continue integrating legacy account operations into `/ui-next` by adding the old cookie/IMEI login workflow to the new
+Accounts hub.
+
+## Implementation Summary
+
+-   Added a typed `loginWithCookie` API wrapper for `POST /accounts/login`.
+-   Added a Cookie login panel beside the QR login/account list workflow in Accounts.
+-   Supports credentials JSON auto-fill for `imei`, `userAgent`, optional `language`, and cookie payload.
+-   Requires an explicit `Đăng nhập cookie` click; credentials JSON paste does not submit automatically.
+-   Reuses saved proxy options and refreshes account/readiness state after a successful login.
+-   Clears credentials JSON, account ID, IMEI, user agent, language, cookie JSON, and proxy selection after success.
+
+## Files Changed
+
+-   `ui-next/src/features/accounts/accountOperationsApi.ts`
+-   `ui-next/src/features/accounts/accountOperationsApi.test.ts`
+-   `ui-next/src/features/accounts/AccountsPage.tsx`
+-   `ui-next/src/features/accounts/AccountsPage.test.tsx`
+-   `ui-next/src/styles.css`
+-   `docs/FRONTEND_AUDIT.md`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+-   `docs/frontend-qa/ui-next-cookie-login-desktop-1440.png`
+-   `docs/frontend-qa/ui-next-cookie-login-tablet-768.png`
+-   `docs/frontend-qa/ui-next-cookie-login-mobile-390.png`
+
+## Validation Status
+
+-   TDD failed first because `loginWithCookie` did not exist.
+-   TDD failed first because Accounts had no `Cookie login` panel.
+-   Security regression failed first because the successful login left credential fields populated.
+-   Focused `accountOperationsApi.test.ts` and `AccountsPage.test.tsx` passed with 25 tests.
+-   Full UI Next tests passed with 30 files and 243 tests.
+-   `npm --prefix ui-next run build` passed.
+-   `bun run lint` passed.
+-   `bun run build` passed.
+-   `GET http://localhost:3324/ui-next` returned 200 from the existing main server.
+
+## Browser QA Evidence
+
+-   Route checked: `http://localhost:3324/ui-next?qa=cookie-login-*`.
+-   Playwright route-mocked `/accounts`, `/proxies`, `/profile-sets`, `/ui/accounts/manage`,
+    `/phase1/accounts/readiness`, and `POST /accounts/login`.
+-   Browser QA opened `Tài khoản`, auto-filled credentials from JSON, confirmed `/accounts/login` was not called before
+    submit, selected a proxy, submitted cookie login, confirmed the new account appeared, and confirmed sensitive fields
+    were cleared after success.
+-   Desktop 1440x950, tablet 768x960, and mobile 390x920 rendered without console errors, page errors, 404s, or
+    horizontal overflow.
+-   Browser QA observed zero QR login, send, run-next, or Phase 1 write calls.
+-   Screenshot evidence:
+    -   `docs/frontend-qa/ui-next-cookie-login-desktop-1440.png`
+    -   `docs/frontend-qa/ui-next-cookie-login-tablet-768.png`
+    -   `docs/frontend-qa/ui-next-cookie-login-mobile-390.png`
+
+## Known Limitations
+
+-   This slice only restores manual cookie/IMEI login. It does not attempt to validate live Zalo credentials during
+    mocked browser QA.
+
 ## UI Next Raw Message Review
 
 Date: 2026-06-24

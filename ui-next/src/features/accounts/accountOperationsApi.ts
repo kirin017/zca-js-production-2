@@ -126,6 +126,21 @@ export type ManagedAccountOverviewResponse = {
     proxies?: ProxyEntry[];
 };
 
+export type CookieLoginInput = {
+    accountId: string;
+    imei: string;
+    userAgent: string;
+    cookie: Record<string, unknown> | Array<Record<string, unknown>>;
+    language?: string;
+    proxyUrl?: string;
+};
+
+export type CookieLoginResponse = {
+    accountId: string;
+    ownId?: string;
+    displayName?: string;
+};
+
 export type SyncAccountInput = {
     source: ManagedAccountSyncSource;
     targets: ManagedAccountSyncTarget[];
@@ -232,6 +247,18 @@ export const accountOperationsApi = {
     listOverview: () => apiRequest<ManagedAccountOverviewResponse>("/ui/accounts/manage"),
     listProxies: () => apiRequest<ProxyEntry[]>("/proxies"),
     listProfileSets: () => apiRequest<ProfileSet[]>("/profile-sets"),
+    loginWithCookie: (input: CookieLoginInput) =>
+        apiRequest<CookieLoginResponse>("/accounts/login", {
+            method: "POST",
+            body: {
+                accountId: input.accountId,
+                imei: input.imei,
+                userAgent: input.userAgent,
+                cookie: input.cookie,
+                language: input.language || undefined,
+                proxyUrl: input.proxyUrl || undefined,
+            },
+        }),
     updateRole: (accountId: string, role: Phase1AccountRole) =>
         apiRequest<AccountRoleUpdateResponse>(`/accounts/${encodeURIComponent(accountId)}/role`, {
             method: "PATCH",

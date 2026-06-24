@@ -1,4 +1,16 @@
-import { Download, FileText, Play, PlugZap, Plus, RefreshCcw, Square, Trash2, Unplug, UserMinus } from "lucide-react";
+import {
+    Download,
+    FileText,
+    KeyRound,
+    Play,
+    PlugZap,
+    Plus,
+    RefreshCcw,
+    Square,
+    Trash2,
+    Unplug,
+    UserMinus,
+} from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { ApiError } from "../../shared/api/client";
 import { Badge, Button, Panel } from "../../shared/ui";
@@ -89,6 +101,15 @@ function accountTone(account: AccountSummary) {
 
 function errorMessage(error: unknown) {
     return error instanceof ApiError ? error.message : String(error);
+}
+
+function isObjectRecord(value: unknown): value is Record<string, unknown> {
+    return !!value && typeof value === "object" && !Array.isArray(value);
+}
+
+function isCookiePayload(value: unknown): value is Record<string, unknown> | Array<Record<string, unknown>> {
+    if (Array.isArray(value)) return value.every(isObjectRecord);
+    return isObjectRecord(value);
 }
 
 function formatTime(value?: string) {
@@ -225,6 +246,15 @@ export function AccountsPage() {
     const [newProxyUrl, setNewProxyUrl] = useState("");
     const [newProxyLabel, setNewProxyLabel] = useState("");
     const [newLoginProxyUrl, setNewLoginProxyUrl] = useState("");
+    const [cookieAccountId, setCookieAccountId] = useState("");
+    const [cookieCredentialsJson, setCookieCredentialsJson] = useState("");
+    const [cookieImei, setCookieImei] = useState("");
+    const [cookieUserAgent, setCookieUserAgent] = useState("");
+    const [cookieJson, setCookieJson] = useState("");
+    const [cookieLanguage, setCookieLanguage] = useState("");
+    const [cookieProxyUrl, setCookieProxyUrl] = useState("");
+    const [cookieLoginStatus, setCookieLoginStatus] = useState<ActionStatus>("idle");
+    const [cookieLoginMessage, setCookieLoginMessage] = useState("Cookie login chưa bắt đầu.");
     const [syncSource, setSyncSource] = useState<ManagedAccountSyncSource>("api");
     const [syncTargets, setSyncTargets] = useState<Set<ManagedAccountSyncTarget>>(
         () => new Set(["status", "friends", "groups"]),
@@ -357,7 +387,10 @@ export function AccountsPage() {
         if (newLoginProxyUrl && !proxies.some((proxy) => proxy.url === newLoginProxyUrl)) {
             setNewLoginProxyUrl("");
         }
-    }, [newLoginProxyUrl, proxies]);
+        if (cookieProxyUrl && !proxies.some((proxy) => proxy.url === cookieProxyUrl)) {
+            setCookieProxyUrl("");
+        }
+    }, [cookieProxyUrl, newLoginProxyUrl, proxies]);
 
     useEffect(() => {
         setSyncSnapshot(undefined);
@@ -442,6 +475,107 @@ export function AccountsPage() {
         await refreshAccounts();
         await loadReadinessOverview();
         if (accountId) selectAccount(accountId);
+    }
+
+    function autoFillCookieCredentials() {
+        const raw = cookieCredentialsJson.trim();
+        if (!raw) {
+            setCookieLoginStatus("error");
+            setCookieLoginMessage("Dán credentials JSON trước khi tự điền.");
+            return;
+        }
+
+        let parsed: unknown;
+        try {
+            parsed = JSON.parse(raw);
+        } catch {
+            setCookieLoginStatus("error");
+            setCookieLoginMessage("Credentials JSON không hợp lệ.");
+            return;
+        }
+
+        if (!isObjectRecord(parsed)) {
+            setCookieLoginStatus("error");
+            setCookieLoginMessage("Credentials JSON phải là object.");
+            return;
+        }
+
+        let filled = 0;
+        if (typeof parsed.imei === "string") {
+            setCookieImei(parsed.imei);
+            filled += 1;
+        }
+        if (typeof parsed.userAgent === "string") {
+            setCookieUserAgent(parsed.userAgent);
+            filled += 1;
+        }
+        if (typeof parsed.language === "string") {
+            setCookieLanguage(parsed.language);
+            filled += 1;
+        }
+        if (isCookiePayload(parsed.cookie)) {
+            setCookieJson(JSON.stringify(parsed.cookie, null, 2));
+            filled += 1;
+        }
+
+        setCookieLoginStatus(filled ? "success" : "error");
+        setCookieLoginMessage(filled ? "Đã tự điền credentials." : "Credentials JSON chưa có imei, userAgent hoặc cookie.");
+    }
+
+    function parsedCookiePayload() {
+        try {
+            const parsed = JSON.parse(cookieJson.trim());
+            if (!isCookiePayload(parsed)) {
+                throw new Error("Cookie JSON phải là object hoặc array object.");
+            }
+            return parsed;
+        } catch {
+            setCookieLoginStatus("error");
+            setCookieLoginMessage("Cookie JSON không hợp lệ.");
+            return undefined;
+        }
+    }
+
+    async function handleCookieLogin() {
+        const accountId = cookieAccountId.trim();
+        const imei = cookieImei.trim();
+        const userAgent = cookieUserAgent.trim();
+        if (!accountId || !imei || !userAgent || !cookieJson.trim()) {
+            setCookieLoginStatus("error");
+            setCookieLoginMessage("Vui lòng điền account ID, IMEI, user agent và cookie JSON.");
+            return;
+        }
+
+        const cookie = parsedCookiePayload();
+        if (!cookie) return;
+
+        setCookieLoginStatus("loading");
+        setCookieLoginMessage("Đang đăng nhập bằng cookie...");
+        try {
+            const result = await accountOperationsApi.loginWithCookie({
+                accountId,
+                imei,
+                userAgent,
+                cookie,
+                language: cookieLanguage.trim() || undefined,
+                proxyUrl: cookieProxyUrl || undefined,
+            });
+            await refreshAccounts();
+            await loadReadinessOverview();
+            selectAccount(result.accountId);
+            setCookieLoginStatus("success");
+            setCookieLoginMessage(`Đăng nhập cookie thành công: ${result.displayName || result.accountId}.`);
+            setCookieAccountId("");
+            setCookieJson("");
+            setCookieCredentialsJson("");
+            setCookieImei("");
+            setCookieUserAgent("");
+            setCookieLanguage("");
+            setCookieProxyUrl("");
+        } catch (loginError) {
+            setCookieLoginStatus("error");
+            setCookieLoginMessage(errorMessage(loginError));
+        }
     }
 
     async function handleAddProxy() {
@@ -924,6 +1058,89 @@ export function AccountsPage() {
                         onProxyUrlChange={setNewLoginProxyUrl}
                         onDone={(result) => void handleNewQrLoginDone(result)}
                     />
+                    <Panel
+                        title="Cookie login"
+                        description={cookieLoginMessage}
+                        actions={<Badge tone={actionTone(cookieLoginStatus)}>{cookieLoginStatus}</Badge>}
+                    >
+                        <div className="form-stack account-cookie-login-panel">
+                            <label>
+                                Credentials JSON
+                                <textarea
+                                    rows={4}
+                                    value={cookieCredentialsJson}
+                                    onChange={(event) => setCookieCredentialsJson(event.target.value)}
+                                    placeholder='{"imei":"...","userAgent":"...","cookie":[...]}'
+                                />
+                            </label>
+                            <Button
+                                type="button"
+                                icon={<FileText size={16} aria-hidden="true" />}
+                                disabled={cookieLoginStatus === "loading"}
+                                onClick={autoFillCookieCredentials}
+                            >
+                                Tự điền credentials
+                            </Button>
+                            <div className="account-cookie-grid">
+                                <label>
+                                    Account ID cookie login
+                                    <input
+                                        value={cookieAccountId}
+                                        onChange={(event) => setCookieAccountId(event.target.value)}
+                                        placeholder="bot-cookie"
+                                    />
+                                </label>
+                                <label>
+                                    IMEI
+                                    <input value={cookieImei} onChange={(event) => setCookieImei(event.target.value)} />
+                                </label>
+                                <label>
+                                    User agent
+                                    <input
+                                        value={cookieUserAgent}
+                                        onChange={(event) => setCookieUserAgent(event.target.value)}
+                                    />
+                                </label>
+                                <label>
+                                    Language
+                                    <input
+                                        value={cookieLanguage}
+                                        onChange={(event) => setCookieLanguage(event.target.value)}
+                                        placeholder="vi"
+                                    />
+                                </label>
+                            </div>
+                            <label>
+                                Cookie JSON
+                                <textarea
+                                    rows={5}
+                                    value={cookieJson}
+                                    onChange={(event) => setCookieJson(event.target.value)}
+                                    placeholder='[{"name":"zpsid","value":"..."}]'
+                                />
+                            </label>
+                            <label>
+                                Proxy cookie login
+                                <select value={cookieProxyUrl} onChange={(event) => setCookieProxyUrl(event.target.value)}>
+                                    <option value="">Không dùng proxy</option>
+                                    {newLoginProxyOptions.map((option) => (
+                                        <option key={`${option.value}-${option.label}`} value={option.value}>
+                                            {option.label}
+                                        </option>
+                                    ))}
+                                </select>
+                            </label>
+                            <Button
+                                type="button"
+                                variant="primary"
+                                icon={<KeyRound size={16} aria-hidden="true" />}
+                                disabled={cookieLoginStatus === "loading"}
+                                onClick={() => void handleCookieLogin()}
+                            >
+                                Đăng nhập cookie
+                            </Button>
+                        </div>
+                    </Panel>
                     <Panel
                         title="Danh sách tài khoản"
                         description={`${visibleAccounts.length} tài khoản trong bộ lọc.`}

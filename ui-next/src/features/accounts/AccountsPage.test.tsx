@@ -340,6 +340,83 @@ describe("AccountsPage", () => {
         expect(screen.getByRole("button", { name: /Bot New/i })).toBeInTheDocument();
     });
 
+    it("logs in with legacy cookie credentials only after explicit submit", async () => {
+        let accountListLoads = 0;
+        const cookieAccount: AccountSummary = {
+            accountId: "bot-cookie",
+            displayName: "Bot Cookie",
+            ownId: "999",
+            active: true,
+            hasStoredCredentials: true,
+            proxyUrl: "http://proxy.main:8080",
+        };
+        const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+            const url = String(input);
+            if (url === "/accounts") {
+                accountListLoads += 1;
+                return ok(accountListLoads > 1 ? [cookieAccount] : []);
+            }
+            if (url === "/proxies") {
+                return ok([{ id: "proxy-main", label: "Proxy Main", url: "http://proxy.main:8080" }]);
+            }
+            if (url === "/profile-sets") return ok([]);
+            if (url === "/ui/accounts/manage") return ok({ accounts: [], proxies: [] });
+            if (url === "/accounts/login" && init?.method === "POST") {
+                expect(JSON.parse(String(init.body))).toEqual({
+                    accountId: "bot-cookie",
+                    imei: "imei-cookie",
+                    userAgent: "Zalo PC",
+                    cookie: [{ name: "zpsid", value: "cookie-value" }],
+                    proxyUrl: "http://proxy.main:8080",
+                });
+                return ok({ accountId: "bot-cookie", ownId: "999", displayName: "Bot Cookie" });
+            }
+            return ok([]);
+        });
+        vi.stubGlobal("fetch", fetchMock);
+        const user = userEvent.setup();
+
+        renderAccountsPage();
+
+        expect(await screen.findByRole("heading", { name: "Cookie login" })).toBeInTheDocument();
+        expect(fetchMock.mock.calls.some(([url]) => String(url) === "/accounts/login")).toBe(false);
+
+        fireEvent.change(screen.getByLabelText("Credentials JSON"), {
+            target: {
+                value: JSON.stringify({
+                    imei: "imei-cookie",
+                    userAgent: "Zalo PC",
+                    cookie: [{ name: "zpsid", value: "cookie-value" }],
+                }),
+            },
+        });
+        await user.click(screen.getByRole("button", { name: "Tự điền credentials" }));
+        expect(screen.getByLabelText("IMEI")).toHaveValue("imei-cookie");
+        expect(screen.getByLabelText("User agent")).toHaveValue("Zalo PC");
+        expect(screen.getByLabelText("Cookie JSON")).toHaveValue(
+            JSON.stringify([{ name: "zpsid", value: "cookie-value" }], null, 2),
+        );
+
+        await user.type(screen.getByLabelText("Account ID cookie login"), "bot-cookie");
+        await user.selectOptions(screen.getByLabelText("Proxy cookie login"), "http://proxy.main:8080");
+        await user.click(screen.getByRole("button", { name: "Đăng nhập cookie" }));
+
+        await waitFor(() =>
+            expect(fetchMock).toHaveBeenCalledWith(
+                "/accounts/login",
+                expect.objectContaining({ method: "POST" }),
+            ),
+        );
+        expect(await screen.findByText("Đăng nhập cookie thành công: Bot Cookie.")).toBeInTheDocument();
+        await waitFor(() => expect(accountListLoads).toBeGreaterThanOrEqual(2));
+        expect(screen.getByRole("button", { name: /Bot Cookie/i })).toBeInTheDocument();
+        expect(screen.getByLabelText("Credentials JSON")).toHaveValue("");
+        expect(screen.getByLabelText("Account ID cookie login")).toHaveValue("");
+        expect(screen.getByLabelText("IMEI")).toHaveValue("");
+        expect(screen.getByLabelText("User agent")).toHaveValue("");
+        expect(screen.getByLabelText("Cookie JSON")).toHaveValue("");
+    });
+
     it("removes an account only after confirmation", async () => {
         const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
             const url = String(input);

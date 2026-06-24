@@ -42,6 +42,39 @@ describe("accountOperationsApi", () => {
         );
     });
 
+    it("logs in with legacy cookie credentials through the existing login route", async () => {
+        const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+            expect(String(input)).toBe("/accounts/login");
+            expect(init?.method).toBe("POST");
+            expect(JSON.parse(String(init?.body))).toEqual({
+                accountId: "bot-cookie",
+                imei: "imei-cookie",
+                userAgent: "Zalo PC",
+                cookie: [{ name: "zpsid", value: "cookie-value" }],
+                language: "vi",
+                proxyUrl: "http://proxy.local:8080",
+            });
+            return new Response(
+                JSON.stringify({
+                    ok: true,
+                    data: { accountId: "bot-cookie", ownId: "999", displayName: "Bot Cookie" },
+                }),
+            );
+        });
+        vi.stubGlobal("fetch", fetchMock);
+
+        await expect(
+            accountOperationsApi.loginWithCookie({
+                accountId: "bot-cookie",
+                imei: "imei-cookie",
+                userAgent: "Zalo PC",
+                cookie: [{ name: "zpsid", value: "cookie-value" }],
+                language: "vi",
+                proxyUrl: "http://proxy.local:8080",
+            }),
+        ).resolves.toEqual({ accountId: "bot-cookie", ownId: "999", displayName: "Bot Cookie" });
+    });
+
     it("builds account manager export URLs for synced friends and groups", () => {
         expect(buildAccountExportUrl("bot/1", "friends", "csv")).toBe(
             "/ui/accounts/manage/bot%2F1/export?target=friends&format=csv",
