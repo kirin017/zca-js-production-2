@@ -4,6 +4,61 @@ Current source of truth: use the latest dated section first. Older sections are 
 browser evidence has been moved to `docs/archive/frontend-qa-legacy/` so `docs/frontend-qa/` can hold only current QA
 artifacts.
 
+## UI Next Account Readiness Board
+
+Date: 2026-06-24
+
+## Request Summary
+
+Continue integrating legacy Account Manager functionality into `/ui-next` by moving the all-account readiness overview
+board into Account Operations.
+
+## Implementation Summary
+
+- Added typed account overview support for `GET /ui/accounts/manage`.
+- Account Operations now loads a team-level `Account readiness board` when opened.
+- Each card shows account condition, friend/group snapshot counts, Zalo MCP tool count, PayOS MCP tool count, and bot
+  runtime state.
+- Added explicit `Làm mới readiness` and `Xem ...` actions.
+- Reused existing panel, badge, button, and account-state patterns with responsive board CSS.
+
+## Files Changed
+
+- `ui-next/src/features/accounts/accountOperationsApi.ts`
+- `ui-next/src/features/accounts/AccountsPage.tsx`
+- `ui-next/src/features/accounts/AccountsPage.test.tsx`
+- `ui-next/src/styles.css`
+- `docs/FRONTEND_AUDIT.md`
+- `docs/FRONTEND_FINAL_REPORT.md`
+- `docs/frontend-qa/ui-next-account-readiness-board-desktop-1440.png`
+- `docs/frontend-qa/ui-next-account-readiness-board-tablet-768.png`
+- `docs/frontend-qa/ui-next-account-readiness-board-mobile-390.png`
+
+## Validation Status
+
+- TDD failed first because Account Operations had no `Account readiness board` heading.
+- Focused Account test passed with 1 file and 11 tests.
+- Full UI Next tests passed with 29 files and 193 tests.
+- `npm --prefix ui-next run build` passed, including UI Next typecheck.
+- `bun run lint` passed.
+- `bun run build` passed.
+- Browser QA passed at 1440x900, 768x1024, and 390x844 against `http://localhost:3324/ui-next`.
+
+## Browser QA Evidence
+
+- Route checked: `http://localhost:3324/ui-next?qa=account-readiness-board-2026-06-24` -> Tài khoản.
+- Verified real overview data for 4 accounts, stable card wrapping, no horizontal overflow, and no console
+  warnings/errors.
+- Screenshot evidence:
+  - `docs/frontend-qa/ui-next-account-readiness-board-desktop-1440.png`
+  - `docs/frontend-qa/ui-next-account-readiness-board-tablet-768.png`
+  - `docs/frontend-qa/ui-next-account-readiness-board-mobile-390.png`
+
+## Known Limitations
+
+- The board is read-only apart from selecting an account and refreshing. Bot/proxy/QR actions remain in the existing
+  dedicated Account Operations panels to preserve confirmation boundaries.
+
 ## UI Next Account Friend Removal
 
 Date: 2026-06-24

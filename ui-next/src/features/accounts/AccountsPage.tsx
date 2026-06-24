@@ -18,6 +18,7 @@ import {
     type ManagedAccountDetail,
     type ManagedAccountFriend,
     type ManagedAccountGroup,
+    type ManagedAccountOverview,
     type ManagedBotLog,
     type ManagedBotStatus,
     type ManagedAccountSnapshot,
@@ -138,6 +139,30 @@ function friendLabel(friend: ManagedAccountFriend) {
     return friend.displayName || friend.zaloName || friend.username || friend.userId;
 }
 
+function isManagedAccountOverview(value: unknown): value is ManagedAccountOverview {
+    if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+    return typeof (value as ManagedAccountOverview).accountId === "string";
+}
+
+function readinessConditionTone(account: ManagedAccountOverview) {
+    if (!account.active) return "danger";
+    if (account.accountCondition?.ok === true) return "success";
+    if (account.accountCondition?.message === "Chưa kiểm tra") return "neutral";
+    return "warning";
+}
+
+function readinessConditionLabel(account: ManagedAccountOverview) {
+    if (!account.active) return "Cần QR lại";
+    if (account.accountCondition?.ok === true) return "Ổn định";
+    if (account.accountCondition?.message === "Chưa kiểm tra") return "Chưa kiểm tra";
+    return "Cần kiểm tra";
+}
+
+function readinessBotLabel(account: ManagedAccountOverview) {
+    if (account.bot?.running) return `Bot đang chạy · ${account.bot.processedMessages ?? 0} phản hồi`;
+    return account.active ? "Bot đang tắt" : "Bot tạm dừng";
+}
+
 function downloadAccountJson(account: AccountSummary) {
     const payload = buildAccountExportPayload(account);
     const json = JSON.stringify(payload, null, 2);
@@ -162,6 +187,9 @@ export function AccountsPage() {
     const [proxies, setProxies] = useState<ProxyEntry[]>([]);
     const [proxyStatus, setProxyStatus] = useState<ActionStatus>("idle");
     const [proxyMessage, setProxyMessage] = useState("Đang tải danh sách proxy.");
+    const [readinessAccounts, setReadinessAccounts] = useState<ManagedAccountOverview[]>([]);
+    const [readinessStatus, setReadinessStatus] = useState<ActionStatus>("idle");
+    const [readinessMessage, setReadinessMessage] = useState("Đang tải readiness tài khoản.");
     const [selectedProxyUrl, setSelectedProxyUrl] = useState("");
     const [newProxyId, setNewProxyId] = useState("");
     const [newProxyUrl, setNewProxyUrl] = useState("");
@@ -221,8 +249,29 @@ export function AccountsPage() {
         }
     }
 
+    async function loadReadinessOverview() {
+        setReadinessStatus("loading");
+        try {
+            const overview = await accountOperationsApi.listOverview();
+            const overviewAccounts = Array.isArray(overview.accounts)
+                ? overview.accounts.filter(isManagedAccountOverview)
+                : [];
+            const overviewProxies = Array.isArray(overview.proxies) ? overview.proxies.filter(isProxyEntry) : [];
+
+            setReadinessAccounts(overviewAccounts);
+            if (overviewProxies.length) setProxies(overviewProxies);
+            setReadinessStatus("success");
+            setReadinessMessage(`${overviewAccounts.length} tài khoản trong readiness board.`);
+        } catch (readinessError) {
+            setReadinessAccounts([]);
+            setReadinessStatus("error");
+            setReadinessMessage(errorMessage(readinessError));
+        }
+    }
+
     useEffect(() => {
         void loadProxies();
+        void loadReadinessOverview();
     }, []);
 
     useEffect(() => {
@@ -276,6 +325,7 @@ export function AccountsPage() {
 
         try {
             await refreshAccounts();
+            await loadReadinessOverview();
             setActionStatus("success");
             setActionMessage("Đã tải lại danh sách tài khoản.");
         } catch (refreshError) {
@@ -303,6 +353,7 @@ export function AccountsPage() {
             await accountOperationsApi.remove(accountId);
             setPendingRemoveId(undefined);
             await refreshAccounts();
+            await loadReadinessOverview();
             setActionStatus("success");
             setActionMessage(`Đã xóa ${accountId}.`);
         } catch (removeError) {
@@ -314,6 +365,7 @@ export function AccountsPage() {
     async function handleNewQrLoginDone(result?: Record<string, unknown>) {
         const accountId = typeof result?.accountId === "string" ? result.accountId : undefined;
         await refreshAccounts();
+        await loadReadinessOverview();
         if (accountId) selectAccount(accountId);
     }
 
@@ -373,6 +425,7 @@ export function AccountsPage() {
         try {
             await accountOperationsApi.applyProxy(selectedAccount.accountId, proxyUrl);
             await refreshAccounts();
+            await loadReadinessOverview();
             setProxyStatus("success");
             setProxyMessage(`Đã cập nhật proxy cho ${selectedAccount.accountId}.`);
         } catch (proxyError) {
@@ -405,6 +458,7 @@ export function AccountsPage() {
             setSnapshotDetail(undefined);
             setPendingRemoveFriend(undefined);
             await refreshAccounts();
+            await loadReadinessOverview();
             setSyncStatus("success");
             setSyncMessage(`Đã đồng bộ snapshot cho ${selectedAccount.accountId}.`);
         } catch (syncError) {
@@ -462,6 +516,7 @@ export function AccountsPage() {
             setSnapshotDetail((currentDetail) => (currentDetail ? { ...currentDetail, snapshot } : currentDetail));
             setPendingRemoveFriend(undefined);
             await refreshAccounts();
+            await loadReadinessOverview();
             setFriendRemoveStatus("success");
             setFriendRemoveMessage(`Đã loại ${friend.label} khỏi bạn bè của ${accountId}.`);
         } catch (removeError) {
@@ -506,6 +561,7 @@ export function AccountsPage() {
         try {
             const nextRuntime = await accountOperationsApi.startBot(selectedAccount.accountId);
             await refreshAccounts();
+            await loadReadinessOverview();
             setBotRuntime(nextRuntime);
             setBotStatus("success");
             setBotMessage(`Đã bật bot cho ${selectedAccount.accountId}.`);
@@ -526,6 +582,7 @@ export function AccountsPage() {
         try {
             await accountOperationsApi.stopBot(selectedAccount.accountId);
             await refreshAccounts();
+            await loadReadinessOverview();
             setBotRuntime((currentRuntime) => ({ ...currentRuntime, running: false }));
             setBotStatus("success");
             setBotMessage(`Đã dừng bot cho ${selectedAccount.accountId}.`);
@@ -587,6 +644,75 @@ export function AccountsPage() {
                     <span>Có proxy cấu hình</span>
                 </article>
             </section>
+
+            <Panel
+                title="Account readiness board"
+                description={readinessMessage}
+                actions={
+                    <Button
+                        type="button"
+                        icon={<RefreshCcw size={16} aria-hidden="true" />}
+                        disabled={readinessStatus === "loading"}
+                        onClick={() => void loadReadinessOverview()}
+                    >
+                        {readinessStatus === "loading" ? "Đang tải readiness" : "Làm mới readiness"}
+                    </Button>
+                }
+            >
+                <div className="account-readiness-board" aria-label="Account readiness board">
+                    {readinessStatus === "error" ? <div className="validation-danger">{readinessMessage}</div> : null}
+                    {readinessAccounts.length ? (
+                        readinessAccounts.map((account) => {
+                            const selected = account.accountId === selectedAccountId;
+                            const displayName = account.displayName || account.ownId || account.accountId;
+                            const zaloToolCount = account.connectionStatus?.zaloToolCount ?? 0;
+                            const payosToolCount = account.connectionStatus?.payos ? account.connectionStatus.payosToolCount ?? 0 : 0;
+
+                            return (
+                                <article
+                                    key={account.accountId}
+                                    className={`account-readiness-card${selected ? " active" : ""}`}
+                                >
+                                    <header>
+                                        <div>
+                                            <strong>{displayName}</strong>
+                                            <span>{account.ownId || account.accountId}</span>
+                                        </div>
+                                        <Badge tone={readinessConditionTone(account)}>{readinessConditionLabel(account)}</Badge>
+                                    </header>
+                                    <div className="account-readiness-metrics" aria-label={`${displayName} readiness`}>
+                                        <span>
+                                            <strong>{account.friendsTotal ?? 0} bạn bè</strong>
+                                            <small>Snapshot</small>
+                                        </span>
+                                        <span>
+                                            <strong>{account.groupsTotal ?? 0} nhóm</strong>
+                                            <small>Snapshot</small>
+                                        </span>
+                                    </div>
+                                    <div className="account-readiness-chips">
+                                        <span>Zalo MCP {zaloToolCount}</span>
+                                        <span>PayOS MCP {payosToolCount}</span>
+                                    </div>
+                                    <p className={account.bot?.running ? "account-readiness-good" : "account-readiness-muted"}>
+                                        {readinessBotLabel(account)}
+                                    </p>
+                                    <p className="account-readiness-condition">
+                                        {account.accountCondition?.message || "Chưa kiểm tra"}
+                                    </p>
+                                    <Button type="button" variant="ghost" onClick={() => selectAccount(account.accountId)}>
+                                        Xem {displayName}
+                                    </Button>
+                                </article>
+                            );
+                        })
+                    ) : readinessStatus === "loading" ? (
+                        <div className="account-state">Đang tải readiness tài khoản...</div>
+                    ) : (
+                        <div className="account-state">Chưa có dữ liệu readiness tài khoản.</div>
+                    )}
+                </div>
+            </Panel>
 
             <section className="accounts-layout" aria-label="Account Operations Hub">
                 <section className="accounts-column accounts-list-column" aria-label="Danh sách tài khoản">

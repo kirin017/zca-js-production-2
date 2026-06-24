@@ -3,6 +3,30 @@
 This file satisfies the local frontend audit skill requirement. Current guidance is kept in this file and
 `docs/DESIGN_SYSTEM_NOTES.md`; superseded frontend reports were moved to `docs/archive/legacy-reports/`.
 
+## UI Next Account Readiness Board Addendum
+
+Date: 2026-06-24
+
+Requested scope: continue moving legacy account-management overview capabilities into `/ui-next` so operators can
+check all accounts without opening the old Account Manager board.
+
+Current state:
+
+- Legacy `/ui` has an account overview board backed by `GET /ui/accounts/manage`.
+- The board shows online/offline state, snapshot friend/group counts, account condition, Zalo MCP, PayOS MCP, and bot
+  runtime at a glance.
+- `/ui-next` Account Operations already has list/detail/snapshot/proxy/bot workflows, but the team-level readiness
+  board was still missing.
+
+Implementation direction:
+
+- Add a typed overview API wrapper for `GET /ui/accounts/manage`.
+- Load the overview when Account Operations opens and expose an explicit refresh action.
+- Render one responsive readiness card per account with status badge, snapshot counts, MCP chips, bot state, and
+  account condition.
+- Allow selecting an account from the readiness board without triggering destructive operations.
+- Verify responsive layout at 1440x900, 768x1024, and 390x844 with no horizontal overflow or console errors.
+
 ## UI Next Account Friend Removal Addendum
 
 Date: 2026-06-24

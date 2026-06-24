@@ -95,6 +95,36 @@ export type ManagedAccountDetail = {
     botLogs?: ManagedBotLog[];
 };
 
+export type ManagedAccountConnectionStatus = {
+    zalo?: boolean;
+    mcp?: boolean;
+    mcpToolCount?: number;
+    zaloToolCount?: number;
+    payos?: boolean;
+    payosToolCount?: number;
+};
+
+export type ManagedAccountOverview = {
+    accountId: string;
+    active?: boolean;
+    hasStoredCredentials?: boolean;
+    ownId?: string;
+    displayName?: string;
+    ip?: string;
+    proxyUrl?: string | null;
+    loginAt?: string;
+    friendsTotal?: number;
+    groupsTotal?: number;
+    connectionStatus?: ManagedAccountConnectionStatus;
+    bot?: ManagedBotStatus | null;
+    accountCondition?: ManagedAccountStatus;
+};
+
+export type ManagedAccountOverviewResponse = {
+    accounts?: ManagedAccountOverview[];
+    proxies?: ProxyEntry[];
+};
+
 export type SyncAccountInput = {
     source: ManagedAccountSyncSource;
     targets: ManagedAccountSyncTarget[];
@@ -153,6 +183,7 @@ export function buildAccountExportUrl(accountId: string, target: AccountExportTa
 }
 
 export const accountOperationsApi = {
+    listOverview: () => apiRequest<ManagedAccountOverviewResponse>("/ui/accounts/manage"),
     listProxies: () => apiRequest<ProxyEntry[]>("/proxies"),
     addProxy: (input: AddProxyInput) =>
         apiRequest<ProxyEntry>("/proxies", {

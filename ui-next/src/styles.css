@@ -521,6 +521,95 @@ textarea {
     color: var(--muted);
 }
 
+.account-readiness-board {
+    display: grid;
+    min-width: 0;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 10px;
+}
+
+.account-readiness-card {
+    display: grid;
+    min-width: 0;
+    gap: 10px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: rgba(22, 32, 51, 0.72);
+    padding: 12px;
+}
+
+.account-readiness-card.active {
+    border-color: var(--primary);
+    background: rgba(56, 189, 248, 0.1);
+}
+
+.account-readiness-card header,
+.account-readiness-metrics,
+.account-readiness-chips {
+    display: flex;
+    min-width: 0;
+    gap: 8px;
+}
+
+.account-readiness-card header {
+    align-items: flex-start;
+    justify-content: space-between;
+}
+
+.account-readiness-card header > div,
+.account-readiness-metrics span {
+    display: grid;
+    min-width: 0;
+    gap: 3px;
+}
+
+.account-readiness-card strong,
+.account-readiness-card span,
+.account-readiness-card p,
+.account-readiness-card small {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.account-readiness-card header > div > span,
+.account-readiness-card small,
+.account-readiness-muted,
+.account-readiness-condition {
+    color: var(--muted);
+}
+
+.account-readiness-metrics {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.account-readiness-metrics span {
+    flex: 1 1 0;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 10px;
+}
+
+.account-readiness-chips {
+    flex-wrap: wrap;
+}
+
+.account-readiness-chips span {
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    color: var(--info);
+    font-size: 12px;
+    padding: 4px 8px;
+}
+
+.account-readiness-good {
+    color: var(--accent);
+}
+
+.account-readiness-card p {
+    margin: 0;
+}
+
 .account-confirm-panel,
 .account-qr-panel {
     min-width: 0;
@@ -3060,6 +3149,15 @@ textarea {
     .account-bot-actions .ui-button,
     .account-proxy-actions .ui-button,
     .account-proxy-form .ui-button {
+        width: 100%;
+    }
+
+    .account-readiness-board,
+    .account-readiness-metrics {
+        grid-template-columns: 1fr;
+    }
+
+    .account-readiness-card .ui-button {
         width: 100%;
     }
 

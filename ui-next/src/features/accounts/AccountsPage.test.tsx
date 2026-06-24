@@ -91,6 +91,69 @@ describe("AccountsPage", () => {
         expect(screen.getByText("http://proxy.local:8080")).toBeInTheDocument();
     });
 
+    it("loads the legacy account readiness overview inside ui-next", async () => {
+        const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+            const url = String(input);
+            if (url === "/accounts") return ok(accounts);
+            if (url === "/proxies") return ok([]);
+            if (url === "/ui/accounts/manage") {
+                return ok({
+                    accounts: [
+                        {
+                            accountId: "bot-active",
+                            displayName: "Bot Active",
+                            active: true,
+                            ownId: "111",
+                            proxyUrl: "http://proxy.local:8080",
+                            friendsTotal: 12,
+                            groupsTotal: 4,
+                            connectionStatus: {
+                                zaloToolCount: 7,
+                                payos: true,
+                                payosToolCount: 2,
+                            },
+                            bot: { running: true, processedMessages: 9 },
+                            accountCondition: {
+                                ok: true,
+                                message: "Tài khoản hoạt động bình thường",
+                                checkedAt: "2026-06-24T04:00:00.000Z",
+                            },
+                        },
+                        {
+                            accountId: "bot-offline",
+                            displayName: "Bot Offline",
+                            active: false,
+                            ownId: "222",
+                            friendsTotal: 0,
+                            groupsTotal: 0,
+                            connectionStatus: { zaloToolCount: 0, payos: false, payosToolCount: 0 },
+                            bot: { running: false },
+                            accountCondition: {
+                                ok: false,
+                                message: "Offline",
+                                checkedAt: "2026-06-24T03:00:00.000Z",
+                            },
+                        },
+                    ],
+                    proxies: [],
+                });
+            }
+            return ok([]);
+        });
+        vi.stubGlobal("fetch", fetchMock);
+
+        renderAccountsPage();
+
+        expect(await screen.findByRole("heading", { name: "Account readiness board" })).toBeInTheDocument();
+        expect(screen.getByText("12 bạn bè")).toBeInTheDocument();
+        expect(screen.getByText("4 nhóm")).toBeInTheDocument();
+        expect(screen.getByText("Zalo MCP 7")).toBeInTheDocument();
+        expect(screen.getByText("PayOS MCP 2")).toBeInTheDocument();
+        expect(screen.getByText("Bot đang chạy · 9 phản hồi")).toBeInTheDocument();
+        expect(screen.getByText("Cần QR lại")).toBeInTheDocument();
+        expect(screen.getByText("Tài khoản hoạt động bình thường")).toBeInTheDocument();
+    });
+
     it("filters and searches accounts", async () => {
         vi.stubGlobal("fetch", vi.fn(async () => ok(accounts)));
         const user = userEvent.setup();
