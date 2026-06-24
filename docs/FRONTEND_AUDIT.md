@@ -3,6 +3,29 @@
 This file satisfies the local frontend audit skill requirement. Current guidance is kept in this file and
 `docs/DESIGN_SYSTEM_NOTES.md`; superseded frontend reports were moved to `docs/archive/legacy-reports/`.
 
+## UI Next Proxy Shortcut Addendum
+
+Date: 2026-06-24
+
+Requested scope: continue removing confusing legacy/setup gaps from `/ui-next` so operators can reach proxy settings
+from the app shell without returning to the old UI.
+
+Current state:
+
+- The left account rail shows a persistent `Proxy & thiết lập` button.
+- The Account Operations page already contains the full proxy workflow for saved proxies, applying/removing proxy, and
+  QR login proxy selection.
+- The shell shortcut was a dead button, so operators could click it and see no change.
+
+Implementation direction:
+
+- Make the shell shortcut route to the `Tài khoản` module.
+- Add a stable focus target to the `Proxy tài khoản` panel.
+- After route change, scroll and focus the proxy panel without triggering proxy apply/delete requests.
+- Preserve existing button, panel, and account-page visual patterns.
+- Verify desktop/tablet/mobile layout, focus visibility, no horizontal overflow, no console warnings/errors, and no
+  mutating proxy request from the shortcut.
+
 ## UI Next Messages CRM Save Addendum
 
 Date: 2026-06-24

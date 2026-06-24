@@ -4,15 +4,23 @@ export function Panel({
     title,
     description,
     actions,
+    id,
+    className,
+    tabIndex,
     children,
 }: {
     title?: string;
     description?: string;
     actions?: ReactNode;
+    id?: string;
+    className?: string;
+    tabIndex?: number;
     children: ReactNode;
 }) {
+    const panelClassName = ["ui-panel", className].filter(Boolean).join(" ");
+
     return (
-        <section className="ui-panel">
+        <section id={id} className={panelClassName} tabIndex={tabIndex}>
             {title || description || actions ? (
                 <header className="ui-panel-header">
                     <div>

@@ -47,7 +47,10 @@ describe("App account shell", () => {
     });
 
     it("directs empty-account startup to the QR login panel in ui-next", async () => {
-        vi.stubGlobal("fetch", vi.fn(async () => ok([])));
+        vi.stubGlobal(
+            "fetch",
+            vi.fn(async () => ok([])),
+        );
 
         render(<App />);
 
@@ -67,9 +70,7 @@ describe("App account shell", () => {
                             paths: {
                                 "/api/{accountId}/{method}": {
                                     post: {
-                                        parameters: [
-                                            { name: "method", schema: { enum: ["getOwnId", "sendMessage"] } },
-                                        ],
+                                        parameters: [{ name: "method", schema: { enum: ["getOwnId", "sendMessage"] } }],
                                     },
                                 },
                             },
@@ -122,7 +123,10 @@ describe("App account shell", () => {
     });
 
     it("opens the account operations hub instead of the legacy placeholder", async () => {
-        vi.stubGlobal("fetch", vi.fn(async () => ok(accounts)));
+        vi.stubGlobal(
+            "fetch",
+            vi.fn(async () => ok(accounts)),
+        );
         const user = userEvent.setup();
         render(<App />);
 
@@ -130,5 +134,31 @@ describe("App account shell", () => {
 
         expect(await screen.findByRole("heading", { name: "Account Operations Hub" })).toBeInTheDocument();
         expect(screen.queryByRole("heading", { name: "Module đang được chuẩn bị" })).not.toBeInTheDocument();
+    });
+
+    it("opens account proxy settings from the shell proxy shortcut", async () => {
+        const scrollIntoView = vi.fn();
+        Element.prototype.scrollIntoView = scrollIntoView;
+        vi.stubGlobal(
+            "fetch",
+            vi.fn(async (input: RequestInfo | URL) => {
+                const url = String(input);
+                if (url === "/accounts") return ok(accounts);
+                if (url === "/proxies") {
+                    return ok([{ id: "proxy-main", label: "Proxy Main", url: "http://proxy.main:8080" }]);
+                }
+                if (url === "/ui/accounts/manage") return ok({ accounts: [], proxies: [] });
+                return ok([]);
+            }),
+        );
+        const user = userEvent.setup();
+        render(<App />);
+
+        await user.click(screen.getByRole("button", { name: "Proxy & thiết lập" }));
+
+        expect(await screen.findByRole("heading", { name: "Account Operations Hub" })).toBeInTheDocument();
+        expect(screen.getByRole("heading", { name: "Proxy tài khoản" })).toBeInTheDocument();
+        await waitFor(() => expect(scrollIntoView).toHaveBeenCalled());
+        expect(screen.queryByRole("link", { name: /Mở trong UI cũ/i })).not.toBeInTheDocument();
     });
 });

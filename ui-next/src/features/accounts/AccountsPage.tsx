@@ -666,7 +666,9 @@ export function AccountsPage() {
                             const selected = account.accountId === selectedAccountId;
                             const displayName = account.displayName || account.ownId || account.accountId;
                             const zaloToolCount = account.connectionStatus?.zaloToolCount ?? 0;
-                            const payosToolCount = account.connectionStatus?.payos ? account.connectionStatus.payosToolCount ?? 0 : 0;
+                            const payosToolCount = account.connectionStatus?.payos
+                                ? (account.connectionStatus.payosToolCount ?? 0)
+                                : 0;
 
                             return (
                                 <article
@@ -678,7 +680,9 @@ export function AccountsPage() {
                                             <strong>{displayName}</strong>
                                             <span>{account.ownId || account.accountId}</span>
                                         </div>
-                                        <Badge tone={readinessConditionTone(account)}>{readinessConditionLabel(account)}</Badge>
+                                        <Badge tone={readinessConditionTone(account)}>
+                                            {readinessConditionLabel(account)}
+                                        </Badge>
                                     </header>
                                     <div className="account-readiness-metrics" aria-label={`${displayName} readiness`}>
                                         <span>
@@ -694,13 +698,21 @@ export function AccountsPage() {
                                         <span>Zalo MCP {zaloToolCount}</span>
                                         <span>PayOS MCP {payosToolCount}</span>
                                     </div>
-                                    <p className={account.bot?.running ? "account-readiness-good" : "account-readiness-muted"}>
+                                    <p
+                                        className={
+                                            account.bot?.running ? "account-readiness-good" : "account-readiness-muted"
+                                        }
+                                    >
                                         {readinessBotLabel(account)}
                                     </p>
                                     <p className="account-readiness-condition">
                                         {account.accountCondition?.message || "Chưa kiểm tra"}
                                     </p>
-                                    <Button type="button" variant="ghost" onClick={() => selectAccount(account.accountId)}>
+                                    <Button
+                                        type="button"
+                                        variant="ghost"
+                                        onClick={() => selectAccount(account.accountId)}
+                                    >
                                         Xem {displayName}
                                     </Button>
                                 </article>
@@ -723,7 +735,10 @@ export function AccountsPage() {
                         onProxyUrlChange={setNewLoginProxyUrl}
                         onDone={(result) => void handleNewQrLoginDone(result)}
                     />
-                    <Panel title="Danh sách tài khoản" description={`${visibleAccounts.length} tài khoản trong bộ lọc.`}>
+                    <Panel
+                        title="Danh sách tài khoản"
+                        description={`${visibleAccounts.length} tài khoản trong bộ lọc.`}
+                    >
                         <div className="form-stack">
                             {status === "loading" ? <div className="account-state">Đang tải tài khoản...</div> : null}
                             {status === "error" ? (
@@ -786,7 +801,9 @@ export function AccountsPage() {
                 <section className="accounts-column accounts-detail-column" aria-label="Chi tiết và thao tác tài khoản">
                     <Panel
                         title={selectedAccount ? accountDisplayName(selectedAccount) : "Chưa chọn tài khoản"}
-                        description={selectedAccount ? selectedAccount.accountId : "Chọn một tài khoản để xem chi tiết."}
+                        description={
+                            selectedAccount ? selectedAccount.accountId : "Chọn một tài khoản để xem chi tiết."
+                        }
                     >
                         {selectedAccount ? (
                             <div className="account-detail-grid">
@@ -802,7 +819,9 @@ export function AccountsPage() {
                                 <strong>{formatTime(selectedAccount.loginAt)}</strong>
                                 <span>Lưu đăng nhập</span>
                                 <strong>
-                                    {selectedAccount.hasStoredCredentials ? formatTime(selectedAccount.storedLoginAt) : "Không"}
+                                    {selectedAccount.hasStoredCredentials
+                                        ? formatTime(selectedAccount.storedLoginAt)
+                                        : "Không"}
                                 </strong>
                             </div>
                         ) : (
@@ -846,8 +865,8 @@ export function AccountsPage() {
                             {pendingRemoveId ? (
                                 <div className="validation-danger account-confirm-panel">
                                     <p>
-                                        Xóa tài khoản sẽ gỡ runtime session, stored credentials, và snapshot nếu backend tìm
-                                        thấy.
+                                        Xóa tài khoản sẽ gỡ runtime session, stored credentials, và snapshot nếu backend
+                                        tìm thấy.
                                     </p>
                                     <Button
                                         type="button"
@@ -948,15 +967,21 @@ export function AccountsPage() {
                                             </strong>
                                             <small>
                                                 {formatTime(previewSnapshot.friends?.syncedAt)}
-                                                {previewSnapshot.friends?.source ? ` · ${previewSnapshot.friends.source}` : ""}
+                                                {previewSnapshot.friends?.source
+                                                    ? ` · ${previewSnapshot.friends.source}`
+                                                    : ""}
                                             </small>
                                         </article>
                                         <article>
                                             <span>Nhóm</span>
-                                            <strong>{previewSnapshot.groups?.total ?? previewGroups.length} nhóm đã lưu</strong>
+                                            <strong>
+                                                {previewSnapshot.groups?.total ?? previewGroups.length} nhóm đã lưu
+                                            </strong>
                                             <small>
                                                 {formatTime(previewSnapshot.groups?.syncedAt)}
-                                                {previewSnapshot.groups?.source ? ` · ${previewSnapshot.groups.source}` : ""}
+                                                {previewSnapshot.groups?.source
+                                                    ? ` · ${previewSnapshot.groups.source}`
+                                                    : ""}
                                             </small>
                                         </article>
                                     </div>
@@ -1007,17 +1032,25 @@ export function AccountsPage() {
                                                         <article key={friend.userId} className="account-snapshot-row">
                                                             <div className="account-snapshot-row-main">
                                                                 <strong>{label}</strong>
-                                                                <span>{friend.username || friend.status || friend.userId}</span>
+                                                                <span>
+                                                                    {friend.username || friend.status || friend.userId}
+                                                                </span>
                                                             </div>
                                                             <Button
                                                                 type="button"
                                                                 variant="danger"
                                                                 icon={<UserMinus size={16} aria-hidden="true" />}
-                                                                disabled={!selectedAccount?.active || friendRemoveStatus === "loading"}
+                                                                disabled={
+                                                                    !selectedAccount?.active ||
+                                                                    friendRemoveStatus === "loading"
+                                                                }
                                                                 onClick={() => {
                                                                     setFriendRemoveStatus("idle");
                                                                     setFriendRemoveMessage(undefined);
-                                                                    setPendingRemoveFriend({ friendId: friend.userId, label });
+                                                                    setPendingRemoveFriend({
+                                                                        friendId: friend.userId,
+                                                                        label,
+                                                                    });
                                                                 }}
                                                             >
                                                                 Loại bạn {label}
@@ -1065,7 +1098,11 @@ export function AccountsPage() {
                                     }`}
                                     href={
                                         selectedAccount
-                                            ? buildAccountExportUrl(selectedAccount.accountId, option.target, option.format)
+                                            ? buildAccountExportUrl(
+                                                  selectedAccount.accountId,
+                                                  option.target,
+                                                  option.format,
+                                              )
                                             : "#"
                                     }
                                     aria-disabled={!selectedAccount}
@@ -1169,9 +1206,14 @@ export function AccountsPage() {
                     </Panel>
 
                     <Panel
+                        id="account-proxy-panel"
+                        className="account-proxy-target"
+                        tabIndex={-1}
                         title="Proxy tài khoản"
                         description={proxyMessage}
-                        actions={<Badge tone={proxyStatus === "error" ? "danger" : "neutral"}>{proxies.length} proxy</Badge>}
+                        actions={
+                            <Badge tone={proxyStatus === "error" ? "danger" : "neutral"}>{proxies.length} proxy</Badge>
+                        }
                     >
                         <div className="form-stack account-proxy-panel">
                             <label>
@@ -1254,7 +1296,10 @@ export function AccountsPage() {
                                 </label>
                                 <label>
                                     Tên proxy
-                                    <input value={newProxyLabel} onChange={(event) => setNewProxyLabel(event.target.value)} />
+                                    <input
+                                        value={newProxyLabel}
+                                        onChange={(event) => setNewProxyLabel(event.target.value)}
+                                    />
                                 </label>
                                 <Button
                                     type="button"

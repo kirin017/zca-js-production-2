@@ -873,6 +873,12 @@ textarea {
     gap: 8px;
 }
 
+.account-proxy-target:focus {
+    outline: 2px solid var(--primary);
+    outline-offset: 4px;
+    border-radius: 8px;
+}
+
 .account-proxy-row {
     display: grid;
     min-width: 0;

@@ -4,6 +4,63 @@ Current source of truth: use the latest dated section first. Older sections are 
 browser evidence has been moved to `docs/archive/frontend-qa-legacy/` so `docs/frontend-qa/` can hold only current QA
 artifacts.
 
+## UI Next Proxy Shortcut
+
+Date: 2026-06-24
+
+## Request Summary
+
+Continue integrating legacy/setup functionality into `/ui-next` by making the shell `Proxy & thiết lập` shortcut open
+the actual proxy workflow in Account Operations.
+
+## Implementation Summary
+
+- The shell proxy shortcut now switches to the `Tài khoản` route.
+- Added a stable `account-proxy-panel` focus target around the `Proxy tài khoản` panel.
+- The shortcut scrolls and focuses the proxy panel after route render.
+- Added a visible focus outline for the proxy target.
+- Added an App shell regression test proving the shortcut opens Account Operations and does not show the old UI link.
+
+## Files Changed
+
+- `ui-next/src/app/App.test.tsx`
+- `ui-next/src/app/shell/AppShell.tsx`
+- `ui-next/src/features/accounts/AccountsPage.tsx`
+- `ui-next/src/shared/ui/Panel.tsx`
+- `ui-next/src/styles.css`
+- `docs/FRONTEND_AUDIT.md`
+- `docs/FRONTEND_FINAL_REPORT.md`
+- `docs/frontend-qa/ui-next-proxy-shortcut-desktop-1440.png`
+- `docs/frontend-qa/ui-next-proxy-shortcut-tablet-768.png`
+- `docs/frontend-qa/ui-next-proxy-shortcut-mobile-390.png`
+
+## Validation Status
+
+- TDD failed first because clicking `Proxy & thiết lập` kept the app on Campaigns.
+- Focused App shell tests passed with 1 file and 6 tests.
+- Focused Account page tests passed with 1 file and 11 tests.
+- Full UI Next tests passed with 29 files and 196 tests.
+- `npm --prefix ui-next run build` passed, including UI Next typecheck.
+- `bun run lint` passed.
+- `bun run build:esm` passed.
+- `bun run build` passed.
+- Browser QA passed at 1440x900, 768x1024, and 390x844 against `http://localhost:3324/ui-next`.
+
+## Browser QA Evidence
+
+- Route checked: `http://localhost:3324/ui-next?qa=proxy-shortcut-2026-06-24-v2`.
+- Clicked `Proxy & thiết lập`, verified active nav changed to `Tài khoản`, the proxy panel was focused, no proxy write
+  request was made, no horizontal overflow appeared, and console warnings/errors were zero.
+- Screenshot evidence:
+  - `docs/frontend-qa/ui-next-proxy-shortcut-desktop-1440.png`
+  - `docs/frontend-qa/ui-next-proxy-shortcut-tablet-768.png`
+  - `docs/frontend-qa/ui-next-proxy-shortcut-mobile-390.png`
+
+## Known Limitations
+
+- The shortcut is navigation-only; applying, removing, adding, or deleting proxies still requires the existing explicit
+  buttons in Account Operations.
+
 ## UI Next Messages CRM Save
 
 Date: 2026-06-24

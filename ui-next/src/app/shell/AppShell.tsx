@@ -11,6 +11,8 @@ type AppShellProps = {
     children: ReactNode;
 };
 
+const ACCOUNT_PROXY_PANEL_ID = "account-proxy-panel";
+
 function accountLabel(account?: AccountSummary) {
     return account?.displayName || account?.accountId || "Chưa chọn";
 }
@@ -53,11 +55,24 @@ function accountStatusMessage(
     return "Chọn một tài khoản để chạy thao tác.";
 }
 
+function focusProxyPanel() {
+    window.setTimeout(() => {
+        const panel = document.getElementById(ACCOUNT_PROXY_PANEL_ID);
+        panel?.scrollIntoView({ block: "start" });
+        if (panel instanceof HTMLElement) panel.focus({ preventScroll: true });
+    }, 0);
+}
+
 export function AppShell({ activeRoute, onRouteChange, children }: AppShellProps) {
     const { accounts, selectedAccount, selectedAccountId, status, error, selectAccount, refreshAccounts } =
         useAccountContext();
     const statusTone = accountStatusTone(status, accounts);
     const statusMessage = accountStatusMessage(status, accounts, selectedAccount, error);
+
+    function openProxySettings() {
+        onRouteChange("accounts");
+        focusProxyPanel();
+    }
 
     return (
         <div className="app-shell">
@@ -73,7 +88,9 @@ export function AppShell({ activeRoute, onRouteChange, children }: AppShellProps
                     <span className="rail-label">Tài khoản đang chọn</span>
                     <strong>{selectedAccount ? "Đã chọn" : "Chưa chọn"}</strong>
                     <span className="rail-muted">
-                        {selectedAccount ? `${accountLabel(selectedAccount)} · ${selectedAccount.accountId}` : statusMessage}
+                        {selectedAccount
+                            ? `${accountLabel(selectedAccount)} · ${selectedAccount.accountId}`
+                            : statusMessage}
                     </span>
                     {selectedAccount ? (
                         <div className="account-selected-meta">
@@ -105,12 +122,16 @@ export function AppShell({ activeRoute, onRouteChange, children }: AppShellProps
                         </div>
                     ) : null}
                     {status === "success" && accounts.length === 0 ? (
-                        <div className="account-state">Dùng QR đăng nhập trong tab Tài khoản để thêm tài khoản mới.</div>
+                        <div className="account-state">
+                            Dùng QR đăng nhập trong tab Tài khoản để thêm tài khoản mới.
+                        </div>
                     ) : null}
                     {accounts.map((account) => (
                         <button
                             key={account.accountId}
-                            className={account.accountId === selectedAccountId ? "account-button active" : "account-button"}
+                            className={
+                                account.accountId === selectedAccountId ? "account-button active" : "account-button"
+                            }
                             type="button"
                             onClick={() => selectAccount(account.accountId)}
                         >
@@ -122,7 +143,7 @@ export function AppShell({ activeRoute, onRouteChange, children }: AppShellProps
                         </button>
                     ))}
                 </div>
-                <button className="rail-action" type="button">
+                <button className="rail-action" type="button" onClick={openProxySettings}>
                     <Settings size={16} aria-hidden="true" />
                     Proxy & thiết lập
                 </button>
