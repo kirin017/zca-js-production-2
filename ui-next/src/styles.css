@@ -768,6 +768,12 @@ textarea {
     pointer-events: none;
 }
 
+.group-member-export-link {
+    padding: 0 12px;
+    white-space: nowrap;
+    text-decoration: none;
+}
+
 .account-bot-panel,
 .account-bot-metrics,
 .account-bot-log-list,
@@ -3252,7 +3258,8 @@ textarea {
     .account-filter-row .ui-button,
     .account-bot-actions .ui-button,
     .account-proxy-actions .ui-button,
-    .account-proxy-form .ui-button {
+    .account-proxy-form .ui-button,
+    .group-member-export-link {
         width: 100%;
     }
 

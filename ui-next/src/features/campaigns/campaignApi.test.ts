@@ -961,6 +961,16 @@ describe("campaignApi", () => {
         );
     });
 
+    it("builds the scanned group member CSV export URL without fetching JSON", () => {
+        expect(campaignApi.groupMembersCsvUrl()).toBe("/phase1/group-members.csv");
+        expect(campaignApi.groupMembersCsvUrl("group/abc")).toBe(
+            "/phase1/group-members.csv?group_id=group%2Fabc",
+        );
+        expect(campaignApi.groupMembersCsvUrl("  group abc  ")).toBe(
+            "/phase1/group-members.csv?group_id=group+abc",
+        );
+    });
+
     it("updates a group candidate score through the existing score route", async () => {
         const fetchMock = vi.fn(
             async () =>

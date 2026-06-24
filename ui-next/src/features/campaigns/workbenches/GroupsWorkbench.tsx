@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ListChecks, RefreshCcw, SearchCheck, UploadCloud } from "lucide-react";
+import { Download, ListChecks, RefreshCcw, SearchCheck, UploadCloud } from "lucide-react";
 import { ApiError } from "../../../shared/api/client";
 import { Badge, Button, Panel, TableWrap } from "../../../shared/ui";
 import { campaignApi } from "../campaignApi";
@@ -384,6 +384,7 @@ export function GroupsWorkbench({ onOpenQueueReview }: GroupsWorkbenchProps) {
                 .includes(search);
         })
         .sort((a, b) => String(b.updated_at || "").localeCompare(String(a.updated_at || "")));
+    const memberExportUrl = campaignApi.groupMembersCsvUrl(memberGroupId.trim() || undefined);
 
     return (
         <section className="workbench-grid">
@@ -657,6 +658,12 @@ export function GroupsWorkbench({ onOpenQueueReview }: GroupsWorkbenchProps) {
                         <Button icon={<RefreshCcw size={16} />} onClick={() => void loadMembers()} disabled={busy}>
                             Tải thành viên
                         </Button>
+                        <a className="ui-button ui-button-secondary group-member-export-link" href={memberExportUrl} download>
+                            <span className="ui-button-icon">
+                                <Download size={16} aria-hidden="true" />
+                            </span>
+                            <span>Tải CSV thành viên</span>
+                        </a>
                         <Badge tone="neutral">{memberMessage}</Badge>
                         <Badge tone={visibleMembers.length ? "info" : "neutral"}>
                             Hiển thị {visibleMembers.length} thành viên

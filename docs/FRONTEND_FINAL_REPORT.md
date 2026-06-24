@@ -4,6 +4,63 @@ Current source of truth: use the latest dated section first. Older sections are 
 browser evidence has been moved to `docs/archive/frontend-qa-legacy/` so `docs/frontend-qa/` can hold only current QA
 artifacts.
 
+## UI Next Group Member CSV Export
+
+Date: 2026-06-24
+
+## Request Summary
+
+Continue integrating legacy Campaign group operations into `/ui-next` by exposing the scanned-member CSV export.
+
+## Implementation Summary
+
+-   Added a pure `groupMembersCsvUrl` helper for `/phase1/group-members.csv` with optional encoded `group_id`.
+-   Added `Tải CSV thành viên` to the `Nhóm` workbench beside the scanned-member load action.
+-   Styled the export link like the existing button controls, including explicit padding and mobile full-width behavior.
+-   Kept the export as a link only; render/QA did not fetch CSV, enqueue actions, or call mutation routes.
+
+## Files Changed
+
+-   `ui-next/src/features/campaigns/campaignApi.ts`
+-   `ui-next/src/features/campaigns/campaignApi.test.ts`
+-   `ui-next/src/features/campaigns/workbenches/GroupsWorkbench.tsx`
+-   `ui-next/src/features/campaigns/workbenches/GroupsWorkbench.test.tsx`
+-   `ui-next/src/styles.css`
+-   `docs/FRONTEND_AUDIT.md`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+-   `docs/frontend-qa/ui-next-group-member-export-desktop-1440.png`
+-   `docs/frontend-qa/ui-next-group-member-export-tablet-768.png`
+-   `docs/frontend-qa/ui-next-group-member-export-mobile-390.png`
+
+## Validation Status
+
+-   TDD failed first because `campaignApi.groupMembersCsvUrl` did not exist.
+-   TDD failed first because `GroupsWorkbench` had no `Tải CSV thành viên` link.
+-   Focused CSV API and workbench tests passed.
+-   Full UI Next tests passed with 30 files and 220 tests.
+-   `npm --prefix ui-next run build` passed, including UI Next typecheck.
+-   `bun run build` passed.
+-   `bun run lint` passed.
+-   `GET http://localhost:3324/ui-next` returned 200.
+
+## Browser QA Evidence
+
+-   Route checked: `http://localhost:3324/ui-next`.
+-   Playwright route-mocked accounts, source groups, target groups, group candidates, group progress, and group members.
+-   Browser QA selected the `Nhóm` goal, filled `Nhóm đã quét` with `group/abc`, and verified the export href:
+    `/phase1/group-members.csv?group_id=group%2Fabc`.
+-   No CSV fetch, queue mutation, or Zalo action occurred during render QA.
+-   Desktop, tablet, and mobile checks rendered without console errors or page-level horizontal overflow.
+-   Screenshot evidence:
+    -   `docs/frontend-qa/ui-next-group-member-export-desktop-1440.png`
+    -   `docs/frontend-qa/ui-next-group-member-export-tablet-768.png`
+    -   `docs/frontend-qa/ui-next-group-member-export-mobile-390.png`
+
+## Known Limitations
+
+-   The link delegates the actual download to the browser and backend CSV route; QA verified URL generation and layout,
+    not file contents from a real data export.
+
 ## UI Next Invite Stats And Events
 
 Date: 2026-06-24

@@ -118,6 +118,12 @@ export const campaignApi = {
         return apiRequest<GroupMember[]>(`/phase1/group-members${query.size ? `?${query.toString()}` : ""}`);
     },
 
+    groupMembersCsvUrl: (groupId?: string) => {
+        const query = new URLSearchParams();
+        if (groupId?.trim()) query.set("group_id", groupId.trim());
+        return `/phase1/group-members.csv${query.size ? `?${query.toString()}` : ""}`;
+    },
+
     scoreGroupCandidate: (groupId: string, body: GroupCandidateScoreRequest) =>
         apiRequest<GroupCandidate>(`/phase1/group-candidates/${encodeURIComponent(groupId)}/score`, {
             method: "POST",

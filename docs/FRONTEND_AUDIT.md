@@ -3,6 +3,25 @@
 This file satisfies the local frontend audit skill requirement. Current guidance is kept in this file and
 `docs/DESIGN_SYSTEM_NOTES.md`; superseded frontend reports were moved to `docs/archive/legacy-reports/`.
 
+## UI Next Group Member CSV Export Addendum
+
+Date: 2026-06-24
+
+Requested scope: continue integrating legacy Campaign group operations into `/ui-next` so ops can export scanned group
+members for review before invite, friend request, or direct-message workflows.
+
+Current state:
+
+-   Legacy `/ui` exposes `GET /phase1/group-members.csv` with an optional `group_id` filter.
+-   `/ui-next` can load scanned group members and enrich gender, but it did not expose the CSV export route.
+-   Export should be a download link only; rendering the workbench must not fetch CSV or mutate queue state.
+
+Implementation direction:
+
+-   Add a pure `groupMembersCsvUrl` helper that builds `/phase1/group-members.csv` with optional encoded `group_id`.
+-   Add `Tải CSV thành viên` beside `Tải thành viên` in `GroupsWorkbench`, using the current `Nhóm đã quét` filter.
+-   Keep the link responsive and styled like existing compact workflow controls.
+
 ## UI Next Invite Stats And Events Addendum
 
 Date: 2026-06-24
