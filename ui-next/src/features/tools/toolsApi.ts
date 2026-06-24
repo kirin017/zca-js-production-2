@@ -95,6 +95,7 @@ export type SharedToolDatasetInput = {
 export type SharedToolDataset = SharedToolDatasetInput & {
     id: string;
     publishedAt: string;
+    updatedAt?: string;
 };
 
 export type DeleteSharedToolDatasetResponse = {
@@ -131,5 +132,10 @@ export const toolsApi = {
     deleteSharedDataset: (id: string) =>
         apiRequest<DeleteSharedToolDatasetResponse>(`/ui/tools/datasets/${encodeURIComponent(id)}`, {
             method: "DELETE",
+        }),
+    renameSharedDataset: (id: string, title: string) =>
+        apiRequest<SharedToolDataset>(`/ui/tools/datasets/${encodeURIComponent(id)}`, {
+            method: "PATCH",
+            body: { title },
         }),
 };

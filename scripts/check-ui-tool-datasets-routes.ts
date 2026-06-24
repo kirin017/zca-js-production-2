@@ -43,6 +43,30 @@ try {
     assert.equal(json.data[0].title, "Khách SĐT");
     const publishedId = json.data[0].id;
 
+    response = await app.request(`/ui/tools/datasets/${encodeURIComponent(publishedId)}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ title: "Phone Leads Checked" }),
+    });
+    assert.equal(response.status, 200);
+    json = await response.json();
+    assert.equal(json.ok, true);
+    assert.equal(json.data.id, publishedId);
+    assert.equal(json.data.title, "Phone Leads Checked");
+    assert.equal(typeof json.data.updatedAt, "string");
+
+    response = await app.request("/ui/tools/datasets");
+    json = await response.json();
+    assert.equal(json.ok, true);
+    assert.equal(json.data[0].title, "Phone Leads Checked");
+
+    response = await app.request(`/ui/tools/datasets/${encodeURIComponent(publishedId)}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ title: "" }),
+    });
+    assert.equal(response.status, 400);
+
     response = await app.request(`/ui/tools/datasets/${encodeURIComponent(publishedId)}`, { method: "DELETE" });
     assert.equal(response.status, 200);
     json = await response.json();

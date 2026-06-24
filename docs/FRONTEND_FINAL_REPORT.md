@@ -6,6 +6,74 @@ artifacts.
 
 Date: 2026-06-23
 
+## UI Next Tools Shared Dataset Rename
+
+Date: 2026-06-24
+
+## Request Summary
+
+Continue the shared Tools dataset handoff by letting `/ui-next` rename published datasets in the server-backed review
+workspace so Marketing can label review batches clearly.
+
+## Implementation Summary
+
+- Added `PATCH /ui/tools/datasets/:id` for title-only shared dataset updates.
+- Added validation for empty titles and missing dataset ids.
+- Added `updatedAt` metadata for renamed shared datasets while preserving rows, columns, account metadata, and
+  `publishedAt`.
+- Added `toolsApi.renameSharedDataset()`.
+- Added a labeled `Shared dataset title` input and `Rename shared dataset` action to the active shared dataset preview.
+- Added responsive styling so the title input and rename button wrap cleanly on mobile.
+
+## Files Changed
+
+- `server/src/routes/tool-datasets.ts`
+- `scripts/check-ui-tool-datasets-routes.ts`
+- `ui-next/src/features/tools/ToolsPage.tsx`
+- `ui-next/src/features/tools/ToolsPage.test.tsx`
+- `ui-next/src/features/tools/toolsApi.ts`
+- `ui-next/src/features/tools/toolsApi.test.ts`
+- `ui-next/src/styles.css`
+- `docs/FRONTEND_AUDIT.md`
+- `docs/FRONTEND_FINAL_REPORT.md`
+- `docs/frontend-qa/ui-next-tools-shared-dataset-rename-desktop-1440.png`
+- `docs/frontend-qa/ui-next-tools-shared-dataset-rename-tablet-768.png`
+- `docs/frontend-qa/ui-next-tools-shared-dataset-rename-mobile-390.png`
+
+## Validation Status
+
+- TDD failed first because `PATCH /ui/tools/datasets/:id`, `toolsApi.renameSharedDataset`, and the UI title input/action
+  did not exist.
+- Focused Tools tests passed with 2 files and 20 tests.
+- Full `ui-next` tests passed with 29 files and 174 tests.
+- `node --experimental-strip-types scripts/check-ui-tool-datasets-routes.ts` passed and covered publish, rename,
+  persisted renamed title, empty-title 400, delete, missing-id delete 404, and invalid payload 400.
+- `npm --prefix ui-next run build` passed after fixing the mock type to include optional `updatedAt`.
+- `bun run lint` passed.
+- `bun run build` passed and regenerated `src/apis.ts`/`dist`.
+- The route check and lint were rerun after the root build and passed.
+- Temporary live server check on `http://127.0.0.1:3335/ui/tools/datasets` published a record, renamed it, and confirmed
+  `ListedTitle: Phone Leads Route Renamed`.
+- Browser QA passed at 1440x900, 768x1024, and 390x844 with no horizontal page overflow and no console warnings/errors.
+
+## Browser QA Evidence
+
+- Route checked on a temporary server: `http://127.0.0.1:3335/ui-next?qa=shared-dataset-rename-*` -> `API/Công cụ`.
+- The current Playwright browser context still had a stale page-level fetch mock for `/ui/tools/datasets`, so visual QA
+  used a page-local mock with the same list and patch response contract while the live PATCH route was verified
+  separately by shell.
+- Verified shared dataset refresh, title input, disabled rename before title change, enabled rename after typing, success
+  message, updated title in list/preview, and responsive wrapping.
+- Screenshot evidence:
+  - `docs/frontend-qa/ui-next-tools-shared-dataset-rename-desktop-1440.png`
+  - `docs/frontend-qa/ui-next-tools-shared-dataset-rename-tablet-768.png`
+  - `docs/frontend-qa/ui-next-tools-shared-dataset-rename-mobile-390.png`
+
+## Known Limitations
+
+- Shared dataset metadata can now be renamed, but row/cell editing is still intentionally out of scope for this review
+  workspace.
+
 ## UI Next Tools Shared Dataset Delete
 
 Date: 2026-06-24

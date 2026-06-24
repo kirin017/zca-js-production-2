@@ -330,6 +330,56 @@ describe("ToolsPage", () => {
         ).toBe(true);
     });
 
+    it("renames the selected shared dataset from the review panel", async () => {
+        let sharedDataset = {
+            id: "shared_dataset_1",
+            accountId: "phase1",
+            accountLabel: "Phase 1",
+            method: "phase1_phoneLeads",
+            title: "Khách SĐT",
+            createdAt: "2026-06-24T00:00:00.000Z",
+            publishedAt: "2026-06-24T00:01:00.000Z",
+            updatedAt: undefined as string | undefined,
+            columns: ["phone", "name"],
+            rows: [{ phone: "0901000001", name: "Lead One" }],
+        };
+        const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+            const url = String(input);
+            if (url === "/accounts") return ok([account]);
+            if (url === "/openapi.json") return raw(openApi);
+            if (url === "/method-status") return ok({ getAllGroups: { status: "ok" }, getOwnId: { status: "ok" } });
+            if (url === "/ui/mcp/status") return ok({ bot1: { connected: false, toolCount: 0 } });
+            if (url === "/ui/tools/datasets" && (!init || init.method === "GET")) return ok([sharedDataset]);
+            if (url === "/ui/tools/datasets/shared_dataset_1" && init?.method === "PATCH") {
+                expect(JSON.parse(String(init.body))).toEqual({ title: "Phone Leads Checked" });
+                sharedDataset = {
+                    ...sharedDataset,
+                    title: "Phone Leads Checked",
+                    updatedAt: "2026-06-24T00:02:00.000Z",
+                };
+                return ok(sharedDataset);
+            }
+            return ok([]);
+        });
+        vi.stubGlobal("fetch", fetchMock);
+
+        const user = userEvent.setup();
+        render(<App />);
+
+        await user.click(screen.getByRole("button", { name: "API/Công cụ" }));
+        await user.click(await screen.findByRole("button", { name: "Refresh shared datasets" }));
+        fireEvent.change(await screen.findByLabelText("Shared dataset title"), {
+            target: { value: "Phone Leads Checked" },
+        });
+        await user.click(await screen.findByRole("button", { name: "Rename shared dataset" }));
+
+        expect(await screen.findByText("Shared dataset renamed: Phone Leads Checked.")).toBeInTheDocument();
+        expect(screen.getAllByText("Phone Leads Checked").length).toBeGreaterThan(0);
+        expect(fetchMock.mock.calls.some(([url, init]) => String(url) === "/ui/tools/datasets/shared_dataset_1" && init?.method === "PATCH")).toBe(
+            true,
+        );
+    });
+
     it("keeps the shared dataset panel usable when the server response is not an array", async () => {
         const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
             const url = String(input);

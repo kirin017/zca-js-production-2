@@ -158,4 +158,34 @@ describe("toolsApi", () => {
             }),
         );
     });
+
+    it("renames a shared dataset in the server workspace", async () => {
+        const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+            const url = String(input);
+            if (url === "/ui/tools/datasets/shared_1") {
+                expect(init).toMatchObject({ method: "PATCH" });
+                expect(JSON.parse(String(init?.body))).toEqual({ title: "Phone Leads Checked" });
+                return ok({
+                    id: "shared_1",
+                    accountId: "phase1",
+                    accountLabel: "Phase 1",
+                    method: "phase1_phoneLeads",
+                    title: "Phone Leads Checked",
+                    createdAt: "2026-06-24T00:00:00.000Z",
+                    publishedAt: "2026-06-24T00:01:00.000Z",
+                    updatedAt: "2026-06-24T00:02:00.000Z",
+                    columns: ["phone", "name"],
+                    rows: [{ phone: "0901000001", name: "Lead One" }],
+                });
+            }
+            return ok({});
+        });
+        vi.stubGlobal("fetch", fetchMock);
+
+        await expect(toolsApi.renameSharedDataset("shared_1", "Phone Leads Checked")).resolves.toMatchObject({
+            id: "shared_1",
+            title: "Phone Leads Checked",
+            updatedAt: "2026-06-24T00:02:00.000Z",
+        });
+    });
 });

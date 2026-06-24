@@ -3,6 +3,29 @@
 This file satisfies the local frontend audit skill requirement. Current guidance is kept in this file and
 `docs/DESIGN_SYSTEM_NOTES.md`; superseded frontend reports were moved to `docs/archive/legacy-reports/`.
 
+## UI Next Tools Shared Dataset Rename Addendum
+
+Date: 2026-06-24
+
+Requested scope: finish the shared Tools dataset maintenance gap by letting Marketing reviewers rename published
+datasets after they are loaded into the server-backed review workspace.
+
+Current state:
+
+- `/ui-next` Tools can publish, refresh, preview, download, and delete shared datasets.
+- Shared dataset titles may be generated from source methods such as `phase1_phoneLeads`, which is not always clear for
+  team review.
+- Reviewers need a safe metadata edit without changing table rows or triggering any outbound action.
+
+Implementation direction:
+
+- Add `PATCH /ui/tools/datasets/:id` for title-only updates with 400 on empty titles and 404 on missing ids.
+- Preserve dataset rows, columns, account metadata, and published timestamp; add `updatedAt` for renamed records.
+- Add a typed `toolsApi.renameSharedDataset()` wrapper.
+- Add a labeled title input and `Rename shared dataset` action in the active shared dataset preview.
+- Verify route persistence, API wrapper behavior, UI state update, disabled unchanged-title state, console health, and
+  responsive layout at 1440x900, 768x1024, and 390x844.
+
 ## UI Next Tools Shared Dataset Delete Addendum
 
 Date: 2026-06-24

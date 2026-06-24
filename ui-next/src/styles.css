@@ -2366,6 +2366,31 @@ textarea {
     overflow-wrap: anywhere;
 }
 
+.tools-dataset-edit-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 10px;
+    align-items: end;
+}
+
+.tools-dataset-edit-row label {
+    display: grid;
+    min-width: 0;
+    gap: 6px;
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.tools-dataset-edit-row input {
+    width: 100%;
+    min-width: 0;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: #111827;
+    color: var(--text);
+    padding: 9px 10px;
+}
+
 .tools-dataset-layout {
     display: grid;
     grid-template-columns: minmax(180px, 0.45fr) minmax(0, 1fr);
@@ -2838,6 +2863,10 @@ textarea {
     .events-actions .ui-button,
     .events-legacy-link {
         width: 100%;
+    }
+
+    .tools-dataset-edit-row {
+        grid-template-columns: 1fr;
     }
 
     .events-filter-grid {

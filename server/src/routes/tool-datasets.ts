@@ -15,6 +15,7 @@ type SharedToolDataset = {
     title: string;
     createdAt: string;
     publishedAt: string;
+    updatedAt?: string;
     columns: string[];
     rows: ToolDatasetRow[];
 };
@@ -46,6 +47,7 @@ function normalizeDatasets(value: unknown): SharedToolDataset[] {
             typeof item.title === "string" &&
             typeof item.createdAt === "string" &&
             typeof item.publishedAt === "string" &&
+            (item.updatedAt === undefined || typeof item.updatedAt === "string") &&
             Array.isArray(item.columns) &&
             item.columns.every((column) => typeof column === "string") &&
             Array.isArray(item.rows) &&
@@ -92,6 +94,16 @@ function normalizeIncomingDataset(value: unknown): Omit<SharedToolDataset, "id" 
     };
 }
 
+function normalizePatchDataset(value: unknown): Pick<SharedToolDataset, "title"> | undefined {
+    if (!isRecord(value)) return undefined;
+    if (typeof value.title !== "string") return undefined;
+
+    const title = value.title.trim();
+    if (!title) return undefined;
+
+    return { title };
+}
+
 app.get("/", (c) => c.json({ ok: true, data: loadDatasets() }));
 
 app.post("/", async (c) => {
@@ -113,6 +125,38 @@ app.post("/", async (c) => {
         publishedAt: new Date().toISOString(),
     };
     saveDatasets([dataset, ...loadDatasets()]);
+    return c.json({ ok: true, data: dataset });
+});
+
+app.patch("/:id", async (c) => {
+    let body: unknown;
+    try {
+        body = await c.req.json();
+    } catch {
+        return c.json({ ok: false, error: "Invalid JSON" }, 400);
+    }
+
+    const patch = normalizePatchDataset(body);
+    if (!patch) {
+        return c.json({ ok: false, error: "Dataset title is required" }, 400);
+    }
+
+    const id = c.req.param("id");
+    const datasets = loadDatasets();
+    const index = datasets.findIndex((dataset) => dataset.id === id);
+
+    if (index === -1) {
+        return c.json({ ok: false, error: "Dataset not found" }, 404);
+    }
+
+    const dataset: SharedToolDataset = {
+        ...datasets[index],
+        title: patch.title,
+        updatedAt: new Date().toISOString(),
+    };
+    const nextDatasets = [...datasets];
+    nextDatasets[index] = dataset;
+    saveDatasets(nextDatasets);
     return c.json({ ok: true, data: dataset });
 });
 

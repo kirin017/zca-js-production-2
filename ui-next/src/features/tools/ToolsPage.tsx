@@ -4,6 +4,7 @@ import {
     Database,
     Download,
     History,
+    Pencil,
     Play,
     PlugZap,
     RefreshCcw,
@@ -341,6 +342,7 @@ export function ToolsPage() {
         | "publish-dataset"
         | "shared-datasets"
         | "delete-shared-dataset"
+        | "rename-shared-dataset"
         | undefined
     >();
     const [historyEntries, setHistoryEntries] = useState<ToolProbeHistoryEntry[]>(() => loadStoredHistory());
@@ -348,6 +350,7 @@ export function ToolsPage() {
     const [activeDatasetId, setActiveDatasetId] = useState("");
     const [sharedDatasets, setSharedDatasets] = useState<SharedToolDataset[]>([]);
     const [activeSharedDatasetId, setActiveSharedDatasetId] = useState("");
+    const [sharedDatasetTitleDraft, setSharedDatasetTitleDraft] = useState("");
     const [lastProbeResult, setLastProbeResult] = useState<LastProbeResult | undefined>();
     const [loadingDatasetId, setLoadingDatasetId] = useState("");
 
@@ -423,6 +426,10 @@ export function ToolsPage() {
     useEffect(() => {
         void loadToolsState();
     }, [selectedAccount?.accountId]);
+
+    useEffect(() => {
+        setSharedDatasetTitleDraft(activeSharedDataset?.title ?? "");
+    }, [activeSharedDataset?.id, activeSharedDataset?.title]);
 
     async function runProbe() {
         if (!selectedAccount) {
@@ -666,6 +673,30 @@ export function ToolsPage() {
                 return nextDatasets;
             });
             setMessage(`Shared dataset deleted: ${deletedTitle}.`);
+        } catch (error) {
+            setMessage(errorMessage(error));
+        } finally {
+            setBusy(undefined);
+        }
+    }
+
+    async function renameActiveSharedDataset() {
+        if (!activeSharedDataset) return;
+        const title = sharedDatasetTitleDraft.trim();
+        if (!title) {
+            setMessage("Shared dataset title is required.");
+            return;
+        }
+
+        setBusy("rename-shared-dataset");
+        try {
+            const renamed = await toolsApi.renameSharedDataset(activeSharedDataset.id, title);
+            setSharedDatasets((current) =>
+                (Array.isArray(current) ? current : []).map((dataset) => (dataset.id === renamed.id ? renamed : dataset)),
+            );
+            setActiveSharedDatasetId(renamed.id);
+            setSharedDatasetTitleDraft(renamed.title);
+            setMessage(`Shared dataset renamed: ${renamed.title}.`);
         } catch (error) {
             setMessage(errorMessage(error));
         } finally {
@@ -981,6 +1012,26 @@ export function ToolsPage() {
                                     </div>
                                     <Badge tone="info">{activeSharedDataset.method}</Badge>
                                 </header>
+                                <div className="tools-dataset-edit-row">
+                                    <label>
+                                        Shared dataset title
+                                        <input
+                                            value={sharedDatasetTitleDraft}
+                                            onChange={(event) => setSharedDatasetTitleDraft(event.target.value)}
+                                        />
+                                    </label>
+                                    <Button
+                                        icon={<Pencil size={16} />}
+                                        onClick={() => void renameActiveSharedDataset()}
+                                        disabled={
+                                            busy === "rename-shared-dataset" ||
+                                            !sharedDatasetTitleDraft.trim() ||
+                                            sharedDatasetTitleDraft.trim() === activeSharedDataset.title
+                                        }
+                                    >
+                                        {busy === "rename-shared-dataset" ? "Renaming shared dataset" : "Rename shared dataset"}
+                                    </Button>
+                                </div>
                                 <DatasetPreviewTable
                                     columns={activeSharedDataset.columns}
                                     rows={activeSharedDataset.rows}
