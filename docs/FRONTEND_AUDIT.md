@@ -3,6 +3,29 @@
 This file satisfies the local frontend audit skill requirement. Current guidance is kept in this file and
 `docs/DESIGN_SYSTEM_NOTES.md`; superseded frontend reports were moved to `docs/archive/legacy-reports/`.
 
+## UI Next New Account QR Login Addendum
+
+Date: 2026-06-24
+
+Requested scope: continue making `/ui-next` usable without falling back to the legacy `/ui` for first account login.
+
+Current state:
+
+- `/ui-next` Account Operations can relogin existing accounts with QR and manage proxy/sync/export/runtime tasks.
+- When there are no accounts, the shell still tells operators to use `/ui` for login or QR recovery.
+- The backend already exposes `GET /accounts/login/qr` as an SSE QR login route, but the new UI has no first-login
+  control wired to it.
+
+Implementation direction:
+
+- Reuse the existing QR panel as a safe confirm-before-stream component for both first login and relogin.
+- Add a typed new-account QR URL builder with optional proxy query support.
+- Render a new-account QR login panel above the account list, including proxy selection from saved proxies.
+- Refresh accounts after a successful `done` event and select the returned account when present.
+- Update empty-account copy so `/ui-next` points operators to the new QR panel instead of the old UI.
+- Verify EventSource URL, QR/done states, account refresh behavior, and responsive layout at 1440x900, 768x1024, and
+  390x844.
+
 ## UI Next Queue Action Edit Addendum
 
 Date: 2026-06-24

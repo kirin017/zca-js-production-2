@@ -76,4 +76,30 @@ describe("AccountQrPanel", () => {
         expect(await screen.findByText("Đăng nhập lại thành công cho bot1.")).toBeInTheDocument();
         expect(onDone).toHaveBeenCalledOnce();
     });
+
+    it("starts a new account QR login without an existing account id", async () => {
+        vi.stubGlobal("EventSource", MockEventSource);
+        const onDone = vi.fn();
+        const user = userEvent.setup();
+
+        render(<AccountQrPanel mode="login" proxyUrl="http://proxy.local:8080" onDone={onDone} />);
+
+        expect(screen.getByRole("heading", { name: "QR đăng nhập tài khoản mới" })).toBeInTheDocument();
+        expect(MockEventSource.instances).toHaveLength(0);
+
+        await user.click(screen.getByRole("button", { name: "Chuẩn bị QR đăng nhập" }));
+        expect(MockEventSource.instances).toHaveLength(0);
+
+        await user.click(screen.getByRole("button", { name: "Bắt đầu QR đăng nhập" }));
+        expect(MockEventSource.instances).toHaveLength(1);
+        expect(MockEventSource.instances[0].url).toBe(
+            "/accounts/login/qr?proxyUrl=http%3A%2F%2Fproxy.local%3A8080",
+        );
+
+        act(() => {
+            MockEventSource.instances[0].emit("done", { accountId: "bot-new", displayName: "Bot New" });
+        });
+        expect(await screen.findByText("Đăng nhập thành công: Bot New.")).toBeInTheDocument();
+        expect(onDone).toHaveBeenCalledWith({ accountId: "bot-new", displayName: "Bot New" });
+    });
 });

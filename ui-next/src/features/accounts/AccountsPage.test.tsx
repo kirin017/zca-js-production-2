@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { AccountProvider } from "./AccountContext";
@@ -44,7 +44,32 @@ function renderAccountsPage() {
     );
 }
 
+class MockEventSource {
+    static instances: MockEventSource[] = [];
+    url: string;
+    listeners = new Map<string, Array<(event: MessageEvent) => void>>();
+    close = vi.fn();
+
+    constructor(url: string) {
+        this.url = url;
+        MockEventSource.instances.push(this);
+    }
+
+    addEventListener(event: string, callback: (event: MessageEvent) => void) {
+        const current = this.listeners.get(event) ?? [];
+        current.push(callback);
+        this.listeners.set(event, current);
+    }
+
+    emit(event: string, data: unknown) {
+        for (const callback of this.listeners.get(event) ?? []) {
+            callback({ data: JSON.stringify(data) } as MessageEvent);
+        }
+    }
+}
+
 afterEach(() => {
+    MockEventSource.instances = [];
     vi.restoreAllMocks();
     vi.unstubAllGlobals();
 });
@@ -84,6 +109,60 @@ describe("AccountsPage", () => {
 
         expect(within(accountList).getByRole("button", { name: /Bot Active/i })).toBeInTheDocument();
         expect(within(accountList).queryByRole("button", { name: /Bot Offline/i })).not.toBeInTheDocument();
+    });
+
+    it("starts new account QR login from ui-next and refreshes the account list on done", async () => {
+        vi.stubGlobal("EventSource", MockEventSource);
+        let accountListLoads = 0;
+        const newAccount: AccountSummary = {
+            accountId: "bot-new",
+            displayName: "Bot New",
+            ownId: "999",
+            active: true,
+            hasStoredCredentials: true,
+        };
+        const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+            const url = String(input);
+            if (url === "/accounts") {
+                accountListLoads += 1;
+                return ok(accountListLoads > 1 ? [newAccount] : []);
+            }
+            if (url === "/proxies") {
+                return ok([{ id: "proxy-main", label: "Proxy Main", url: "http://proxy.main:8080" }]);
+            }
+            return ok([]);
+        });
+        vi.stubGlobal("fetch", fetchMock);
+        const user = userEvent.setup();
+
+        renderAccountsPage();
+
+        expect(await screen.findByRole("heading", { name: "QR đăng nhập tài khoản mới" })).toBeInTheDocument();
+        await screen.findByText("Proxy Main");
+        await user.selectOptions(screen.getByLabelText("Proxy cho QR đăng nhập"), "http://proxy.main:8080");
+        await user.click(screen.getByRole("button", { name: "Chuẩn bị QR đăng nhập" }));
+        await user.click(screen.getByRole("button", { name: "Bắt đầu QR đăng nhập" }));
+
+        expect(MockEventSource.instances).toHaveLength(1);
+        expect(MockEventSource.instances[0].url).toBe(
+            "/accounts/login/qr?proxyUrl=http%3A%2F%2Fproxy.main%3A8080",
+        );
+
+        act(() => {
+            MockEventSource.instances[0].emit("qr", { image: "data:image/png;base64,abc" });
+        });
+        expect(screen.getByRole("img", { name: /QR đăng nhập/i })).toHaveAttribute(
+            "src",
+            "data:image/png;base64,abc",
+        );
+
+        act(() => {
+            MockEventSource.instances[0].emit("done", { accountId: "bot-new", displayName: "Bot New" });
+        });
+
+        expect(await screen.findByText("Đăng nhập thành công: Bot New.")).toBeInTheDocument();
+        await waitFor(() => expect(accountListLoads).toBeGreaterThanOrEqual(2));
+        expect(screen.getByRole("button", { name: /Bot New/i })).toBeInTheDocument();
     });
 
     it("removes an account only after confirmation", async () => {

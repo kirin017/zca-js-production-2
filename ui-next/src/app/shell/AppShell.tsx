@@ -45,7 +45,7 @@ function accountStatusMessage(
         return `Không tải được tài khoản: ${error ?? "lỗi không xác định"}`;
     }
     if (accounts.length === 0) {
-        return "Chưa có tài khoản. Dùng /ui cũ để đăng nhập hoặc khôi phục QR.";
+        return "Chưa có tài khoản. Dùng QR đăng nhập trong tab Tài khoản để thêm tài khoản mới.";
     }
     if (selectedAccount) {
         return `Đang chọn ${accountLabel(selectedAccount)} (${selectedAccount.accountId})`;
@@ -105,7 +105,7 @@ export function AppShell({ activeRoute, onRouteChange, children }: AppShellProps
                         </div>
                     ) : null}
                     {status === "success" && accounts.length === 0 ? (
-                        <div className="account-state">Chưa có tài khoản trong hệ thống.</div>
+                        <div className="account-state">Dùng QR đăng nhập trong tab Tài khoản để thêm tài khoản mới.</div>
                     ) : null}
                     {accounts.map((account) => (
                         <button

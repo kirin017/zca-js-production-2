@@ -46,6 +46,15 @@ describe("App account shell", () => {
         expect(screen.getByText(/Đang chọn Bot Two/i)).toBeInTheDocument();
     });
 
+    it("directs empty-account startup to the QR login panel in ui-next", async () => {
+        vi.stubGlobal("fetch", vi.fn(async () => ok([])));
+
+        render(<App />);
+
+        expect(await screen.findAllByText(/Dùng QR đăng nhập trong tab Tài khoản/i)).not.toHaveLength(0);
+        expect(screen.queryByText(/Dùng \/ui cũ/i)).not.toBeInTheDocument();
+    });
+
     it("opens the API tools hub instead of the legacy placeholder", async () => {
         vi.stubGlobal(
             "fetch",

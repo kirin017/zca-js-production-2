@@ -135,6 +135,14 @@ export function buildAccountQrLoginUrl(accountId: string, proxyUrl?: string): st
     return `/accounts/${encodeURIComponent(accountId)}/login/qr${query ? `?${query}` : ""}`;
 }
 
+export function buildNewAccountQrLoginUrl(proxyUrl?: string): string {
+    const params = new URLSearchParams();
+    if (proxyUrl) params.set("proxyUrl", proxyUrl);
+    const query = params.toString();
+
+    return `/accounts/login/qr${query ? `?${query}` : ""}`;
+}
+
 export function buildAccountExportUrl(accountId: string, target: AccountExportTarget, format: AccountExportFormat): string {
     const params = new URLSearchParams({ target, format });
     return `/ui/accounts/manage/${encodeURIComponent(accountId)}/export?${params.toString()}`;

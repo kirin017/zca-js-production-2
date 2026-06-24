@@ -161,6 +161,7 @@ export function AccountsPage() {
     const [newProxyId, setNewProxyId] = useState("");
     const [newProxyUrl, setNewProxyUrl] = useState("");
     const [newProxyLabel, setNewProxyLabel] = useState("");
+    const [newLoginProxyUrl, setNewLoginProxyUrl] = useState("");
     const [syncSource, setSyncSource] = useState<ManagedAccountSyncSource>("api");
     const [syncTargets, setSyncTargets] = useState<Set<ManagedAccountSyncTarget>>(
         () => new Set(["status", "friends", "groups"]),
@@ -189,6 +190,10 @@ export function AccountsPage() {
         }
         return options;
     }, [proxies, selectedAccount?.proxyUrl]);
+    const newLoginProxyOptions = useMemo(
+        () => proxies.map((proxy) => ({ value: proxy.url, label: proxyLabel(proxy) })),
+        [proxies],
+    );
     const previewSnapshot = snapshotDetail?.snapshot ?? syncSnapshot;
     const previewFriends = snapshotFriends(previewSnapshot);
     const previewGroups = snapshotGroups(previewSnapshot);
@@ -215,6 +220,12 @@ export function AccountsPage() {
     useEffect(() => {
         setSelectedProxyUrl(selectedAccount?.proxyUrl ?? "");
     }, [selectedAccount?.accountId, selectedAccount?.proxyUrl]);
+
+    useEffect(() => {
+        if (newLoginProxyUrl && !proxies.some((proxy) => proxy.url === newLoginProxyUrl)) {
+            setNewLoginProxyUrl("");
+        }
+    }, [newLoginProxyUrl, proxies]);
 
     useEffect(() => {
         setSyncSnapshot(undefined);
@@ -287,6 +298,12 @@ export function AccountsPage() {
             setActionStatus("error");
             setActionMessage(errorMessage(removeError));
         }
+    }
+
+    async function handleNewQrLoginDone(result?: Record<string, unknown>) {
+        const accountId = typeof result?.accountId === "string" ? result.accountId : undefined;
+        await refreshAccounts();
+        if (accountId) selectAccount(accountId);
     }
 
     async function handleAddProxy() {
@@ -530,6 +547,13 @@ export function AccountsPage() {
 
             <section className="accounts-layout" aria-label="Account Operations Hub">
                 <section className="accounts-column accounts-list-column" aria-label="Danh sách tài khoản">
+                    <AccountQrPanel
+                        mode="login"
+                        proxyUrl={newLoginProxyUrl}
+                        proxyOptions={newLoginProxyOptions}
+                        onProxyUrlChange={setNewLoginProxyUrl}
+                        onDone={(result) => void handleNewQrLoginDone(result)}
+                    />
                     <Panel title="Danh sách tài khoản" description={`${visibleAccounts.length} tài khoản trong bộ lọc.`}>
                         <div className="form-stack">
                             {status === "loading" ? <div className="account-state">Đang tải tài khoản...</div> : null}
@@ -540,7 +564,7 @@ export function AccountsPage() {
                             ) : null}
                             {status === "success" && accounts.length === 0 ? (
                                 <div className="account-state">
-                                    Chưa có tài khoản. Có thể dùng /ui cũ hoặc QR relogin khi có dữ liệu lưu.
+                                    Chưa có tài khoản. Dùng QR đăng nhập ở panel phía trên để thêm tài khoản mới.
                                 </div>
                             ) : null}
                             <label>

@@ -4,6 +4,67 @@ Current source of truth: use the latest dated section first. Older sections are 
 browser evidence has been moved to `docs/archive/frontend-qa-legacy/` so `docs/frontend-qa/` can hold only current QA
 artifacts.
 
+## UI Next New Account QR Login
+
+Date: 2026-06-24
+
+## Request Summary
+
+Continue integrating missing account functionality into `/ui-next` by allowing operators to add the first/new account
+with QR login directly in the new Account Operations hub.
+
+## Implementation Summary
+
+- Added `buildNewAccountQrLoginUrl()` for `/accounts/login/qr` with optional proxy query support.
+- Extended `AccountQrPanel` with `login` and `relogin` modes while preserving confirm-before-stream behavior.
+- Added a new-account QR login panel above the account list, including saved proxy selection.
+- Refreshes the account list after a successful QR login and selects the returned account ID when available.
+- Updated empty-account shell copy to point operators to the new QR login panel instead of `/ui` legacy login.
+
+## Files Changed
+
+- `ui-next/src/app/App.test.tsx`
+- `ui-next/src/app/shell/AppShell.tsx`
+- `ui-next/src/features/accounts/accountOperationsApi.ts`
+- `ui-next/src/features/accounts/accountOperationsApi.test.ts`
+- `ui-next/src/features/accounts/AccountQrPanel.tsx`
+- `ui-next/src/features/accounts/AccountQrPanel.test.tsx`
+- `ui-next/src/features/accounts/AccountsPage.tsx`
+- `ui-next/src/features/accounts/AccountsPage.test.tsx`
+- `docs/FRONTEND_AUDIT.md`
+- `docs/FRONTEND_FINAL_REPORT.md`
+- `docs/frontend-qa/ui-next-account-qr-login-desktop-1440.png`
+- `docs/frontend-qa/ui-next-account-qr-login-tablet-768.png`
+- `docs/frontend-qa/ui-next-account-qr-login-mobile-390.png`
+
+## Validation Status
+
+- TDD failed first because the new QR URL builder, login-mode panel, Accounts page panel, and empty-account copy did
+  not exist.
+- Focused account/app tests passed with 4 files and 25 tests.
+- Full UI Next tests passed with 29 files and 187 tests.
+- `npm --prefix ui-next run build` passed.
+- `bun run lint` passed.
+- `bun run build` passed.
+- Browser QA passed at 1440x900, 768x1024, and 390x844 against a temporary server on
+  `http://localhost:3340/ui-next` with no horizontal page overflow.
+
+## Browser QA Evidence
+
+- Route checked: `http://localhost:3340/ui-next?qa=account-qr-login-*` -> Account Operations.
+- Verified saved proxy selection, confirm gate, EventSource URL
+  `/accounts/login/qr?proxyUrl=http%3A%2F%2Fproxy.qa%3A8080`, QR image render, success message, and updated
+  empty-account guidance.
+- Screenshot evidence:
+  - `docs/frontend-qa/ui-next-account-qr-login-desktop-1440.png`
+  - `docs/frontend-qa/ui-next-account-qr-login-tablet-768.png`
+  - `docs/frontend-qa/ui-next-account-qr-login-mobile-390.png`
+
+## Known Limitations
+
+- Browser QA uses a mocked EventSource and does not scan a real Zalo QR code.
+- The legacy account workflow link remains available for advanced account operations that are still outside this slice.
+
 ## UI Next Queue Action Edit
 
 Date: 2026-06-24

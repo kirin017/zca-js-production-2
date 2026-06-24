@@ -1,5 +1,10 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { accountOperationsApi, buildAccountExportUrl, buildAccountQrLoginUrl } from "./accountOperationsApi";
+import {
+    accountOperationsApi,
+    buildAccountExportUrl,
+    buildAccountQrLoginUrl,
+    buildNewAccountQrLoginUrl,
+} from "./accountOperationsApi";
 
 afterEach(() => {
     vi.restoreAllMocks();
@@ -27,6 +32,13 @@ describe("accountOperationsApi", () => {
         expect(buildAccountQrLoginUrl("bot/1")).toBe("/accounts/bot%2F1/login/qr");
         expect(buildAccountQrLoginUrl("bot/1", "http://proxy.local:8080")).toBe(
             "/accounts/bot%2F1/login/qr?proxyUrl=http%3A%2F%2Fproxy.local%3A8080",
+        );
+    });
+
+    it("builds a new account QR login URL without requiring the legacy UI", () => {
+        expect(buildNewAccountQrLoginUrl()).toBe("/accounts/login/qr");
+        expect(buildNewAccountQrLoginUrl("http://proxy.local:8080")).toBe(
+            "/accounts/login/qr?proxyUrl=http%3A%2F%2Fproxy.local%3A8080",
         );
     });
 
