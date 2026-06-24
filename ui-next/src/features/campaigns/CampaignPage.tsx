@@ -6,6 +6,7 @@ import { GroupsWorkbench } from "./workbenches/GroupsWorkbench";
 import { GroupInviteWorkbench } from "./workbenches/GroupInviteWorkbench";
 import { InviteWorkbench } from "./workbenches/InviteWorkbench";
 import { MessageWorkbench } from "./workbenches/MessageWorkbench";
+import { PhoneLeadsWorkbench } from "./workbenches/PhoneLeadsWorkbench";
 import { PostWorkbench } from "./workbenches/PostWorkbench";
 import { QueueWorkbench } from "./workbenches/QueueWorkbench";
 import { SourceGroupsWorkbench } from "./workbenches/SourceGroupsWorkbench";
@@ -18,6 +19,7 @@ type CampaignWorkbenchOptions = {
 function renderWorkbench(goal: CampaignGoalId, options: CampaignWorkbenchOptions) {
     if (goal === "groups") return <GroupsWorkbench onOpenQueueReview={options.openQueueReview} />;
     if (goal === "source-groups") return <SourceGroupsWorkbench />;
+    if (goal === "phone-leads") return <PhoneLeadsWorkbench onOpenQueueReview={options.openQueueReview} />;
     if (goal === "invites") return <InviteWorkbench onOpenQueueReview={options.openQueueReview} />;
     if (goal === "group-invites") return <GroupInviteWorkbench onOpenQueueReview={options.openQueueReview} />;
     if (goal === "friend-requests") return <FriendRequestWorkbench onOpenQueueReview={options.openQueueReview} />;

@@ -4,6 +4,70 @@ Current source of truth: use the latest dated section first. Older sections are 
 browser evidence has been moved to `docs/archive/frontend-qa-legacy/` so `docs/frontend-qa/` can hold only current QA
 artifacts.
 
+## UI Next Phone Leads Queue
+
+Date: 2026-06-24
+
+## Request Summary
+
+Continue integrating legacy Campaign lead operations into `/ui-next` by adding a safe phone-lead import and queue
+workflow.
+
+## Implementation Summary
+
+-   Added typed API helpers for `GET /phase1/phone-leads`, `POST /phase1/phone-leads/import`, and
+    `POST /phase1/phone-leads/resolve`.
+-   Added the `Khách SĐT` Campaign goal/workbench with phone import, account/source/campaign/segment/limit controls, and
+    a phone-lead review table.
+-   Added queue-first `resolve_phone` creation with `run: false`.
+-   Added handoff to `Hàng đợi/Kiểm lỗi` filtered to campaign `phone_june`, type `resolve_phone`, and status `queued`
+    after queueing.
+
+## Files Changed
+
+-   `ui-next/src/features/campaigns/CampaignPage.tsx`
+-   `ui-next/src/features/campaigns/CampaignPage.test.tsx`
+-   `ui-next/src/features/campaigns/GoalCards.tsx`
+-   `ui-next/src/features/campaigns/campaignApi.ts`
+-   `ui-next/src/features/campaigns/campaignApi.test.ts`
+-   `ui-next/src/features/campaigns/campaignTypes.ts`
+-   `ui-next/src/features/campaigns/workbenches/PhoneLeadsWorkbench.tsx`
+-   `docs/FRONTEND_AUDIT.md`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+-   `docs/frontend-qa/ui-next-phone-leads-desktop-1440.png`
+-   `docs/frontend-qa/ui-next-phone-leads-tablet-768.png`
+-   `docs/frontend-qa/ui-next-phone-leads-mobile-390.png`
+
+## Validation Status
+
+-   TDD failed first because `campaignApi.phoneLeads` did not exist.
+-   TDD failed first because Campaign had no `Khách SĐT` goal.
+-   Focused phone-lead API and Campaign workflow tests passed.
+-   Full UI Next tests passed with 30 files and 222 tests.
+-   `npm --prefix ui-next run build` passed, including UI Next typecheck.
+-   `bun run build` passed.
+-   `bun run lint` passed.
+-   `GET http://localhost:3324/ui-next` returned 200.
+
+## Browser QA Evidence
+
+-   Route checked: `http://localhost:3324/ui-next`.
+-   Playwright route-mocked accounts, source/target groups, phone leads, phone import, phone resolve, and action queue.
+-   Browser QA selected `Khách SĐT`, imported two numbers, queued `resolve_phone`, and verified the queue handoff filters.
+-   No `run-next` or live Zalo action occurred during browser QA.
+-   Desktop, tablet, and mobile checks rendered without console errors or page-level horizontal overflow.
+-   Screenshot evidence:
+    -   `docs/frontend-qa/ui-next-phone-leads-desktop-1440.png`
+    -   `docs/frontend-qa/ui-next-phone-leads-tablet-768.png`
+    -   `docs/frontend-qa/ui-next-phone-leads-mobile-390.png`
+
+## Known Limitations
+
+-   `POST /phase1/phone-leads/convert` remains intentionally unported in this slice because it executes live account
+    actions; it should get its own explicit confirmation flow.
+-   Customer stage editing for phone leads remains in the broader CRM/events workflow and is not part of this queue
+    slice.
+
 ## UI Next Group Member CSV Export
 
 Date: 2026-06-24

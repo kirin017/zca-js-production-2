@@ -1,4 +1,4 @@
-import { Database, MessageSquareText, Newspaper, Send, ShieldAlert, UserPlus, Users } from "lucide-react";
+import { Database, MessageSquareText, Newspaper, Phone, Send, ShieldAlert, UserPlus, Users } from "lucide-react";
 import type { CampaignGoalId } from "./campaignTypes";
 
 export const CAMPAIGN_GOALS: Array<{
@@ -21,6 +21,13 @@ export const CAMPAIGN_GOALS: Array<{
         description: "Kho nhóm nguồn, trạng thái, tag quan trọng và mapping nhóm đích.",
         accent: "info",
         Icon: Database,
+    },
+    {
+        id: "phone-leads",
+        label: "Khách SĐT",
+        description: "Nhập số điện thoại, phân khúc và queue resolve_phone.",
+        accent: "neutral",
+        Icon: Phone,
     },
     {
         id: "invites",

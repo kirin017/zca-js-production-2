@@ -16,12 +16,13 @@ describe("CampaignPage", () => {
         render(<CampaignPage />);
         const goalGrid = screen.getByLabelText("Mục tiêu chiến dịch");
         const cards = within(goalGrid).getAllByRole("button", {
-            name: /Nhóm|Nguồn nhóm|Kéo thành viên|Mời nhóm|Kết bạn|Đăng bài|Nhắn tin|Hàng đợi/i,
+            name: /Nhóm|Nguồn nhóm|Khách SĐT|Kéo thành viên|Mời nhóm|Kết bạn|Đăng bài|Nhắn tin|Hàng đợi/i,
         });
 
         expect(cards.map((card) => card.textContent)).toEqual([
             expect.stringContaining("Nhóm"),
             expect.stringContaining("Nguồn nhóm"),
+            expect.stringContaining("Khách SĐT"),
             expect.stringContaining("Kéo thành viên"),
             expect.stringContaining("Mời nhóm"),
             expect.stringContaining("Kết bạn"),
@@ -40,6 +41,134 @@ describe("CampaignPage", () => {
         expect(screen.getByRole("heading", { name: "Kéo thành viên" })).toBeInTheDocument();
         expect(screen.getByLabelText(/Campaign ID/i)).toBeInTheDocument();
         expect(screen.getByRole("button", { name: /Xem thử ứng viên/i })).toBeInTheDocument();
+    });
+
+    it("imports phone leads and opens the queue filtered to resolve_phone actions", async () => {
+        const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+            const url = String(input);
+            if (url === "/phase1/phone-leads") {
+                return ok([
+                    {
+                        phone: "84900000000",
+                        stage: "new_lead",
+                        source_id: "old_source",
+                        updated_at: "2026-06-23T07:00:00.000Z",
+                    },
+                ]);
+            }
+            if (url === "/phase1/phone-leads/import" && init?.method === "POST") {
+                expect(JSON.parse(String(init.body))).toEqual({
+                    text: "0901000001\n0912000002",
+                    source_id: "source_phone",
+                    campaign_id: "phone_june",
+                    segment: "mẹ bỉm",
+                });
+                return ok({
+                    imported: 2,
+                    phone_leads: [
+                        {
+                            phone: "84901000001",
+                            stage: "new_lead",
+                            source_id: "source_phone",
+                            segment: "mẹ bỉm",
+                            updated_at: "2026-06-24T06:00:00.000Z",
+                        },
+                        {
+                            phone: "84912000002",
+                            zalo_uid: "uid_2",
+                            profile_name: "Tran Binh",
+                            friend_status: "none",
+                            stage: "engaged",
+                            source_id: "source_phone",
+                            segment: "mẹ bỉm",
+                            updated_at: "2026-06-24T06:01:00.000Z",
+                        },
+                    ],
+                });
+            }
+            if (url === "/phase1/phone-leads/resolve" && init?.method === "POST") {
+                expect(JSON.parse(String(init.body))).toEqual({
+                    account_id: "bot_1",
+                    phones: ["0901000001", "0912000002"],
+                    campaign_id: "phone_june",
+                    limit: 2,
+                    run: false,
+                });
+                return ok({
+                    enqueued: 2,
+                    actions: [
+                        {
+                            action_id: "act_phone",
+                            type: "resolve_phone",
+                            status: "queued",
+                            account_id: "bot_1",
+                            campaign_id: "phone_june",
+                            target_type: "phone",
+                            target_id: "84901000001",
+                        },
+                    ],
+                    executed: [],
+                });
+            }
+            if (url === "/phase1/action-queue") {
+                return ok([
+                    {
+                        action_id: "act_phone",
+                        type: "resolve_phone",
+                        status: "queued",
+                        account_id: "bot_1",
+                        campaign_id: "phone_june",
+                        target_type: "phone",
+                        target_id: "84901000001",
+                    },
+                    {
+                        action_id: "act_msg",
+                        type: "send_message",
+                        status: "queued",
+                        account_id: "bot_1",
+                        campaign_id: "phone_june",
+                        target_type: "user",
+                        target_id: "uid_1",
+                    },
+                ]);
+            }
+            if (url.includes("/run-next")) {
+                throw new Error(`Phone lead resolve must not run actions: ${url}`);
+            }
+            return ok([]);
+        });
+        vi.stubGlobal("fetch", fetchMock);
+
+        const user = userEvent.setup();
+        render(<CampaignPage />);
+
+        await user.click(screen.getByRole("button", { name: /Khách SĐT/i }));
+        expect(await screen.findByRole("heading", { name: "Khách SĐT" })).toBeInTheDocument();
+        fireEvent.change(screen.getByLabelText("Số điện thoại"), { target: { value: "0901000001\n0912000002" } });
+        fireEvent.change(screen.getByLabelText("Tài khoản dò Zalo"), { target: { value: "bot_1" } });
+        fireEvent.change(screen.getByLabelText("Nguồn SĐT"), { target: { value: "source_phone" } });
+        fireEvent.change(screen.getByLabelText("Campaign SĐT"), { target: { value: "phone_june" } });
+        fireEvent.change(screen.getByLabelText("Phân khúc SĐT"), { target: { value: "mẹ bỉm" } });
+        fireEvent.change(screen.getByLabelText("Giới hạn dò"), { target: { value: "2" } });
+
+        await user.click(screen.getByRole("button", { name: "Nhập SĐT" }));
+        expect(await screen.findByText(/Đã nhập 2 số/i)).toBeInTheDocument();
+        expect(screen.getByText("84901000001")).toBeInTheDocument();
+        expect(screen.getByText("Tran Binh")).toBeInTheDocument();
+
+        await user.click(screen.getByRole("button", { name: "Xếp hàng dò Zalo" }));
+        expect(await screen.findByText(/Đã xếp hàng 2 action resolve_phone/i)).toBeInTheDocument();
+        await user.click(screen.getByRole("button", { name: /Mở hàng đợi dò SĐT/i }));
+
+        expect(await screen.findByRole("heading", { name: "Hàng đợi/Kiểm lỗi" })).toBeInTheDocument();
+        expect(screen.getByLabelText(/Campaign ID/i)).toHaveValue("phone_june");
+        expect(screen.getByLabelText(/Lọc loại/i)).toHaveValue("resolve_phone");
+        expect(screen.getByLabelText(/Lọc trạng thái/i)).toHaveValue("queued");
+        await waitFor(() => {
+            expect(screen.getByText("act_phone")).toBeInTheDocument();
+        });
+        expect(screen.queryByText("act_msg")).not.toBeInTheDocument();
+        expect(fetchMock).not.toHaveBeenCalledWith(expect.stringContaining("/run-next"), expect.anything());
     });
 
     it("previews and queues group invite actions without running them", async () => {

@@ -1,0 +1,290 @@
+import { useEffect, useState } from "react";
+import { ListChecks, RefreshCw, SearchCheck, UploadCloud } from "lucide-react";
+import { ApiError } from "../../../shared/api/client";
+import { Badge, Button, Panel, TableWrap } from "../../../shared/ui";
+import { campaignApi } from "../campaignApi";
+import type { PhoneLead, QueueWorkbenchFilters } from "../campaignTypes";
+
+type PhoneLeadsWorkbenchProps = {
+    onOpenQueueReview?: (filters: QueueWorkbenchFilters) => void;
+};
+
+function errorMessage(error: unknown) {
+    return error instanceof ApiError ? error.message : String(error);
+}
+
+function parseLines(value: string) {
+    return value
+        .split(/\r?\n|,/)
+        .map((line) => line.trim())
+        .filter(Boolean);
+}
+
+function positiveNumber(value: string, fallback: number) {
+    const parsed = Number(value);
+    return Number.isFinite(parsed) && parsed > 0 ? parsed : fallback;
+}
+
+function metric(value: unknown) {
+    return typeof value === "number" ? value : 0;
+}
+
+function formatDateTime(value?: string) {
+    if (!value) return "-";
+    const parsed = new Date(value);
+    return Number.isNaN(parsed.getTime()) ? value : parsed.toLocaleString("vi-VN", { hour12: false });
+}
+
+function leadHaystack(lead: PhoneLead) {
+    return [
+        lead.phone,
+        lead.zalo_uid,
+        lead.profile_name,
+        lead.friend_status,
+        lead.segment,
+        lead.stage,
+        lead.source_id,
+    ]
+        .map((value) => String(value || "").toLowerCase())
+        .join(" ");
+}
+
+export function PhoneLeadsWorkbench({ onOpenQueueReview }: PhoneLeadsWorkbenchProps) {
+    const [phonesText, setPhonesText] = useState("");
+    const [accountId, setAccountId] = useState("");
+    const [sourceId, setSourceId] = useState("");
+    const [campaignId, setCampaignId] = useState("");
+    const [segment, setSegment] = useState("");
+    const [limit, setLimit] = useState("50");
+    const [search, setSearch] = useState("");
+    const [resolvedFilter, setResolvedFilter] = useState("all");
+    const [leads, setLeads] = useState<PhoneLead[]>([]);
+    const [lastQueueFilters, setLastQueueFilters] = useState<QueueWorkbenchFilters>();
+    const [busy, setBusy] = useState(false);
+    const [message, setMessage] = useState("Nhập SĐT trước, sau đó lưu hoặc xếp hàng dò Zalo.");
+
+    async function loadLeads(successMessage?: string) {
+        try {
+            const data = await campaignApi.phoneLeads();
+            setLeads(Array.isArray(data) ? data : []);
+            if (successMessage) setMessage(successMessage);
+        } catch (error) {
+            setMessage(errorMessage(error));
+        }
+    }
+
+    useEffect(() => {
+        void loadLeads();
+    }, []);
+
+    async function importPhones() {
+        if (!phonesText.trim()) {
+            setMessage("Nhập ít nhất một số điện thoại trước.");
+            return;
+        }
+
+        setBusy(true);
+        setLastQueueFilters(undefined);
+        try {
+            const result = await campaignApi.importPhoneLeads({
+                text: phonesText,
+                source_id: sourceId.trim() || undefined,
+                campaign_id: campaignId.trim() || undefined,
+                segment: segment.trim() || undefined,
+            });
+            setLeads(Array.isArray(result.phone_leads) ? result.phone_leads : []);
+            setMessage(`Đã nhập ${metric(result.imported)} số.`);
+        } catch (error) {
+            setMessage(errorMessage(error));
+        } finally {
+            setBusy(false);
+        }
+    }
+
+    async function queueResolvePhones() {
+        if (!accountId.trim()) {
+            setMessage("Nhập tài khoản dò Zalo trước.");
+            return;
+        }
+
+        const phones = parseLines(phonesText);
+        if (!phones.length && !leads.some((lead) => !lead.zalo_uid)) {
+            setMessage("Nhập SĐT hoặc tải danh sách còn chưa dò trước.");
+            return;
+        }
+
+        setBusy(true);
+        setLastQueueFilters(undefined);
+        try {
+            const result = await campaignApi.resolvePhoneLeads({
+                account_id: accountId.trim(),
+                phones: phones.length ? phones : undefined,
+                campaign_id: campaignId.trim() || undefined,
+                limit: positiveNumber(limit, phones.length || 50),
+                run: false,
+            });
+            const nextMessage = `Đã xếp hàng ${metric(result.enqueued)} action resolve_phone.`;
+            setMessage(nextMessage);
+            setLastQueueFilters({
+                campaignId: campaignId.trim(),
+                type: "resolve_phone",
+                status: "queued",
+            });
+        } catch (error) {
+            setMessage(errorMessage(error));
+        } finally {
+            setBusy(false);
+        }
+    }
+
+    const visibleLeads = leads
+        .filter((lead) => {
+            if (resolvedFilter === "resolved" && !lead.zalo_uid) return false;
+            if (resolvedFilter === "unresolved" && lead.zalo_uid) return false;
+            const searchText = search.trim().toLowerCase();
+            return searchText ? leadHaystack(lead).includes(searchText) : true;
+        })
+        .sort((a, b) => String(b.updated_at || "").localeCompare(String(a.updated_at || "")));
+    const resolvedCount = leads.filter((lead) => lead.zalo_uid).length;
+    const unresolvedCount = leads.length - resolvedCount;
+
+    return (
+        <section className="workbench-grid">
+            <Panel title="Khách SĐT" description="Nhập số điện thoại, phân khúc và queue dò Zalo để team kiểm trước.">
+                <div className="form-stack">
+                    <label>
+                        Số điện thoại
+                        <textarea
+                            value={phonesText}
+                            onChange={(event) => setPhonesText(event.target.value)}
+                            rows={8}
+                            placeholder={"0901000001\n0912000002"}
+                        />
+                    </label>
+                    <div className="invite-enqueue-grid">
+                        <label>
+                            Tài khoản dò Zalo
+                            <input
+                                value={accountId}
+                                onChange={(event) => setAccountId(event.target.value)}
+                                placeholder="bot_1"
+                            />
+                        </label>
+                        <label>
+                            Nguồn SĐT
+                            <input
+                                value={sourceId}
+                                onChange={(event) => setSourceId(event.target.value)}
+                                placeholder="source_phone"
+                            />
+                        </label>
+                        <label>
+                            Campaign SĐT
+                            <input
+                                value={campaignId}
+                                onChange={(event) => setCampaignId(event.target.value)}
+                                placeholder="phone_june"
+                            />
+                        </label>
+                        <label>
+                            Phân khúc SĐT
+                            <input
+                                value={segment}
+                                onChange={(event) => setSegment(event.target.value)}
+                                placeholder="mẹ bỉm"
+                            />
+                        </label>
+                        <label>
+                            Giới hạn dò
+                            <input value={limit} onChange={(event) => setLimit(event.target.value)} inputMode="numeric" />
+                        </label>
+                    </div>
+                    <div className="button-row">
+                        <Button icon={<UploadCloud size={16} />} onClick={() => void importPhones()} disabled={busy}>
+                            Nhập SĐT
+                        </Button>
+                        <Button
+                            variant="primary"
+                            icon={<SearchCheck size={16} />}
+                            onClick={() => void queueResolvePhones()}
+                            disabled={busy}
+                        >
+                            Xếp hàng dò Zalo
+                        </Button>
+                        <Button icon={<RefreshCw size={16} />} onClick={() => void loadLeads()} disabled={busy}>
+                            Làm mới
+                        </Button>
+                    </div>
+                </div>
+            </Panel>
+            <Panel title="Preview & validation" description={message}>
+                <div className="content-review-summary" aria-label="Phone lead summary">
+                    <Badge tone="neutral">{leads.length} tổng</Badge>
+                    <Badge tone="success">{resolvedCount} đã dò</Badge>
+                    <Badge tone={unresolvedCount ? "warning" : "neutral"}>{unresolvedCount} chưa dò</Badge>
+                    <Badge tone="info">Hiển thị {visibleLeads.length}</Badge>
+                </div>
+                <div className="invite-enqueue-grid">
+                    <label>
+                        Tìm khách SĐT
+                        <input
+                            value={search}
+                            onChange={(event) => setSearch(event.target.value)}
+                            placeholder="SĐT, UID, tên, nguồn"
+                        />
+                    </label>
+                    <label>
+                        Trạng thái dò
+                        <select value={resolvedFilter} onChange={(event) => setResolvedFilter(event.target.value)}>
+                            <option value="all">Tất cả</option>
+                            <option value="unresolved">Chưa dò</option>
+                            <option value="resolved">Đã dò</option>
+                        </select>
+                    </label>
+                </div>
+                <div className="button-row">
+                    {onOpenQueueReview && lastQueueFilters ? (
+                        <Button icon={<ListChecks size={16} />} onClick={() => onOpenQueueReview(lastQueueFilters)}>
+                            Mở hàng đợi dò SĐT
+                        </Button>
+                    ) : null}
+                </div>
+                <TableWrap>
+                    <table className="data-table phone-lead-table">
+                        <thead>
+                            <tr>
+                                <th>SĐT</th>
+                                <th>Zalo UID</th>
+                                <th>Tên</th>
+                                <th>Bạn bè</th>
+                                <th>Phân khúc</th>
+                                <th>Giai đoạn</th>
+                                <th>Nguồn</th>
+                                <th>Cập nhật</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {visibleLeads.slice(0, 100).map((lead) => (
+                                <tr key={lead.phone}>
+                                    <td>{lead.phone}</td>
+                                    <td>{lead.zalo_uid || "-"}</td>
+                                    <td>{lead.profile_name || "-"}</td>
+                                    <td>{lead.friend_status || "-"}</td>
+                                    <td>{lead.segment || "-"}</td>
+                                    <td>{lead.stage || "new_lead"}</td>
+                                    <td>{lead.source_id || "-"}</td>
+                                    <td>{formatDateTime(lead.updated_at)}</td>
+                                </tr>
+                            ))}
+                            {!visibleLeads.length ? (
+                                <tr>
+                                    <td colSpan={8}>Không có khách SĐT phù hợp.</td>
+                                </tr>
+                            ) : null}
+                        </tbody>
+                    </table>
+                </TableWrap>
+            </Panel>
+        </section>
+    );
+}

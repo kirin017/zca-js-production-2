@@ -469,6 +469,86 @@ describe("campaignApi", () => {
         );
     });
 
+    it("loads, imports, and queues phone leads through existing routes", async () => {
+        const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+            const url = String(input);
+            if (url === "/phase1/phone-leads") {
+                return new Response(
+                    JSON.stringify({
+                        ok: true,
+                        data: [{ phone: "84901000001", stage: "new_lead", source_id: "phone_june" }],
+                    }),
+                );
+            }
+            if (url === "/phase1/phone-leads/import") {
+                expect(JSON.parse(String(init?.body))).toEqual({
+                    text: "0901000001\n0912000002",
+                    source_id: "source_phone",
+                    campaign_id: "phone_june",
+                    segment: "mẹ bỉm",
+                });
+                return new Response(
+                    JSON.stringify({
+                        ok: true,
+                        data: { imported: 2, phone_leads: [{ phone: "84901000001" }, { phone: "84912000002" }] },
+                    }),
+                );
+            }
+            if (url === "/phase1/phone-leads/resolve") {
+                expect(JSON.parse(String(init?.body))).toEqual({
+                    account_id: "bot_1",
+                    phones: ["0901000001", "0912000002"],
+                    campaign_id: "phone_june",
+                    limit: 2,
+                    run: false,
+                });
+                return new Response(
+                    JSON.stringify({
+                        ok: true,
+                        data: {
+                            enqueued: 2,
+                            actions: [{ action_id: "act_phone", type: "resolve_phone", status: "queued" }],
+                            executed: [],
+                        },
+                    }),
+                );
+            }
+            return new Response(JSON.stringify({ ok: true, data: {} }));
+        });
+        vi.stubGlobal("fetch", fetchMock);
+
+        await expect(campaignApi.phoneLeads()).resolves.toEqual([
+            expect.objectContaining({ phone: "84901000001", source_id: "phone_june" }),
+        ]);
+        await expect(
+            campaignApi.importPhoneLeads({
+                text: "0901000001\n0912000002",
+                source_id: "source_phone",
+                campaign_id: "phone_june",
+                segment: "mẹ bỉm",
+            }),
+        ).resolves.toEqual(expect.objectContaining({ imported: 2 }));
+        await expect(
+            campaignApi.resolvePhoneLeads({
+                account_id: "bot_1",
+                phones: ["0901000001", "0912000002"],
+                campaign_id: "phone_june",
+                limit: 2,
+                run: false,
+            }),
+        ).resolves.toEqual(expect.objectContaining({ enqueued: 2 }));
+
+        expect(fetchMock).toHaveBeenCalledWith("/phase1/phone-leads", expect.objectContaining({ method: "GET" }));
+        expect(fetchMock).toHaveBeenCalledWith(
+            "/phase1/phone-leads/import",
+            expect.objectContaining({ method: "POST" }),
+        );
+        expect(fetchMock).toHaveBeenCalledWith(
+            "/phase1/phone-leads/resolve",
+            expect.objectContaining({ method: "POST" }),
+        );
+    });
+
     it("loads invite candidate stats and workflow events through existing routes", async () => {
         const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
             const url = String(input);

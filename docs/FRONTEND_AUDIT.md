@@ -3,6 +3,30 @@
 This file satisfies the local frontend audit skill requirement. Current guidance is kept in this file and
 `docs/DESIGN_SYSTEM_NOTES.md`; superseded frontend reports were moved to `docs/archive/legacy-reports/`.
 
+## UI Next Phone Leads Queue Addendum
+
+Date: 2026-06-24
+
+Requested scope: continue integrating legacy Campaign lead operations into `/ui-next` so ops can import phone-number
+leads and queue Zalo UID resolution without switching back to `/ui`.
+
+Current state:
+
+-   Legacy `/ui` exposes `GET /phase1/phone-leads`, `POST /phase1/phone-leads/import`, and
+    `POST /phase1/phone-leads/resolve`.
+-   `/ui-next` can inspect the raw phone-leads dataset from Tools, but Campaign did not have a focused phone-lead
+    workflow for import, segmentation, or queue handoff.
+-   The safe first slice should be queue-first: import leads and create `resolve_phone` actions, without running the live
+    convert workflow.
+
+Implementation direction:
+
+-   Add typed phone-lead API wrappers for list, import, and queue resolve.
+-   Add a `Khách SĐT` Campaign goal/workbench with phone textarea, account, source, campaign, segment, limit, and lead
+    review table.
+-   After queueing resolve actions, provide a handoff button to `Hàng đợi/Kiểm lỗi` filtered to `resolve_phone`.
+-   Keep `POST /phase1/phone-leads/convert` out of this slice because it executes live account actions.
+
 ## UI Next Group Member CSV Export Addendum
 
 Date: 2026-06-24

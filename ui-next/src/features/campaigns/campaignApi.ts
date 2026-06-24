@@ -42,6 +42,11 @@ import type {
     MessageCampaignQueueResult,
     MessageCampaignStatsResponse,
     Phase1Dashboard,
+    PhoneLead,
+    PhoneLeadImportRequest,
+    PhoneLeadImportResult,
+    PhoneLeadResolveRequest,
+    PhoneLeadResolveResult,
     TemplateSheetRowsRequest,
     TemplateSheetRowsResult,
     TemplateWorkbookPlan,
@@ -83,6 +88,20 @@ export const campaignApi = {
             `/phase1/invite-source-groups/${encodeURIComponent(sourceGroupId)}`,
             { method: "DELETE" },
         ),
+
+    phoneLeads: () => apiRequest<PhoneLead[]>("/phase1/phone-leads"),
+
+    importPhoneLeads: (body: PhoneLeadImportRequest) =>
+        apiRequest<PhoneLeadImportResult>("/phase1/phone-leads/import", {
+            method: "POST",
+            body,
+        }),
+
+    resolvePhoneLeads: (body: PhoneLeadResolveRequest) =>
+        apiRequest<PhoneLeadResolveResult>("/phase1/phone-leads/resolve", {
+            method: "POST",
+            body,
+        }),
 
     groupCandidates: () => apiRequest<GroupCandidate[]>("/phase1/group-candidates"),
 

@@ -1,6 +1,7 @@
 export type CampaignGoalId =
     | "groups"
     | "source-groups"
+    | "phone-leads"
     | "invites"
     | "group-invites"
     | "friend-requests"
@@ -143,6 +144,48 @@ export type ActionQueueCreateRequest = {
 export type ActionQueueUpdateRequest = Partial<
     Pick<ActionQueueItem, "account_id" | "target_type" | "target_id" | "campaign_id" | "template_id" | "payload">
 >;
+
+export type PhoneLead = {
+    phone: string;
+    source_id?: string;
+    zalo_uid?: string;
+    profile_name?: string;
+    friend_status?: string;
+    segment?: string;
+    stage?: string;
+    last_touch_at?: string;
+    next_follow_up_at?: string;
+    raw?: unknown;
+    created_at?: string;
+    updated_at?: string;
+};
+
+export type PhoneLeadImportRequest = {
+    text?: string;
+    phones?: string[];
+    source_id?: string;
+    campaign_id?: string;
+    segment?: string;
+};
+
+export type PhoneLeadImportResult = {
+    imported: number;
+    phone_leads: PhoneLead[];
+};
+
+export type PhoneLeadResolveRequest = {
+    account_id: string;
+    phones?: string[];
+    campaign_id?: string;
+    limit?: number;
+    run?: boolean;
+};
+
+export type PhoneLeadResolveResult = {
+    enqueued: number;
+    actions: ActionQueueItem[];
+    executed?: unknown[];
+};
 
 export type GroupCandidate = {
     group_link: string;
