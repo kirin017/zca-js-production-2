@@ -4,6 +4,62 @@ Current source of truth: use the latest dated section first. Older sections are 
 browser evidence has been moved to `docs/archive/frontend-qa-legacy/` so `docs/frontend-qa/` can hold only current QA
 artifacts.
 
+## UI Next Events ZaloCRM Readiness
+
+Date: 2026-06-24
+
+## Request Summary
+
+Continue integrating legacy listener/CRM functionality into `/ui-next` by replacing the Events Monitor legacy listener
+fallback with live ZaloCRM readiness details from the existing backend config route.
+
+## Implementation Summary
+
+- Added `getZaloCrmConfig()` for `GET /phase1/zalo-crm/config`.
+- Events Monitor now loads CRM readiness when the page opens.
+- Added a `ZaloCRM readiness` card showing base URL status, sync path, mock mode, auth header readiness, and timeout.
+- Added explicit `Refresh CRM readiness`.
+- Removed the `Advanced listener in UI cũ` fallback link from Events Monitor.
+
+## Files Changed
+
+- `ui-next/src/features/events/eventsApi.ts`
+- `ui-next/src/features/events/eventsApi.test.ts`
+- `ui-next/src/features/events/EventsPage.tsx`
+- `ui-next/src/features/events/EventsPage.test.tsx`
+- `ui-next/src/styles.css`
+- `docs/FRONTEND_AUDIT.md`
+- `docs/FRONTEND_FINAL_REPORT.md`
+- `docs/frontend-qa/ui-next-events-crm-readiness-desktop-1440.png`
+- `docs/frontend-qa/ui-next-events-crm-readiness-tablet-768.png`
+- `docs/frontend-qa/ui-next-events-crm-readiness-mobile-390.png`
+
+## Validation Status
+
+- TDD failed first because Events Monitor did not render `ZaloCRM readiness`.
+- Focused Events tests passed with 2 files and 10 tests.
+- Full UI Next tests passed with 29 files and 191 tests.
+- `npm --prefix ui-next run typecheck` passed.
+- `npm --prefix ui-next run build` passed.
+- `bun run lint` passed.
+- `bun run build` passed.
+- Browser QA passed at 1440x900, 768x1024, and 390x844 against `http://localhost:3324/ui-next`.
+
+## Browser QA Evidence
+
+- Route checked: `http://localhost:3324/ui-next?qa=events-crm-readiness-2026-06-24` -> Sự kiện.
+- Verified CRM readiness card, sync path display, refresh action, no `Advanced listener in UI cũ` link, no horizontal
+  overflow, mobile key-value stacking, and no console errors or warnings.
+- Screenshot evidence:
+  - `docs/frontend-qa/ui-next-events-crm-readiness-desktop-1440.png`
+  - `docs/frontend-qa/ui-next-events-crm-readiness-tablet-768.png`
+  - `docs/frontend-qa/ui-next-events-crm-readiness-mobile-390.png`
+
+## Known Limitations
+
+- This slice surfaces readiness only. It does not edit ZaloCRM environment variables or run a real CRM sync during
+  browser QA.
+
 ## UI Next Tools Write Method Confirmation
 
 Date: 2026-06-24

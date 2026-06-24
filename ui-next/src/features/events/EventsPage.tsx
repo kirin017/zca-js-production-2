@@ -2,7 +2,13 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { PlugZap, Radio, RefreshCcw, Save, Square, Trash2 } from "lucide-react";
 import { Badge, Button, Panel } from "../../shared/ui";
 import { useAccountContext } from "../accounts/AccountContext";
-import { saveListenerEventToPhase1, syncListenerEventToCrm, type Phase1ListenerEventPayload } from "./eventsApi";
+import {
+    getZaloCrmConfig,
+    saveListenerEventToPhase1,
+    syncListenerEventToCrm,
+    type Phase1ListenerEventPayload,
+    type ZaloCrmConfig,
+} from "./eventsApi";
 import {
     LISTENER_EVENT_TYPES,
     type ListenerConnectionState,
@@ -35,6 +41,7 @@ const SYSTEM_EVENT_TYPES = new Set<ListenerEventType>(["connected", "disconnecte
 type SavedPhase1Event = { event_id: string; account_id: string };
 type EventSaveStatus = { status: "loading" | "success" | "error"; message: string; savedEvent?: SavedPhase1Event };
 type EventCrmStatus = { status: "loading" | "success" | "error"; message: string };
+type CrmConfigStatus = { status: "idle" | "loading" | "success" | "error"; message: string };
 
 function connectionLabel(state: ListenerConnectionState) {
     if (state === "connecting") return "Connecting";
@@ -48,6 +55,23 @@ function connectionTone(state: ListenerConnectionState) {
     if (state === "connecting") return "info";
     if (state === "error") return "danger";
     return "neutral";
+}
+
+function crmReadinessTone(config?: ZaloCrmConfig) {
+    if (config?.base_url_configured) return "success";
+    if (config?.mock_allowed) return "warning";
+    return "danger";
+}
+
+function crmReadinessLabel(config?: ZaloCrmConfig) {
+    if (config?.base_url_configured) return "Ready";
+    if (config?.mock_allowed) return "Mock mode";
+    return "Needs config";
+}
+
+function formatTimeoutMs(value?: number) {
+    if (!Number.isFinite(value)) return "Not reported";
+    return `${new Intl.NumberFormat("en-US").format(value ?? 0)}ms`;
 }
 
 function parsePayload(rawData: string) {
@@ -148,6 +172,11 @@ export function EventsPage() {
     const [events, setEvents] = useState<ListenerLogEntry[]>([]);
     const [eventSaveStatuses, setEventSaveStatuses] = useState<Record<string, EventSaveStatus>>({});
     const [eventCrmStatuses, setEventCrmStatuses] = useState<Record<string, EventCrmStatus>>({});
+    const [crmConfig, setCrmConfig] = useState<ZaloCrmConfig | undefined>();
+    const [crmConfigStatus, setCrmConfigStatus] = useState<CrmConfigStatus>({
+        status: "idle",
+        message: "ZaloCRM config not loaded.",
+    });
     const [manualCrmEventId, setManualCrmEventId] = useState("");
     const [manualCrmAccountId, setManualCrmAccountId] = useState("");
     const [manualCrmStatus, setManualCrmStatus] = useState<EventCrmStatus | undefined>();
@@ -182,6 +211,32 @@ export function EventsPage() {
     useEffect(() => {
         setManualCrmAccountId(selectedAccount?.accountId ?? "");
     }, [selectedAccount?.accountId]);
+
+    async function loadCrmConfig() {
+        setCrmConfigStatus({ status: "loading", message: "Loading ZaloCRM config..." });
+        try {
+            const nextConfig = await getZaloCrmConfig();
+            setCrmConfig(nextConfig);
+            setCrmConfigStatus({
+                status: "success",
+                message: nextConfig.base_url_configured
+                    ? "ZaloCRM endpoint is configured."
+                    : nextConfig.mock_allowed
+                      ? "ZaloCRM mock sync is enabled."
+                      : "ZaloCRM endpoint is not configured.",
+            });
+        } catch (error) {
+            setCrmConfig(undefined);
+            setCrmConfigStatus({
+                status: "error",
+                message: error instanceof Error ? error.message : String(error),
+            });
+        }
+    }
+
+    useEffect(() => {
+        void loadCrmConfig();
+    }, []);
 
     function recordEvent(type: ListenerEventType, event: Event) {
         const rawData = "data" in event ? String((event as MessageEvent).data ?? "") : "";
@@ -435,9 +490,52 @@ export function EventsPage() {
                                 </span>
                             ) : null}
                         </div>
-                        <a className="legacy-link events-legacy-link" href="/ui">
-                            Advanced listener in UI cũ
-                        </a>
+                        <div className="events-crm-readiness-card">
+                            <div className="events-crm-readiness-header">
+                                <div>
+                                    <strong>ZaloCRM readiness</strong>
+                                    <span>{crmConfigStatus.message}</span>
+                                </div>
+                                <Badge tone={crmConfigStatus.status === "error" ? "danger" : crmReadinessTone(crmConfig)}>
+                                    {crmConfigStatus.status === "loading" ? "Loading" : crmReadinessLabel(crmConfig)}
+                                </Badge>
+                            </div>
+                            <dl className="events-crm-readiness-grid">
+                                <div>
+                                    <dt>Base URL</dt>
+                                    <dd>{crmConfig?.base_url_configured ? "Base URL configured" : "Base URL missing"}</dd>
+                                </div>
+                                <div>
+                                    <dt>Sync path</dt>
+                                    <dd>{crmConfig?.sync_path || "/api/zca-js/conversations/sync"}</dd>
+                                </div>
+                                <div>
+                                    <dt>Mock mode</dt>
+                                    <dd>{crmConfig?.mock_allowed ? "Mock sync allowed" : "Mock sync disabled"}</dd>
+                                </div>
+                                <div>
+                                    <dt>Auth headers</dt>
+                                    <dd>
+                                        {[
+                                            crmConfig?.has_secret ? "Secret configured" : "Secret missing",
+                                            crmConfig?.has_org_id ? "Org ID configured" : "Org ID missing",
+                                            crmConfig?.has_api_key ? "API key configured" : "API key missing",
+                                        ].join(" · ")}
+                                    </dd>
+                                </div>
+                                <div>
+                                    <dt>Timeout</dt>
+                                    <dd>{formatTimeoutMs(crmConfig?.timeout_ms)}</dd>
+                                </div>
+                            </dl>
+                            <Button
+                                icon={<RefreshCcw size={16} aria-hidden="true" />}
+                                onClick={() => void loadCrmConfig()}
+                                disabled={crmConfigStatus.status === "loading"}
+                            >
+                                Refresh CRM readiness
+                            </Button>
+                        </div>
                     </div>
                 </Panel>
 

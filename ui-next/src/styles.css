@@ -2168,8 +2168,65 @@ textarea {
     gap: 10px;
 }
 
-.events-legacy-link {
-    margin-top: 0;
+.events-crm-readiness-card {
+    display: grid;
+    min-width: 0;
+    gap: 12px;
+    border: 1px solid rgba(45, 212, 191, 0.28);
+    border-radius: 8px;
+    background: rgba(45, 212, 191, 0.06);
+    padding: 12px;
+}
+
+.events-crm-readiness-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.events-crm-readiness-header > div {
+    display: grid;
+    min-width: 0;
+    gap: 4px;
+}
+
+.events-crm-readiness-header strong,
+.events-crm-readiness-header span {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.events-crm-readiness-header span {
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.45;
+}
+
+.events-crm-readiness-grid {
+    display: grid;
+    gap: 8px;
+    margin: 0;
+}
+
+.events-crm-readiness-grid > div {
+    display: grid;
+    grid-template-columns: minmax(92px, 0.34fr) minmax(0, 1fr);
+    gap: 10px;
+    align-items: start;
+}
+
+.events-crm-readiness-grid dt {
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.events-crm-readiness-grid dd {
+    min-width: 0;
+    margin: 0;
+    color: var(--text);
+    font-size: 13px;
+    overflow-wrap: anywhere;
 }
 
 .events-log-scroll {
@@ -3124,8 +3181,7 @@ textarea {
         width: 100%;
     }
 
-    .events-actions .ui-button,
-    .events-legacy-link {
+    .events-actions .ui-button {
         width: 100%;
     }
 
@@ -3135,6 +3191,15 @@ textarea {
 
     .events-filter-grid {
         grid-template-columns: 1fr;
+    }
+
+    .events-crm-readiness-header {
+        flex-direction: column;
+    }
+
+    .events-crm-readiness-grid > div {
+        grid-template-columns: 1fr;
+        gap: 2px;
     }
 
     .tools-actions .ui-button,

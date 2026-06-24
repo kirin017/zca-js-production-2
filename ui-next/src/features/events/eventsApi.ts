@@ -29,6 +29,17 @@ export type Phase1ListenerCrmSyncRequest = {
 
 export type Phase1ListenerCrmSyncResponse = Record<string, unknown>;
 
+export type ZaloCrmConfig = {
+    base_url_configured?: boolean;
+    base_url?: string;
+    sync_path?: string;
+    mock_allowed?: boolean;
+    has_secret?: boolean;
+    has_org_id?: boolean;
+    has_api_key?: boolean;
+    timeout_ms?: number;
+};
+
 export function saveListenerEventToPhase1(payload: Phase1ListenerEventPayload): Promise<Phase1ListenerEventResponse> {
     return apiRequest<Phase1ListenerEventResponse>("/phase1/webhooks/zalo-event", {
         method: "POST",
@@ -43,4 +54,8 @@ export function syncListenerEventToCrm(
         method: "POST",
         body,
     });
+}
+
+export function getZaloCrmConfig(): Promise<ZaloCrmConfig> {
+    return apiRequest<ZaloCrmConfig>("/phase1/zalo-crm/config");
 }

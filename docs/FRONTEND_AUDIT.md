@@ -3,6 +3,30 @@
 This file satisfies the local frontend audit skill requirement. Current guidance is kept in this file and
 `docs/DESIGN_SYSTEM_NOTES.md`; superseded frontend reports were moved to `docs/archive/legacy-reports/`.
 
+## UI Next Events ZaloCRM Readiness Addendum
+
+Date: 2026-06-24
+
+Requested scope: continue reducing `/ui-next` dependency on legacy listener/CRM tooling by replacing the Events
+`Advanced listener in UI cũ` fallback with the ZaloCRM readiness information that legacy Phase 1 CRM shows.
+
+Current state:
+
+- `/ui-next` Events Monitor can connect/disconnect the listener, filter event types, save listener events to Phase 1,
+  sync saved events to ZaloCRM, and manually sync an existing event ID.
+- The page still links back to legacy `/ui` for advanced listener work even though the remaining visible legacy CRM
+  dependency is mostly configuration visibility.
+- Backend `GET /phase1/zalo-crm/config` already exposes base URL readiness, sync path, mock mode, auth-header flags,
+  and timeout.
+
+Implementation direction:
+
+- Add a typed Events API wrapper for `/phase1/zalo-crm/config`.
+- Load CRM readiness when Events Monitor opens and provide an explicit refresh control.
+- Show base URL, sync path, mock mode, auth flags, timeout, and readiness badge in the Listener control panel.
+- Remove the `Advanced listener in UI cũ` link from Events Monitor.
+- Verify the config card, no legacy link, responsive layout, and console health at 1440x900, 768x1024, and 390x844.
+
 ## UI Next Tools Write Method Confirmation Addendum
 
 Date: 2026-06-24

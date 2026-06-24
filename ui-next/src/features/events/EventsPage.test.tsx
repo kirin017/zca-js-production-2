@@ -35,6 +35,17 @@ function mockFetch() {
         vi.fn(async (input: RequestInfo | URL) => {
             const url = String(input);
             if (url === "/accounts") return ok([account]);
+            if (url === "/phase1/zalo-crm/config") {
+                return ok({
+                    base_url_configured: false,
+                    sync_path: "/api/zca-js/conversations/sync",
+                    mock_allowed: false,
+                    has_secret: false,
+                    has_org_id: false,
+                    has_api_key: false,
+                    timeout_ms: 15000,
+                });
+            }
             return ok([]);
         }),
     );
@@ -60,6 +71,40 @@ describe("EventsPage", () => {
         expect(screen.queryByRole("heading", { name: "Module đang được chuẩn bị" })).not.toBeInTheDocument();
         expect(screen.getAllByText(/Disconnected/i).length).toBeGreaterThan(0);
         expect(MockEventSource.instances).toHaveLength(0);
+    });
+
+    it("loads ZaloCRM readiness in Events Monitor instead of linking back to the legacy listener UI", async () => {
+        const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+            const url = String(input);
+            if (url === "/accounts") return ok([account]);
+            if (url === "/phase1/zalo-crm/config") {
+                return ok({
+                    base_url_configured: true,
+                    sync_path: "/crm/sync",
+                    mock_allowed: true,
+                    has_secret: true,
+                    has_org_id: false,
+                    has_api_key: true,
+                    timeout_ms: 20000,
+                });
+            }
+            return ok([]);
+        });
+        vi.stubGlobal("fetch", fetchMock);
+        vi.stubGlobal("EventSource", MockEventSource);
+
+        const user = userEvent.setup();
+        render(<App />);
+
+        await user.click(screen.getByRole("button", { name: "Sự kiện" }));
+
+        expect(await screen.findByText("ZaloCRM readiness")).toBeInTheDocument();
+        expect(screen.getByText("Base URL configured")).toBeInTheDocument();
+        expect(screen.getByText("/crm/sync")).toBeInTheDocument();
+        expect(screen.getByText("Mock sync allowed")).toBeInTheDocument();
+        expect(screen.getByText("20,000ms")).toBeInTheDocument();
+        expect(fetchMock.mock.calls.some(([url]) => String(url) === "/phase1/zalo-crm/config")).toBe(true);
+        expect(screen.queryByRole("link", { name: /Advanced listener in UI cũ/i })).not.toBeInTheDocument();
     });
 
     it("connects to the selected account listener and records incoming SSE events", async () => {
