@@ -1742,6 +1742,32 @@ textarea {
     gap: 12px;
 }
 
+.ai-status-grid .metric-card {
+    display: grid;
+    min-width: 0;
+    gap: 6px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--surface);
+    padding: 12px;
+}
+
+.ai-status-grid .metric-card span,
+.ai-status-grid .metric-card small {
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.ai-status-grid .metric-card strong {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.ai-status-grid .metric-card .ui-badge {
+    width: fit-content;
+}
+
 .ai-layout {
     display: grid;
     grid-template-columns: minmax(320px, 1.1fr) minmax(280px, 0.9fr);
@@ -1879,8 +1905,45 @@ textarea {
     text-align: right;
 }
 
-.ai-legacy-link {
-    margin-top: 14px;
+.ai-mcp-session-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    margin-top: 12px;
+}
+
+.ai-mcp-session-card {
+    display: grid;
+    gap: 8px;
+    align-content: start;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.03);
+    padding: 12px;
+}
+
+.ai-mcp-session-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.ai-mcp-session-header > span:first-child,
+.ai-mcp-session-card small {
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.ai-mcp-session-card > strong {
+    overflow-wrap: anywhere;
+    font-size: 14px;
+}
+
+.ai-mcp-session-card > span {
+    color: var(--text);
+    font-family: var(--font-mono);
+    font-size: 12px;
 }
 
 .ai-chat-log {
@@ -2982,6 +3045,7 @@ textarea {
     .tools-layout,
     .tools-mcp-list,
     .ai-config-grid,
+    .ai-mcp-session-grid,
     .ai-checkbox-grid {
         grid-template-columns: 1fr;
     }
@@ -3008,12 +3072,17 @@ textarea {
     }
 
     .tools-layout,
-    .tools-dataset-layout {
+    .tools-dataset-layout,
+    .ai-mcp-session-grid {
         grid-template-columns: 1fr;
     }
 
     .tools-layout > .ui-panel:last-child {
         grid-column: auto;
+    }
+
+    .ai-mcp-session-card .ui-button {
+        width: 100%;
     }
 }
 

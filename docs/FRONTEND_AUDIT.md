@@ -3,6 +3,31 @@
 This file satisfies the local frontend audit skill requirement. Current guidance is kept in this file and
 `docs/DESIGN_SYSTEM_NOTES.md`; superseded frontend reports were moved to `docs/archive/legacy-reports/`.
 
+## UI Next AI MCP Session Controls Addendum
+
+Date: 2026-06-24
+
+Requested scope: continue reducing `/ui-next` dependency on the legacy `/ui` by moving Advanced MCP controls into the
+AI Operations page.
+
+Current state:
+
+- `/ui-next` AI Operations can configure LLM settings, inspect usage, run chat smoke tests, and show selected-account
+  MCP readiness.
+- Zalo MCP and PayOS MCP connect/disconnect controls still live behind the legacy `Advanced MCP in UI cũ` link.
+- Backend routes already exist for Zalo MCP status/connect/disconnect and PayOS MCP status/connect/disconnect.
+- The AI status metric row lacks the card styling used by Events/Tools, making labels read cramped at some widths.
+
+Implementation direction:
+
+- Add typed AI API wrappers for `/ui/mcp/zalo/status`, `/ui/mcp/payos/status`, `/ui/mcp/connect`,
+  `/ui/mcp/disconnect/:id`, `/ui/mcp/payos/connect`, and `/ui/mcp/payos/disconnect`.
+- Load Zalo and PayOS MCP status separately in AI Operations.
+- Replace the legacy Advanced MCP link with session cards for the selected Zalo account and global PayOS MCP.
+- Keep connect/disconnect explicit and refresh MCP readiness after each action.
+- Standardize AI status metric cards and stack MCP session cards on tablet/mobile.
+- Verify connect/disconnect behavior and responsive layout at 1440x900, 768x1024, and 390x844.
+
 ## UI Next New Account QR Login Addendum
 
 Date: 2026-06-24

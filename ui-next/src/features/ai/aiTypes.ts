@@ -84,6 +84,21 @@ export type McpAccountStatus = {
 
 export type McpStatusMap = Record<string, McpAccountStatus>;
 
+export type McpConnectResponse = {
+    accountId: string;
+    toolCount: number;
+};
+
+export type PayosMcpStatus = {
+    connected?: boolean;
+    toolCount?: number;
+    error?: string;
+};
+
+export type PayosMcpConnectResponse = {
+    toolCount: number;
+};
+
 export type AiChatMessage = {
     role: "system" | "user" | "assistant" | "tool";
     content: string;

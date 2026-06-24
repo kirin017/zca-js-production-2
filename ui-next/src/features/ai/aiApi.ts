@@ -6,8 +6,11 @@ import type {
     LlmProvider,
     LlmRuntimeConfig,
     LlmUsageSummary,
+    McpConnectResponse,
     McpStatusMap,
     OpenRouterKeyUsage,
+    PayosMcpConnectResponse,
+    PayosMcpStatus,
 } from "./aiTypes";
 
 function providerKeyParam(provider: LlmProvider) {
@@ -60,5 +63,13 @@ export const aiApi = {
     resetUsage: () => apiRequest<LlmUsageSummary>("/ui/llm/usage/reset", { method: "POST" }),
     openRouterKeyUsage: () => apiRequest<OpenRouterKeyUsage>("/ui/llm/openrouter/key"),
     mcpStatus: () => apiRequest<McpStatusMap>("/ui/mcp/status"),
+    zaloMcpStatus: () => apiRequest<McpStatusMap>("/ui/mcp/zalo/status"),
+    payosMcpStatus: () => apiRequest<PayosMcpStatus>("/ui/mcp/payos/status"),
+    connectMcp: (accountId: string) =>
+        apiRequest<McpConnectResponse>("/ui/mcp/connect", { method: "POST", body: { accountId } }),
+    disconnectMcp: (accountId: string) =>
+        apiRequest<null>(`/ui/mcp/disconnect/${encodeURIComponent(accountId)}`, { method: "DELETE" }),
+    connectPayosMcp: () => apiRequest<PayosMcpConnectResponse>("/ui/mcp/payos/connect", { method: "POST" }),
+    disconnectPayosMcp: () => apiRequest<null>("/ui/mcp/payos/disconnect", { method: "DELETE" }),
     chat: chatRequest,
 };

@@ -66,6 +66,30 @@ describe("aiApi", () => {
         await expect(aiApi.mcpStatus()).resolves.toMatchObject({ bot1: { connected: true, toolCount: 12 } });
     });
 
+    it("manages Zalo and PayOS MCP sessions from the AI API", async () => {
+        const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+            const url = String(input);
+            if (url === "/ui/mcp/zalo/status") return ok({ bot1: { connected: true, toolCount: 7 } });
+            if (url === "/ui/mcp/payos/status") return ok({ connected: false, toolCount: 0 });
+            if (url === "/ui/mcp/connect" && init?.method === "POST") {
+                expect(JSON.parse(String(init.body))).toEqual({ accountId: "bot1" });
+                return ok({ accountId: "bot1", toolCount: 7 });
+            }
+            if (url === "/ui/mcp/disconnect/bot1" && init?.method === "DELETE") return ok(null);
+            if (url === "/ui/mcp/payos/connect" && init?.method === "POST") return ok({ toolCount: 3 });
+            if (url === "/ui/mcp/payos/disconnect" && init?.method === "DELETE") return ok(null);
+            return ok({});
+        });
+        vi.stubGlobal("fetch", fetchMock);
+
+        await expect(aiApi.zaloMcpStatus()).resolves.toMatchObject({ bot1: { connected: true, toolCount: 7 } });
+        await expect(aiApi.payosMcpStatus()).resolves.toMatchObject({ connected: false, toolCount: 0 });
+        await expect(aiApi.connectMcp("bot1")).resolves.toMatchObject({ accountId: "bot1", toolCount: 7 });
+        await expect(aiApi.disconnectMcp("bot1")).resolves.toBeNull();
+        await expect(aiApi.connectPayosMcp()).resolves.toMatchObject({ toolCount: 3 });
+        await expect(aiApi.disconnectPayosMcp()).resolves.toBeNull();
+    });
+
     it("parses chat SSE events from /ui/chat", async () => {
         const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
             expect(String(input)).toBe("/ui/chat");

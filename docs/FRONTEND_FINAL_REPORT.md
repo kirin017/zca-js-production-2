@@ -4,6 +4,66 @@ Current source of truth: use the latest dated section first. Older sections are 
 browser evidence has been moved to `docs/archive/frontend-qa-legacy/` so `docs/frontend-qa/` can hold only current QA
 artifacts.
 
+## UI Next AI MCP Session Controls
+
+Date: 2026-06-24
+
+## Request Summary
+
+Continue integrating legacy functionality into `/ui-next` by moving MCP session management out of the old Advanced MCP
+screen and into AI Operations.
+
+## Implementation Summary
+
+- Added typed AI API wrappers for Zalo MCP status/connect/disconnect and PayOS MCP status/connect/disconnect.
+- AI Operations now loads Zalo MCP and PayOS MCP readiness separately.
+- Replaced the `Advanced MCP in UI cũ` link with explicit session cards for the selected account's Zalo MCP and global
+  PayOS MCP.
+- Connect/disconnect actions refresh MCP readiness and update the page status message after each operation.
+- Standardized AI status metric cards to match the Events/Tools dashboard cards.
+- Added responsive MCP session card behavior so tablet/mobile layouts stack cleanly.
+
+## Files Changed
+
+- `ui-next/src/features/ai/aiApi.ts`
+- `ui-next/src/features/ai/aiApi.test.ts`
+- `ui-next/src/features/ai/aiTypes.ts`
+- `ui-next/src/features/ai/AiPage.tsx`
+- `ui-next/src/features/ai/AiPage.test.tsx`
+- `ui-next/src/styles.css`
+- `docs/FRONTEND_AUDIT.md`
+- `docs/FRONTEND_FINAL_REPORT.md`
+- `docs/frontend-qa/ui-next-ai-mcp-desktop-1440.png`
+- `docs/frontend-qa/ui-next-ai-mcp-tablet-768.png`
+- `docs/frontend-qa/ui-next-ai-mcp-mobile-390.png`
+
+## Validation Status
+
+- TDD failed first because the AI API MCP methods and AI page MCP controls did not exist.
+- Focused AI tests passed with 2 files and 13 tests.
+- Full UI Next tests passed with 29 files and 189 tests.
+- `npm --prefix ui-next run build` passed during implementation and after responsive fixes.
+- `bun run lint` passed.
+- `bun run build` passed.
+- Browser QA passed at 1440x900, 768x1024, and 390x844 against `http://localhost:3324/ui-next` with mocked MCP routes,
+  no horizontal page overflow, and no console warnings/errors.
+
+## Browser QA Evidence
+
+- Route checked: `http://localhost:3324/ui-next?qa=ai-mcp-final2-*` -> AI Operations.
+- Verified no `Advanced MCP in UI cũ` link, Zalo MCP connect/disconnect for `bot1`, PayOS MCP connect/disconnect,
+  refreshed tool counts, styled AI metric cards, and stacked MCP cards on tablet/mobile.
+- Screenshot evidence:
+  - `docs/frontend-qa/ui-next-ai-mcp-desktop-1440.png`
+  - `docs/frontend-qa/ui-next-ai-mcp-tablet-768.png`
+  - `docs/frontend-qa/ui-next-ai-mcp-mobile-390.png`
+
+## Known Limitations
+
+- Browser QA used mocked MCP endpoints to avoid launching real Zalo/PayOS MCP sessions.
+- PayOS status endpoint can attempt backend bootstrap when configured; this slice exposes the controls but does not
+  change backend MCP lifecycle behavior.
+
 ## UI Next New Account QR Login
 
 Date: 2026-06-24

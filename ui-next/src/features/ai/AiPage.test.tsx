@@ -72,7 +72,7 @@ describe("AiPage", () => {
                         recent: [],
                     });
                 }
-                if (url === "/ui/mcp/status") return ok({ bot1: { connected: true, toolCount: 7 } });
+                if (url === "/ui/mcp/zalo/status") return ok({ bot1: { connected: true, toolCount: 7 } });
                 return ok({});
             }),
         );
@@ -127,7 +127,7 @@ describe("AiPage", () => {
                     recent: [],
                 });
             }
-            if (url === "/ui/mcp/status") return ok({});
+            if (url === "/ui/mcp/zalo/status") return ok({});
             if (url === "/ui/chat") return chatStream("Tra loi tu AI");
             return ok({});
         });
@@ -184,7 +184,7 @@ describe("AiPage", () => {
                     recent: [],
                 });
             }
-            if (url === "/ui/mcp/status") return ok({ bot1: { connected: true, toolCount: 1 } });
+            if (url === "/ui/mcp/zalo/status") return ok({ bot1: { connected: true, toolCount: 1 } });
             if (url === "/ui/chat") {
                 return chatEventStream([
                     { type: "tool_call", name: "sendMessage", args: { threadId: "group-1", message: "Xin chao" } },
@@ -236,7 +236,7 @@ describe("AiPage", () => {
                     recent: [],
                 });
             }
-            if (url === "/ui/mcp/status") return ok({});
+            if (url === "/ui/mcp/zalo/status") return ok({});
             if (url === "/ui/chat") return chatStream("Persisted answer");
             return ok({});
         });
@@ -332,7 +332,7 @@ describe("AiPage", () => {
                     recent: [],
                 });
             }
-            if (url === "/ui/mcp/status") return ok({});
+            if (url === "/ui/mcp/zalo/status") return ok({});
             return ok({});
         });
         vi.stubGlobal("fetch", fetchMock);
@@ -396,7 +396,7 @@ describe("AiPage", () => {
                     recent: [],
                 });
             }
-            if (url === "/ui/mcp/status") return ok({});
+            if (url === "/ui/mcp/zalo/status") return ok({});
             return ok({});
         });
         vi.stubGlobal("fetch", fetchMock);
@@ -460,7 +460,7 @@ describe("AiPage", () => {
                     },
                 });
             }
-            if (url === "/ui/mcp/status") return ok({});
+            if (url === "/ui/mcp/zalo/status") return ok({});
             return ok({});
         });
         vi.stubGlobal("fetch", fetchMock);
@@ -479,5 +479,86 @@ describe("AiPage", () => {
         expect(screen.getByText("Limit remaining")).toBeInTheDocument();
         expect(screen.getByText("12345")).toBeInTheDocument();
         expect(screen.getByText("marketing-key")).toBeInTheDocument();
+    });
+
+    it("connects and disconnects Zalo and PayOS MCP from AI operations without the legacy MCP link", async () => {
+        let zaloConnected = false;
+        let payosConnected = false;
+        const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+            const url = String(input);
+            if (url === "/accounts") return ok([account]);
+            if (url === "/phase1/invite-source-groups") return ok([]);
+            if (url === "/ui/llm/config") {
+                return ok({
+                    provider: "openrouter",
+                    model: "openai/gpt-oss-120b:free",
+                    baseUrl: "https://openrouter.ai/api/v1",
+                    hasKey: true,
+                    keySource: "stored",
+                    temperature: 0.2,
+                    openRouter: {},
+                });
+            }
+            if (url === "/ui/llm/usage?limit=50") {
+                return ok({
+                    totals: { requests: 0, failures: 0, totalTokens: 0 },
+                    today: { requests: 0, failures: 0, totalTokens: 0 },
+                    byProvider: {},
+                    recent: [],
+                });
+            }
+            if (url === "/ui/mcp/zalo/status") {
+                return ok({ bot1: { connected: zaloConnected, toolCount: zaloConnected ? 9 : 0 } });
+            }
+            if (url === "/ui/mcp/payos/status") {
+                return ok({ connected: payosConnected, toolCount: payosConnected ? 3 : 0 });
+            }
+            if (url === "/ui/mcp/connect" && init?.method === "POST") {
+                expect(JSON.parse(String(init.body))).toEqual({ accountId: "bot1" });
+                zaloConnected = true;
+                return ok({ accountId: "bot1", toolCount: 9 });
+            }
+            if (url === "/ui/mcp/disconnect/bot1" && init?.method === "DELETE") {
+                zaloConnected = false;
+                return ok(null);
+            }
+            if (url === "/ui/mcp/payos/connect" && init?.method === "POST") {
+                payosConnected = true;
+                return ok({ toolCount: 3 });
+            }
+            if (url === "/ui/mcp/payos/disconnect" && init?.method === "DELETE") {
+                payosConnected = false;
+                return ok(null);
+            }
+            return ok({});
+        });
+        vi.stubGlobal("fetch", fetchMock);
+
+        const user = userEvent.setup();
+        render(<App />);
+        await user.click(screen.getByRole("button", { name: "AI" }));
+
+        await screen.findByRole("heading", { name: "AI Operations" });
+        expect(screen.queryByRole("link", { name: /Advanced MCP in UI cũ/i })).not.toBeInTheDocument();
+        expect(await screen.findByText("Zalo MCP not connected")).toBeInTheDocument();
+        expect(screen.getByText("PayOS MCP not connected")).toBeInTheDocument();
+
+        await user.click(screen.getByRole("button", { name: "Connect Zalo MCP bot1" }));
+        expect(await screen.findByText("Zalo MCP connected for bot1.")).toBeInTheDocument();
+        expect(screen.getByText("Zalo MCP connected")).toBeInTheDocument();
+        expect(screen.getByText("9 Zalo tools")).toBeInTheDocument();
+
+        await user.click(screen.getByRole("button", { name: "Connect PayOS MCP" }));
+        expect(await screen.findByText("PayOS MCP connected.")).toBeInTheDocument();
+        expect(screen.getByText("PayOS MCP connected")).toBeInTheDocument();
+        expect(screen.getByText("3 PayOS tools")).toBeInTheDocument();
+
+        await user.click(screen.getByRole("button", { name: "Disconnect Zalo MCP bot1" }));
+        expect(await screen.findByText("Zalo MCP disconnected for bot1.")).toBeInTheDocument();
+        expect(screen.getByText("Zalo MCP not connected")).toBeInTheDocument();
+
+        await user.click(screen.getByRole("button", { name: "Disconnect PayOS MCP" }));
+        expect(await screen.findByText("PayOS MCP disconnected.")).toBeInTheDocument();
+        expect(screen.getByText("PayOS MCP not connected")).toBeInTheDocument();
     });
 });

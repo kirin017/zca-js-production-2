@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Bot, KeyRound, RefreshCcw, Send, Trash2 } from "lucide-react";
+import { Bot, KeyRound, PlugZap, RefreshCcw, Send, Trash2, Unplug } from "lucide-react";
 import { ApiError } from "../../shared/api/client";
 import { Badge, Button, Panel } from "../../shared/ui";
 import { useAccountContext } from "../accounts/AccountContext";
@@ -12,6 +12,7 @@ import type {
     LlmUsageSummary,
     McpStatusMap,
     OpenRouterKeyUsage,
+    PayosMcpStatus,
 } from "./aiTypes";
 
 const providerOptions: LlmProvider[] = ["openrouter", "openai", "ollama"];
@@ -183,6 +184,7 @@ export function AiPage() {
     const [config, setConfig] = useState<LlmRuntimeConfig | undefined>();
     const [usage, setUsage] = useState<LlmUsageSummary>(emptyUsage);
     const [mcpStatus, setMcpStatus] = useState<McpStatusMap>({});
+    const [payosMcpStatus, setPayosMcpStatus] = useState<PayosMcpStatus>({});
     const [openRouterKeyUsage, setOpenRouterKeyUsage] = useState<OpenRouterKeyUsage | undefined>();
     const [openRouterKeyStatus, setOpenRouterKeyStatus] = useState<"idle" | "loading" | "loaded" | "error">("idle");
     const [provider, setProvider] = useState<LlmProvider>("openrouter");
@@ -200,7 +202,7 @@ export function AiPage() {
     const [openRouterRequireParameters, setOpenRouterRequireParameters] = useState(false);
     const [openRouterZdr, setOpenRouterZdr] = useState(false);
     const [message, setMessage] = useState("Load AI config before running content generation.");
-    const [busy, setBusy] = useState<"load" | "save" | "delete" | "chat" | "keyUsage" | undefined>();
+    const [busy, setBusy] = useState<"load" | "save" | "delete" | "chat" | "keyUsage" | "zaloMcp" | "payosMcp" | undefined>();
     const [chatPrompt, setChatPrompt] = useState("");
     const [chatMessages, setChatMessages] = useState<AiChatMessage[]>([]);
     const [chatToolEvents, setChatToolEvents] = useState<AiChatEvent[]>([]);
@@ -208,6 +210,11 @@ export function AiPage() {
 
     const selectedMcpStatus = selectedAccount ? mcpStatus[selectedAccount.accountId] : undefined;
     const selectedAccountId = selectedAccount?.accountId ?? "";
+    const selectedZaloToolCount = selectedMcpStatus?.toolCount ?? 0;
+    const selectedZaloMcpConnected = Boolean(selectedMcpStatus?.connected);
+    const payosToolCount = payosMcpStatus.toolCount ?? 0;
+    const payosMcpConnected = Boolean(payosMcpStatus.connected);
+    const totalMcpToolCount = selectedZaloToolCount + payosToolCount;
     const hasKey = Boolean(config?.hasKey);
     const openRouterKeyRows = useMemo(() => getOpenRouterKeyRows(openRouterKeyUsage), [openRouterKeyUsage]);
     const openRouterKeyTone =
@@ -247,18 +254,88 @@ export function AiPage() {
         setApiKey("");
     }
 
+    async function loadMcpState() {
+        const [nextMcp, nextPayosMcp] = await Promise.all([aiApi.zaloMcpStatus(), aiApi.payosMcpStatus()]);
+        setMcpStatus(nextMcp);
+        setPayosMcpStatus(nextPayosMcp);
+    }
+
     async function loadAiState() {
         setBusy("load");
         try {
-            const [nextConfig, nextUsage, nextMcp] = await Promise.all([
+            const [nextConfig, nextUsage, nextMcp, nextPayosMcp] = await Promise.all([
                 aiApi.config(),
                 aiApi.usage(50),
-                aiApi.mcpStatus(),
+                aiApi.zaloMcpStatus(),
+                aiApi.payosMcpStatus(),
             ]);
             applyConfig(nextConfig);
             setUsage(nextUsage);
             setMcpStatus(nextMcp);
+            setPayosMcpStatus(nextPayosMcp);
             setMessage("AI config loaded.");
+        } catch (error) {
+            setMessage(errorMessage(error));
+        } finally {
+            setBusy(undefined);
+        }
+    }
+
+    async function connectSelectedMcp() {
+        if (!selectedAccount) {
+            setMessage("Select an active account before connecting Zalo MCP.");
+            return;
+        }
+
+        setBusy("zaloMcp");
+        try {
+            const result = await aiApi.connectMcp(selectedAccount.accountId);
+            await loadMcpState();
+            setMessage(`Zalo MCP connected for ${result.accountId}.`);
+        } catch (error) {
+            setMessage(errorMessage(error));
+        } finally {
+            setBusy(undefined);
+        }
+    }
+
+    async function disconnectSelectedMcp() {
+        if (!selectedAccount) {
+            setMessage("Select an active account before disconnecting Zalo MCP.");
+            return;
+        }
+
+        setBusy("zaloMcp");
+        try {
+            await aiApi.disconnectMcp(selectedAccount.accountId);
+            await loadMcpState();
+            setMessage(`Zalo MCP disconnected for ${selectedAccount.accountId}.`);
+        } catch (error) {
+            setMessage(errorMessage(error));
+        } finally {
+            setBusy(undefined);
+        }
+    }
+
+    async function connectPayosMcp() {
+        setBusy("payosMcp");
+        try {
+            await aiApi.connectPayosMcp();
+            await loadMcpState();
+            setMessage("PayOS MCP connected.");
+        } catch (error) {
+            setMessage(errorMessage(error));
+        } finally {
+            setBusy(undefined);
+        }
+    }
+
+    async function disconnectPayosMcp() {
+        setBusy("payosMcp");
+        try {
+            await aiApi.disconnectPayosMcp();
+            await loadMcpState();
+            setMessage("PayOS MCP disconnected.");
         } catch (error) {
             setMessage(errorMessage(error));
         } finally {
@@ -416,8 +493,8 @@ export function AiPage() {
                 </div>
                 <div className="metric-card">
                     <span>MCP tools</span>
-                    <strong>{selectedMcpStatus?.toolCount ?? 0} tools</strong>
-                    <small>{selectedMcpStatus?.connected ? "Connected" : "Not connected"}</small>
+                    <strong>{totalMcpToolCount} tools</strong>
+                    <small>{selectedZaloMcpConnected || payosMcpConnected ? "Connected" : "Not connected"}</small>
                 </div>
             </section>
 
@@ -643,9 +720,70 @@ export function AiPage() {
                             </p>
                         )}
                     </div>
-                    <a className="legacy-link ai-legacy-link" href="/ui">
-                        Advanced MCP in UI cũ
-                    </a>
+                    <div className="ai-mcp-session-grid" aria-label="MCP session controls">
+                        <div className="ai-mcp-session-card">
+                            <div className="ai-mcp-session-header">
+                                <span>Zalo MCP</span>
+                                <Badge tone={selectedZaloMcpConnected ? "success" : "neutral"}>
+                                    {selectedZaloMcpConnected ? "Connected" : "Disconnected"}
+                                </Badge>
+                            </div>
+                            <strong>{selectedZaloMcpConnected ? "Zalo MCP connected" : "Zalo MCP not connected"}</strong>
+                            <small>{selectedAccount?.accountId ?? "No account selected"}</small>
+                            <span>{selectedZaloToolCount} Zalo tools</span>
+                            {selectedZaloMcpConnected ? (
+                                <Button
+                                    icon={<Unplug size={16} aria-hidden="true" />}
+                                    disabled={!selectedAccount || busy === "zaloMcp"}
+                                    onClick={() => void disconnectSelectedMcp()}
+                                    aria-label={`Disconnect Zalo MCP ${selectedAccount?.accountId ?? ""}`.trim()}
+                                >
+                                    Disconnect Zalo MCP
+                                </Button>
+                            ) : (
+                                <Button
+                                    variant="primary"
+                                    icon={<PlugZap size={16} aria-hidden="true" />}
+                                    disabled={!selectedAccount || busy === "zaloMcp"}
+                                    onClick={() => void connectSelectedMcp()}
+                                    aria-label={`Connect Zalo MCP ${selectedAccount?.accountId ?? ""}`.trim()}
+                                >
+                                    Connect Zalo MCP
+                                </Button>
+                            )}
+                        </div>
+                        <div className="ai-mcp-session-card">
+                            <div className="ai-mcp-session-header">
+                                <span>PayOS MCP</span>
+                                <Badge tone={payosMcpConnected ? "success" : "neutral"}>
+                                    {payosMcpConnected ? "Connected" : "Disconnected"}
+                                </Badge>
+                            </div>
+                            <strong>{payosMcpConnected ? "PayOS MCP connected" : "PayOS MCP not connected"}</strong>
+                            <small>Global payment tools</small>
+                            <span>{payosToolCount} PayOS tools</span>
+                            {payosMcpConnected ? (
+                                <Button
+                                    icon={<Unplug size={16} aria-hidden="true" />}
+                                    disabled={busy === "payosMcp"}
+                                    onClick={() => void disconnectPayosMcp()}
+                                    aria-label="Disconnect PayOS MCP"
+                                >
+                                    Disconnect PayOS MCP
+                                </Button>
+                            ) : (
+                                <Button
+                                    variant="primary"
+                                    icon={<PlugZap size={16} aria-hidden="true" />}
+                                    disabled={busy === "payosMcp"}
+                                    onClick={() => void connectPayosMcp()}
+                                    aria-label="Connect PayOS MCP"
+                                >
+                                    Connect PayOS MCP
+                                </Button>
+                            )}
+                        </div>
+                    </div>
                 </Panel>
 
                 <Panel
