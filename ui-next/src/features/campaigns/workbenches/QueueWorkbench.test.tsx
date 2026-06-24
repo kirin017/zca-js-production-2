@@ -53,6 +53,35 @@ afterEach(() => {
 });
 
 describe("QueueWorkbench", () => {
+    it("loads backend queue stats without running queued actions", async () => {
+        const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+            const url = String(input);
+            if (url === "/phase1/action-queue") return ok(queueItems);
+            if (url === "/phase1/action-queue/stats") {
+                return ok({
+                    total: 5,
+                    by_status: { queued: 2, approved: 1, failed: 1, success: 1 },
+                    by_type: { send_message: 3, post_group: 2 },
+                });
+            }
+            return ok({});
+        });
+        vi.stubGlobal("fetch", fetchMock);
+
+        render(<QueueWorkbench />);
+
+        const stats = await screen.findByLabelText("Tóm tắt backend hàng đợi");
+        expect(within(stats).getByText("Backend queue")).toBeInTheDocument();
+        expect(within(stats).getByText("5 action")).toBeInTheDocument();
+        expect(within(stats).getByText("2 queued backend")).toBeInTheDocument();
+        expect(within(stats).getByText("1 lỗi/chặn backend")).toBeInTheDocument();
+        expect(within(stats).getByText("send_message 3")).toBeInTheDocument();
+        expect(fetchMock).not.toHaveBeenCalledWith(
+            "/phase1/action-queue/run-next",
+            expect.objectContaining({ method: "POST" }),
+        );
+    });
+
     it("summarizes filtered queue results separately from global queue totals", async () => {
         const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
             const url = String(input);

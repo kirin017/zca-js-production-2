@@ -4,6 +4,67 @@ Current source of truth: use the latest dated section first. Older sections are 
 browser evidence has been moved to `docs/archive/frontend-qa-legacy/` so `docs/frontend-qa/` can hold only current QA
 artifacts.
 
+## UI Next Queue Backend Stats
+
+Date: 2026-06-24
+
+## Request Summary
+
+Continue integrating legacy Campaign queue operations into `/ui-next` by showing the backend
+`GET /phase1/action-queue/stats` snapshot inside `Hàng đợi/Kiểm lỗi`.
+
+## Implementation Summary
+
+-   Added typed `ActionQueueStats` and `campaignApi.actionQueueStats()`.
+-   Loaded backend stats alongside the action queue list and from `Làm mới`.
+-   Added a read-only backend stats strip showing total actions, queued backend count, failed/blocked backend count, and
+    the largest action type.
+-   Kept the stats workflow read-only; approve and run routes are still only reachable through existing guarded buttons.
+
+## Files Changed
+
+-   `ui-next/src/features/campaigns/campaignApi.ts`
+-   `ui-next/src/features/campaigns/campaignApi.test.ts`
+-   `ui-next/src/features/campaigns/campaignTypes.ts`
+-   `ui-next/src/features/campaigns/workbenches/QueueWorkbench.tsx`
+-   `ui-next/src/features/campaigns/workbenches/QueueWorkbench.test.tsx`
+-   `ui-next/src/styles.css`
+-   `docs/FRONTEND_AUDIT.md`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+-   `docs/frontend-qa/ui-next-queue-backend-stats-desktop-1440.png`
+-   `docs/frontend-qa/ui-next-queue-backend-stats-tablet-768.png`
+-   `docs/frontend-qa/ui-next-queue-backend-stats-mobile-390.png`
+
+## Validation Status
+
+-   TDD failed first because `campaignApi.actionQueueStats` did not exist.
+-   TDD failed first because Queue Workbench did not render `Tóm tắt backend hàng đợi`.
+-   Focused API and Queue Workbench tests passed.
+-   Full UI Next tests passed with 30 files and 226 tests.
+-   `npm --prefix ui-next run build` passed, including UI Next typecheck.
+-   `bun run build` passed.
+-   `bun run lint` passed.
+-   `GET http://localhost:3324/ui-next` returned 200 from the running main server.
+
+## Browser QA Evidence
+
+-   Route checked: `http://localhost:3324/ui-next`.
+-   Playwright route-mocked `/accounts`, `/phase1/action-queue`, and `/phase1/action-queue/stats`.
+-   Browser QA selected `Chiến dịch` then `Hàng đợi`.
+-   Desktop 1440x900, tablet 768x1024, and mobile 390x844 rendered the backend stats strip without console errors or
+    page-level horizontal overflow.
+-   Browser QA made only `GET /phase1/action-queue` and `GET /phase1/action-queue/stats`; it did not call `approve` or
+    `run-next`.
+-   Screenshot evidence:
+    -   `docs/frontend-qa/ui-next-queue-backend-stats-desktop-1440.png`
+    -   `docs/frontend-qa/ui-next-queue-backend-stats-tablet-768.png`
+    -   `docs/frontend-qa/ui-next-queue-backend-stats-mobile-390.png`
+
+## Known Limitations
+
+-   Browser QA used route mocks and did not depend on live Zalo account state.
+-   The existing queue table remains horizontally scrollable on mobile; this slice did not redesign the table.
+
 ## UI Next Phone Leads Live Convert
 
 Date: 2026-06-24

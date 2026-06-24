@@ -131,6 +131,12 @@ export type ActionQueueItem = {
     attempt_count?: number;
 };
 
+export type ActionQueueStats = {
+    total?: number;
+    by_status?: Record<string, number>;
+    by_type?: Record<string, number>;
+};
+
 export type ActionQueueCreateRequest = {
     type: string;
     account_id: string;

@@ -3,6 +3,27 @@
 This file satisfies the local frontend audit skill requirement. Current guidance is kept in this file and
 `docs/DESIGN_SYSTEM_NOTES.md`; superseded frontend reports were moved to `docs/archive/legacy-reports/`.
 
+## UI Next Queue Backend Stats Addendum
+
+Date: 2026-06-24
+
+Requested scope: continue integrating legacy Campaign operations into `/ui-next` by exposing the backend
+`GET /phase1/action-queue/stats` snapshot in the queue review workflow.
+
+Current state:
+
+-   Legacy/backend already exposes action queue stats with total, status counts, and type counts.
+-   `/ui-next` Queue Workbench showed local counts derived from `GET /phase1/action-queue`, but did not surface the
+    backend snapshot separately.
+-   Ops need the backend snapshot while reviewing queue health, without triggering approve/run routes.
+
+Implementation direction:
+
+-   Add a typed `actionQueueStats` API wrapper.
+-   Load stats alongside the action queue list and reload both from `Làm mới`.
+-   Render a compact backend stats strip with total actions, queued count, failed/blocked count, and top action type.
+-   Keep the stats read-only and avoid calling `approve` or `run-next`.
+
 ## UI Next Phone Leads Live Convert Addendum
 
 Date: 2026-06-24

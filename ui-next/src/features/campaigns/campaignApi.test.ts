@@ -687,6 +687,34 @@ describe("campaignApi", () => {
         );
     });
 
+    it("loads backend action queue stats from the dedicated stats route", async () => {
+        const fetchMock = vi.fn(
+            async () =>
+                new Response(
+                    JSON.stringify({
+                        ok: true,
+                        data: {
+                            total: 5,
+                            by_status: { queued: 2, approved: 1, failed: 1, success: 1 },
+                            by_type: { send_message: 3, post_group: 2 },
+                        },
+                    }),
+                ),
+        );
+        vi.stubGlobal("fetch", fetchMock);
+
+        await expect(campaignApi.actionQueueStats()).resolves.toEqual({
+            total: 5,
+            by_status: { queued: 2, approved: 1, failed: 1, success: 1 },
+            by_type: { send_message: 3, post_group: 2 },
+        });
+
+        expect(fetchMock).toHaveBeenCalledWith(
+            "/phase1/action-queue/stats",
+            expect.objectContaining({ method: "GET" }),
+        );
+    });
+
     it("updates queued action queue items before approval or run", async () => {
         const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
             if (String(input) === "/phase1/action-queue/act_1") {

@@ -2,6 +2,7 @@ import { apiRequest } from "../../shared/api/client";
 import type {
     ActionQueueCreateRequest,
     ActionQueueItem,
+    ActionQueueStats,
     ActionQueueUpdateRequest,
     ContentReviewBatchResult,
     ContentReviewLibraryItem,
@@ -199,6 +200,8 @@ export const campaignApi = {
         apiRequest<Record<string, unknown>>("/phase1/invite-candidates/enqueue-approved", { method: "POST", body }),
 
     actionQueue: () => apiRequest<ActionQueueItem[]>("/phase1/action-queue"),
+
+    actionQueueStats: () => apiRequest<ActionQueueStats>("/phase1/action-queue/stats"),
 
     createAction: (body: ActionQueueCreateRequest) =>
         apiRequest<ActionQueueItem>("/phase1/action-queue", {

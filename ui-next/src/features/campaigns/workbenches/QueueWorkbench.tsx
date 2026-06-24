@@ -3,7 +3,7 @@ import { CheckCircle2, Code2, Pencil, Play, RefreshCw, Save, X } from "lucide-re
 import { ApiError } from "../../../shared/api/client";
 import { Badge, Button, Panel, TableWrap } from "../../../shared/ui";
 import { campaignApi } from "../campaignApi";
-import type { ActionQueueItem, ActionQueueUpdateRequest, QueueWorkbenchFilters } from "../campaignTypes";
+import type { ActionQueueItem, ActionQueueStats, ActionQueueUpdateRequest, QueueWorkbenchFilters } from "../campaignTypes";
 import { filterQueueItems } from "./workbenchUtils";
 
 function errorMessage(error: unknown) {
@@ -75,8 +75,27 @@ function payloadToText(payload: ActionQueueItem["payload"]) {
     return JSON.stringify(payload ?? {}, null, 2);
 }
 
+function statCount(stats: ActionQueueStats | undefined, status: string) {
+    return stats?.by_status?.[status] ?? 0;
+}
+
+function hasBackendStats(stats: ActionQueueStats | undefined) {
+    if (!stats) return false;
+    return (
+        Number.isFinite(stats.total) ||
+        Object.keys(stats.by_status ?? {}).length > 0 ||
+        Object.keys(stats.by_type ?? {}).length > 0
+    );
+}
+
+function topQueueType(stats: ActionQueueStats | undefined) {
+    return Object.entries(stats?.by_type ?? {}).sort((left, right) => right[1] - left[1])[0];
+}
+
 export function QueueWorkbench({ initialFilters = {} }: QueueWorkbenchProps) {
     const [items, setItems] = useState<ActionQueueItem[]>([]);
+    const [queueStats, setQueueStats] = useState<ActionQueueStats>();
+    const [queueStatsMessage, setQueueStatsMessage] = useState("");
     const [status, setStatus] = useState(initialFilters.status ?? "");
     const [accountId, setAccountId] = useState(initialFilters.accountId ?? "");
     const [campaignId, setCampaignId] = useState(initialFilters.campaignId ?? "");
@@ -103,8 +122,19 @@ export function QueueWorkbench({ initialFilters = {} }: QueueWorkbenchProps) {
         }
     }
 
+    async function loadQueueStats() {
+        try {
+            setQueueStats(await campaignApi.actionQueueStats());
+            setQueueStatsMessage("");
+        } catch (error) {
+            setQueueStats(undefined);
+            setQueueStatsMessage(errorMessage(error));
+        }
+    }
+
     useEffect(() => {
         void loadQueue();
+        void loadQueueStats();
     }, []);
 
     async function runNext() {
@@ -273,6 +303,10 @@ export function QueueWorkbench({ initialFilters = {} }: QueueWorkbenchProps) {
     const filteredQueuedCount = filteredCounts.queued ?? 0;
     const filteredIssueCount = (filteredCounts.failed ?? 0) + (filteredCounts.blocked ?? 0);
     const pendingAccountRun = pendingRun?.mode === "account" && pendingRun.accountId === accountId.trim();
+    const backendTotal = Number.isFinite(queueStats?.total) ? queueStats?.total ?? 0 : items.length;
+    const backendQueuedCount = statCount(queueStats, "queued");
+    const backendIssueCount = statCount(queueStats, "failed") + statCount(queueStats, "blocked");
+    const backendTopType = topQueueType(queueStats);
 
     function toggleSelected(actionId: string, checked: boolean) {
         setSelectedIds((current) => {
@@ -352,7 +386,13 @@ export function QueueWorkbench({ initialFilters = {} }: QueueWorkbenchProps) {
                         />
                     </label>
                     <div className="button-row">
-                        <Button icon={<RefreshCw size={16} aria-hidden="true" />} onClick={() => void loadQueue()}>
+                        <Button
+                            icon={<RefreshCw size={16} aria-hidden="true" />}
+                            onClick={() => {
+                                void loadQueue();
+                                void loadQueueStats();
+                            }}
+                        >
                             Làm mới
                         </Button>
                         <Button
@@ -375,6 +415,26 @@ export function QueueWorkbench({ initialFilters = {} }: QueueWorkbenchProps) {
                             Duyệt đã chọn
                         </Button>
                     </div>
+                    {hasBackendStats(queueStats) || queueStatsMessage ? (
+                        <div className="queue-backend-stats" aria-label="Tóm tắt backend hàng đợi">
+                            <div>
+                                <span>Backend queue</span>
+                                <strong>{backendTotal} action</strong>
+                            </div>
+                            <Badge tone={backendQueuedCount ? "warning" : "neutral"}>
+                                {backendQueuedCount} queued backend
+                            </Badge>
+                            <Badge tone={backendIssueCount ? "danger" : "neutral"}>
+                                {backendIssueCount} lỗi/chặn backend
+                            </Badge>
+                            {backendTopType ? (
+                                <Badge tone="info">
+                                    {backendTopType[0]} {backendTopType[1]}
+                                </Badge>
+                            ) : null}
+                            {queueStatsMessage ? <span className="validation-danger">{queueStatsMessage}</span> : null}
+                        </div>
+                    ) : null}
                     <div className="queue-filter-summary" aria-label="Tóm tắt kết quả lọc">
                         <Badge tone={filtered.length === items.length ? "neutral" : "info"}>
                             Kết quả lọc {filtered.length}/{items.length} action

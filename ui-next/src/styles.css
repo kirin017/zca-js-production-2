@@ -1552,6 +1552,37 @@ textarea {
     gap: 8px;
 }
 
+.queue-backend-stats {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.03);
+    padding: 10px;
+}
+
+.queue-backend-stats > div {
+    display: grid;
+    min-width: 140px;
+    gap: 2px;
+}
+
+.queue-backend-stats span {
+    color: var(--muted);
+    font-size: 12px;
+    overflow-wrap: anywhere;
+}
+
+.queue-backend-stats strong {
+    font-size: 18px;
+}
+
+.queue-backend-stats .validation-danger {
+    color: var(--danger);
+}
+
 .queue-kpi-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
