@@ -456,6 +456,61 @@ describe("MessagesPage", () => {
         expect(screen.getByText("Đã xử lý hội thoại.")).toBeInTheDocument();
     });
 
+    it("saves the latest selected thread message to CRM only after an explicit click", async () => {
+        const fetchMock = createFetchMock({
+            "/phase1/webhooks/zalo-event": (init?: RequestInit) => {
+                expect(init?.method).toBe("POST");
+                expect(JSON.parse(String(init?.body))).toEqual({
+                    account_id: "bot1",
+                    event_name: "message",
+                    thread_id: "u1",
+                    thread_type: "user",
+                    sender_name: "Khach A",
+                    message_text: "Can tu van them",
+                    message_id: "m2",
+                    sent_at: "2026-06-22T09:00:00.000Z",
+                });
+                return ok({
+                    event: {
+                        event_id: "evt_1",
+                        account_id: "bot1",
+                        thread_id: "u1",
+                        thread_type: "user",
+                    },
+                });
+            },
+            "/phase1/zalo-crm/sync-conversation": (init?: RequestInit) => {
+                expect(init?.method).toBe("POST");
+                expect(JSON.parse(String(init?.body))).toEqual({
+                    event_id: "evt_1",
+                    account_id: "bot1",
+                });
+                return ok({ synced: true });
+            },
+        });
+        vi.stubGlobal("fetch", fetchMock);
+        const user = userEvent.setup();
+
+        renderMessagesPage();
+
+        await user.click(await screen.findByRole("button", { name: /Khach A/i }));
+        expect(fetchMock.mock.calls.some(([url]) => String(url) === "/phase1/webhooks/zalo-event")).toBe(false);
+        expect(fetchMock.mock.calls.some(([url]) => String(url) === "/phase1/zalo-crm/sync-conversation")).toBe(false);
+
+        await user.click(await screen.findByRole("button", { name: "Lưu CRM" }));
+
+        await waitFor(() =>
+            expect(fetchMock).toHaveBeenCalledWith(
+                "/phase1/zalo-crm/sync-conversation",
+                expect.objectContaining({
+                    method: "POST",
+                    body: JSON.stringify({ event_id: "evt_1", account_id: "bot1" }),
+                }),
+            ),
+        );
+        expect(screen.getByText("Đã lưu hội thoại vào CRM.")).toBeInTheDocument();
+    });
+
     it("enqueues background recent sync for the selected account and shows queue status", async () => {
         const fetchMock = createFetchMock();
         vi.stubGlobal("fetch", fetchMock);

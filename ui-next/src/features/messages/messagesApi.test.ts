@@ -4,7 +4,9 @@ import {
     getRecentSyncQueueStatus,
     getMessageConversations,
     getMessageThread,
+    saveConversationEvent,
     suggestMessageReply,
+    syncConversationToCrm,
     syncRecentMessages,
     updateMessageThreadState,
 } from "./messagesApi";
@@ -317,6 +319,73 @@ describe("messagesApi", () => {
             expect.objectContaining({
                 method: "POST",
                 body: JSON.stringify({ instruction: "Trả lời ngắn, lịch sự" }),
+            }),
+        );
+    });
+
+    it("saves a selected message as a Phase 1 conversation event and syncs it to CRM", async () => {
+        const savedEvent = {
+            event_id: "evt_1",
+            account_id: "acc1",
+            thread_id: "u1",
+            thread_type: "user",
+            message_text: "Can tu van them",
+        };
+        const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+            const url = String(input);
+            if (url === "/phase1/webhooks/zalo-event") {
+                return new Response(JSON.stringify({ ok: true, data: { event: savedEvent } }));
+            }
+            if (url === "/phase1/zalo-crm/sync-conversation") {
+                return new Response(JSON.stringify({ ok: true, data: { synced: true } }));
+            }
+            return new Response(JSON.stringify({ ok: false, error: `Unhandled ${url}` }), { status: 404 });
+        });
+        vi.stubGlobal("fetch", fetchMock);
+
+        await expect(
+            saveConversationEvent({
+                accountId: "acc1",
+                threadId: "u1",
+                threadType: "user",
+                senderId: "sender1",
+                senderName: "Khach A",
+                messageText: "Can tu van them",
+                messageType: "text",
+                messageId: "m2",
+                sentAt: "2026-06-22T09:00:00.000Z",
+                raw: { source: "inbox" },
+            }),
+        ).resolves.toEqual({ event: savedEvent });
+
+        await expect(syncConversationToCrm({ eventId: "evt_1", accountId: "acc1" })).resolves.toEqual({
+            synced: true,
+        });
+
+        expect(fetchMock).toHaveBeenCalledWith(
+            "/phase1/webhooks/zalo-event",
+            expect.objectContaining({
+                method: "POST",
+                body: JSON.stringify({
+                    account_id: "acc1",
+                    event_name: "message",
+                    thread_id: "u1",
+                    thread_type: "user",
+                    sender_id: "sender1",
+                    sender_name: "Khach A",
+                    message_text: "Can tu van them",
+                    message_type: "text",
+                    message_id: "m2",
+                    sent_at: "2026-06-22T09:00:00.000Z",
+                    raw: { source: "inbox" },
+                }),
+            }),
+        );
+        expect(fetchMock).toHaveBeenCalledWith(
+            "/phase1/zalo-crm/sync-conversation",
+            expect.objectContaining({
+                method: "POST",
+                body: JSON.stringify({ event_id: "evt_1", account_id: "acc1" }),
             }),
         );
     });

@@ -4,6 +4,63 @@ Current source of truth: use the latest dated section first. Older sections are 
 browser evidence has been moved to `docs/archive/frontend-qa-legacy/` so `docs/frontend-qa/` can hold only current QA
 artifacts.
 
+## UI Next Messages CRM Save
+
+Date: 2026-06-24
+
+## Request Summary
+
+Continue integrating legacy inbox/CRM functionality into `/ui-next` by adding the legacy `Lưu CRM` conversation save
+workflow to the Messages screen.
+
+## Implementation Summary
+
+- Added typed helpers for saving a Phase 1 Zalo conversation event and syncing that saved event to ZaloCRM.
+- Messages workspace now shows an explicit `Lưu CRM` action after a conversation is selected.
+- The action saves the latest thread message, falls back to the conversation latest message, and shows success/error
+  state inline.
+- Missing `ZALOCRM_BASE_URL` is treated as a successful local save with a clear "CRM chưa cấu hình" message.
+- Added tests proving no Phase 1/CRM request is sent before the operator clicks `Lưu CRM`.
+
+## Files Changed
+
+- `ui-next/src/features/messages/messageTypes.ts`
+- `ui-next/src/features/messages/messagesApi.ts`
+- `ui-next/src/features/messages/messagesApi.test.ts`
+- `ui-next/src/features/messages/MessagesPage.tsx`
+- `ui-next/src/features/messages/MessagesPage.test.tsx`
+- `docs/FRONTEND_AUDIT.md`
+- `docs/FRONTEND_FINAL_REPORT.md`
+- `docs/frontend-qa/ui-next-messages-crm-save-desktop-1440.png`
+- `docs/frontend-qa/ui-next-messages-crm-save-tablet-768.png`
+- `docs/frontend-qa/ui-next-messages-crm-save-mobile-390.png`
+
+## Validation Status
+
+- TDD failed first because `saveConversationEvent` was missing and the page had no `Lưu CRM` button.
+- Focused Messages tests passed with 2 files and 27 tests.
+- Full UI Next tests passed with 29 files and 195 tests.
+- `npm --prefix ui-next run build` passed, including UI Next typecheck.
+- `bun run lint` passed.
+- `bun run build:esm` passed.
+- `bun run build` passed.
+- Browser QA passed at 1440x900, 768x1024, and 390x844 against `http://localhost:3324/ui-next`.
+
+## Browser QA Evidence
+
+- Route checked: `http://localhost:3324/ui-next?qa=messages-crm-save-2026-06-24-v2` -> Tin nhắn.
+- Verified all-account/all-status filter, selected a real saved group conversation, confirmed the `Lưu CRM` action is
+  visible, checked no horizontal overflow at all required viewports, and found no console warnings/errors.
+- Screenshot evidence:
+  - `docs/frontend-qa/ui-next-messages-crm-save-desktop-1440.png`
+  - `docs/frontend-qa/ui-next-messages-crm-save-tablet-768.png`
+  - `docs/frontend-qa/ui-next-messages-crm-save-mobile-390.png`
+
+## Known Limitations
+
+- Browser QA did not click `Lưu CRM` against live data to avoid writing a real Phase 1/CRM event; the full click path
+  and request bodies are covered by automated tests.
+
 ## UI Next Account Readiness Board
 
 Date: 2026-06-24

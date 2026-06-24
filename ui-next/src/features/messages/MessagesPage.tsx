@@ -1,4 +1,4 @@
-import { CheckCircle2, RefreshCcw, RotateCcw } from "lucide-react";
+import { CheckCircle2, RefreshCcw, RotateCcw, UploadCloud } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ApiError } from "../../shared/api/client";
 import { Badge, Button, Panel } from "../../shared/ui";
@@ -10,7 +10,9 @@ import {
     getMessageConversations,
     getMessageThread,
     getRecentSyncQueueStatus,
+    saveConversationEvent,
     suggestMessageReply,
+    syncConversationToCrm,
     updateMessageThreadState,
 } from "./messagesApi";
 import type {
@@ -35,6 +37,13 @@ type ThreadTypeFilter = "all" | MessageThreadType;
 
 function errorMessage(error: unknown) {
     return error instanceof ApiError ? error.message : String(error);
+}
+
+function isCrmConfigMissing(error: unknown) {
+    return (
+        error instanceof ApiError &&
+        (error.status === 424 || error.message.includes("ZALOCRM_BASE_URL not configured"))
+    );
 }
 
 function conversationKey(conversation: Pick<MessageConversationSummary, "account_id" | "thread_id" | "thread_type">) {
@@ -72,6 +81,26 @@ function senderLabel(message?: SyncedMessage) {
 
 function messageText(message?: SyncedMessage) {
     return message?.message_text?.trim() || "Không có nội dung văn bản";
+}
+
+function messageTimeMs(message: SyncedMessage) {
+    if (typeof message.timestamp === "number" && Number.isFinite(message.timestamp)) return message.timestamp;
+
+    const value = message.sent_at ?? message.synced_at ?? message.updated_at;
+    const parsed = value ? new Date(value).getTime() : 0;
+    return Number.isFinite(parsed) ? parsed : 0;
+}
+
+function latestConversationMessage(
+    conversation: MessageConversationSummary,
+    response?: MessageThreadResponse,
+): SyncedMessage | undefined {
+    const latestThreadMessage = response?.items.reduce<SyncedMessage | undefined>((latest, message) => {
+        if (!latest) return message;
+        return messageTimeMs(message) >= messageTimeMs(latest) ? message : latest;
+    }, undefined);
+
+    return latestThreadMessage ?? conversation.latest_message;
 }
 
 function conversationTitle(conversation: MessageConversationSummary) {
@@ -145,6 +174,8 @@ export function MessagesPage() {
     const [draftError, setDraftError] = useState<string | undefined>();
     const [stateStatus, setStateStatus] = useState<LoadStatus>("idle");
     const [stateMessage, setStateMessage] = useState<string | undefined>();
+    const [crmStatus, setCrmStatus] = useState<LoadStatus>("idle");
+    const [crmMessage, setCrmMessage] = useState<string | undefined>();
     const [syncStatus, setSyncStatus] = useState<LoadStatus>("idle");
     const [syncMessage, setSyncMessage] = useState<string | undefined>();
     const [syncQueue, setSyncQueue] = useState<RecentSyncQueueSnapshot | undefined>();
@@ -171,6 +202,8 @@ export function MessagesPage() {
         setThreadError(undefined);
         setStateStatus("idle");
         setStateMessage(undefined);
+        setCrmStatus("idle");
+        setCrmMessage(undefined);
         draftRequestId.current += 1;
         setMessageDraft(null);
         setDraftStatus("idle");
@@ -325,6 +358,8 @@ export function MessagesPage() {
         setThreadStatus("loading");
         setThreadError(undefined);
         setStateMessage(undefined);
+        setCrmStatus("idle");
+        setCrmMessage(undefined);
 
         try {
             const response = await getMessageThread({
@@ -380,6 +415,56 @@ export function MessagesPage() {
         } catch (error) {
             setStateStatus("error");
             setStateMessage(errorMessage(error));
+        }
+    }
+
+    async function handleSaveConversationToCrm() {
+        if (!activeConversation) return;
+
+        const latest = latestConversationMessage(activeConversation, threadResponse);
+        if (!latest) {
+            setCrmStatus("error");
+            setCrmMessage("Chưa có tin nhắn để lưu CRM.");
+            return;
+        }
+
+        setCrmStatus("loading");
+        setCrmMessage("Đang lưu hội thoại vào CRM...");
+
+        try {
+            const saved = await saveConversationEvent({
+                accountId: latest.account_id || activeConversation.account_id,
+                threadId: latest.thread_id || activeConversation.thread_id,
+                threadType: latest.thread_type || activeConversation.thread_type,
+                senderId: latest.sender_id,
+                senderName: latest.sender_name,
+                messageText: latest.message_text,
+                messageType: latest.message_type,
+                messageId: latest.message_id,
+                sentAt: latest.sent_at,
+                raw: latest.raw,
+            });
+
+            try {
+                await syncConversationToCrm({
+                    eventId: saved.event.event_id,
+                    accountId: saved.event.account_id || latest.account_id || activeConversation.account_id,
+                });
+                setCrmStatus("success");
+                setCrmMessage("Đã lưu hội thoại vào CRM.");
+            } catch (syncError) {
+                if (isCrmConfigMissing(syncError)) {
+                    setCrmStatus("success");
+                    setCrmMessage("Đã lưu nội bộ; CRM chưa cấu hình.");
+                    return;
+                }
+
+                setCrmStatus("error");
+                setCrmMessage(`Đã lưu nội bộ; đồng bộ CRM ngoài lỗi: ${errorMessage(syncError)}`);
+            }
+        } catch (error) {
+            setCrmStatus("error");
+            setCrmMessage(errorMessage(error));
         }
     }
 
@@ -608,6 +693,14 @@ export function MessagesPage() {
                                     >
                                         Chưa xử lý
                                     </Button>
+                                    <Button
+                                        type="button"
+                                        icon={<UploadCloud size={16} aria-hidden="true" />}
+                                        disabled={crmStatus === "loading"}
+                                        onClick={() => void handleSaveConversationToCrm()}
+                                    >
+                                        Lưu CRM
+                                    </Button>
                                 </div>
                                 <div className="account-state">
                                     Trạng thái: {activeHandled ? "Đã xử lý" : "Chưa xử lý"} · Tin nhắn:{" "}
@@ -616,6 +709,11 @@ export function MessagesPage() {
                                 {stateMessage ? (
                                     <div className={stateStatus === "error" ? "validation-danger" : "validation-success"}>
                                         {stateMessage}
+                                    </div>
+                                ) : null}
+                                {crmMessage ? (
+                                    <div className={crmStatus === "error" ? "validation-danger" : "validation-success"}>
+                                        {crmMessage}
                                     </div>
                                 ) : null}
                                 {threadStatus === "loading" ? (

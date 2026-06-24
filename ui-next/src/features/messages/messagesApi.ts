@@ -6,10 +6,14 @@ import type {
     MessageReplySuggestionParams,
     MessageReplySuggestionResponse,
     RecentSyncQueueSnapshot,
+    SaveConversationEventParams,
+    SaveConversationEventResponse,
     MessageThreadParams,
     MessageThreadResponse,
     MessageThreadState,
     MessageThreadType,
+    SyncConversationToCrmParams,
+    SyncConversationToCrmResponse,
     SyncRecentMessagesParams,
     SyncRecentMessagesResponse,
     UpdateMessageThreadStateParams,
@@ -90,6 +94,37 @@ export function suggestMessageReply(params: MessageReplySuggestionParams): Promi
             },
         },
     );
+}
+
+export function saveConversationEvent(params: SaveConversationEventParams): Promise<SaveConversationEventResponse> {
+    return apiRequest<SaveConversationEventResponse>("/phase1/webhooks/zalo-event", {
+        method: "POST",
+        body: {
+            account_id: params.accountId,
+            event_name: "message",
+            thread_id: params.threadId,
+            thread_type: params.threadType,
+            sender_id: params.senderId,
+            sender_name: params.senderName,
+            message_text: params.messageText,
+            message_type: params.messageType,
+            message_id: params.messageId,
+            sent_at: params.sentAt,
+            raw: params.raw,
+        },
+    });
+}
+
+export function syncConversationToCrm(
+    params: SyncConversationToCrmParams,
+): Promise<SyncConversationToCrmResponse> {
+    return apiRequest<SyncConversationToCrmResponse>("/phase1/zalo-crm/sync-conversation", {
+        method: "POST",
+        body: {
+            event_id: params.eventId,
+            account_id: params.accountId,
+        },
+    });
 }
 
 export function syncRecentMessages(params: SyncRecentMessagesParams): Promise<SyncRecentMessagesResponse> {

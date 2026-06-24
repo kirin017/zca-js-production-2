@@ -3,6 +3,33 @@
 This file satisfies the local frontend audit skill requirement. Current guidance is kept in this file and
 `docs/DESIGN_SYSTEM_NOTES.md`; superseded frontend reports were moved to `docs/archive/legacy-reports/`.
 
+## UI Next Messages CRM Save Addendum
+
+Date: 2026-06-24
+
+Requested scope: continue integrating legacy inbox/CRM functionality into `/ui-next` so operators can save a reviewed
+conversation to Phase 1/ZaloCRM without returning to the old UI.
+
+Current state:
+
+- Legacy `/ui` has `Lưu CRM`, which stores the selected chat as a Phase 1 Zalo event and then calls the ZaloCRM
+  conversation sync endpoint.
+- `/ui-next` Messages already supports inbox filters, thread state, background recent sync, AI suggestions, and draft
+  review.
+- The Messages workspace did not expose the save-to-CRM workflow, leaving CRM handoff dependent on legacy UI.
+
+Implementation direction:
+
+- Add typed Messages API helpers for `POST /phase1/webhooks/zalo-event` and
+  `POST /phase1/zalo-crm/sync-conversation`.
+- Place a `Lưu CRM` action in the selected conversation workspace beside the handled/unhandled controls.
+- Require an explicit click before any Phase 1 or CRM request is sent.
+- Save the latest loaded thread message, falling back to the conversation `latest_message` when the thread is still
+  loading.
+- Treat missing ZaloCRM config as a local-save success state and show a clear status message.
+- Verify mocked request bodies, no accidental save before click, responsive layout at 1440x900, 768x1024, and 390x844,
+  and no browser console warnings/errors.
+
 ## UI Next Account Readiness Board Addendum
 
 Date: 2026-06-24

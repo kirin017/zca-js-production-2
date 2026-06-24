@@ -103,6 +103,42 @@ export type MessageThreadResponse = {
     offset: number;
 };
 
+export type SaveConversationEventParams = {
+    accountId: string;
+    threadId: string;
+    threadType: MessageThreadType;
+    senderId?: string;
+    senderName?: string;
+    messageText?: string;
+    messageType?: string;
+    messageId?: string;
+    sentAt?: string;
+    raw?: unknown;
+};
+
+export type SavedConversationEvent = {
+    event_id: string;
+    account_id: string;
+    thread_id: string;
+    thread_type: MessageThreadType | string;
+    direction?: MessageDirection;
+    message_text?: string;
+    raw?: unknown;
+    created_at?: string;
+};
+
+export type SaveConversationEventResponse = {
+    event: SavedConversationEvent;
+    notification?: unknown;
+};
+
+export type SyncConversationToCrmParams = {
+    eventId: string;
+    accountId: string;
+};
+
+export type SyncConversationToCrmResponse = Record<string, unknown>;
+
 export type MessageReplySuggestionParams = {
     accountId: string;
     threadType: MessageThreadType;
