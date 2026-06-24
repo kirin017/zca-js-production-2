@@ -3,6 +3,29 @@
 This file satisfies the local frontend audit skill requirement. Current guidance is kept in this file and
 `docs/DESIGN_SYSTEM_NOTES.md`; superseded frontend reports were moved to `docs/archive/legacy-reports/`.
 
+## UI Next Group Candidate Scoring Addendum
+
+Date: 2026-06-24
+
+Requested scope: continue integrating legacy Campaign group operations into `/ui-next` so ops can manually score group
+candidates and set the recommended next action.
+
+Current state:
+
+- Legacy `/ui` can score a group candidate through `POST /phase1/group-candidates/:groupId/score`.
+- `/ui-next` can import, inspect, queue member scans, and view scanned members, but it did not expose manual group
+  scoring.
+- The scoring route updates local candidate data only; it does not run Zalo actions, so it is safe to integrate as a
+  setup/review workflow.
+
+Implementation direction:
+
+- Add a typed `scoreGroupCandidate` wrapper for `POST /phase1/group-candidates/:groupId/score`.
+- Add scoring controls to `GroupsWorkbench` for activity, leader fit, pain signal, duplicate penalty, and recommended
+  action.
+- Update the visible candidate row after scoring so operators immediately see the new score/status/recommendation.
+- Use route-mocked browser QA to verify the score payload and ensure no execution route is called.
+
 ## UI Next Group Members Read-only Addendum
 
 Date: 2026-06-24

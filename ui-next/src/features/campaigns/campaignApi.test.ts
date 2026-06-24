@@ -858,4 +858,45 @@ describe("campaignApi", () => {
             expect.objectContaining({ method: "GET" }),
         );
     });
+
+    it("updates a group candidate score through the existing score route", async () => {
+        const fetchMock = vi.fn(
+            async () =>
+                new Response(
+                    JSON.stringify({
+                        ok: true,
+                        data: {
+                            group_link: "https://zalo.me/g/abc",
+                            group_id: "group_abc",
+                            score: 10,
+                            status: "priority",
+                            recommended_action: "scan_members",
+                        },
+                    }),
+                ),
+        );
+        vi.stubGlobal("fetch", fetchMock);
+
+        await campaignApi.scoreGroupCandidate("group_abc", {
+            activity_score: 2,
+            leader_score: 2,
+            pain_score: 3,
+            duplicate_penalty: 1,
+            recommended_action: "scan_members",
+        });
+
+        expect(fetchMock).toHaveBeenCalledWith(
+            "/phase1/group-candidates/group_abc/score",
+            expect.objectContaining({
+                method: "POST",
+                body: JSON.stringify({
+                    activity_score: 2,
+                    leader_score: 2,
+                    pain_score: 3,
+                    duplicate_penalty: 1,
+                    recommended_action: "scan_members",
+                }),
+            }),
+        );
+    });
 });

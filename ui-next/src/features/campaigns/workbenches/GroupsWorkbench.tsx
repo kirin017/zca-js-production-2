@@ -46,6 +46,14 @@ function groupIdentifier(group: GroupCandidate) {
     return group.group_id || group.group_link;
 }
 
+function upsertGroupCandidate(groups: GroupCandidate[], updated: GroupCandidate) {
+    return groups.map((group) =>
+        group.group_link === updated.group_link || (!!updated.group_id && group.group_id === updated.group_id)
+            ? updated
+            : group,
+    );
+}
+
 function queueFiltersFromActions(
     actions: GroupCandidateInspectResultShape[],
     campaignId: string,
@@ -88,6 +96,12 @@ export function GroupsWorkbench({ onOpenQueueReview }: GroupsWorkbenchProps) {
     const [scanGroupId, setScanGroupId] = useState("");
     const [scanMaxMembers, setScanMaxMembers] = useState("1000");
     const [scanJoinBeforeScan, setScanJoinBeforeScan] = useState(false);
+    const [scoreGroupId, setScoreGroupId] = useState("");
+    const [activityScore, setActivityScore] = useState("0");
+    const [leaderScore, setLeaderScore] = useState("0");
+    const [painScore, setPainScore] = useState("0");
+    const [duplicatePenalty, setDuplicatePenalty] = useState("0");
+    const [recommendedAction, setRecommendedAction] = useState("");
     const [memberGroupId, setMemberGroupId] = useState("");
     const [memberSearch, setMemberSearch] = useState("");
     const [members, setMembers] = useState<GroupMember[]>([]);
@@ -110,6 +124,7 @@ export function GroupsWorkbench({ onOpenQueueReview }: GroupsWorkbenchProps) {
                 const firstIdentifier = groupIdentifier(nextGroups[0]);
                 setScanGroupId(firstIdentifier);
                 if (!memberGroupId.trim()) setMemberGroupId(firstIdentifier);
+                if (!scoreGroupId.trim()) setScoreGroupId(firstIdentifier);
             }
             if (successMessage) setMessage(successMessage);
         } catch (error) {
@@ -150,6 +165,7 @@ export function GroupsWorkbench({ onOpenQueueReview }: GroupsWorkbenchProps) {
                 const firstIdentifier = groupIdentifier(importedGroups[0]);
                 setScanGroupId(firstIdentifier);
                 if (!memberGroupId.trim()) setMemberGroupId(firstIdentifier);
+                if (!scoreGroupId.trim()) setScoreGroupId(firstIdentifier);
             }
             setMessage(`Đã nhập ${metric(result.imported)} nhóm.`);
             await loadProgress();
@@ -217,6 +233,31 @@ export function GroupsWorkbench({ onOpenQueueReview }: GroupsWorkbenchProps) {
             setMemberGroupId(scanGroupId.trim());
             setLastQueueFilters(queueFiltersFromAction(result.action, campaignId.trim(), "scan_group_member"));
             await loadGroups(nextMessage);
+        } catch (error) {
+            setMessage(errorMessage(error));
+        } finally {
+            setBusy(false);
+        }
+    }
+
+    async function scoreGroup() {
+        if (!scoreGroupId.trim()) {
+            setMessage("Nhập ID nhóm hoặc link nhóm cần chấm điểm trước.");
+            return;
+        }
+        setBusy(true);
+        setLastQueueFilters(undefined);
+        try {
+            const updated = await campaignApi.scoreGroupCandidate(scoreGroupId.trim(), {
+                activity_score: positiveNumber(activityScore, 0),
+                leader_score: positiveNumber(leaderScore, 0),
+                pain_score: positiveNumber(painScore, 0),
+                duplicate_penalty: positiveNumber(duplicatePenalty, 0),
+                recommended_action: recommendedAction.trim() || undefined,
+            });
+            const identifier = updated.group_id || updated.group_link || scoreGroupId.trim();
+            setGroups((current) => upsertGroupCandidate(current, updated));
+            setMessage(`Điểm nhóm ${identifier}: ${metric(updated.score)}.`);
         } catch (error) {
             setMessage(errorMessage(error));
         } finally {
@@ -378,6 +419,64 @@ export function GroupsWorkbench({ onOpenQueueReview }: GroupsWorkbenchProps) {
                                 disabled={busy}
                             >
                                 Xếp hàng quét thành viên
+                            </Button>
+                        </div>
+                    </div>
+                    <div className="form-stack group-score-controls">
+                        <div className="invite-enqueue-grid">
+                            <label>
+                                Nhóm cần chấm điểm
+                                <input
+                                    value={scoreGroupId}
+                                    onChange={(event) => setScoreGroupId(event.target.value)}
+                                    placeholder="group_id hoặc link nhóm"
+                                    list="group-scan-options"
+                                />
+                            </label>
+                            <label>
+                                Điểm hoạt động
+                                <input
+                                    value={activityScore}
+                                    onChange={(event) => setActivityScore(event.target.value)}
+                                    inputMode="numeric"
+                                />
+                            </label>
+                            <label>
+                                Điểm leader
+                                <input
+                                    value={leaderScore}
+                                    onChange={(event) => setLeaderScore(event.target.value)}
+                                    inputMode="numeric"
+                                />
+                            </label>
+                            <label>
+                                Điểm nhu cầu
+                                <input
+                                    value={painScore}
+                                    onChange={(event) => setPainScore(event.target.value)}
+                                    inputMode="numeric"
+                                />
+                            </label>
+                            <label>
+                                Trừ trùng lặp
+                                <input
+                                    value={duplicatePenalty}
+                                    onChange={(event) => setDuplicatePenalty(event.target.value)}
+                                    inputMode="numeric"
+                                />
+                            </label>
+                            <label>
+                                Khuyến nghị
+                                <input
+                                    value={recommendedAction}
+                                    onChange={(event) => setRecommendedAction(event.target.value)}
+                                    placeholder="scan_members"
+                                />
+                            </label>
+                        </div>
+                        <div className="button-row">
+                            <Button icon={<ListChecks size={16} />} onClick={() => void scoreGroup()} disabled={busy}>
+                                Cập nhật điểm nhóm
                             </Button>
                         </div>
                     </div>

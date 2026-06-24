@@ -622,6 +622,78 @@ describe("CampaignPage", () => {
         expect(fetchMock).not.toHaveBeenCalledWith(expect.stringContaining("/enrich-gender"), expect.anything());
     });
 
+    it("updates group candidate scores without running actions", async () => {
+        const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+            const url = String(input);
+            if (url === "/phase1/group-candidates") {
+                return ok([
+                    {
+                        group_link: "https://zalo.me/g/abc",
+                        group_id: "group_abc",
+                        name: "Nhóm A",
+                        member_count: 480,
+                        score: 4,
+                        status: "inspected",
+                        recommended_action: "review",
+                    },
+                ]);
+            }
+            if (url === "/phase1/group-candidates/progress") {
+                return ok({
+                    total_groups: 1,
+                    inspected_groups: 1,
+                    joined_groups: 0,
+                    member_rows: 0,
+                    queued_actions: 0,
+                    running_actions: 0,
+                    inspect_percent: 100,
+                });
+            }
+            if (url === "/phase1/group-candidates/group_abc/score" && init?.method === "POST") {
+                expect(JSON.parse(String(init.body))).toEqual({
+                    activity_score: 2,
+                    leader_score: 2,
+                    pain_score: 3,
+                    duplicate_penalty: 1,
+                    recommended_action: "scan_members",
+                });
+                return ok({
+                    group_link: "https://zalo.me/g/abc",
+                    group_id: "group_abc",
+                    name: "Nhóm A",
+                    member_count: 480,
+                    score: 10,
+                    status: "priority",
+                    recommended_action: "scan_members",
+                });
+            }
+            if (url.includes("/run-next")) {
+                throw new Error(`Group scoring must not run actions: ${url}`);
+            }
+            return ok([]);
+        });
+        vi.stubGlobal("fetch", fetchMock);
+
+        const user = userEvent.setup();
+        render(<CampaignPage />);
+
+        await user.click(screen.getByRole("button", { name: /Nhóm.*Nhập link/i }));
+        expect(await screen.findByRole("heading", { name: "Nhóm" })).toBeInTheDocument();
+        fireEvent.change(screen.getByLabelText("Nhóm cần chấm điểm"), { target: { value: "group_abc" } });
+        fireEvent.change(screen.getByLabelText("Điểm hoạt động"), { target: { value: "2" } });
+        fireEvent.change(screen.getByLabelText("Điểm leader"), { target: { value: "2" } });
+        fireEvent.change(screen.getByLabelText("Điểm nhu cầu"), { target: { value: "3" } });
+        fireEvent.change(screen.getByLabelText("Trừ trùng lặp"), { target: { value: "1" } });
+        fireEvent.change(screen.getByLabelText("Khuyến nghị"), { target: { value: "scan_members" } });
+
+        await user.click(screen.getByRole("button", { name: "Cập nhật điểm nhóm" }));
+
+        expect(await screen.findByText(/Điểm nhóm group_abc: 10/i)).toBeInTheDocument();
+        expect(screen.getByText("priority")).toBeInTheDocument();
+        expect(screen.getByText("scan_members")).toBeInTheDocument();
+        expect(fetchMock).not.toHaveBeenCalledWith(expect.stringContaining("/run-next"), expect.anything());
+    });
+
     it("opens the queue workbench filtered to a created message campaign", async () => {
         const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
             const url = String(input);

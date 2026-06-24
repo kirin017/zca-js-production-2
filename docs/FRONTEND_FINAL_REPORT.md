@@ -4,6 +4,65 @@ Current source of truth: use the latest dated section first. Older sections are 
 browser evidence has been moved to `docs/archive/frontend-qa-legacy/` so `docs/frontend-qa/` can hold only current QA
 artifacts.
 
+## UI Next Group Candidate Scoring
+
+Date: 2026-06-24
+
+## Request Summary
+
+Continue integrating legacy Campaign group operations into `/ui-next` by adding manual candidate scoring to the `Nhóm`
+workbench.
+
+## Implementation Summary
+
+- Added a typed API helper for `POST /phase1/group-candidates/:groupId/score`.
+- Added scoring controls to `GroupsWorkbench` for group ID/link, activity score, leader score, pain score, duplicate
+  penalty, and recommended action.
+- Updated the visible candidate row after a successful score update.
+- Kept the workflow side-effect safe: scoring does not call Queue run or Zalo execution routes.
+
+## Files Changed
+
+- `ui-next/src/features/campaigns/CampaignPage.test.tsx`
+- `ui-next/src/features/campaigns/campaignApi.ts`
+- `ui-next/src/features/campaigns/campaignApi.test.ts`
+- `ui-next/src/features/campaigns/campaignTypes.ts`
+- `ui-next/src/features/campaigns/workbenches/GroupsWorkbench.tsx`
+- `docs/FRONTEND_AUDIT.md`
+- `docs/FRONTEND_FINAL_REPORT.md`
+- `docs/frontend-qa/ui-next-group-score-desktop-1440.png`
+- `docs/frontend-qa/ui-next-group-score-tablet-768.png`
+- `docs/frontend-qa/ui-next-group-score-mobile-390.png`
+
+## Validation Status
+
+- TDD failed first because `campaignApi.scoreGroupCandidate` did not exist.
+- TDD failed first because Campaign `Nhóm` had no `Nhóm cần chấm điểm` scoring controls.
+- Focused API and Campaign scoring regressions passed.
+- Full UI Next tests passed with 29 files and 212 tests.
+- `npm --prefix ui-next run build` passed, including UI Next typecheck.
+- `bun run lint` passed.
+- `bun run build` passed.
+
+## Browser QA Evidence
+
+- Route checked: `http://localhost:3324/ui-next`.
+- Playwright MCP route-mocked `group-candidates`, `group-candidates/progress`, and
+  `group-candidates/:groupId/score`.
+- Browser QA exercised scoring form fill, POST payload verification, visible candidate score/status/action update, and
+  desktop/tablet/mobile rendering.
+- No queue run or Zalo API execution occurred during browser QA.
+- Desktop, tablet, and mobile checks rendered without console errors or page-level horizontal overflow.
+- Screenshot evidence:
+  - `docs/frontend-qa/ui-next-group-score-desktop-1440.png`
+  - `docs/frontend-qa/ui-next-group-score-tablet-768.png`
+  - `docs/frontend-qa/ui-next-group-score-mobile-390.png`
+
+## Known Limitations
+
+- Scoring is manual and uses the existing backend formula; this slice does not add automated scoring or scoring history.
+- Candidate/member tables keep the existing internal horizontal scroll pattern on narrow mobile screens.
+
 ## UI Next Group Members Read-only
 
 Date: 2026-06-24

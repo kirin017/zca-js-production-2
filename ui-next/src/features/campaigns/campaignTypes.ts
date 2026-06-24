@@ -177,6 +177,14 @@ export type GroupCandidateInspectResult = {
     executed?: unknown[];
 };
 
+export type GroupCandidateScoreRequest = {
+    activity_score?: number;
+    leader_score?: number;
+    pain_score?: number;
+    duplicate_penalty?: number;
+    recommended_action?: string;
+};
+
 export type GroupScanMemberRequest = {
     account_id: string;
     campaign_id?: string;

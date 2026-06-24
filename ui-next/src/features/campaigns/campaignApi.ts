@@ -15,6 +15,7 @@ import type {
     GroupCandidateImportResult,
     GroupCandidateInspectRequest,
     GroupCandidateInspectResult,
+    GroupCandidateScoreRequest,
     GroupInviteBatchRequest,
     GroupInviteBatchResult,
     GroupInviteStats,
@@ -104,6 +105,12 @@ export const campaignApi = {
         if (groupId?.trim()) query.set("group_id", groupId.trim());
         return apiRequest<GroupMember[]>(`/phase1/group-members${query.size ? `?${query.toString()}` : ""}`);
     },
+
+    scoreGroupCandidate: (groupId: string, body: GroupCandidateScoreRequest) =>
+        apiRequest<GroupCandidate>(`/phase1/group-candidates/${encodeURIComponent(groupId)}/score`, {
+            method: "POST",
+            body,
+        }),
 
     inviteCandidates: (query: URLSearchParams = new URLSearchParams()) =>
         apiRequest<InviteCandidate[]>(`/phase1/invite-candidates${query.size ? `?${query.toString()}` : ""}`),
