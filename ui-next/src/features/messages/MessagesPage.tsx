@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { ApiError } from "../../shared/api/client";
 import { Badge, Button, Panel } from "../../shared/ui";
 import { useAccountContext } from "../accounts/AccountContext";
+import type { AccountSummary } from "../accounts/accountTypes";
 import { DraftComposerPanel } from "./DraftComposerPanel";
 import { deleteMessageDraft, getMessageDraft, saveMessageDraft } from "./messageDraftsApi";
 import {
@@ -101,6 +102,30 @@ function senderLabel(message?: SyncedMessage) {
 
 function messageText(message?: SyncedMessage) {
     return message?.message_text?.trim() || "Không có nội dung văn bản";
+}
+
+function accountLabel(account: AccountSummary) {
+    return account.displayName?.trim() || account.accountId;
+}
+
+function listenerStatus(account: AccountSummary) {
+    return account.active ? "Listener sẵn sàng" : "Cần quét QR";
+}
+
+function listenerTone(account: AccountSummary) {
+    return account.active ? "success" : "danger";
+}
+
+function botStatus(account: AccountSummary) {
+    if (account.bot?.lastError) return `Bot lỗi: ${account.bot.lastError}`;
+    if (account.bot?.running) return "Bot đang chạy";
+    return "Bot dừng";
+}
+
+function botTone(account: AccountSummary) {
+    if (account.bot?.lastError) return "danger";
+    if (account.bot?.running) return "success";
+    return "neutral";
 }
 
 type AttachmentRecord = Record<string, unknown>;
@@ -1213,6 +1238,37 @@ export function MessagesPage() {
                         aiInstructionDefault={DEFAULT_AI_REPLY_INSTRUCTION}
                         onSuggestAi={activeConversation ? handleSuggestDraftReply : undefined}
                     />
+                    <Panel
+                        title="Realtime & bot"
+                        description="Theo dõi listener và bot khi xử lý inbox; bật/tắt vẫn nằm ở Tài khoản hoặc Sự kiện."
+                    >
+                        <div className="message-runtime-list" aria-label="Trạng thái realtime và bot">
+                            {accounts.length ? (
+                                accounts.map((account) => (
+                                    <article key={account.accountId} className="message-runtime-card">
+                                        <div className="message-runtime-head">
+                                            <strong>{accountLabel(account)}</strong>
+                                            <span>{account.accountId}</span>
+                                        </div>
+                                        <div className="message-runtime-badges">
+                                            <Badge tone={listenerTone(account)}>{listenerStatus(account)}</Badge>
+                                            <Badge tone={botTone(account)}>{botStatus(account)}</Badge>
+                                        </div>
+                                        <div className="message-runtime-meta">
+                                            <span>{account.bot?.processedMessages ?? 0} phản hồi</span>
+                                            <span>
+                                                {account.bot?.lastReplyAt
+                                                    ? `Lần cuối: ${formatTime(account.bot.lastReplyAt)}`
+                                                    : "Chưa có phản hồi bot"}
+                                            </span>
+                                        </div>
+                                    </article>
+                                ))
+                            ) : (
+                                <div className="account-state">Chưa có tài khoản để bật realtime.</div>
+                            )}
+                        </div>
+                    </Panel>
                     <Panel
                         title="Bộ lọc & đồng bộ"
                         description="Đồng bộ gần đây chạy nền qua queue; phạm vi tất cả chỉ lấy account active."

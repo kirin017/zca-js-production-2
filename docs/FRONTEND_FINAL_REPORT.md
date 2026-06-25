@@ -4,6 +4,69 @@ Current source of truth: use the latest dated section first. Older sections are 
 browser evidence has been moved to `docs/archive/frontend-qa-legacy/` so `docs/frontend-qa/` can hold only current QA
 artifacts.
 
+## UI Next Message Runtime Status
+
+Date: 2026-06-25
+
+## Request Summary
+
+Continue integrating legacy Messages visibility into `/ui-next` by restoring per-account realtime/listener status in
+the Messages workflow without adding another start/stop control surface.
+
+## Implementation Summary
+
+-   Added a read-only `Realtime & bot` panel to the Messages operations column.
+-   The panel uses existing `/accounts` data from `AccountContext` to show active listener readiness, bot running/error
+    state, processed reply count, and last bot reply time.
+-   Kept the feature read-only: it does not call listener SSE, QR login, bot start/stop, send, sync, or queue routes.
+-   Added compact runtime-card styles using existing panel, badge, border, and muted text tokens.
+
+## Files Changed
+
+-   `ui-next/src/features/messages/MessagesPage.tsx`
+-   `ui-next/src/features/messages/MessagesPage.test.tsx`
+-   `ui-next/src/styles.css`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+-   `docs/frontend-qa/ui-next-message-runtime-status-desktop-1440.png`
+-   `docs/frontend-qa/ui-next-message-runtime-status-tablet-768.png`
+-   `docs/frontend-qa/ui-next-message-runtime-status-mobile-390.png`
+
+## Validation Status
+
+-   TDD RED verified first:
+    `npm --prefix ui-next test -- MessagesPage.test.tsx -t "shows realtime and bot status in Messages without starting listeners"`
+    failed because the runtime status panel did not exist.
+-   Targeted GREEN: the same test passed.
+-   Focused Messages regression: `npm --prefix ui-next test -- MessagesPage.test.tsx messagesApi.test.ts` passed with
+    41 tests.
+-   Full UI Next tests: `npm --prefix ui-next test` passed with 30 files and 255 tests.
+-   UI Next build/typecheck: `npm --prefix ui-next run build` passed.
+-   Repo build: `bun run build` passed.
+-   Repo lint: `bun run lint` passed.
+
+## Browser QA Evidence
+
+-   Route checked: `http://localhost:3324/ui-next`.
+-   Existing main server was already listening on port 3324; `GET /ui-next` returned 200.
+-   Playwright route-mocked accounts with bot runtime data, inbox conversations, source-group reads, and recent sync
+    queue status.
+-   Browser workflow opened `Tin nhắn` and verified `Listener sẵn sàng`, `Bot đang chạy`, `14 phản hồi`, `Cần quét QR`,
+    and `Bot lỗi: QR expired`.
+-   Desktop 1440x900, tablet 768x1024, and mobile 390x844 rendered without console errors, page errors, HTTP errors, or
+    horizontal overflow.
+-   Browser QA observed zero listener SSE, bot start/stop, QR login, run-next, send, or sync writes.
+-   Screenshot evidence:
+    -   `docs/frontend-qa/ui-next-message-runtime-status-desktop-1440.png`
+    -   `docs/frontend-qa/ui-next-message-runtime-status-tablet-768.png`
+    -   `docs/frontend-qa/ui-next-message-runtime-status-mobile-390.png`
+
+## Known Limitations
+
+-   Runtime status is read-only and reflects the latest `/accounts` snapshot; use the Accounts or Events modules to
+    actually start/stop bot/listener flows.
+-   Browser QA used route-mocked account runtime data. It verifies rendering and read-only behavior, not live bot
+    message processing.
+
 ## UI Next Message Diagnostics Thread Filter
 
 Date: 2026-06-25

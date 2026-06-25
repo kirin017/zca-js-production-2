@@ -259,6 +259,50 @@ describe("MessagesPage", () => {
         );
     });
 
+    it("shows realtime and bot status in Messages without starting listeners", async () => {
+        const fetchMock = createFetchMock({
+            "/accounts": () =>
+                ok([
+                    {
+                        accountId: "bot1",
+                        displayName: "Bot One",
+                        active: true,
+                        bot: {
+                            running: true,
+                            processedMessages: 14,
+                            lastReplyAt: "2026-06-24T09:15:00.000Z",
+                        },
+                    },
+                    {
+                        accountId: "bot2",
+                        displayName: "Bot Two",
+                        active: false,
+                        bot: {
+                            running: false,
+                            processedMessages: 0,
+                            lastError: "QR expired",
+                        },
+                    },
+                ]),
+        });
+        vi.stubGlobal("fetch", fetchMock);
+
+        renderMessagesPage();
+
+        const runtimePanel = await screen.findByLabelText("Trạng thái realtime và bot");
+        expect(within(runtimePanel).getByText("Bot One")).toBeInTheDocument();
+        expect(within(runtimePanel).getByText("Listener sẵn sàng")).toBeInTheDocument();
+        expect(within(runtimePanel).getByText("Bot đang chạy")).toBeInTheDocument();
+        expect(within(runtimePanel).getByText("14 phản hồi")).toBeInTheDocument();
+        expect(within(runtimePanel).getByText("Bot Two")).toBeInTheDocument();
+        expect(within(runtimePanel).getByText("Cần quét QR")).toBeInTheDocument();
+        expect(within(runtimePanel).getByText("Bot lỗi: QR expired")).toBeInTheDocument();
+        expect(fetchMock.mock.calls.some(([url]) => String(url).includes("/bot/start"))).toBe(false);
+        expect(fetchMock.mock.calls.some(([url]) => String(url).includes("/bot/stop"))).toBe(false);
+        expect(fetchMock.mock.calls.some(([url]) => String(url).startsWith("/api/") && String(url).endsWith("/listen")))
+            .toBe(false);
+    });
+
     it("loads the selected conversation thread and displays messages", async () => {
         const fetchMock = createFetchMock();
         vi.stubGlobal("fetch", fetchMock);
