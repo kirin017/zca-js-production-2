@@ -4,6 +4,29 @@ This file satisfies the local frontend audit skill requirement. Current guidance
 `docs/DESIGN_SYSTEM_NOTES.md`; superseded frontend reports were moved to `docs/archive/legacy-reports/`.
 
 
+## UI Next Agent Job Detail Addendum
+
+Date: 2026-06-25
+
+Requested scope: continue integrating old Phase 1 operations into `/ui-next` by exposing the existing agent-job detail
+route in the Agent Jobs workbench.
+
+Current state:
+
+-   Backend exposes `GET /phase1/agent-jobs/:jobId` for fetching one saved agent job with current input, output,
+    dependencies, errors, and action IDs.
+-   `/ui-next` Agent Jobs lists jobs and shows JSON from the list response, but it cannot refresh one selected job from
+    the detail route before an operator completes, blocks, cancels, or requeues it.
+-   The existing lifecycle controls are explicit and should stay that way; opening detail must remain a read-only action
+    and must not claim, complete, requeue, or run action-queue work.
+
+Implementation direction:
+
+-   Add a typed `campaignApi.agentJob(jobId)` helper for `GET /phase1/agent-jobs/:jobId`.
+-   Add a per-row read-only Detail action next to the JSON action in `AgentJobsWorkbench`.
+-   Upsert the returned job into the local list and select it so the JSON panel reflects the latest detailed payload.
+-   Verify the UI against route-mocked desktop, tablet, and mobile viewports, failing on unexpected lifecycle mutations.
+
 ## UI Next Phase 1 Account Paths Addendum
 
 Date: 2026-06-25

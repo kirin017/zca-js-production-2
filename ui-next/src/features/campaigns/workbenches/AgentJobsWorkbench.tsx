@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Ban, CheckCircle2, ClipboardCheck, Code2, Plus, RefreshCw, RotateCcw, XCircle } from "lucide-react";
+import { Ban, CheckCircle2, ClipboardCheck, Code2, Eye, Plus, RefreshCw, RotateCcw, XCircle } from "lucide-react";
 import { ApiError } from "../../../shared/api/client";
 import { Badge, Button, Panel, TableWrap } from "../../../shared/ui";
 import { campaignApi } from "../campaignApi";
@@ -28,6 +28,7 @@ type BusyState =
     | `block:${string}`
     | `cancel:${string}`
     | `requeue:${string}`
+    | `detail:${string}`
     | undefined;
 
 function errorMessage(error: unknown) {
@@ -191,6 +192,20 @@ export function AgentJobsWorkbench() {
             setBusy(`claim:${jobId}`);
             const claimed = await campaignApi.claimAgentJob({ job_id: jobId, agent_id: trimmedAgentId });
             updateJob(claimed, `Đã claim ${jobId} cho ${trimmedAgentId}.`);
+        } catch (error) {
+            setMessage(errorMessage(error));
+        } finally {
+            setBusy(undefined);
+        }
+    }
+
+    async function openJobDetail(jobId: string) {
+        try {
+            setBusy(`detail:${jobId}`);
+            const detail = await campaignApi.agentJob(jobId);
+            setJobs((current) => upsertJob(current, detail));
+            setSelectedJobId(detail.job_id);
+            setMessage(`Đã tải detail job ${detail.job_id}.`);
         } catch (error) {
             setMessage(errorMessage(error));
         } finally {
@@ -530,6 +545,15 @@ export function AgentJobsWorkbench() {
                                                 aria-label={`Requeue job ${job.job_id}`}
                                             >
                                                 Requeue
+                                            </Button>
+                                            <Button
+                                                className="compact-button"
+                                                icon={<Eye size={14} aria-hidden="true" />}
+                                                onClick={() => void openJobDetail(job.job_id)}
+                                                disabled={busy === `detail:${job.job_id}`}
+                                                aria-label={`Mở detail job ${job.job_id}`}
+                                            >
+                                                Detail
                                             </Button>
                                             <Button
                                                 className="compact-button"

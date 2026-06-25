@@ -140,6 +140,30 @@ describe("campaignApi", () => {
         ).resolves.toMatchObject({ status: "queued" });
     });
 
+    it("loads a single agent job through the existing detail route", async () => {
+        const detailJob = {
+            job_id: "job/1",
+            type: "generate_content",
+            status: "running",
+            priority: 70,
+            campaign_id: "camp_content",
+            input: { brief: "detail route" },
+            output: { saved: 2 },
+            action_ids: ["act_post_1"],
+            created_at: "2026-06-24T08:00:00.000Z",
+            updated_at: "2026-06-24T09:00:00.000Z",
+        };
+        const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+            expect(String(input)).toBe("/phase1/agent-jobs/job%2F1");
+            expect(init).toMatchObject({ method: "GET" });
+            return new Response(JSON.stringify({ ok: true, data: detailJob }));
+        });
+        vi.stubGlobal("fetch", fetchMock);
+
+        await expect(campaignApi.agentJob("job/1")).resolves.toEqual(detailJob);
+        expect(fetchMock).toHaveBeenCalledTimes(1);
+    });
+
     it("creates a source group through existing route", async () => {
         const fetchMock = vi.fn(
             async () =>

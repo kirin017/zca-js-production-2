@@ -170,6 +170,57 @@ describe("CampaignPage", () => {
         expect(fetchMock).not.toHaveBeenCalledWith(expect.stringContaining("/phase1/action-queue/run-next"), expect.anything());
     });
 
+    it("opens fresh agent job detail without running lifecycle actions", async () => {
+        const listedJob: AgentJob = {
+            job_id: "job/detail",
+            type: "generate_content",
+            status: "running",
+            priority: 70,
+            campaign_id: "camp_content",
+            account_id: "bot_1",
+            assigned_agent: "agent_mkt",
+            requested_by: "operator",
+            input: { brief: "list snapshot" },
+            depends_on: ["job_source_1"],
+            action_ids: [],
+            created_at: "2026-06-24T08:00:00.000Z",
+            updated_at: "2026-06-24T08:00:00.000Z",
+        };
+        const detailJob: AgentJob = {
+            ...listedJob,
+            input: { brief: "detail route" },
+            output: { saved: 2, reviewer: "MKT" },
+            action_ids: ["act_post_1"],
+            updated_at: "2026-06-24T09:00:00.000Z",
+        };
+        const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+            const url = String(input);
+            if (url === "/phase1/agent-jobs?limit=200" && (!init || init.method === "GET")) return ok([listedJob]);
+            if (url === "/phase1/agent-jobs/job%2Fdetail" && (!init || init.method === "GET")) return ok(detailJob);
+            if (init?.method && init.method !== "GET") {
+                throw new Error(`Agent job detail must be read-only: ${url}`);
+            }
+            return ok([]);
+        });
+        vi.stubGlobal("fetch", fetchMock);
+
+        const user = userEvent.setup();
+        render(<CampaignPage />);
+
+        await user.click(screen.getByRole("button", { name: /Agent jobs/i }));
+        expect(await screen.findByText("job/detail")).toBeInTheDocument();
+
+        await user.click(screen.getByRole("button", { name: "Mở detail job job/detail" }));
+
+        expect(await screen.findByText("Đã tải detail job job/detail.")).toBeInTheDocument();
+        expect(screen.getByText(/detail route/i)).toBeInTheDocument();
+        expect(screen.getByText(/act_post_1/i)).toBeInTheDocument();
+        expect(fetchMock.mock.calls.filter(([url]) => String(url) === "/phase1/agent-jobs/job%2Fdetail")).toHaveLength(1);
+        expect(fetchMock.mock.calls.filter(([url]) => String(url) === "/phase1/agent-jobs/claim")).toHaveLength(0);
+        expect(fetchMock.mock.calls.filter(([url]) => String(url).includes("/complete"))).toHaveLength(0);
+        expect(fetchMock.mock.calls.filter(([url]) => String(url).includes("/requeue"))).toHaveLength(0);
+    });
+
     it("opens the selected goal workbench", async () => {
         const user = userEvent.setup();
         render(<CampaignPage />);

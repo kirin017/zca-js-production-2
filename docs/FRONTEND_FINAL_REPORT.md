@@ -5,6 +5,68 @@ browser evidence has been moved to `docs/archive/frontend-qa-legacy/` so `docs/f
 artifacts.
 
 
+## UI Next Agent Job Detail
+
+Date: 2026-06-25
+
+## Request Summary
+
+Continue integrating old Phase 1 campaign operations into `/ui-next` by exposing the backend agent-job detail route in
+the Agent Jobs workbench.
+
+## Implementation Summary
+
+-   Added `campaignApi.agentJob(jobId)` for `GET /phase1/agent-jobs/:jobId`.
+-   Added a per-row `Detail` action in `AgentJobsWorkbench` that fetches one job detail, upserts it into the list, and
+    selects it in the JSON panel.
+-   Kept lifecycle actions explicit; opening detail does not claim, complete, block, cancel, requeue, or run queue work.
+
+## Files Changed
+
+-   `ui-next/src/features/campaigns/campaignApi.ts`
+-   `ui-next/src/features/campaigns/campaignApi.test.ts`
+-   `ui-next/src/features/campaigns/CampaignPage.test.tsx`
+-   `ui-next/src/features/campaigns/workbenches/AgentJobsWorkbench.tsx`
+-   `docs/FRONTEND_AUDIT.md`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+-   `docs/frontend-qa/ui-next-agent-job-detail-desktop-1440.png`
+-   `docs/frontend-qa/ui-next-agent-job-detail-tablet-768.png`
+-   `docs/frontend-qa/ui-next-agent-job-detail-mobile-390.png`
+
+## Validation Status
+
+-   TDD RED verified first:
+    `npm --prefix ui-next test -- campaignApi.test.ts CampaignPage.test.tsx` failed because `campaignApi.agentJob` did
+    not exist and the UI had no `Mở detail job ...` button.
+-   Targeted GREEN: the same focused command passed with 51 tests.
+-   Focused ESLint:
+    `npm exec eslint -- src/features/campaigns/campaignApi.ts src/features/campaigns/campaignApi.test.ts src/features/campaigns/CampaignPage.test.tsx src/features/campaigns/workbenches/AgentJobsWorkbench.tsx`
+    passed from `ui-next/`.
+-   Full UI Next tests: `npm --prefix ui-next test` passed with 31 files and 269 tests.
+-   UI Next build/typecheck: `npm --prefix ui-next run build` passed. Vite reported the existing >500 kB chunk warning.
+-   Repo build: `bun run build` passed.
+-   Repo lint: `bun run lint` passed.
+
+## Browser QA Evidence
+
+-   Route checked: `http://localhost:3324/ui-next`.
+-   Existing main server remained on port 3324 as PID 5160; `/ui` and `/ui-next` both returned 200.
+-   Browser QA used MCP Playwright. API calls were route-mocked for `/accounts`, `/phase1/dashboard`,
+    `/phase1/invite-source-groups`, `/phase1/invite-target-groups`, `/phase1/agent-jobs?limit=200`, and
+    `/phase1/agent-jobs/job_qa_detail`.
+-   The QA script selected Campaign > Agent jobs, clicked `Mở detail job job_qa_detail`, verified the detail JSON
+    contained the updated input and `act_post_1`, and failed on unexpected lifecycle mutations.
+-   Desktop 1440x900, tablet 768x1024, and mobile 390x844 rendered without page-level horizontal overflow.
+-   Console errors and page errors were empty during Playwright QA.
+-   Screenshot evidence:
+    -   `docs/frontend-qa/ui-next-agent-job-detail-desktop-1440.png`
+    -   `docs/frontend-qa/ui-next-agent-job-detail-tablet-768.png`
+    -   `docs/frontend-qa/ui-next-agent-job-detail-mobile-390.png`
+
+## Known Limitations
+
+-   This slice exposes the detail route only; it does not add live polling or history/diff views for agent jobs.
+
 ## UI Next Phase 1 Account Paths
 
 Date: 2026-06-25

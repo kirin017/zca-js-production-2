@@ -76,6 +76,8 @@ export const campaignApi = {
         return apiRequest<AgentJob[]>(`/phase1/agent-jobs?${params.toString()}`);
     },
 
+    agentJob: (jobId: string) => apiRequest<AgentJob>(`/phase1/agent-jobs/${encodeURIComponent(jobId)}`),
+
     createAgentJob: (body: AgentJobCreateRequest) =>
         apiRequest<AgentJob>("/phase1/agent-jobs", {
             method: "POST",
