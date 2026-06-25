@@ -11,6 +11,7 @@ import {
     hideMessage,
     sendThreadMessage,
     suggestMessageReply,
+    syncMessages,
     syncConversationToCrm,
     syncRecentMessages,
     updateMessage,
@@ -431,6 +432,73 @@ describe("messagesApi", () => {
         expect(attachments[0]).toBeInstanceOf(File);
         expect(attachments[0].name).toBe("bao-gia.pdf");
         expect(attachments[0].type).toBe("application/pdf");
+    });
+
+    it("runs full message sync with the selected mode and limits", async () => {
+        const run = {
+            sync_id: "sync_full_1",
+            account_id: "acc/1",
+            mode: "thread",
+            thread_id: "thread 1/2",
+            thread_type: "user",
+            status: "success",
+            requested_limit: 25,
+            scanned_threads: 1,
+            fetched: 4,
+            inserted: 2,
+            updated: 1,
+            duplicates: 1,
+            errors: [],
+            started_at: "2026-06-25T03:00:00.000Z",
+            finished_at: "2026-06-25T03:00:02.000Z",
+        } as const;
+        const stats = {
+            total: 18,
+            visible: 18,
+            hidden: 0,
+            pinned: 0,
+            threads: 4,
+            groups: 1,
+            users: 3,
+            inbound: 12,
+            outbound: 6,
+            lastSyncedAt: "2026-06-25T03:00:02.000Z",
+        };
+        const fetchMock = vi.fn(
+            async () =>
+                new Response(
+                    JSON.stringify({
+                        ok: true,
+                        data: { run, stats },
+                    }),
+                ),
+        );
+        vi.stubGlobal("fetch", fetchMock);
+
+        await expect(
+            syncMessages({
+                accountId: "acc/1",
+                mode: "thread",
+                threadType: "user",
+                threadId: "thread 1/2",
+                limitPerThread: 25,
+                maxThreads: 1,
+            }),
+        ).resolves.toEqual({ run, stats });
+
+        expect(fetchMock).toHaveBeenCalledWith(
+            "/messages/acc%2F1/sync",
+            expect.objectContaining({
+                method: "POST",
+                body: JSON.stringify({
+                    mode: "thread",
+                    threadType: "user",
+                    threadId: "thread 1/2",
+                    limitPerThread: 25,
+                    maxThreads: 1,
+                }),
+            }),
+        );
     });
 
     it("saves a selected message as a Phase 1 conversation event and syncs it to CRM", async () => {

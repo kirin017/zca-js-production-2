@@ -1084,6 +1084,38 @@ textarea {
     gap: 10px;
 }
 
+.message-full-sync-panel,
+.message-full-sync-grid,
+.message-full-sync-confirm {
+    display: grid;
+    min-width: 0;
+    gap: 10px;
+}
+
+.message-full-sync-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.message-full-sync-grid label:first-child,
+.message-full-sync-grid label:nth-child(3) {
+    grid-column: 1 / -1;
+}
+
+.message-full-sync-confirm {
+    border: 1px solid rgba(245, 158, 11, 0.48);
+    border-radius: 8px;
+    background: rgba(120, 53, 15, 0.18);
+    padding: 12px;
+}
+
+.message-full-sync-confirm p {
+    margin: 0;
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+}
+
 .message-diagnostics-badges,
 .message-raw-actions {
     display: flex;

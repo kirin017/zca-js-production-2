@@ -2,6 +2,8 @@ export type MessageThreadType = "user" | "group";
 
 export type MessageDirection = "inbound" | "outbound";
 
+export type MessageSyncMode = "thread" | "groups" | "known_threads";
+
 export type ThreadStatusFilter = "all" | "handled" | "unhandled";
 
 export type ConversationStatusFilter = ThreadStatusFilter;
@@ -204,6 +206,20 @@ export type UpdateMessageThreadStateParams = {
 export type SyncRecentMessagesParams = {
     accountId: string;
     maxBatches?: number | null;
+};
+
+export type SyncMessagesParams = {
+    accountId: string;
+    mode: MessageSyncMode;
+    threadType: MessageThreadType;
+    threadId?: string;
+    limitPerThread?: number | null;
+    maxThreads?: number | null;
+};
+
+export type SyncMessagesResponse = {
+    run: MessageSyncRun;
+    stats: MessageStats;
 };
 
 export type MessageSyncError = {

@@ -4,6 +4,75 @@ Current source of truth: use the latest dated section first. Older sections are 
 browser evidence has been moved to `docs/archive/frontend-qa-legacy/` so `docs/frontend-qa/` can hold only current QA
 artifacts.
 
+## UI Next Full Message Sync
+
+Date: 2026-06-25
+
+## Request Summary
+
+Continue integrating remaining legacy inbox features into `/ui-next` by adding the legacy full message sync workflow
+with explicit operator confirmation before calling the backend sync route.
+
+## Implementation Summary
+
+-   Added typed `syncMessages` API support for `POST /messages/:accountId/sync` with mode, thread type, optional
+    thread ID, per-thread limit, and max-thread limit.
+-   Added full-sync controls inside the Messages diagnostics panel using the existing form/button styles.
+-   Kept the operation confirm-gated: `Đồng bộ đầy đủ` only opens confirmation; `Xác nhận đồng bộ` performs the POST.
+-   After a successful full sync, diagnostics stats/runs update locally and the conversation list reloads.
+-   Added responsive full-sync panel styling so controls and confirmation actions stay inside the Messages sidebar on
+    desktop, tablet, and mobile.
+
+## Files Changed
+
+-   `ui-next/src/features/messages/messageTypes.ts`
+-   `ui-next/src/features/messages/messagesApi.ts`
+-   `ui-next/src/features/messages/messagesApi.test.ts`
+-   `ui-next/src/features/messages/MessagesPage.tsx`
+-   `ui-next/src/features/messages/MessagesPage.test.tsx`
+-   `ui-next/src/styles.css`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+-   `docs/frontend-qa/ui-next-message-full-sync-desktop-1440.png`
+-   `docs/frontend-qa/ui-next-message-full-sync-tablet-768.png`
+-   `docs/frontend-qa/ui-next-message-full-sync-mobile-390.png`
+
+## Validation Status
+
+-   TDD RED verified first:
+    `npm --prefix ui-next test -- messagesApi.test.ts MessagesPage.test.tsx` failed because `syncMessages` and the
+    `Đồng bộ đầy đủ` UI did not exist yet.
+-   Focused GREEN: `npm --prefix ui-next test -- messagesApi.test.ts MessagesPage.test.tsx` passed with 39 tests.
+-   Full UI Next tests: first run hit an unrelated `AccountsPage.test.tsx` timeout; the failed proxy test passed when
+    rerun directly, and the full suite then passed with 30 files and 253 tests.
+-   UI Next build/typecheck: `npm --prefix ui-next run build` passed.
+-   Repo build: `bun run build` passed.
+-   Repo lint: `bun run lint` passed.
+
+## Browser QA Evidence
+
+-   Route checked: `http://localhost:3324/ui-next`.
+-   Existing main server was already listening on port 3324; `GET /ui-next` returned 200.
+-   Playwright route-mocked accounts, inbox conversations, thread messages, source-group reads, sync stats, sync-runs,
+    and the full-sync endpoint.
+-   Browser workflow opened `Tin nhắn`, opened `Đồng bộ đầy đủ`, verified no `/messages/bot1/sync` request happened
+    before confirmation, then clicked `Xác nhận đồng bộ`.
+-   Desktop 1440x900, tablet 768x1024, and mobile 390x844 rendered without console errors, page errors, HTTP errors, or
+    horizontal overflow.
+-   Each viewport sent exactly one POST after confirmation with body:
+    `{ "mode": "groups", "threadType": "group", "limitPerThread": 50, "maxThreads": 25 }`.
+-   Browser QA blocked and observed zero QR login, run-next, queue-approve, or message-send calls.
+-   Screenshot evidence:
+    -   `docs/frontend-qa/ui-next-message-full-sync-desktop-1440.png`
+    -   `docs/frontend-qa/ui-next-message-full-sync-tablet-768.png`
+    -   `docs/frontend-qa/ui-next-message-full-sync-mobile-390.png`
+
+## Known Limitations
+
+-   Browser QA used route-mocked data. It verifies UI behavior, confirm gating, request body, and responsive layout, not
+    live Zalo sync reliability.
+-   Tablet layout follows the existing Messages grid behavior where the timeline panel can move below the right-side
+    controls; it remains readable and has no horizontal overflow.
+
 ## UI Next Message Attachment Send
 
 Date: 2026-06-25

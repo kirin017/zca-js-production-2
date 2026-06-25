@@ -18,6 +18,8 @@ import type {
     MessageThreadResponse,
     MessageThreadState,
     MessageThreadType,
+    SyncMessagesParams,
+    SyncMessagesResponse,
     SyncConversationToCrmParams,
     SyncConversationToCrmResponse,
     SyncRecentMessagesParams,
@@ -231,6 +233,19 @@ export function syncRecentMessages(params: SyncRecentMessagesParams): Promise<Sy
         method: "POST",
         body: {
             maxBatches: params.maxBatches ?? 5,
+        },
+    });
+}
+
+export function syncMessages(params: SyncMessagesParams): Promise<SyncMessagesResponse> {
+    return apiRequest<SyncMessagesResponse>(`/messages/${encodeURIComponent(params.accountId)}/sync`, {
+        method: "POST",
+        body: {
+            mode: params.mode,
+            threadType: params.threadType,
+            threadId: params.threadId?.trim() || undefined,
+            limitPerThread: params.limitPerThread ?? 50,
+            maxThreads: params.maxThreads ?? 25,
         },
     });
 }

@@ -17,6 +17,7 @@ import {
     saveConversationEvent,
     sendThreadMessage,
     suggestMessageReply,
+    syncMessages as runMessageSync,
     syncConversationToCrm,
     updateMessage,
     updateMessageThreadState,
@@ -27,6 +28,7 @@ import type {
     MessageDirection,
     MessageListResponse,
     MessageStats,
+    MessageSyncMode,
     MessageSyncRun,
     RecentSyncQueueSnapshot,
     MessageThreadResponse,
@@ -398,6 +400,14 @@ export function MessagesPage() {
     const [diagnosticsRuns, setDiagnosticsRuns] = useState<MessageSyncRun[]>([]);
     const [diagnosticsList, setDiagnosticsList] = useState<MessageListResponse | undefined>();
     const [rawMessageNotes, setRawMessageNotes] = useState<Record<string, string>>({});
+    const [fullSyncMode, setFullSyncMode] = useState<MessageSyncMode>("groups");
+    const [fullSyncThreadType, setFullSyncThreadType] = useState<MessageThreadType>("group");
+    const [fullSyncThreadId, setFullSyncThreadId] = useState("");
+    const [fullSyncLimitPerThread, setFullSyncLimitPerThread] = useState(50);
+    const [fullSyncMaxThreads, setFullSyncMaxThreads] = useState(25);
+    const [fullSyncStatus, setFullSyncStatus] = useState<LoadStatus>("idle");
+    const [fullSyncMessage, setFullSyncMessage] = useState<string | undefined>();
+    const [fullSyncConfirmOpen, setFullSyncConfirmOpen] = useState(false);
 
     const conversationRequestId = useRef(0);
     const threadRequestId = useRef(0);
@@ -832,6 +842,56 @@ export function MessagesPage() {
         }
     }
 
+    function openFullSyncConfirm() {
+        if (!selectedAccountId || selectedAccount?.active !== true) {
+            setFullSyncStatus("error");
+            setFullSyncMessage("Chọn tài khoản active trước khi đồng bộ đầy đủ.");
+            return;
+        }
+
+        if (fullSyncMode === "thread" && !fullSyncThreadId.trim()) {
+            setFullSyncStatus("error");
+            setFullSyncMessage("Nhập Thread ID trước khi đồng bộ một hội thoại.");
+            return;
+        }
+
+        setFullSyncMessage(undefined);
+        setFullSyncConfirmOpen(true);
+    }
+
+    async function handleFullSync() {
+        if (!selectedAccountId || selectedAccount?.active !== true) return;
+
+        setFullSyncStatus("loading");
+        setFullSyncMessage("Đang đồng bộ đầy đủ. Tác vụ này có thể mất một lúc...");
+
+        try {
+            const result = await runMessageSync({
+                accountId: selectedAccountId,
+                mode: fullSyncMode,
+                threadType: fullSyncThreadType,
+                threadId: fullSyncMode === "thread" ? fullSyncThreadId : undefined,
+                limitPerThread: fullSyncLimitPerThread,
+                maxThreads: fullSyncMaxThreads,
+            });
+
+            setDiagnosticsStats(result.stats);
+            setDiagnosticsRuns((current) => [
+                result.run,
+                ...current.filter((run) => run.sync_id !== result.run.sync_id),
+            ].slice(0, 5));
+            setFullSyncStatus("success");
+            setFullSyncMessage(
+                `Đồng bộ xong: mới ${result.run.inserted}, cập nhật ${result.run.updated}, trùng ${result.run.duplicates}.`,
+            );
+            setFullSyncConfirmOpen(false);
+            await loadConversations();
+        } catch (error) {
+            setFullSyncStatus("error");
+            setFullSyncMessage(errorMessage(error));
+        }
+    }
+
     function replaceDiagnosticMessage(updated: SyncedMessage, options: { syncNote?: boolean } = {}) {
         setDiagnosticsList((current) => {
             if (!current) return current;
@@ -973,6 +1033,7 @@ export function MessagesPage() {
               ? 1
               : 0;
     const syncUnavailable = accountStatus !== "success" || activeSyncAccountCount === 0;
+    const fullSyncUnavailable = !selectedAccountId || selectedAccount?.active !== true || fullSyncStatus === "loading";
 
     return (
         <div className="messages-page">
@@ -1279,14 +1340,128 @@ export function MessagesPage() {
                                     onChange={(event) => setDiagnosticsIncludeHidden(event.target.checked)}
                                 />
                             </label>
-                            <Button
-                                type="button"
-                                icon={<RefreshCcw size={16} aria-hidden="true" />}
-                                disabled={!selectedAccountId || diagnosticsStatus === "loading"}
-                                onClick={() => void loadDiagnostics()}
-                            >
-                                Tải diagnostics
-                            </Button>
+                            <div className="message-full-sync-panel" aria-label="Đồng bộ đầy đủ tin nhắn">
+                                <div className="message-full-sync-grid">
+                                    <label>
+                                        Chế độ đồng bộ
+                                        <select
+                                            value={fullSyncMode}
+                                            disabled={fullSyncStatus === "loading"}
+                                            onChange={(event) => {
+                                                setFullSyncMode(event.target.value as MessageSyncMode);
+                                                setFullSyncConfirmOpen(false);
+                                            }}
+                                        >
+                                            <option value="groups">Tất cả nhóm đã biết</option>
+                                            <option value="thread">Một hội thoại</option>
+                                            <option value="known_threads">Nhóm đã từng lưu</option>
+                                        </select>
+                                    </label>
+                                    <label>
+                                        Loại hội thoại sync
+                                        <select
+                                            value={fullSyncThreadType}
+                                            disabled={fullSyncStatus === "loading" || fullSyncMode !== "thread"}
+                                            onChange={(event) => {
+                                                setFullSyncThreadType(event.target.value as MessageThreadType);
+                                                setFullSyncConfirmOpen(false);
+                                            }}
+                                        >
+                                            <option value="group">Nhóm</option>
+                                            <option value="user">Cá nhân</option>
+                                        </select>
+                                    </label>
+                                    <label>
+                                        Thread ID sync
+                                        <input
+                                            value={fullSyncThreadId}
+                                            disabled={fullSyncStatus === "loading" || fullSyncMode !== "thread"}
+                                            placeholder="groupId / userId"
+                                            onChange={(event) => {
+                                                setFullSyncThreadId(event.target.value);
+                                                setFullSyncConfirmOpen(false);
+                                            }}
+                                        />
+                                    </label>
+                                    <label>
+                                        Tin mỗi thread
+                                        <input
+                                            type="number"
+                                            min={1}
+                                            max={500}
+                                            value={fullSyncLimitPerThread}
+                                            disabled={fullSyncStatus === "loading"}
+                                            onChange={(event) => {
+                                                setFullSyncLimitPerThread(Number(event.target.value) || 50);
+                                                setFullSyncConfirmOpen(false);
+                                            }}
+                                        />
+                                    </label>
+                                    <label>
+                                        Số thread tối đa
+                                        <input
+                                            type="number"
+                                            min={1}
+                                            max={200}
+                                            value={fullSyncMaxThreads}
+                                            disabled={fullSyncStatus === "loading"}
+                                            onChange={(event) => {
+                                                setFullSyncMaxThreads(Number(event.target.value) || 25);
+                                                setFullSyncConfirmOpen(false);
+                                            }}
+                                        />
+                                    </label>
+                                </div>
+                                {fullSyncConfirmOpen ? (
+                                    <div className="message-full-sync-confirm" role="group" aria-label="Xác nhận đồng bộ đầy đủ">
+                                        <strong>Chuẩn bị đồng bộ đầy đủ cho {selectedAccountId}.</strong>
+                                        <p>
+                                            Chế độ {fullSyncMode}; tối đa {fullSyncMaxThreads} thread, {fullSyncLimitPerThread} tin mỗi thread.
+                                        </p>
+                                        <div className="button-row">
+                                            <Button
+                                                type="button"
+                                                variant="danger"
+                                                disabled={fullSyncStatus === "loading"}
+                                                onClick={() => void handleFullSync()}
+                                            >
+                                                Xác nhận đồng bộ
+                                            </Button>
+                                            <Button
+                                                type="button"
+                                                disabled={fullSyncStatus === "loading"}
+                                                onClick={() => setFullSyncConfirmOpen(false)}
+                                            >
+                                                Hủy
+                                            </Button>
+                                        </div>
+                                    </div>
+                                ) : null}
+                                {fullSyncMessage ? (
+                                    <div className={fullSyncStatus === "error" ? "validation-danger" : "validation-success"}>
+                                        {fullSyncMessage}
+                                    </div>
+                                ) : null}
+                            </div>
+                            <div className="button-row">
+                                <Button
+                                    type="button"
+                                    icon={<RefreshCcw size={16} aria-hidden="true" />}
+                                    disabled={!selectedAccountId || diagnosticsStatus === "loading" || fullSyncStatus === "loading"}
+                                    onClick={() => void loadDiagnostics()}
+                                >
+                                    Tải diagnostics
+                                </Button>
+                                <Button
+                                    type="button"
+                                    variant="danger"
+                                    icon={<RefreshCcw size={16} aria-hidden="true" />}
+                                    disabled={fullSyncUnavailable}
+                                    onClick={openFullSyncConfirm}
+                                >
+                                    Đồng bộ đầy đủ
+                                </Button>
+                            </div>
                             {diagnosticsMessage ? (
                                 <div className={diagnosticsStatus === "error" ? "validation-danger" : "validation-success"}>
                                     {diagnosticsMessage}

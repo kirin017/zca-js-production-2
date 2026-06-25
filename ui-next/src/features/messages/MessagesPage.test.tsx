@@ -952,6 +952,70 @@ describe("MessagesPage", () => {
         expect(fetchMock.mock.calls.some(([url]) => String(url).endsWith("/sync"))).toBe(false);
     });
 
+    it("runs full message sync only after explicit confirmation", async () => {
+        const syncRun = {
+            sync_id: "sync_full_ui",
+            account_id: "bot1",
+            mode: "groups",
+            status: "success",
+            requested_limit: 50,
+            scanned_threads: 2,
+            fetched: 5,
+            inserted: 2,
+            updated: 2,
+            duplicates: 1,
+            errors: [],
+            started_at: "2026-06-25T03:00:00.000Z",
+            finished_at: "2026-06-25T03:00:03.000Z",
+        };
+        const fetchMock = createFetchMock({
+            "/messages/bot1/sync": (init?: RequestInit) => {
+                expect(init?.method).toBe("POST");
+                expect(JSON.parse(String(init?.body))).toEqual({
+                    mode: "groups",
+                    threadType: "group",
+                    limitPerThread: 50,
+                    maxThreads: 25,
+                });
+                return ok({
+                    run: syncRun,
+                    stats: {
+                        total: 20,
+                        visible: 20,
+                        hidden: 0,
+                        pinned: 0,
+                        threads: 4,
+                        groups: 2,
+                        users: 2,
+                        inbound: 14,
+                        outbound: 6,
+                    },
+                });
+            },
+        });
+        vi.stubGlobal("fetch", fetchMock);
+        const user = userEvent.setup();
+
+        renderMessagesPage();
+
+        await screen.findByRole("heading", { name: "Diagnostics đồng bộ" });
+        await user.click(screen.getByRole("button", { name: "Đồng bộ đầy đủ" }));
+
+        expect(fetchMock.mock.calls.some(([url]) => String(url) === "/messages/bot1/sync")).toBe(false);
+        expect(screen.getByText("Chuẩn bị đồng bộ đầy đủ cho bot1.")).toBeInTheDocument();
+
+        await user.click(screen.getByRole("button", { name: "Xác nhận đồng bộ" }));
+
+        await waitFor(() =>
+            expect(fetchMock).toHaveBeenCalledWith(
+                "/messages/bot1/sync",
+                expect.objectContaining({ method: "POST" }),
+            ),
+        );
+        expect(screen.getByText("Đồng bộ xong: mới 2, cập nhật 2, trùng 1.")).toBeInTheDocument();
+        expect(screen.getByText("sync_full_ui")).toBeInTheDocument();
+    });
+
     it("updates local raw message review metadata from diagnostics without sending", async () => {
         const fetchMock = createFetchMock({
             "/messages/bot1/stats": () =>
