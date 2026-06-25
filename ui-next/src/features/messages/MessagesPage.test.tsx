@@ -952,6 +952,95 @@ describe("MessagesPage", () => {
         expect(fetchMock.mock.calls.some(([url]) => String(url).endsWith("/sync"))).toBe(false);
     });
 
+    it("filters diagnostics to a raw message thread from the review list", async () => {
+        const stats = {
+            total: 2,
+            visible: 2,
+            hidden: 0,
+            pinned: 0,
+            threads: 2,
+            groups: 0,
+            users: 2,
+            inbound: 2,
+            outbound: 0,
+        };
+        const fetchMock = createFetchMock({
+            "/messages/bot1/stats": () => ok(stats),
+            "/messages/bot1/sync-runs?limit=30": () => ok([]),
+            "/messages/bot1?limit=10": () =>
+                ok({
+                    items: [
+                        {
+                            message_id: "msg_u1",
+                            account_id: "bot1",
+                            thread_id: "u1",
+                            thread_type: "user",
+                            direction: "inbound",
+                            sender_name: "Khach A",
+                            message_text: "Can tu van them",
+                            synced_at: "2026-06-22T09:00:01.000Z",
+                            updated_at: "2026-06-22T09:00:01.000Z",
+                        },
+                        {
+                            message_id: "msg_u2",
+                            account_id: "bot1",
+                            thread_id: "u2",
+                            thread_type: "user",
+                            direction: "inbound",
+                            sender_name: "Khach B",
+                            message_text: "Hoi ve bao gia",
+                            synced_at: "2026-06-22T09:05:01.000Z",
+                            updated_at: "2026-06-22T09:05:01.000Z",
+                        },
+                    ],
+                    total: 2,
+                    limit: 10,
+                    offset: 0,
+                }),
+            "/messages/bot1?threadId=u1&limit=10": () =>
+                ok({
+                    items: [
+                        {
+                            message_id: "msg_u1_only",
+                            account_id: "bot1",
+                            thread_id: "u1",
+                            thread_type: "user",
+                            direction: "inbound",
+                            sender_name: "Khach A",
+                            message_text: "Thread u1 only",
+                            synced_at: "2026-06-22T09:00:01.000Z",
+                            updated_at: "2026-06-22T09:00:01.000Z",
+                        },
+                    ],
+                    total: 1,
+                    limit: 10,
+                    offset: 0,
+                }),
+        });
+        vi.stubGlobal("fetch", fetchMock);
+        const user = userEvent.setup();
+
+        renderMessagesPage();
+
+        await screen.findByRole("heading", { name: "Diagnostics đồng bộ" });
+        await user.click(screen.getByRole("button", { name: "Tải diagnostics" }));
+        expect(await screen.findByText("Can tu van them")).toBeInTheDocument();
+        expect(fetchMock.mock.calls.some(([url]) => String(url) === "/messages/bot1?threadId=u1&limit=10")).toBe(
+            false,
+        );
+
+        await user.click(screen.getByRole("button", { name: "Lọc thread raw message u1" }));
+
+        await waitFor(() =>
+            expect(fetchMock).toHaveBeenCalledWith(
+                "/messages/bot1?threadId=u1&limit=10",
+                expect.objectContaining({ method: "GET" }),
+            ),
+        );
+        expect(screen.getByLabelText("Diagnostics thread ID")).toHaveValue("u1");
+        expect(screen.getByText("Thread u1 only")).toBeInTheDocument();
+    });
+
     it("runs full message sync only after explicit confirmation", async () => {
         const syncRun = {
             sync_id: "sync_full_ui",

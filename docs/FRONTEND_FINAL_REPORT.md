@@ -4,6 +4,67 @@ Current source of truth: use the latest dated section first. Older sections are 
 browser evidence has been moved to `docs/archive/frontend-qa-legacy/` so `docs/frontend-qa/` can hold only current QA
 artifacts.
 
+## UI Next Message Diagnostics Thread Filter
+
+Date: 2026-06-25
+
+## Request Summary
+
+Continue integrating legacy Messages diagnostics into `/ui-next` by restoring the old raw-message "filter by thread"
+workflow in the new diagnostics panel.
+
+## Implementation Summary
+
+-   Added an exact `Diagnostics thread ID` filter to the Messages diagnostics controls.
+-   Added a per-raw-message `Lọc thread` action that sets the exact thread ID and reloads diagnostics immediately.
+-   Kept the action read-only: it only calls the diagnostics list endpoint with `threadId`, not send/sync/queue routes.
+-   Used a short visible button label with an accessible name that includes the thread ID for precise testing and screen
+    reader context.
+
+## Files Changed
+
+-   `ui-next/src/features/messages/MessagesPage.tsx`
+-   `ui-next/src/features/messages/MessagesPage.test.tsx`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+-   `docs/frontend-qa/ui-next-message-diagnostics-thread-filter-desktop-1440.png`
+-   `docs/frontend-qa/ui-next-message-diagnostics-thread-filter-tablet-768.png`
+-   `docs/frontend-qa/ui-next-message-diagnostics-thread-filter-mobile-390.png`
+
+## Validation Status
+
+-   TDD RED verified first:
+    `npm --prefix ui-next test -- MessagesPage.test.tsx -t "filters diagnostics to a raw message thread from the review list"`
+    failed because the `Lọc thread raw message u1` action did not exist.
+-   Targeted GREEN: the same test passed.
+-   Focused Messages regression: `npm --prefix ui-next test -- MessagesPage.test.tsx messagesApi.test.ts` passed with
+    40 tests.
+-   Full UI Next tests: `npm --prefix ui-next test` passed with 30 files and 254 tests.
+-   UI Next build/typecheck: `npm --prefix ui-next run build` passed.
+-   Repo build: `bun run build` passed.
+-   Repo lint: `bun run lint` passed.
+
+## Browser QA Evidence
+
+-   Route checked: `http://localhost:3324/ui-next`.
+-   Existing main server was already listening on port 3324; `GET /ui-next` returned 200.
+-   Playwright route-mocked accounts, inbox conversations, source-group reads, diagnostics stats, sync-runs, and raw
+    message list responses.
+-   Browser workflow opened `Tin nhắn`, loaded diagnostics, verified the exact-thread request did not happen before
+    clicking `Lọc thread`, clicked the raw-message action, and verified `/messages/bot1?threadId=u1&limit=10`.
+-   Desktop 1440x900, tablet 768x1024, and mobile 390x844 rendered without console errors, page errors, HTTP errors, or
+    horizontal overflow.
+-   Browser QA observed zero QR login, run-next, queue-approve, send, or sync writes.
+-   Screenshot evidence:
+    -   `docs/frontend-qa/ui-next-message-diagnostics-thread-filter-desktop-1440.png`
+    -   `docs/frontend-qa/ui-next-message-diagnostics-thread-filter-tablet-768.png`
+    -   `docs/frontend-qa/ui-next-message-diagnostics-thread-filter-mobile-390.png`
+
+## Known Limitations
+
+-   Browser QA used route-mocked data. It verifies UI behavior, request shape, and responsive layout, not live stored
+    message database contents.
+-   The filter is exact `threadId`; broad search remains available through `Diagnostics search`.
+
 ## UI Next Full Message Sync
 
 Date: 2026-06-25

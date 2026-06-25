@@ -1,4 +1,4 @@
-import { CheckCircle2, EyeOff, Pin, RefreshCcw, RotateCcw, Save, UploadCloud } from "lucide-react";
+import { CheckCircle2, EyeOff, Filter, Pin, RefreshCcw, RotateCcw, Save, UploadCloud } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ApiError } from "../../shared/api/client";
 import { Badge, Button, Panel } from "../../shared/ui";
@@ -391,6 +391,7 @@ export function MessagesPage() {
     const [syncMessage, setSyncMessage] = useState<string | undefined>();
     const [syncQueue, setSyncQueue] = useState<RecentSyncQueueSnapshot | undefined>();
     const [diagnosticsSearch, setDiagnosticsSearch] = useState("");
+    const [diagnosticsThreadId, setDiagnosticsThreadId] = useState("");
     const [diagnosticsThreadType, setDiagnosticsThreadType] = useState<ThreadTypeFilter>("all");
     const [diagnosticsDirection, setDiagnosticsDirection] = useState<MessageDirectionFilter>("all");
     const [diagnosticsIncludeHidden, setDiagnosticsIncludeHidden] = useState(false);
@@ -802,7 +803,7 @@ export function MessagesPage() {
         }
     }
 
-    async function loadDiagnostics() {
+    async function loadDiagnostics(options: { threadId?: string } = {}) {
         if (!selectedAccountId) {
             setDiagnosticsStatus("idle");
             setDiagnosticsMessage("Chọn một tài khoản để tải diagnostics.");
@@ -814,6 +815,7 @@ export function MessagesPage() {
 
         setDiagnosticsStatus("loading");
         setDiagnosticsMessage(undefined);
+        const threadId = options.threadId ?? (diagnosticsThreadId.trim() || undefined);
 
         try {
             const [stats, runs, list] = await Promise.all([
@@ -821,6 +823,7 @@ export function MessagesPage() {
                 getMessageSyncRuns(selectedAccountId, 30),
                 getMessages(selectedAccountId, {
                     q: diagnosticsSearch.trim() || undefined,
+                    threadId,
                     threadType: diagnosticsThreadType === "all" ? undefined : diagnosticsThreadType,
                     direction: diagnosticsDirection === "all" ? undefined : diagnosticsDirection,
                     includeHidden: diagnosticsIncludeHidden || undefined,
@@ -840,6 +843,11 @@ export function MessagesPage() {
             setDiagnosticsStatus("error");
             setDiagnosticsMessage(errorMessage(error));
         }
+    }
+
+    function filterDiagnosticsByThread(threadId: string) {
+        setDiagnosticsThreadId(threadId);
+        void loadDiagnostics({ threadId });
     }
 
     function openFullSyncConfirm() {
@@ -1311,6 +1319,14 @@ export function MessagesPage() {
                                 />
                             </label>
                             <label>
+                                Diagnostics thread ID
+                                <input
+                                    value={diagnosticsThreadId}
+                                    placeholder="threadId chính xác"
+                                    onChange={(event) => setDiagnosticsThreadId(event.target.value)}
+                                />
+                            </label>
+                            <label>
                                 Diagnostics thread type
                                 <select
                                     value={diagnosticsThreadType}
@@ -1531,6 +1547,14 @@ export function MessagesPage() {
                                                         />
                                                     </label>
                                                     <div className="button-row message-raw-actions">
+                                                        <Button
+                                                            type="button"
+                                                            aria-label={`Lọc thread raw message ${message.thread_id}`}
+                                                            icon={<Filter size={16} aria-hidden="true" />}
+                                                            onClick={() => filterDiagnosticsByThread(message.thread_id)}
+                                                        >
+                                                            Lọc thread
+                                                        </Button>
                                                         <Button
                                                             type="button"
                                                             icon={<Pin size={16} aria-hidden="true" />}
