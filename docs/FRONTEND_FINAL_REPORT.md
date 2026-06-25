@@ -4,6 +4,70 @@ Current source of truth: use the latest dated section first. Older sections are 
 browser evidence has been moved to `docs/archive/frontend-qa-legacy/` so `docs/frontend-qa/` can hold only current QA
 artifacts.
 
+## UI Next AI Tool Result Datasets
+
+Date: 2026-06-25
+
+## Request Summary
+
+Continue integrating legacy AI console functionality into `/ui-next` by restoring the ability to turn AI tool results
+into reviewable/exportable datasets.
+
+## Implementation Summary
+
+-   Added a shared local dataset helper for the existing Tools dataset schema at `zca_ui_next_tools_datasets_v1`.
+-   Added `Save <tool> dataset` actions to AI `tool_result` events when the result can be normalized into rows and
+    columns.
+-   Saved AI-generated datasets with selected account metadata so they appear immediately in `API/Công cụ` local
+    datasets for preview, CSV download, or publishing to the shared review workspace.
+-   Kept non-tabular tool results as read-only event payloads with no dataset action.
+
+## Files Changed
+
+-   `ui-next/src/features/ai/AiPage.tsx`
+-   `ui-next/src/features/ai/AiPage.test.tsx`
+-   `ui-next/src/features/tools/toolDatasets.ts`
+-   `ui-next/src/styles.css`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+-   `docs/frontend-qa/ui-next-ai-tool-dataset-desktop-1440.png`
+-   `docs/frontend-qa/ui-next-ai-tool-dataset-tablet-768.png`
+-   `docs/frontend-qa/ui-next-ai-tool-dataset-mobile-390.png`
+
+## Validation Status
+
+-   TDD RED verified first: `npm --prefix ui-next test -- AiPage.test.tsx -t "saves tabular tool results"` failed
+    because the AI tool event had no `Save getAllGroups dataset` action.
+-   Targeted GREEN: the same focused test passed.
+-   Focused AI/Tools regression: `npm --prefix ui-next test -- AiPage.test.tsx ToolsPage.test.tsx toolsApi.test.ts`
+    passed with 36 tests.
+-   Full UI Next tests: `npm --prefix ui-next test` passed with 31 files and 260 tests.
+-   UI Next build/typecheck: `npm --prefix ui-next run build` passed. Vite reported the existing >500 kB chunk warning.
+-   Repo build: `bun run build` passed.
+-   Repo lint: `bun run lint` passed.
+
+## Browser QA Evidence
+
+-   Route checked: `http://localhost:3324/ui-next`.
+-   Main server was started from `server/`; `/`, `/ui-next`, and `/accounts` returned 200.
+-   Browser QA patched only `/ui/chat` in the page to return a local SSE stream with a `getAllGroups` tool result, so no
+    real LLM call was made.
+-   Workflow exercised: open AI, send chat, see `Save getAllGroups dataset`, save the dataset, confirm localStorage
+    contains `QA Group 2`, open `API/Công cụ`, and confirm the Local datasets panel previews the saved rows.
+-   Desktop 1440x900, tablet 768x1024, and mobile 390x844 rendered the AI tool dataset action without horizontal
+    overflow.
+-   Playwright MCP reported the same verbose Chromium password-field message from the existing API key input; no page
+    crash or functional regression was observed.
+-   Screenshot evidence:
+    -   `docs/frontend-qa/ui-next-ai-tool-dataset-desktop-1440.png`
+    -   `docs/frontend-qa/ui-next-ai-tool-dataset-tablet-768.png`
+    -   `docs/frontend-qa/ui-next-ai-tool-dataset-mobile-390.png`
+
+## Known Limitations
+
+-   AI tool datasets are local browser state until the operator opens `API/Công cụ` and publishes them to the shared
+    review workspace.
+-   This slice adds dataset capture from tool results; it does not add automatic cross-session AI tool-event replay.
+
 ## UI Next AI Chat Sessions
 
 Date: 2026-06-25

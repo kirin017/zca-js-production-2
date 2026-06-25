@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
-import { Bot, KeyRound, MessageSquarePlus, PlugZap, RefreshCcw, Send, Trash2, Unplug } from "lucide-react";
+import { Bot, KeyRound, MessageSquarePlus, PlugZap, RefreshCcw, Save, Send, Trash2, Unplug } from "lucide-react";
 import { ApiError } from "../../shared/api/client";
 import { Badge, Button, Panel } from "../../shared/ui";
 import { useAccountContext } from "../accounts/AccountContext";
+import { appendStoredToolDataset, buildDatasetRows, makeToolDataset } from "../tools/toolDatasets";
 import { aiApi } from "./aiApi";
 import type {
     AiChatEvent,
@@ -675,6 +676,29 @@ export function AiPage() {
         setMessage("Chat session deleted.");
     }
 
+    function saveToolResultDataset(event: AiChatEvent) {
+        if (!selectedAccount) {
+            setMessage("Select an active account before saving a tool dataset.");
+            return;
+        }
+
+        const method = chatEventName(event);
+        const dataset = makeToolDataset({
+            accountId: selectedAccount.accountId,
+            accountLabel: selectedAccount.displayName || selectedAccount.accountId,
+            method,
+            response: event.result,
+        });
+
+        if (!dataset) {
+            setMessage(`Tool result from ${method} does not contain tabular data.`);
+            return;
+        }
+
+        appendStoredToolDataset(dataset);
+        setMessage(`Dataset saved from ${method}.`);
+    }
+
     async function sendChat() {
         const prompt = chatPrompt.trim();
         if (!prompt) {
@@ -1126,14 +1150,30 @@ export function AiPage() {
                                     {chatToolEvents.map((event, index) => {
                                         const payload = chatEventPayload(event);
                                         const duration = chatEventDuration(event);
+                                        const datasetPreview =
+                                            event.type === "tool_result" ? buildDatasetRows(event.result) : undefined;
+                                        const eventName = chatEventName(event);
                                         return (
                                             <div key={`${event.type}-${index}`} className="ai-tool-event">
                                                 <div className="ai-tool-event-header">
                                                     <Badge tone={chatEventTone(event)}>{chatEventLabel(event)}</Badge>
-                                                    <strong>{chatEventName(event)}</strong>
+                                                    <strong>{eventName}</strong>
                                                     {duration ? <span>{duration}</span> : null}
                                                 </div>
                                                 {payload ? <pre>{payload}</pre> : null}
+                                                {datasetPreview ? (
+                                                    <div className="button-row ai-tool-event-actions">
+                                                        <Button
+                                                            icon={<Save size={16} />}
+                                                            onClick={() => saveToolResultDataset(event)}
+                                                        >
+                                                            Save {eventName} dataset
+                                                        </Button>
+                                                        <span>
+                                                            {datasetPreview.rows.length} rows · {datasetPreview.columns.length} columns
+                                                        </span>
+                                                    </div>
+                                                ) : null}
                                             </div>
                                         );
                                     })}

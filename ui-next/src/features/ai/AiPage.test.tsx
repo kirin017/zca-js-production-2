@@ -212,6 +212,68 @@ describe("AiPage", () => {
         expect(screen.getByText("ok")).toBeInTheDocument();
     });
 
+    it("saves tabular tool results into the shared local dataset store", async () => {
+        const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+            const url = String(input);
+            if (url === "/accounts") return ok([account]);
+            if (url === "/phase1/invite-source-groups") return ok([]);
+            if (url === "/ui/llm/config") {
+                return ok({
+                    provider: "openrouter",
+                    model: "openai/gpt-oss-120b:free",
+                    baseUrl: "https://openrouter.ai/api/v1",
+                    hasKey: true,
+                    keySource: "stored",
+                    temperature: 0.2,
+                    openRouter: {},
+                });
+            }
+            if (url.startsWith("/ui/llm/usage")) {
+                return ok({
+                    totals: { requests: 0, failures: 0, totalTokens: 0 },
+                    today: { requests: 0, failures: 0, totalTokens: 0 },
+                    byProvider: {},
+                    recent: [],
+                });
+            }
+            if (url === "/ui/mcp/zalo/status") return ok({ bot1: { connected: true, toolCount: 1 } });
+            if (url === "/ui/chat") {
+                return chatEventStream([
+                    {
+                        type: "tool_result",
+                        name: "getAllGroups",
+                        result: [
+                            { group_id: "g1", group_name: "Group 1", total_member: 12 },
+                            { group_id: "g2", group_name: "Group 2", total_member: 8 },
+                        ],
+                        durationMs: 44,
+                    },
+                    { type: "llm_done", message: { role: "assistant", content: "Da lay danh sach nhom." } },
+                ]);
+            }
+            return ok({});
+        });
+        vi.stubGlobal("fetch", fetchMock);
+
+        const user = userEvent.setup();
+        render(<App />);
+        await user.click(screen.getByRole("button", { name: "AI" }));
+
+        await screen.findByRole("heading", { name: "AI Operations" });
+        fireEvent.change(screen.getByLabelText(/Chat prompt/i), { target: { value: "Lay danh sach nhom" } });
+        await user.click(screen.getByRole("button", { name: /Send chat/i }));
+
+        expect(await screen.findByText("Da lay danh sach nhom.")).toBeInTheDocument();
+        expect(screen.getByText(/Group 2/)).toBeInTheDocument();
+        await user.click(screen.getByRole("button", { name: "Save getAllGroups dataset" }));
+
+        expect(await screen.findByText("Dataset saved from getAllGroups.")).toBeInTheDocument();
+        const storedDatasets = localStorage.getItem("zca_ui_next_tools_datasets_v1") ?? "";
+        expect(storedDatasets).toContain("Group 2");
+        expect(storedDatasets).toContain('"accountId":"bot1"');
+        expect(storedDatasets).toContain('"accountLabel":"Bot One"');
+    });
+
     it("persists and clears selected-account chat history", async () => {
         const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
             const url = String(input);

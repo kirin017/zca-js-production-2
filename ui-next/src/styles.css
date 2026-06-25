@@ -2875,6 +2875,16 @@ textarea {
     overflow-wrap: anywhere;
 }
 
+.ai-tool-event-actions {
+    align-items: center;
+    flex-wrap: wrap;
+}
+
+.ai-tool-event-actions > span {
+    color: var(--muted);
+    font-size: 12px;
+}
+
 .ai-empty-state {
     display: flex;
     align-items: center;
