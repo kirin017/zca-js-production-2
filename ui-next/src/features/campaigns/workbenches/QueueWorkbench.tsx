@@ -8,6 +8,7 @@ import type {
     ActionQueueItem,
     ActionQueueStats,
     ActionQueueUpdateRequest,
+    Phase1Account,
     QueueWorkbenchFilters,
 } from "../campaignTypes";
 import { filterQueueItems } from "./workbenchUtils";
@@ -111,10 +112,16 @@ function topQueueType(stats: ActionQueueStats | undefined) {
     return Object.entries(stats?.by_type ?? {}).sort((left, right) => right[1] - left[1])[0];
 }
 
+function accountOptionLabel(account: Phase1Account) {
+    return [account.display_name, account.account_id, account.role, account.status].filter(Boolean).join(" - ");
+}
+
 export function QueueWorkbench({ initialFilters = {} }: QueueWorkbenchProps) {
     const [items, setItems] = useState<ActionQueueItem[]>([]);
     const [queueStats, setQueueStats] = useState<ActionQueueStats>();
     const [queueStatsMessage, setQueueStatsMessage] = useState("");
+    const [accounts, setAccounts] = useState<Phase1Account[]>([]);
+    const [accountListMessage, setAccountListMessage] = useState("Đang tải account...");
     const [status, setStatus] = useState(initialFilters.status ?? "");
     const [accountId, setAccountId] = useState(initialFilters.accountId ?? "");
     const [campaignId, setCampaignId] = useState(initialFilters.campaignId ?? "");
@@ -154,9 +161,24 @@ export function QueueWorkbench({ initialFilters = {} }: QueueWorkbenchProps) {
         }
     }
 
+    async function loadAccounts() {
+        try {
+            const data = await campaignApi.phase1Accounts();
+            const nextAccounts = Array.isArray(data) ? data : [];
+            setAccounts(nextAccounts);
+            setAccountListMessage(
+                nextAccounts.length ? `${nextAccounts.length} account sẵn sàng chọn` : "Chưa có account để gợi ý",
+            );
+        } catch (error) {
+            setAccounts([]);
+            setAccountListMessage(`Không tải được account: ${errorMessage(error)}`);
+        }
+    }
+
     useEffect(() => {
         void loadQueue();
         void loadQueueStats();
+        void loadAccounts();
     }, []);
 
     useEffect(() => {
@@ -429,9 +451,19 @@ export function QueueWorkbench({ initialFilters = {} }: QueueWorkbenchProps) {
                 description="Broad execution chỉ nằm ở màn này và cần account rõ ràng."
             >
                 <div className="form-stack">
+                    <datalist id="queue-account-options">
+                        {accounts.map((account) => (
+                            <option
+                                key={account.account_id}
+                                value={account.account_id}
+                                label={accountOptionLabel(account)}
+                            />
+                        ))}
+                    </datalist>
                     <label>
                         Account ID để run-next
                         <input
+                            list="queue-account-options"
                             value={accountId}
                             onChange={(event) => {
                                 setPendingRun(undefined);
@@ -440,6 +472,7 @@ export function QueueWorkbench({ initialFilters = {} }: QueueWorkbenchProps) {
                             placeholder="638758290572055343"
                         />
                     </label>
+                    <Badge tone={accounts.length ? "success" : "neutral"}>{accountListMessage}</Badge>
                     <label>
                         Campaign ID
                         <input
@@ -540,6 +573,7 @@ export function QueueWorkbench({ initialFilters = {} }: QueueWorkbenchProps) {
                             <label>
                                 New action account
                                 <input
+                                    list="queue-account-options"
                                     value={createDraft.account_id}
                                     onChange={(event) =>
                                         setCreateDraft((current) => ({ ...current, account_id: event.target.value }))

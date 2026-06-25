@@ -48,6 +48,21 @@ const queueItems = [
     },
 ] as const;
 
+const phase1Accounts = [
+    {
+        account_id: "acc_1",
+        display_name: "Mai Linh",
+        role: "friend",
+        status: "active",
+    },
+    {
+        account_id: "acc_2",
+        display_name: "Bao An",
+        role: "invite",
+        status: "warming",
+    },
+] as const;
+
 afterEach(() => {
     vi.useRealTimers();
     vi.restoreAllMocks();
@@ -81,6 +96,41 @@ describe("QueueWorkbench", () => {
             "/phase1/action-queue/run-next",
             expect.objectContaining({ method: "POST" }),
         );
+    });
+
+    it("loads account suggestions for run-next and manual queued actions without running anything", async () => {
+        const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+            const url = String(input);
+            if (url === "/phase1/action-queue") return ok(queueItems);
+            if (url === "/phase1/action-queue/stats") return ok({});
+            if (url === "/phase1/accounts") return ok(phase1Accounts);
+            if (url.includes("/run-next") || url.includes("/approve")) {
+                throw new Error(`Account suggestions must stay read-only: ${url}`);
+            }
+            if (init?.method && init.method !== "GET") {
+                throw new Error(`Account suggestions must not write during load: ${url}`);
+            }
+            return ok({});
+        });
+        vi.stubGlobal("fetch", fetchMock);
+
+        const { container } = render(<QueueWorkbench />);
+
+        expect(await screen.findByText("act_queued")).toBeInTheDocument();
+        expect(fetchMock).toHaveBeenCalledWith("/phase1/accounts", expect.objectContaining({ method: "GET" }));
+        expect(screen.getByText("2 account sẵn sàng chọn")).toBeInTheDocument();
+
+        const runNextInput = screen.getByLabelText(/Account ID để run-next/i);
+        const manualActionInput = screen.getByLabelText("New action account");
+        expect(runNextInput).toHaveAttribute("list", "queue-account-options");
+        expect(manualActionInput).toHaveAttribute("list", "queue-account-options");
+
+        const options = Array.from(container.querySelectorAll<HTMLOptionElement>("#queue-account-options option"));
+        expect(options.map((option) => [option.value, option.label])).toEqual([
+            ["acc_1", "Mai Linh - acc_1 - friend - active"],
+            ["acc_2", "Bao An - acc_2 - invite - warming"],
+        ]);
+        expect(fetchMock.mock.calls.some(([input]) => String(input) === "/phase1/action-queue/run-next")).toBe(false);
     });
 
     it("auto-refreshes queue and stats with read-only requests when enabled", async () => {

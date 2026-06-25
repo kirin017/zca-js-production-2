@@ -9998,3 +9998,64 @@ Known limitations:
 
 -   Browser QA route-mocked run-next by design. Executing a real global action still requires an operator to use the
     live Queue screen and confirm the action.
+
+## UI-Next Queue Account Suggestions
+
+Date: 2026-06-25
+
+Summary of changes:
+
+-   Restored legacy Queue account-picking convenience in `ui-next` by loading Phase 1 accounts on Queue mount.
+-   Added a shared account `datalist` for `Account ID để run-next` and `New action account`.
+-   Preserved free-text entry for ad hoc recovery cases while showing a visible account-readiness badge.
+-   Verified account suggestions stay read-only during screen load.
+
+Files changed:
+
+-   `ui-next/src/features/campaigns/workbenches/QueueWorkbench.tsx`
+-   `ui-next/src/features/campaigns/workbenches/QueueWorkbench.test.tsx`
+-   `docs/FRONTEND_AUDIT.md`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+
+Routes and states checked:
+
+-   `GET http://localhost:3324/ui-next`: 200.
+-   Active server after QA: port `3324`, PID `20468`.
+-   Browser QA route-mocked `/phase1/dashboard`, `/phase1/accounts`, `/phase1/action-queue`,
+    `/phase1/action-queue/stats`, and `/phase1/action-queue/run-next`.
+
+Browser QA status:
+
+-   Opened `ui-next`, navigated to Campaign > `Hàng đợi/Kiểm lỗi`, and verified the account badge showed
+    `2 account sẵn sàng chọn`.
+-   Verified `#queue-account-options` contained `acc_1` / `acc_2` with display name, role, and status labels.
+-   Verified both account fields reference the shared datalist.
+-   Filled `acc_2`, clicked `Run next`, and verified no mocked run-next request was sent before confirmation.
+-   Clicked `Xác nhận run next` and verified the mocked body was `{ "account_id": "acc_2" }`.
+-   No real backend run-next was executed during QA.
+-   Console errors: 0.
+-   Viewport overflow checks:
+    -   Desktop 1440x900: document scroll width `1425`, client width `1425`.
+    -   Tablet 768x1024: document scroll width `753`, client width `753`.
+    -   Mobile 390x844: document scroll width `375`, client width `375`.
+-   Screenshots:
+    -   `docs/frontend-qa/ui-next-queue-account-suggestions-desktop-1440.png`
+    -   `docs/frontend-qa/ui-next-queue-account-suggestions-tablet-768.png`
+    -   `docs/frontend-qa/ui-next-queue-account-suggestions-mobile-390.png`
+
+Commands run and results:
+
+-   `npm --prefix ui-next test -- QueueWorkbench.test.tsx -t "loads account suggestions"`: failed first for missing
+    `/phase1/accounts` loading, then passed after implementation.
+-   `npm --prefix ui-next test -- QueueWorkbench.test.tsx`: passed, 10 tests.
+-   `npm --prefix ui-next test`: passed, 32 files / 280 tests.
+-   `npm --prefix ui-next run build`: passed; existing Vite chunk-size warning remains.
+-   `bun run build`: passed.
+-   `bun run lint`: passed.
+
+Known limitations:
+
+-   Browser QA used route mocks for Queue APIs by design. Real Zalo/Queue execution still requires the operator to use
+    the live Queue screen and confirm a run action.
+-   Native `datalist` option rendering varies by browser, but both account inputs remain fully labelled and preserve
+    manual account entry.

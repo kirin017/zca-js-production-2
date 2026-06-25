@@ -3095,3 +3095,34 @@ Proposed fix:
 3. Require a two-step confirmation before the global run request is sent.
 4. Preserve the returned run result message after refreshing the queue.
 5. Browser-test the workflow with route mocks so no real backend run-next is executed during QA.
+
+## UI-Next Queue Account Suggestions Addendum
+
+Date: 2026-06-25
+
+Requested scope: continue restoring legacy Queue usability in `ui-next` without weakening Queue execution safeguards.
+
+Files inspected:
+
+-   `server/src/ui.ts`
+-   `ui-next/src/features/campaigns/workbenches/QueueWorkbench.tsx`
+-   `ui-next/src/features/campaigns/workbenches/QueueWorkbench.test.tsx`
+-   `ui-next/src/features/campaigns/campaignApi.ts`
+
+Current UI problem:
+
+1. Legacy `/ui` Queue populated account selects for filtering/run-next/manual action creation, but `ui-next` required
+   operators to type account IDs manually.
+   Severity: medium. Manual account entry increases mistakes during sensitive queue review work.
+
+2. The Queue screen still needs to support ad hoc account IDs.
+   Severity: medium. Converting the fields to hard selects would block manual recovery workflows where an account is
+   not present in the current snapshot.
+
+Proposed fix:
+
+1. Load `GET /phase1/accounts` when Queue mounts.
+2. Add a shared `datalist` with account display name, ID, role, and status.
+3. Attach that datalist to both `Account ID để run-next` and `New action account` while preserving free-text input.
+4. Show a compact readiness badge with the account suggestion count.
+5. Keep account suggestions read-only: loading the list must not approve, run, or create queue actions.
