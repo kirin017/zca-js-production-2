@@ -368,7 +368,7 @@ export function EventsPage() {
 
         source.onerror = () => {
             setConnectionState("error");
-            setStatusMessage("Listener connection error. Check the account session in the old UI if it repeats.");
+            setStatusMessage("Listener connection error. Check Account Operations, then reconnect.");
         };
     }
 

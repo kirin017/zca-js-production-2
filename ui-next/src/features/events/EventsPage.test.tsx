@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { App } from "../../app/App";
@@ -105,6 +105,24 @@ describe("EventsPage", () => {
         expect(screen.getByText("20,000ms")).toBeInTheDocument();
         expect(fetchMock.mock.calls.some(([url]) => String(url) === "/phase1/zalo-crm/config")).toBe(true);
         expect(screen.queryByRole("link", { name: /Advanced listener in UI cũ/i })).not.toBeInTheDocument();
+    });
+
+    it("points listener connection errors to Account Operations instead of the old UI", async () => {
+        mockFetch();
+        vi.stubGlobal("EventSource", MockEventSource);
+
+        const user = userEvent.setup();
+        render(<App />);
+
+        await user.click(screen.getByRole("button", { name: "Sự kiện" }));
+        await user.click(await screen.findByRole("button", { name: /Connect listener/i }));
+
+        act(() => {
+            (MockEventSource.instances[0] as MockEventSource & { onerror?: () => void }).onerror?.();
+        });
+
+        expect(await screen.findByText("Listener connection error. Check Account Operations, then reconnect.")).toBeInTheDocument();
+        expect(screen.queryByText(/old UI/i)).not.toBeInTheDocument();
     });
 
     it("loads Phase 1 notifications and updates customer stage only after operator clicks", async () => {

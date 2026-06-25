@@ -4,6 +4,66 @@ Current source of truth: use the latest dated section first. Older sections are 
 browser evidence has been moved to `docs/archive/frontend-qa-legacy/` so `docs/frontend-qa/` can hold only current QA
 artifacts.
 
+## UI Next Events Listener Error Guidance
+
+Date: 2026-06-25
+
+## Request Summary
+
+Continue reducing `/ui-next` dependency on legacy UI by removing the remaining Events listener error copy that directed
+operators to check the account session in the old UI.
+
+## Implementation Summary
+
+-   Updated the Events listener `onerror` status message to point operators to Account Operations and reconnect from
+    `/ui-next`.
+-   Added a regression test that simulates the EventSource error path after an explicit listener connection click.
+-   Kept the workflow read-only for QA: browser verification mocked EventSource and blocked real listener requests.
+
+## Files Changed
+
+-   `ui-next/src/features/events/EventsPage.tsx`
+-   `ui-next/src/features/events/EventsPage.test.tsx`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+-   `docs/frontend-qa/ui-next-events-listener-account-ops-desktop-1440.png`
+-   `docs/frontend-qa/ui-next-events-listener-account-ops-tablet-768.png`
+-   `docs/frontend-qa/ui-next-events-listener-account-ops-mobile-390.png`
+
+## Validation Status
+
+-   TDD RED verified first:
+    `npm --prefix ui-next test -- EventsPage.test.tsx -t "points listener connection errors"` failed because the old UI
+    guidance was still rendered.
+-   Targeted GREEN: the same test passed.
+-   Focused Events regression: `npm --prefix ui-next test -- EventsPage.test.tsx eventsApi.test.ts` passed with 13
+    tests.
+-   Full UI Next tests: `npm --prefix ui-next test` passed with 30 files and 256 tests.
+-   UI Next build/typecheck: `npm --prefix ui-next run build` passed.
+-   Repo build: `bun run build` passed.
+-   Repo lint: `bun run lint` passed.
+
+## Browser QA Evidence
+
+-   Route checked: `http://localhost:3324/ui-next`.
+-   Existing main server was already listening on port 3324; `GET /ui-next` returned 200.
+-   Playwright route-mocked `/accounts`, ZaloCRM config, Phase 1 notifications, customer-stage history, and mock
+    EventSource.
+-   Browser workflow opened `Sự kiện`, clicked `Connect listener`, triggered the EventSource error callback, and verified
+    `Listener connection error. Check Account Operations, then reconnect.`
+-   Desktop 1440x900, tablet 768x1024, and mobile 390x844 rendered without console errors, page errors, HTTP errors, or
+    horizontal overflow.
+-   Browser QA observed zero visible `old UI` references in the Events error state and no real listener request.
+-   Screenshot evidence:
+    -   `docs/frontend-qa/ui-next-events-listener-account-ops-desktop-1440.png`
+    -   `docs/frontend-qa/ui-next-events-listener-account-ops-tablet-768.png`
+    -   `docs/frontend-qa/ui-next-events-listener-account-ops-mobile-390.png`
+
+## Known Limitations
+
+-   This slice updates the operator recovery guidance only. It does not change live SSE listener behavior or account
+    recovery flows.
+-   Browser QA used a mocked EventSource so no real `/api/:accountId/listen` stream was opened.
+
 ## UI Next Message Runtime Status
 
 Date: 2026-06-25
