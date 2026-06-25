@@ -267,6 +267,41 @@ describe("QueueWorkbench", () => {
         expect(screen.getByText("1 chờ + 1 đã duyệt")).toBeInTheDocument();
     });
 
+    it("surfaces skipped queue totals as a filterable KPI without mutating queue actions", async () => {
+        const skippedItems = [
+            ...queueItems,
+            {
+                ...queueItems[0],
+                action_id: "act_skipped",
+                status: "skipped",
+                target_id: "uid_skipped",
+                reason: "Operator skipped candidate",
+                updated_at: "2026-06-23T09:01:00.000Z",
+            },
+        ] as const;
+        const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+            const url = String(input);
+            if (url === "/phase1/action-queue") return ok(skippedItems);
+            if (init?.method && init.method !== "GET") {
+                throw new Error(`Skipped KPI must stay read-only: ${url}`);
+            }
+            return ok({});
+        });
+        vi.stubGlobal("fetch", fetchMock);
+
+        const user = userEvent.setup();
+        render(<QueueWorkbench />);
+
+        expect(await screen.findByText("act_skipped")).toBeInTheDocument();
+        expect(screen.getByText("1 action đã bỏ qua")).toBeInTheDocument();
+
+        await user.click(screen.getByRole("button", { name: /Bỏ qua/i }));
+
+        expect(screen.getByText("act_skipped")).toBeInTheDocument();
+        expect(screen.queryByText("act_queued")).not.toBeInTheDocument();
+        expect(fetchMock.mock.calls.some(([, init]) => init?.method && init.method !== "GET")).toBe(false);
+    });
+
     it("filters queue items, bulk-approves selected queued actions, and opens JSON detail", async () => {
         const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
             const url = String(input);

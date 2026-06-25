@@ -453,6 +453,7 @@ export function QueueWorkbench({ initialFilters = {} }: QueueWorkbenchProps) {
     const pendingCount = (counts.queued ?? 0) + (counts.approved ?? 0);
     const doneCount = counts.success ?? 0;
     const failedCount = (counts.failed ?? 0) + (counts.blocked ?? 0);
+    const skippedCount = counts.skipped ?? 0;
     const filteredCounts = filtered.reduce<Record<string, number>>((acc, item) => {
         acc[item.status] = (acc[item.status] ?? 0) + 1;
         return acc;
@@ -765,6 +766,11 @@ export function QueueWorkbench({ initialFilters = {} }: QueueWorkbenchProps) {
                             <span>Lỗi / bị chặn</span>
                             <strong>{failedCount}</strong>
                             <small>{counts.failed ?? 0} lỗi + {counts.blocked ?? 0} chặn</small>
+                        </button>
+                        <button type="button" onClick={() => setStatus(status === "skipped" ? "" : "skipped")}>
+                            <span>Bỏ qua</span>
+                            <strong>{skippedCount}</strong>
+                            <small>{skippedCount} action đã bỏ qua</small>
                         </button>
                     </div>
                 </div>

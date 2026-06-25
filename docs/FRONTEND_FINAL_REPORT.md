@@ -4,6 +4,64 @@ Current source of truth: use the latest dated section first. Older sections are 
 browser evidence has been moved to `docs/archive/frontend-qa-legacy/` so `docs/frontend-qa/` can hold only current QA
 artifacts.
 
+## UI Next Queue Skipped KPI
+
+Date: 2026-06-25
+
+## Request Summary
+
+Continue queue parity in `/ui-next` by exposing skipped queue actions in the Queue Workbench KPI board.
+
+## Implementation Summary
+
+-   Added a `Bỏ qua` KPI card beside pending/running/success/failed cards.
+-   Displayed the skipped action count and a compact `action đã bỏ qua` summary.
+-   Made the card toggle the existing `skipped` status filter.
+-   Kept the behavior client-side/read-only; loading and filtering do not mutate queue actions.
+
+## Files Changed
+
+-   `ui-next/src/features/campaigns/workbenches/QueueWorkbench.tsx`
+-   `ui-next/src/features/campaigns/workbenches/QueueWorkbench.test.tsx`
+-   `docs/FRONTEND_AUDIT.md`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+-   `docs/frontend-qa/ui-next-queue-skipped-kpi-desktop-1440.png`
+-   `docs/frontend-qa/ui-next-queue-skipped-kpi-tablet-768.png`
+-   `docs/frontend-qa/ui-next-queue-skipped-kpi-mobile-390.png`
+
+## Validation Status
+
+-   TDD RED verified first:
+    `npm --prefix ui-next test -- --run src/features/campaigns/workbenches/QueueWorkbench.test.tsx -t "skipped queue totals"`
+    failed because `1 action đã bỏ qua` was not rendered.
+-   Targeted GREEN: the same focused command passed.
+-   Queue Workbench suite: `npm --prefix ui-next test -- --run src/features/campaigns/workbenches/QueueWorkbench.test.tsx`
+    passed with 13 tests.
+-   Full UI Next tests: `npm --prefix ui-next test -- --run` passed with 36 files and 329 tests.
+-   UI Next build/typecheck: `npm --prefix ui-next run build` passed. Vite reported the existing >500 kB chunk warning.
+-   Repo lint: `bun run lint` passed.
+-   Repo typecheck: `bun run build:esm` passed.
+-   Repo build: `bun run build` passed.
+
+## Browser QA Evidence
+
+-   Route checked: `http://localhost:3324/ui-next`.
+-   Browser QA used cached Playwright with mocked read-only Phase 1 routes for `/phase1/dashboard`,
+    `/phase1/action-queue`, `/phase1/action-queue/stats`, and `/phase1/accounts`.
+-   The QA script selected Campaign > `Hàng đợi/Kiểm lỗi`, verified the fifth KPI card displayed
+    `Bỏ qua / 1 / 1 action đã bỏ qua`, clicked it, and confirmed only `act_skipped` remained visible.
+-   Browser QA failed on any POST, PUT, PATCH, or DELETE to `/phase1/*`.
+-   Desktop 1440x900, tablet 768x1024, and mobile 390x844 rendered without page-level horizontal overflow.
+-   Console errors and page errors were empty during the clean Playwright QA run.
+-   Screenshot evidence:
+    -   `docs/frontend-qa/ui-next-queue-skipped-kpi-desktop-1440.png`
+    -   `docs/frontend-qa/ui-next-queue-skipped-kpi-tablet-768.png`
+    -   `docs/frontend-qa/ui-next-queue-skipped-kpi-mobile-390.png`
+
+## Known Limitations
+
+-   This slice adds skipped visibility and filtering only; it does not add retry/remediation for skipped actions.
+
 ## UI Next Queue Issue Hints
 
 Date: 2026-06-25

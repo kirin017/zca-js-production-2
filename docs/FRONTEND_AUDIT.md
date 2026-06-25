@@ -3,6 +3,25 @@
 This file satisfies the local frontend audit skill requirement. Current guidance is kept in this file and
 `docs/DESIGN_SYSTEM_NOTES.md`; superseded frontend reports were moved to `docs/archive/legacy-reports/`.
 
+## UI Next Queue Skipped KPI Addendum
+
+Date: 2026-06-25
+
+Requested scope: continue queue parity by exposing skipped queue actions in the Queue Workbench KPI/status board.
+
+Current state:
+
+-   Legacy `/ui` includes `skipped` as a first-class queue status in its status board.
+-   `/ui-next` already supports the `skipped` status filter, but the KPI board only groups pending, running, success,
+    and failed/blocked statuses.
+-   Operators need one-click access to skipped actions without sending any queue mutation request.
+
+Implementation direction:
+
+-   Add a `Bỏ qua` KPI card that displays the skipped count and toggles the `skipped` status filter.
+-   Keep the existing `skipped` status select option unchanged.
+-   Verify loading and KPI filtering remain read-only and do not call approve/run/create/update routes.
+
 ## UI Next Queue Issue Hints Addendum
 
 Date: 2026-06-25
