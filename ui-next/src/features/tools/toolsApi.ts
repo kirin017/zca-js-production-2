@@ -5,8 +5,10 @@ import type {
     McpTool,
     MethodStatusMap,
     OpenApiSpec,
+    PayosConfigSummary,
     PayosMcpConnectResponse,
     PayosMcpStatus,
+    PayosPaymentsResponse,
 } from "./toolsTypes";
 
 const WRITE_PREFIXES = [
@@ -153,6 +155,8 @@ export const toolsApi = {
         apiRequest<void>("/ui/mcp/payos/disconnect", {
             method: "DELETE",
         }),
+    payosConfig: () => apiRequest<PayosConfigSummary>("/payos/config"),
+    payosPayments: () => apiRequest<PayosPaymentsResponse>("/payos/payments"),
     callMethod: (accountId: string, method: string, args: unknown[]) =>
         apiRequest<unknown>(`/api/${encodeURIComponent(accountId)}/${encodeURIComponent(method)}`, {
             method: "POST",

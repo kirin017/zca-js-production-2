@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import {
     Braces,
+    CreditCard,
     Database,
     Download,
     History,
@@ -22,7 +23,16 @@ import { Badge, Button, Panel } from "../../shared/ui";
 import { useAccountContext } from "../accounts/AccountContext";
 import { extractApiMethods, isReadOnlyMethod, toolsApi } from "./toolsApi";
 import type { SharedToolDataset } from "./toolsApi";
-import type { McpStatusMap, McpTool, MethodStatusMap, PayosMcpStatus, ToolProbeHistoryEntry } from "./toolsTypes";
+import type {
+    McpStatusMap,
+    McpTool,
+    MethodStatusMap,
+    PayosConfigSummary,
+    PayosMcpStatus,
+    PayosPaymentRecord,
+    PayosPaymentsResponse,
+    ToolProbeHistoryEntry,
+} from "./toolsTypes";
 
 const TOOLS_HISTORY_KEY = "zca_ui_next_tools_history_v1";
 const TOOLS_HISTORY_LIMIT = 50;
@@ -150,6 +160,52 @@ function normalizePayosMcpStatus(value: unknown): PayosMcpStatus {
     return {
         connected: typeof value.connected === "boolean" ? value.connected : undefined,
         toolCount: typeof value.toolCount === "number" ? value.toolCount : undefined,
+    };
+}
+
+function normalizePayosConfig(value: unknown): PayosConfigSummary {
+    if (!isRecord(value)) return {};
+    return {
+        enabled: typeof value.enabled === "boolean" ? value.enabled : undefined,
+        baseUrl: typeof value.baseUrl === "string" ? value.baseUrl : undefined,
+        publicBaseUrl: typeof value.publicBaseUrl === "string" ? value.publicBaseUrl : undefined,
+        webhookUrl: typeof value.webhookUrl === "string" ? value.webhookUrl : undefined,
+        returnUrl: typeof value.returnUrl === "string" ? value.returnUrl : undefined,
+        cancelUrl: typeof value.cancelUrl === "string" ? value.cancelUrl : undefined,
+        localFallbackBaseUrl: typeof value.localFallbackBaseUrl === "string" ? value.localFallbackBaseUrl : undefined,
+        defaultTtlMinutes: typeof value.defaultTtlMinutes === "number" ? value.defaultTtlMinutes : undefined,
+    };
+}
+
+function normalizePayosPayment(value: unknown): PayosPaymentRecord | undefined {
+    if (!isRecord(value)) return undefined;
+    const orderCode = Number(value.orderCode);
+    if (!Number.isFinite(orderCode)) return undefined;
+    return {
+        orderCode,
+        description: typeof value.description === "string" ? value.description : undefined,
+        amount: typeof value.amount === "number" ? value.amount : undefined,
+        amountPaid: typeof value.amountPaid === "number" ? value.amountPaid : undefined,
+        amountRemaining: typeof value.amountRemaining === "number" ? value.amountRemaining : undefined,
+        status: typeof value.status === "string" ? value.status : undefined,
+        checkoutUrl: typeof value.checkoutUrl === "string" ? value.checkoutUrl : undefined,
+        accountId: typeof value.accountId === "string" ? value.accountId : undefined,
+        threadId: typeof value.threadId === "string" ? value.threadId : undefined,
+        customerId: typeof value.customerId === "string" ? value.customerId : undefined,
+        customerName: typeof value.customerName === "string" ? value.customerName : undefined,
+        updatedAt: typeof value.updatedAt === "string" ? value.updatedAt : undefined,
+        createdAt: typeof value.createdAt === "string" ? value.createdAt : undefined,
+    };
+}
+
+function normalizePayosPayments(value: unknown): PayosPaymentsResponse {
+    if (!isRecord(value)) return { items: [] };
+    const items = Array.isArray(value.items)
+        ? value.items.map(normalizePayosPayment).filter((item): item is PayosPaymentRecord => Boolean(item))
+        : [];
+    return {
+        enabled: typeof value.enabled === "boolean" ? value.enabled : undefined,
+        items,
     };
 }
 
@@ -408,6 +464,18 @@ function formatDatasetCell(value: ToolDatasetCell | undefined) {
     return String(value);
 }
 
+function formatPayosAmount(value?: number) {
+    if (typeof value !== "number" || !Number.isFinite(value)) return "-";
+    return `${new Intl.NumberFormat("en-US").format(value)} VND`;
+}
+
+function formatPayosDate(value?: string) {
+    if (!value) return "";
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return value;
+    return date.toLocaleString("vi-VN");
+}
+
 function DatasetPreviewTable({ columns, rows, maxRows = 8 }: DatasetTableData & { maxRows?: number }) {
     const visibleRows = rows.slice(0, maxRows);
 
@@ -547,6 +615,10 @@ export function ToolsPage() {
     const [mcpToolsError, setMcpToolsError] = useState<string | undefined>();
     const [payosMcpTools, setPayosMcpTools] = useState<McpTool[]>([]);
     const [payosMcpToolsError, setPayosMcpToolsError] = useState<string | undefined>();
+    const [payosConfig, setPayosConfig] = useState<PayosConfigSummary>({});
+    const [payosPayments, setPayosPayments] = useState<PayosPaymentRecord[]>([]);
+    const [payosPaymentsEnabled, setPayosPaymentsEnabled] = useState<boolean | undefined>();
+    const [payosPaymentsError, setPayosPaymentsError] = useState<string | undefined>();
     const [selectedMethod, setSelectedMethod] = useState("getOwnId");
     const [methodSearch, setMethodSearch] = useState("");
     const [toolSearch, setToolSearch] = useState("");
@@ -562,6 +634,7 @@ export function ToolsPage() {
         | "mcp-disconnect"
         | "payos-mcp-connect"
         | "payos-mcp-disconnect"
+        | "payos-payments"
         | "publish-dataset"
         | "shared-datasets"
         | "delete-shared-dataset"
@@ -584,6 +657,7 @@ export function ToolsPage() {
     const selectedMcpStatus = selectedAccount ? mcpStatus[selectedAccount.accountId] : undefined;
     const selectedMcpConnected = Boolean(selectedMcpStatus?.connected);
     const payosMcpConnected = Boolean(payosMcpStatus.connected);
+    const payosConfigured = Boolean(payosConfig.enabled ?? payosPaymentsEnabled);
     const selectedMethodStatus = methodStatus[selectedMethod];
     const statusCounts = useMemo(() => countStatuses(methods, methodStatus), [methodStatus, methods]);
     const methodIsReadOnly = isReadOnlyMethod(selectedMethod);
@@ -633,10 +707,40 @@ export function ToolsPage() {
         });
     }, [payosMcpTools, toolSearch]);
 
+    async function loadPayosPaymentState() {
+        try {
+            const [nextConfigRaw, nextPaymentsRaw] = await Promise.all([toolsApi.payosConfig(), toolsApi.payosPayments()]);
+            const nextConfig = normalizePayosConfig(nextConfigRaw);
+            const nextPayments = normalizePayosPayments(nextPaymentsRaw);
+            const nextItems = nextPayments.items ?? [];
+            setPayosConfig(nextConfig);
+            setPayosPaymentsEnabled(nextPayments.enabled ?? nextConfig.enabled);
+            setPayosPayments(nextItems);
+            setPayosPaymentsError(undefined);
+            return { count: nextItems.length };
+        } catch (error) {
+            const message = errorMessage(error);
+            setPayosPayments([]);
+            setPayosPaymentsError(message);
+            return { count: 0, error: message };
+        }
+    }
+
+    async function refreshPayosPaymentMonitor() {
+        setBusy("payos-payments");
+        try {
+            const result = await loadPayosPaymentState();
+            setMessage(result.error ?? `PayOS payments loaded: ${result.count}.`);
+        } finally {
+            setBusy(undefined);
+        }
+    }
+
     async function loadToolsState() {
         setBusy("load");
         setMcpToolsError(undefined);
         setPayosMcpToolsError(undefined);
+        setPayosPaymentsError(undefined);
         try {
             const [spec, nextStatus, nextMcpStatus, nextPayosMcpStatusRaw] = await Promise.all([
                 toolsApi.openApi(),
@@ -680,6 +784,7 @@ export function ToolsPage() {
                 setPayosMcpToolsError("PayOS MCP is not connected.");
             }
 
+            await loadPayosPaymentState();
             setMessage("API metadata loaded.");
         } catch (error) {
             setMessage(errorMessage(error));
@@ -1797,6 +1902,79 @@ export function ToolsPage() {
                                     <span>
                                         {payosMcpToolsError ? "No PayOS MCP tools loaded." : "No PayOS MCP tools match the search."}
                                     </span>
+                                </div>
+                            )}
+                        </div>
+                    </div>
+                </Panel>
+
+                <Panel
+                    title="PayOS payments"
+                    description={`${payosPayments.length} tracked payment${payosPayments.length === 1 ? "" : "s"} from the local PayOS store.`}
+                    actions={
+                        <Button
+                            icon={<RefreshCcw size={16} />}
+                            onClick={() => void refreshPayosPaymentMonitor()}
+                            disabled={busy === "payos-payments" || busy === "load"}
+                        >
+                            {busy === "payos-payments" ? "Refreshing PayOS payments" : "Refresh PayOS payments"}
+                        </Button>
+                    }
+                >
+                    <div className="form-stack">
+                        <div className="tools-mcp-control-card">
+                            <div>
+                                <span>PayOS configuration</span>
+                                <strong>{payosConfigured ? "Configured" : "Not configured"}</strong>
+                                <small>{payosConfig.webhookUrl || payosConfig.localFallbackBaseUrl || "No webhook URL configured."}</small>
+                            </div>
+                            <Badge tone={payosConfigured ? "success" : "neutral"}>
+                                {payosConfigured ? "Enabled" : "Disabled"}
+                            </Badge>
+                        </div>
+                        {payosPaymentsError ? <div className="validation-danger">{payosPaymentsError}</div> : null}
+                        <div className="tools-payment-list" aria-label="PayOS payments">
+                            {payosPayments.length ? (
+                                payosPayments.map((payment) => (
+                                    <article key={payment.orderCode} className="tools-payment-card">
+                                        <header>
+                                            <div>
+                                                <span>Order code {payment.orderCode}</span>
+                                                <strong>{payment.description || `Payment ${payment.orderCode}`}</strong>
+                                            </div>
+                                            <Badge tone={payment.status === "PAID" ? "success" : "neutral"}>
+                                                {payment.status || "UNKNOWN"}
+                                            </Badge>
+                                        </header>
+                                        <dl className="tools-payment-meta">
+                                            <div>
+                                                <dt>Amount</dt>
+                                                <dd>{formatPayosAmount(payment.amount)}</dd>
+                                            </div>
+                                            <div>
+                                                <dt>Remaining</dt>
+                                                <dd>{formatPayosAmount(payment.amountRemaining)}</dd>
+                                            </div>
+                                            <div>
+                                                <dt>Customer</dt>
+                                                <dd>{payment.customerName || payment.customerId || payment.accountId || "-"}</dd>
+                                            </div>
+                                            <div>
+                                                <dt>Updated</dt>
+                                                <dd>{formatPayosDate(payment.updatedAt) || "-"}</dd>
+                                            </div>
+                                        </dl>
+                                        {payment.checkoutUrl ? (
+                                            <a className="legacy-link tools-legacy-link" href={payment.checkoutUrl}>
+                                                Open checkout URL
+                                            </a>
+                                        ) : null}
+                                    </article>
+                                ))
+                            ) : (
+                                <div className="events-empty-state">
+                                    <CreditCard size={18} aria-hidden="true" />
+                                    <span>No PayOS payments tracked yet.</span>
                                 </div>
                             )}
                         </div>

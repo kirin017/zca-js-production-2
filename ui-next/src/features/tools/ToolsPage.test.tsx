@@ -911,4 +911,62 @@ describe("ToolsPage", () => {
         expect(fetchMock.mock.calls.some(([url]) => String(url) === "/ui/mcp/payos/disconnect")).toBe(true);
         expect(fetchMock.mock.calls.some(([url]) => String(url) === "/ui/mcp/disconnect/bot1")).toBe(false);
     });
+
+    it("loads a read-only PayOS payment monitor without posting payment actions on render", async () => {
+        const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+            const url = String(input);
+            if (url === "/accounts") return ok([account]);
+            if (url === "/openapi.json") return raw(openApi);
+            if (url === "/method-status") return ok({ getOwnId: { status: "ok" } });
+            if (url === "/ui/mcp/status") return ok({ bot1: { connected: false, toolCount: 0 } });
+            if (url === "/ui/mcp/tools?accountId=bot1") return raw({ ok: false, error: "No tools available" }, { status: 404 });
+            if (url === "/ui/mcp/payos/status") return ok({ connected: false, toolCount: 0 });
+            if (url === "/ui/mcp/payos/tools") return raw({ ok: false, error: "PayOS MCP not connected" }, { status: 404 });
+            if (url === "/payos/config") {
+                return ok({
+                    enabled: true,
+                    webhookUrl: "https://example.com/payos/webhook",
+                    defaultTtlMinutes: 15,
+                });
+            }
+            if (url === "/payos/payments") {
+                return ok({
+                    enabled: true,
+                    items: [
+                        {
+                            orderCode: 123,
+                            description: "Order 123",
+                            amount: 50000,
+                            amountPaid: 0,
+                            amountRemaining: 50000,
+                            status: "PENDING",
+                            updatedAt: "2026-06-25T14:00:00.000Z",
+                        },
+                    ],
+                });
+            }
+            if (url.startsWith("/payos/payments/") || url === "/payos/webhook/register") {
+                throw new Error(`PayOS monitor must not POST payment actions on render: ${url} ${init?.method}`);
+            }
+            return ok([]);
+        });
+        vi.stubGlobal("fetch", fetchMock);
+
+        const user = userEvent.setup();
+        render(<App />);
+
+        await user.click(screen.getByRole("button", { name: "API/Công cụ" }));
+
+        expect(await screen.findByText("PayOS payments")).toBeInTheDocument();
+        expect(screen.getByText("Configured")).toBeInTheDocument();
+        expect(screen.getByText("https://example.com/payos/webhook")).toBeInTheDocument();
+        expect(screen.getByText("Order 123")).toBeInTheDocument();
+        expect(screen.getByText("PENDING")).toBeInTheDocument();
+        expect(screen.getAllByText("50,000 VND").length).toBeGreaterThan(0);
+        expect(fetchMock.mock.calls.some(([url]) => String(url) === "/payos/config")).toBe(true);
+        expect(fetchMock.mock.calls.some(([url]) => String(url) === "/payos/payments")).toBe(true);
+        expect(fetchMock.mock.calls.some(([url, init]) => String(url).startsWith("/payos/") && init?.method === "POST")).toBe(
+            false,
+        );
+    });
 });

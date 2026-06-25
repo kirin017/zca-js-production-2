@@ -170,6 +170,47 @@ describe("toolsApi", () => {
         expect(fetchMock).toHaveBeenCalledWith("/ui/mcp/payos/disconnect", expect.objectContaining({ method: "DELETE" }));
     });
 
+    it("loads PayOS config and managed payment records", async () => {
+        const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+            const url = String(input);
+            if (url === "/payos/config") {
+                return ok({
+                    enabled: true,
+                    baseUrl: "https://api-merchant.payos.vn",
+                    webhookUrl: "https://example.com/payos/webhook",
+                    defaultTtlMinutes: 15,
+                });
+            }
+            if (url === "/payos/payments") {
+                return ok({
+                    enabled: true,
+                    items: [
+                        {
+                            orderCode: 123,
+                            description: "Order 123",
+                            amount: 50000,
+                            amountPaid: 0,
+                            amountRemaining: 50000,
+                            status: "PENDING",
+                            updatedAt: "2026-06-25T14:00:00.000Z",
+                        },
+                    ],
+                });
+            }
+            return ok({});
+        });
+        vi.stubGlobal("fetch", fetchMock);
+
+        await expect(toolsApi.payosConfig()).resolves.toMatchObject({
+            enabled: true,
+            webhookUrl: "https://example.com/payos/webhook",
+        });
+        await expect(toolsApi.payosPayments()).resolves.toMatchObject({
+            enabled: true,
+            items: [{ orderCode: 123, status: "PENDING", amount: 50000 }],
+        });
+    });
+
     it("publishes a selected dataset to the shared server workspace", async () => {
         const dataset = {
             accountId: "phase1",

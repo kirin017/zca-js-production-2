@@ -11259,3 +11259,66 @@ Known limitations:
 
 -   The imported local review dataset uses the existing Tools table limit of 500 rows to keep the UI responsive. Larger
     exports should still be handled through the backend CSV route or a shared dataset workflow.
+
+## UI-Next PayOS Payments Monitor
+
+Date: 2026-06-25
+
+Summary of changes:
+
+-   Added Tools API helpers for read-only PayOS config and managed payment records.
+-   Added a PayOS payments monitor to API/Tools showing configuration readiness and locally tracked payments.
+-   Added a refresh action that only reloads `/payos/config` and `/payos/payments`.
+-   Deliberately did not add cancel, webhook-register, or payment mutation actions in this slice.
+
+Files changed:
+
+-   `ui-next/src/features/tools/toolsTypes.ts`
+-   `ui-next/src/features/tools/toolsApi.ts`
+-   `ui-next/src/features/tools/toolsApi.test.ts`
+-   `ui-next/src/features/tools/ToolsPage.tsx`
+-   `ui-next/src/features/tools/ToolsPage.test.tsx`
+-   `ui-next/src/styles.css`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+-   `docs/frontend-qa/ui-next-payos-payments-desktop-1440.png`
+-   `docs/frontend-qa/ui-next-payos-payments-tablet-768.png`
+-   `docs/frontend-qa/ui-next-payos-payments-mobile-390.png`
+
+Routes and states checked:
+
+-   `GET http://localhost:3324/ui-next`: 200.
+-   Active server after QA: port `3324`, PID `20468`.
+-   Browser QA route-mocked `/accounts`, `/openapi.json`, `/method-status`, `/ui/mcp/status`,
+    `/ui/mcp/tools?accountId=bot1`, `/ui/mcp/payos/status`, `/ui/mcp/payos/tools`, `/ui/tools/datasets`,
+    `/payos/config`, and `/payos/payments`.
+
+Browser QA status:
+
+-   Desktop 1440x900, tablet 768x1024, and mobile 390x844 rendered the API/Tools screen without page-level horizontal
+    overflow.
+-   Verified opening API/Tools loaded PayOS config/payments via GET only.
+-   Verified clicking `Refresh PayOS payments` called `/payos/config` and `/payos/payments` again via GET only.
+-   Verified there were 0 POST requests to `/payos/*`, including refresh/cancel/webhook-register routes.
+-   Screenshots:
+    -   `docs/frontend-qa/ui-next-payos-payments-desktop-1440.png`
+    -   `docs/frontend-qa/ui-next-payos-payments-tablet-768.png`
+    -   `docs/frontend-qa/ui-next-payos-payments-mobile-390.png`
+
+Commands run and results:
+
+-   `npm --prefix ui-next test -- --run src/features/tools/toolsApi.test.ts -t "PayOS config"`: failed first because
+    `toolsApi.payosConfig` did not exist, then passed after implementation.
+-   `npm --prefix ui-next test -- --run src/features/tools/ToolsPage.test.tsx -t "PayOS payment monitor"`: failed
+    first because the PayOS monitor was not rendered, then passed after implementation.
+-   `npm --prefix ui-next test -- --run src/features/tools/toolsApi.test.ts src/features/tools/ToolsPage.test.tsx`:
+    passed, 33 tests.
+-   Playwright browser QA: passed, saved 3 screenshots.
+-   `npm --prefix ui-next run build`: passed; existing Vite chunk-size warning remains.
+-   `npm --prefix ui-next test`: passed, 36 files / 312 tests.
+-   `bun run build`: passed.
+-   `bun run lint`: passed.
+
+Known limitations:
+
+-   This slice is read-only for PayOS payments. Cancel payment, register webhook, and live payment refresh/cancel actions
+    still need separate guarded UX before they should be exposed.

@@ -34,6 +34,38 @@ export type PayosMcpConnectResponse = {
     toolCount: number;
 };
 
+export type PayosConfigSummary = {
+    enabled?: boolean;
+    baseUrl?: string;
+    publicBaseUrl?: string;
+    webhookUrl?: string;
+    returnUrl?: string;
+    cancelUrl?: string;
+    localFallbackBaseUrl?: string;
+    defaultTtlMinutes?: number;
+};
+
+export type PayosPaymentRecord = {
+    orderCode: number;
+    description?: string;
+    amount?: number;
+    amountPaid?: number;
+    amountRemaining?: number;
+    status?: string;
+    checkoutUrl?: string;
+    accountId?: string;
+    threadId?: string;
+    customerId?: string;
+    customerName?: string;
+    updatedAt?: string;
+    createdAt?: string;
+};
+
+export type PayosPaymentsResponse = {
+    enabled?: boolean;
+    items?: PayosPaymentRecord[];
+};
+
 export type ToolProbeHistoryEntry = {
     id: string;
     accountId: string;

@@ -4123,6 +4123,61 @@ textarea {
     max-height: 180px;
 }
 
+.tools-payment-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+}
+
+.tools-payment-card {
+    display: grid;
+    min-width: 0;
+    gap: 10px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.03);
+    padding: 12px;
+}
+
+.tools-payment-card header {
+    display: flex;
+    min-width: 0;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.tools-payment-card header > div {
+    display: grid;
+    min-width: 0;
+    gap: 4px;
+}
+
+.tools-payment-card span,
+.tools-payment-card dt {
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.tools-payment-card strong,
+.tools-payment-card dd {
+    min-width: 0;
+    color: var(--text);
+    overflow-wrap: anywhere;
+}
+
+.tools-payment-meta {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px 10px;
+    margin: 0;
+}
+
+.tools-payment-meta div,
+.tools-payment-meta dd {
+    margin: 0;
+}
+
 .validation-danger,
 .validation-success,
 .validation-warning {
@@ -4361,6 +4416,7 @@ textarea {
     .tools-status-grid,
     .tools-layout,
     .tools-mcp-list,
+    .tools-payment-list,
     .ai-config-grid,
     .ai-mcp-session-grid,
     .ai-usage-detail-grid,
@@ -4448,6 +4504,10 @@ textarea {
     }
 
     .tools-phase1-csv-loader {
+        grid-template-columns: 1fr;
+    }
+
+    .tools-payment-meta {
         grid-template-columns: 1fr;
     }
 
