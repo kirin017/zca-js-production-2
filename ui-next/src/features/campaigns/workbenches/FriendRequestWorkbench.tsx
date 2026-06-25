@@ -3,7 +3,7 @@ import { Eye, ListChecks, RefreshCcw, UserPlus } from "lucide-react";
 import { ApiError } from "../../../shared/api/client";
 import { Badge, Button, Panel } from "../../../shared/ui";
 import { campaignApi } from "../campaignApi";
-import type { FriendRequestBatchResult, FriendRequestStats, QueueWorkbenchFilters } from "../campaignTypes";
+import type { FriendRequestBatchResult, FriendRequestStats, Phase1Account, QueueWorkbenchFilters } from "../campaignTypes";
 
 type FriendRequestWorkbenchProps = {
     onOpenQueueReview?: (filters: QueueWorkbenchFilters) => void;
@@ -58,8 +58,14 @@ function queueFiltersFromResult(
     };
 }
 
+function accountOptionLabel(account: Phase1Account) {
+    return [account.display_name, account.account_id, account.role, account.status].filter(Boolean).join(" - ");
+}
+
 export function FriendRequestWorkbench({ onOpenQueueReview }: FriendRequestWorkbenchProps) {
     const [accountId, setAccountId] = useState("");
+    const [accountSuggestions, setAccountSuggestions] = useState<Phase1Account[]>([]);
+    const [accountListMessage, setAccountListMessage] = useState("Đang tải account...");
     const [groupId, setGroupId] = useState("");
     const [uidsText, setUidsText] = useState("");
     const [limit, setLimit] = useState("5");
@@ -84,8 +90,23 @@ export function FriendRequestWorkbench({ onOpenQueueReview }: FriendRequestWorkb
         }
     }
 
+    async function loadAccounts() {
+        try {
+            const nextAccounts = await campaignApi.phase1Accounts();
+            const safeAccounts = Array.isArray(nextAccounts) ? nextAccounts : [];
+            setAccountSuggestions(safeAccounts);
+            setAccountListMessage(
+                safeAccounts.length ? `${safeAccounts.length} account sẵn sàng chọn` : "Chưa có account để gợi ý",
+            );
+        } catch (error) {
+            setAccountSuggestions([]);
+            setAccountListMessage(`Không tải được account: ${errorMessage(error)}`);
+        }
+    }
+
     useEffect(() => {
         void loadStats();
+        void loadAccounts();
     }, []);
 
     function buildBody(dryRun: boolean) {
@@ -133,7 +154,7 @@ export function FriendRequestWorkbench({ onOpenQueueReview }: FriendRequestWorkb
     }
 
     const statusCounts = stats?.by_status ?? {};
-    const accounts = stats?.accounts ?? [];
+    const statsAccounts = stats?.accounts ?? [];
 
     return (
         <section className="workbench-grid">
@@ -142,14 +163,25 @@ export function FriendRequestWorkbench({ onOpenQueueReview }: FriendRequestWorkb
                 description="Preview và tạo queue send_friend_request; không chạy trực tiếp trong màn này."
             >
                 <div className="form-stack">
+                    <datalist id="campaign-account-options">
+                        {accountSuggestions.map((account) => (
+                            <option
+                                key={account.account_id}
+                                value={account.account_id}
+                                label={accountOptionLabel(account)}
+                            />
+                        ))}
+                    </datalist>
                     <label>
                         Tài khoản kết bạn
                         <input
+                            list="campaign-account-options"
                             value={accountId}
                             onChange={(event) => setAccountId(event.target.value)}
                             placeholder="bot_1"
                         />
                     </label>
+                    <Badge tone={accountSuggestions.length ? "success" : "neutral"}>{accountListMessage}</Badge>
                     <label>
                         Nhóm đã quét
                         <input
@@ -252,7 +284,7 @@ export function FriendRequestWorkbench({ onOpenQueueReview }: FriendRequestWorkb
                     ) : null}
                 </div>
                 <div className="friend-request-account-list">
-                    {accounts.slice(0, 10).map((item, index) => (
+                    {statsAccounts.slice(0, 10).map((item, index) => (
                         <article className="friend-request-account-card" key={String(item.account_id ?? index)}>
                             <header>
                                 <strong>{String(item.display_name ?? item.account_id ?? "chưa có")}</strong>
@@ -280,7 +312,7 @@ export function FriendRequestWorkbench({ onOpenQueueReview }: FriendRequestWorkb
                             </dl>
                         </article>
                     ))}
-                    {!accounts.length ? (
+                    {!statsAccounts.length ? (
                         <p className="muted-text">Chưa có thống kê send_friend_request theo tài khoản.</p>
                     ) : null}
                 </div>

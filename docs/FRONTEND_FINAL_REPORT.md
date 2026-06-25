@@ -10113,3 +10113,62 @@ Known limitations:
 
 -   Browser QA did not save an edited action in this slice; the existing edit-save test still covers the PATCH payload
     and confirms no approve/run request is sent.
+
+## UI-Next Invite/Friend Account Suggestions
+
+Date: 2026-06-25
+
+Summary of changes:
+
+-   Added Phase 1 account suggestions to Campaign > `Mời nhóm`.
+-   Added the same account suggestions to Campaign > `Kết bạn`.
+-   Kept both account fields as free-text inputs, matching recovery workflows that may need an ad hoc account ID.
+-   Verified opening the setup screens stays read-only and does not queue batches or run Queue actions.
+
+Files changed:
+
+-   `ui-next/src/features/campaigns/CampaignPage.test.tsx`
+-   `ui-next/src/features/campaigns/workbenches/GroupInviteWorkbench.tsx`
+-   `ui-next/src/features/campaigns/workbenches/FriendRequestWorkbench.tsx`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+
+Routes and states checked:
+
+-   `GET http://localhost:3324/ui-next`: 200.
+-   Active server after QA: port `3324`, PID `20468`.
+-   Browser QA route-mocked `/phase1/dashboard`, `/phase1/accounts`, `/phase1/group-invites/stats`, and
+    `/phase1/friend-requests/stats`.
+
+Browser QA status:
+
+-   Opened `ui-next`, navigated to Campaign > `Mời nhóm`, and verified `Tài khoản mời` references
+    `campaign-account-options`.
+-   Opened Campaign > `Kết bạn`, and verified `Tài khoản kết bạn` references `campaign-account-options`.
+-   Verified the datalist contained `bot_1` / `bot_2` with display name, role, and status labels in both screens.
+-   Verified opening these screens sent 0 write requests and did not call batch or run-next routes.
+-   Console errors: 0.
+-   Viewport overflow checks:
+    -   Desktop 1440x900: document scroll width `1425`, client width `1425`.
+    -   Tablet 768x1024: document scroll width `753`, client width `753`.
+    -   Mobile 390x844: document scroll width `375`, client width `375`.
+-   Screenshots:
+    -   `docs/frontend-qa/ui-next-group-invite-account-suggestions-desktop-1440.png`
+    -   `docs/frontend-qa/ui-next-group-invite-account-suggestions-tablet-768.png`
+    -   `docs/frontend-qa/ui-next-group-invite-account-suggestions-mobile-390.png`
+    -   `docs/frontend-qa/ui-next-friend-request-account-suggestions-desktop-1440.png`
+    -   `docs/frontend-qa/ui-next-friend-request-account-suggestions-tablet-768.png`
+    -   `docs/frontend-qa/ui-next-friend-request-account-suggestions-mobile-390.png`
+
+Commands run and results:
+
+-   `npm --prefix ui-next test -- CampaignPage.test.tsx -t "loads account suggestions for group invite and friend request"`:
+    failed first for missing account loading/datalist, then passed after implementation.
+-   `npm --prefix ui-next test -- CampaignPage.test.tsx`: passed, 20 tests.
+-   `npm --prefix ui-next test`: passed, 32 files / 281 tests.
+-   `npm --prefix ui-next run build`: passed; existing Vite chunk-size warning remains.
+-   `bun run build`: passed.
+-   `bun run lint`: passed.
+
+Known limitations:
+
+-   Native `datalist` option rendering varies by browser, but both fields remain labelled and accept manual account IDs.

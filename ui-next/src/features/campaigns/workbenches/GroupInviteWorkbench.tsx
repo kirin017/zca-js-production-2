@@ -3,7 +3,7 @@ import { Eye, ListChecks, RefreshCcw, UserPlus } from "lucide-react";
 import { ApiError } from "../../../shared/api/client";
 import { Badge, Button, Panel, TableWrap } from "../../../shared/ui";
 import { campaignApi } from "../campaignApi";
-import type { GroupInviteBatchResult, GroupInviteStats, QueueWorkbenchFilters } from "../campaignTypes";
+import type { GroupInviteBatchResult, GroupInviteStats, Phase1Account, QueueWorkbenchFilters } from "../campaignTypes";
 
 type GroupInviteWorkbenchProps = {
     onOpenQueueReview?: (filters: QueueWorkbenchFilters) => void;
@@ -54,8 +54,14 @@ function queueFiltersFromResult(result: GroupInviteBatchResult, campaignId: stri
     };
 }
 
+function accountOptionLabel(account: Phase1Account) {
+    return [account.display_name, account.account_id, account.role, account.status].filter(Boolean).join(" - ");
+}
+
 export function GroupInviteWorkbench({ onOpenQueueReview }: GroupInviteWorkbenchProps) {
     const [accountId, setAccountId] = useState("");
+    const [accountSuggestions, setAccountSuggestions] = useState<Phase1Account[]>([]);
+    const [accountListMessage, setAccountListMessage] = useState("Đang tải account...");
     const [targetGroupId, setTargetGroupId] = useState("");
     const [sourceGroupId, setSourceGroupId] = useState("");
     const [uidsText, setUidsText] = useState("");
@@ -80,8 +86,23 @@ export function GroupInviteWorkbench({ onOpenQueueReview }: GroupInviteWorkbench
         }
     }
 
+    async function loadAccounts() {
+        try {
+            const nextAccounts = await campaignApi.phase1Accounts();
+            const safeAccounts = Array.isArray(nextAccounts) ? nextAccounts : [];
+            setAccountSuggestions(safeAccounts);
+            setAccountListMessage(
+                safeAccounts.length ? `${safeAccounts.length} account sẵn sàng chọn` : "Chưa có account để gợi ý",
+            );
+        } catch (error) {
+            setAccountSuggestions([]);
+            setAccountListMessage(`Không tải được account: ${errorMessage(error)}`);
+        }
+    }
+
     useEffect(() => {
         void loadStats();
+        void loadAccounts();
     }, []);
 
     function buildBody(dryRun: boolean) {
@@ -141,14 +162,25 @@ export function GroupInviteWorkbench({ onOpenQueueReview }: GroupInviteWorkbench
                 description="Preview và tạo queue invite_group; không chạy trực tiếp trong màn này."
             >
                 <div className="form-stack">
+                    <datalist id="campaign-account-options">
+                        {accountSuggestions.map((account) => (
+                            <option
+                                key={account.account_id}
+                                value={account.account_id}
+                                label={accountOptionLabel(account)}
+                            />
+                        ))}
+                    </datalist>
                     <label>
                         Tài khoản mời
                         <input
+                            list="campaign-account-options"
                             value={accountId}
                             onChange={(event) => setAccountId(event.target.value)}
                             placeholder="bot_1"
                         />
                     </label>
+                    <Badge tone={accountSuggestions.length ? "success" : "neutral"}>{accountListMessage}</Badge>
                     <label>
                         ID nhóm đích
                         <input

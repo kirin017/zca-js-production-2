@@ -603,6 +603,54 @@ describe("CampaignPage", () => {
         expect(fetchMock).not.toHaveBeenCalledWith(expect.stringContaining("/run-next"), expect.anything());
     });
 
+    it("loads account suggestions for group invite and friend request setup without queueing batches", async () => {
+        const phase1Accounts = [
+            { account_id: "bot_1", display_name: "Mai Linh", role: "invite", status: "active" },
+            { account_id: "bot_2", display_name: "Bao An", role: "friend", status: "warming" },
+        ];
+        const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+            const url = String(input);
+            if (url === "/phase1/group-invites/stats?limit=100") return ok({});
+            if (url === "/phase1/friend-requests/stats") return ok({});
+            if (url === "/phase1/accounts") return ok(phase1Accounts);
+            if (url.includes("/batch") || url.includes("/action-queue/run-next")) {
+                throw new Error(`Opening setup screens must stay read-only: ${url}`);
+            }
+            if (init?.method && init.method !== "GET") {
+                throw new Error(`Opening setup screens must not write: ${url}`);
+            }
+            return ok([]);
+        });
+        vi.stubGlobal("fetch", fetchMock);
+
+        const user = userEvent.setup();
+        const { container } = render(<CampaignPage />);
+
+        await user.click(screen.getByRole("button", { name: /Mời nhóm/i }));
+        expect(await screen.findByRole("heading", { name: "Mời nhóm" })).toBeInTheDocument();
+        expect(await screen.findByText("2 account sẵn sàng chọn")).toBeInTheDocument();
+        expect(screen.getByLabelText("Tài khoản mời")).toHaveAttribute("list", "campaign-account-options");
+
+        let options = Array.from(container.querySelectorAll<HTMLOptionElement>("#campaign-account-options option"));
+        expect(options.map((option) => [option.value, option.label])).toEqual([
+            ["bot_1", "Mai Linh - bot_1 - invite - active"],
+            ["bot_2", "Bao An - bot_2 - friend - warming"],
+        ]);
+
+        await user.click(screen.getByRole("button", { name: /Kết bạn/i }));
+        expect(await screen.findByRole("heading", { name: "Kết bạn" })).toBeInTheDocument();
+        expect(await screen.findByText("2 account sẵn sàng chọn")).toBeInTheDocument();
+        expect(screen.getByLabelText("Tài khoản kết bạn")).toHaveAttribute("list", "campaign-account-options");
+        options = Array.from(container.querySelectorAll<HTMLOptionElement>("#campaign-account-options option"));
+        expect(options.map((option) => [option.value, option.label])).toEqual([
+            ["bot_1", "Mai Linh - bot_1 - invite - active"],
+            ["bot_2", "Bao An - bot_2 - friend - warming"],
+        ]);
+
+        expect(fetchMock).toHaveBeenCalledWith("/phase1/accounts", expect.objectContaining({ method: "GET" }));
+        expect(fetchMock.mock.calls.some(([input]) => String(input).includes("/batch"))).toBe(false);
+    });
+
     it("previews and queues friend request actions without running them", async () => {
         const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
             const url = String(input);
