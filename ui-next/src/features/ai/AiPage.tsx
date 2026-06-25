@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Bot, KeyRound, PlugZap, RefreshCcw, Send, Trash2, Unplug } from "lucide-react";
+import { Bot, KeyRound, MessageSquarePlus, PlugZap, RefreshCcw, Send, Trash2, Unplug } from "lucide-react";
 import { ApiError } from "../../shared/api/client";
 import { Badge, Button, Panel } from "../../shared/ui";
 import { useAccountContext } from "../accounts/AccountContext";
@@ -17,6 +17,8 @@ import type {
 
 const providerOptions: LlmProvider[] = ["openrouter", "openai", "ollama"];
 const aiChatStoreKey = "zca-ui-next-ai-chat-v1";
+const aiChatSessionStoreKey = "zca-ui-next-ai-chat-sessions-v1";
+const legacyChatSessionStoreKey = "zca_chat_session_store_v1";
 const openRouterKeyFields = [
     { label: "Label", key: "label" },
     { label: "Usage", key: "usage" },
@@ -25,6 +27,19 @@ const openRouterKeyFields = [
     { label: "Limit remaining", key: "limit_remaining" },
     { label: "Limit reset", key: "limit_reset" },
 ] as const;
+
+type ChatSession = {
+    id: string;
+    title: string;
+    createdAt: string;
+    updatedAt: string;
+    messages: AiChatMessage[];
+};
+
+type ChatSessionStore = {
+    sessionsByAccount: Record<string, ChatSession[]>;
+    activeChatSessionIds: Record<string, string>;
+};
 
 function errorMessage(error: unknown) {
     return error instanceof ApiError ? error.message : String(error);
@@ -89,6 +104,84 @@ function normalizeStoredChatMessages(value: unknown): AiChatMessage[] {
     });
 }
 
+function cloneChatMessages(messages: AiChatMessage[]) {
+    return normalizeStoredChatMessages(messages).map((message) => ({ role: message.role, content: message.content }));
+}
+
+function makeChatSessionTitle(messages: AiChatMessage[], fallbackIso = new Date().toISOString()) {
+    const firstUserMessage = messages.find((message) => message.role === "user" && message.content.trim());
+    if (firstUserMessage) {
+        const title = firstUserMessage.content.trim().replace(/\s+/g, " ");
+        return title.length > 48 ? `${title.slice(0, 48)}...` : title;
+    }
+    try {
+        return `Chat ${new Date(fallbackIso).toLocaleString("vi-VN")}`;
+    } catch {
+        return "New chat";
+    }
+}
+
+function createChatSession(messages: AiChatMessage[] = []): ChatSession {
+    const now = new Date().toISOString();
+    const clonedMessages = cloneChatMessages(messages);
+    return {
+        id: `chat_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`,
+        title: makeChatSessionTitle(clonedMessages, now),
+        createdAt: now,
+        updatedAt: now,
+        messages: clonedMessages,
+    };
+}
+
+function normalizeChatSession(value: unknown): ChatSession | undefined {
+    if (!isRecord(value)) return undefined;
+    const messages = normalizeStoredChatMessages(value.messages);
+    const createdAt = typeof value.createdAt === "string" ? value.createdAt : new Date().toISOString();
+    const updatedAt = typeof value.updatedAt === "string" ? value.updatedAt : createdAt;
+    return {
+        id: typeof value.id === "string" && value.id.trim() ? value.id : createChatSession().id,
+        title:
+            typeof value.title === "string" && value.title.trim()
+                ? value.title.trim()
+                : makeChatSessionTitle(messages, createdAt),
+        createdAt,
+        updatedAt,
+        messages,
+    };
+}
+
+function emptyChatSessionStore(): ChatSessionStore {
+    return { sessionsByAccount: {}, activeChatSessionIds: {} };
+}
+
+function parseChatSessionStore(value: unknown): ChatSessionStore | undefined {
+    if (!isRecord(value) || !isRecord(value.sessionsByAccount)) return undefined;
+    const store = emptyChatSessionStore();
+    for (const [accountId, sessions] of Object.entries(value.sessionsByAccount)) {
+        if (!Array.isArray(sessions)) continue;
+        const normalizedSessions = sessions
+            .map((session) => normalizeChatSession(session))
+            .filter((session): session is ChatSession => Boolean(session));
+        if (normalizedSessions.length) store.sessionsByAccount[accountId] = normalizedSessions;
+    }
+    if (isRecord(value.activeChatSessionIds)) {
+        for (const [accountId, sessionId] of Object.entries(value.activeChatSessionIds)) {
+            if (typeof sessionId === "string") store.activeChatSessionIds[accountId] = sessionId;
+        }
+    }
+    return store;
+}
+
+function readJsonStorage(key: string): unknown {
+    if (typeof window === "undefined") return undefined;
+    try {
+        const raw = window.localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : undefined;
+    } catch {
+        return undefined;
+    }
+}
+
 function readAiChatStore() {
     if (typeof window === "undefined") return {};
     try {
@@ -101,6 +194,34 @@ function readAiChatStore() {
         );
     } catch {
         return {};
+    }
+}
+
+function migrateSingleChatStore(): ChatSessionStore {
+    const store = emptyChatSessionStore();
+    for (const [accountId, messages] of Object.entries(readAiChatStore())) {
+        if (!messages.length) continue;
+        const session = createChatSession(messages);
+        store.sessionsByAccount[accountId] = [session];
+        store.activeChatSessionIds[accountId] = session.id;
+    }
+    return store;
+}
+
+function readChatSessionStore(): ChatSessionStore {
+    return (
+        parseChatSessionStore(readJsonStorage(aiChatSessionStoreKey))
+        ?? parseChatSessionStore(readJsonStorage(legacyChatSessionStoreKey))
+        ?? migrateSingleChatStore()
+    );
+}
+
+function saveChatSessionStore(store: ChatSessionStore) {
+    if (typeof window === "undefined") return;
+    try {
+        window.localStorage.setItem(aiChatSessionStoreKey, JSON.stringify(store));
+    } catch {
+        // Ignore storage failures; chat still works in memory.
     }
 }
 
@@ -121,6 +242,29 @@ function saveStoredChatMessages(accountId: string, messages: AiChatMessage[]) {
     } catch {
         // Ignore storage failures; chat still works in memory.
     }
+}
+
+function sortChatSessions(sessions: ChatSession[]) {
+    return [...sessions].sort((first, second) => String(second.updatedAt).localeCompare(String(first.updatedAt)));
+}
+
+function getActiveChatSession(sessions: ChatSession[], activeSessionId?: string) {
+    return (activeSessionId ? sessions.find((session) => session.id === activeSessionId) : undefined) ?? sessions[0];
+}
+
+function updateChatSessionMessages(session: ChatSession, messages: AiChatMessage[]): ChatSession {
+    const nextMessages = cloneChatMessages(messages);
+    return {
+        ...session,
+        title: makeChatSessionTitle(nextMessages, session.createdAt),
+        updatedAt: new Date().toISOString(),
+        messages: nextMessages,
+    };
+}
+
+function formatChatSessionMeta(session: ChatSession) {
+    const messageCount = session.messages.length;
+    return `${messageCount} message${messageCount === 1 ? "" : "s"}`;
 }
 
 function normalizeOpenRouterKeyUsage(payload: OpenRouterKeyUsage | undefined): Record<string, unknown> | undefined {
@@ -204,6 +348,8 @@ export function AiPage() {
     const [message, setMessage] = useState("Load AI config before running content generation.");
     const [busy, setBusy] = useState<"load" | "save" | "delete" | "chat" | "keyUsage" | "zaloMcp" | "payosMcp" | undefined>();
     const [chatPrompt, setChatPrompt] = useState("");
+    const [chatSessions, setChatSessions] = useState<ChatSession[]>([]);
+    const [activeChatSessionId, setActiveChatSessionId] = useState("");
     const [chatMessages, setChatMessages] = useState<AiChatMessage[]>([]);
     const [chatToolEvents, setChatToolEvents] = useState<AiChatEvent[]>([]);
     const [confirmResetUsage, setConfirmResetUsage] = useState(false);
@@ -233,6 +379,65 @@ export function AiPage() {
         if (!config.hasKey) return "warning";
         return "success";
     }, [config]);
+
+    function writeAccountChatState(accountId: string, sessions: ChatSession[], activeSessionId: string) {
+        const sortedSessions = sortChatSessions(sessions);
+        const activeSession = getActiveChatSession(sortedSessions, activeSessionId);
+        const store = readChatSessionStore();
+
+        if (sortedSessions.length) {
+            store.sessionsByAccount[accountId] = sortedSessions;
+            if (activeSession) {
+                store.activeChatSessionIds[accountId] = activeSession.id;
+            } else {
+                delete store.activeChatSessionIds[accountId];
+            }
+        } else {
+            delete store.sessionsByAccount[accountId];
+            delete store.activeChatSessionIds[accountId];
+        }
+
+        saveChatSessionStore(store);
+        setChatSessions(sortedSessions);
+        setActiveChatSessionId(activeSession?.id ?? "");
+        setChatMessages(activeSession?.messages ?? []);
+        saveStoredChatMessages(accountId, activeSession?.messages ?? []);
+    }
+
+    function loadAccountChatState(accountId: string) {
+        if (!accountId) {
+            setChatSessions([]);
+            setActiveChatSessionId("");
+            setChatMessages([]);
+            return;
+        }
+
+        const store = readChatSessionStore();
+        const sessions = sortChatSessions(store.sessionsByAccount[accountId] ?? []);
+        const activeSession = getActiveChatSession(sessions, store.activeChatSessionIds[accountId]);
+        setChatSessions(sessions);
+        setActiveChatSessionId(activeSession?.id ?? "");
+        setChatMessages(activeSession?.messages ?? loadStoredChatMessages(accountId));
+
+        if (sessions.length) {
+            store.sessionsByAccount[accountId] = sessions;
+            store.activeChatSessionIds[accountId] = activeSession?.id ?? sessions[0].id;
+            saveChatSessionStore(store);
+            saveStoredChatMessages(accountId, activeSession?.messages ?? []);
+        }
+    }
+
+    function persistActiveChatSession(messages: AiChatMessage[]) {
+        if (!selectedAccountId) return;
+        const activeSession =
+            chatSessions.find((session) => session.id === activeChatSessionId) ?? createChatSession(chatMessages);
+        const updatedSession = updateChatSessionMessages(activeSession, messages);
+        const nextSessions = [
+            updatedSession,
+            ...chatSessions.filter((session) => session.id !== updatedSession.id),
+        ];
+        writeAccountChatState(selectedAccountId, nextSessions, updatedSession.id);
+    }
 
     function applyConfig(next: LlmRuntimeConfig) {
         setConfig(next);
@@ -349,7 +554,7 @@ export function AiPage() {
 
     useEffect(() => {
         setChatToolEvents([]);
-        setChatMessages(selectedAccountId ? loadStoredChatMessages(selectedAccountId) : []);
+        loadAccountChatState(selectedAccountId);
     }, [selectedAccountId]);
 
     async function saveConfig() {
@@ -430,10 +635,44 @@ export function AiPage() {
     }
 
     function clearChat() {
-        setChatMessages([]);
         setChatToolEvents([]);
-        if (selectedAccountId) saveStoredChatMessages(selectedAccountId, []);
+        persistActiveChatSession([]);
         setMessage("Chat cleared.");
+    }
+
+    function startNewChatSession() {
+        if (!selectedAccountId) {
+            setMessage("Select an active account before starting a chat session.");
+            return;
+        }
+        const session = createChatSession();
+        writeAccountChatState(selectedAccountId, [session, ...chatSessions], session.id);
+        setChatPrompt("");
+        setChatToolEvents([]);
+        setMessage("New chat session ready.");
+    }
+
+    function selectChatSession(sessionId: string) {
+        if (!selectedAccountId) return;
+        const session = chatSessions.find((item) => item.id === sessionId);
+        if (!session) return;
+        writeAccountChatState(selectedAccountId, chatSessions, session.id);
+        setChatToolEvents([]);
+        setMessage(`Opened ${session.title}.`);
+    }
+
+    function deleteChatSession(sessionId: string) {
+        if (!selectedAccountId) return;
+        const session = chatSessions.find((item) => item.id === sessionId);
+        if (!session) return;
+        if (typeof window !== "undefined" && !window.confirm(`Delete chat session "${session.title}"?`)) return;
+
+        const remainingSessions = chatSessions.filter((item) => item.id !== sessionId);
+        const nextActiveSessionId =
+            sessionId === activeChatSessionId ? remainingSessions[0]?.id ?? "" : activeChatSessionId;
+        writeAccountChatState(selectedAccountId, remainingSessions, nextActiveSessionId);
+        setChatToolEvents([]);
+        setMessage("Chat session deleted.");
     }
 
     async function sendChat() {
@@ -450,6 +689,7 @@ export function AiPage() {
         const userMessage: AiChatMessage = { role: "user", content: prompt };
         const nextMessages = [...chatMessages, userMessage];
         setChatMessages(nextMessages);
+        persistActiveChatSession(nextMessages);
         setChatToolEvents([]);
         setChatPrompt("");
         setBusy("chat");
@@ -463,7 +703,7 @@ export function AiPage() {
             if (assistantText) {
                 setChatMessages(completedMessages);
             }
-            saveStoredChatMessages(selectedAccount.accountId, completedMessages);
+            persistActiveChatSession(completedMessages);
             setMessage(`Chat returned ${events.length} event${events.length === 1 ? "" : "s"}.`);
         } catch (error) {
             setMessage(errorMessage(error));
@@ -799,6 +1039,13 @@ export function AiPage() {
                                 {selectedAccount ? "Account ready" : "No account"}
                             </Badge>
                             <Button
+                                icon={<MessageSquarePlus size={16} />}
+                                onClick={startNewChatSession}
+                                disabled={!selectedAccount}
+                            >
+                                New chat
+                            </Button>
+                            <Button
                                 variant="ghost"
                                 icon={<Trash2 size={16} />}
                                 onClick={clearChat}
@@ -806,56 +1053,93 @@ export function AiPage() {
                             >
                                 Clear chat
                             </Button>
+                            <Button
+                                variant="danger"
+                                icon={<Trash2 size={16} />}
+                                onClick={() => deleteChatSession(activeChatSessionId)}
+                                disabled={!activeChatSessionId}
+                            >
+                                Delete active session
+                            </Button>
                         </div>
                     }
                 >
-                    <div className="form-stack">
-                        <label>
-                            Chat prompt
-                            <textarea
-                                value={chatPrompt}
-                                onChange={(event) => setChatPrompt(event.target.value)}
-                                rows={4}
-                                placeholder="Ask a short operational question..."
-                            />
-                        </label>
-                        <Button variant="primary" icon={<Send size={16} />} onClick={sendChat} disabled={busy === "chat"}>
-                            Send chat
-                        </Button>
-                        <div className="ai-chat-log" aria-label="AI chat log">
-                            {chatMessages.length ? (
-                                chatMessages.map((item, index) => (
-                                    <div key={`${item.role}-${index}`} className={`ai-chat-message ai-chat-${item.role}`}>
-                                        <span>{item.role}</span>
-                                        <p>{item.content}</p>
-                                    </div>
-                                ))
+                    <div className="ai-chat-workspace">
+                        <aside className="ai-chat-sessions" aria-label="AI chat sessions">
+                            <div className="ai-section-title">Chat sessions</div>
+                            {chatSessions.length ? (
+                                <div className="ai-chat-session-list">
+                                    {chatSessions.map((session) => {
+                                        const active = session.id === activeChatSessionId;
+                                        return (
+                                            <button
+                                                key={session.id}
+                                                type="button"
+                                                className={`ai-chat-session-item${active ? " active" : ""}`}
+                                                onClick={() => selectChatSession(session.id)}
+                                                aria-pressed={active}
+                                            >
+                                                <strong>{session.title}</strong>
+                                                <span>{formatChatSessionMeta(session)}</span>
+                                            </button>
+                                        );
+                                    })}
+                                </div>
                             ) : (
                                 <div className="ai-empty-state">
                                     <Bot size={18} aria-hidden="true" />
-                                    <span>No chat run yet.</span>
+                                    <span>No saved chats.</span>
                                 </div>
                             )}
-                        </div>
-                        {chatToolEvents.length ? (
-                            <div className="ai-tool-events" aria-label="AI tool events">
-                                <div className="ai-section-title">Tool events</div>
-                                {chatToolEvents.map((event, index) => {
-                                    const payload = chatEventPayload(event);
-                                    const duration = chatEventDuration(event);
-                                    return (
-                                        <div key={`${event.type}-${index}`} className="ai-tool-event">
-                                            <div className="ai-tool-event-header">
-                                                <Badge tone={chatEventTone(event)}>{chatEventLabel(event)}</Badge>
-                                                <strong>{chatEventName(event)}</strong>
-                                                {duration ? <span>{duration}</span> : null}
-                                            </div>
-                                            {payload ? <pre>{payload}</pre> : null}
+                        </aside>
+                        <div className="form-stack">
+                            <label>
+                                Chat prompt
+                                <textarea
+                                    value={chatPrompt}
+                                    onChange={(event) => setChatPrompt(event.target.value)}
+                                    rows={4}
+                                    placeholder="Ask a short operational question..."
+                                />
+                            </label>
+                            <Button variant="primary" icon={<Send size={16} />} onClick={sendChat} disabled={busy === "chat"}>
+                                Send chat
+                            </Button>
+                            <div className="ai-chat-log" aria-label="AI chat log">
+                                {chatMessages.length ? (
+                                    chatMessages.map((item, index) => (
+                                        <div key={`${item.role}-${index}`} className={`ai-chat-message ai-chat-${item.role}`}>
+                                            <span>{item.role}</span>
+                                            <p>{item.content}</p>
                                         </div>
-                                    );
-                                })}
+                                    ))
+                                ) : (
+                                    <div className="ai-empty-state">
+                                        <Bot size={18} aria-hidden="true" />
+                                        <span>No chat run yet.</span>
+                                    </div>
+                                )}
                             </div>
-                        ) : null}
+                            {chatToolEvents.length ? (
+                                <div className="ai-tool-events" aria-label="AI tool events">
+                                    <div className="ai-section-title">Tool events</div>
+                                    {chatToolEvents.map((event, index) => {
+                                        const payload = chatEventPayload(event);
+                                        const duration = chatEventDuration(event);
+                                        return (
+                                            <div key={`${event.type}-${index}`} className="ai-tool-event">
+                                                <div className="ai-tool-event-header">
+                                                    <Badge tone={chatEventTone(event)}>{chatEventLabel(event)}</Badge>
+                                                    <strong>{chatEventName(event)}</strong>
+                                                    {duration ? <span>{duration}</span> : null}
+                                                </div>
+                                                {payload ? <pre>{payload}</pre> : null}
+                                            </div>
+                                        );
+                                    })}
+                                </div>
+                            ) : null}
+                        </div>
                     </div>
                 </Panel>
             </section>

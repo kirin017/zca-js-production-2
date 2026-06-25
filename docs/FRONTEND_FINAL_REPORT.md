@@ -4,6 +4,67 @@ Current source of truth: use the latest dated section first. Older sections are 
 browser evidence has been moved to `docs/archive/frontend-qa-legacy/` so `docs/frontend-qa/` can hold only current QA
 artifacts.
 
+## UI Next AI Chat Sessions
+
+Date: 2026-06-25
+
+## Request Summary
+
+Continue integrating remaining legacy console functionality into `/ui-next`, focusing on AI chat history parity for
+the operations console.
+
+## Implementation Summary
+
+-   Added account-scoped AI chat sessions to `AiPage`, including session restore, session switching, New chat, Clear
+    chat, and Delete active session.
+-   Preserved local data compatibility by reading `zca-ui-next-ai-chat-sessions-v1`, falling back to legacy
+    `zca_chat_session_store_v1`, then migrating the previous single-history `zca-ui-next-ai-chat-v1` store.
+-   Kept the old single-history key synced with the active session so existing persisted chat history still works.
+-   Added responsive session-list styling that keeps the desktop chat workspace split and stacks sessions above the
+    chat composer on tablet/mobile.
+
+## Files Changed
+
+-   `ui-next/src/features/ai/AiPage.tsx`
+-   `ui-next/src/features/ai/AiPage.test.tsx`
+-   `ui-next/src/styles.css`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+-   `docs/frontend-qa/ui-next-ai-chat-sessions-desktop-1440.png`
+-   `docs/frontend-qa/ui-next-ai-chat-sessions-tablet-768.png`
+-   `docs/frontend-qa/ui-next-ai-chat-sessions-mobile-390.png`
+
+## Validation Status
+
+-   TDD RED verified first: `npm --prefix ui-next test -- AiPage.test.tsx` failed on the two new chat-session tests
+    because `/ui-next` had no session list or session-store restore.
+-   Targeted GREEN: `npm --prefix ui-next test -- AiPage.test.tsx` passed with 10 tests.
+-   Full UI Next tests: `npm --prefix ui-next test` passed with 31 files and 259 tests.
+-   UI Next build/typecheck: `npm --prefix ui-next run build` passed. Vite reported the existing >500 kB chunk warning.
+-   Repo build: `bun run build` passed.
+-   Repo lint: `bun run lint` passed.
+
+## Browser QA Evidence
+
+-   Route checked: `http://localhost:3324/ui-next`.
+-   Existing main server was already listening on port 3324; `GET /ui-next` returned 200.
+-   Browser QA used the real running app, seeded two local chat sessions for active account `618357667163361711`, opened
+    the AI tab, verified the active session log, switched to another session, and verified the chat log changed.
+-   Desktop 1440x900, tablet 768x1024, and mobile 390x844 rendered without horizontal overflow. Tablet and mobile stacked
+    the session list above the composer/log as intended.
+-   Playwright MCP reported one verbose Chromium message for the existing API key password field not being inside a form;
+    no page crash or functional regression was observed.
+-   Screenshot evidence:
+    -   `docs/frontend-qa/ui-next-ai-chat-sessions-desktop-1440.png`
+    -   `docs/frontend-qa/ui-next-ai-chat-sessions-tablet-768.png`
+    -   `docs/frontend-qa/ui-next-ai-chat-sessions-mobile-390.png`
+
+## Known Limitations
+
+-   Chat sessions are local browser state, matching the legacy console behavior. This slice does not add backend
+    persistence or cross-device sync.
+-   It restores AI chat history parity only; tool dataset extraction from AI tool results remains a separate legacy
+    parity slice.
+
 ## UI Next App Fallback No Old UI Link
 
 Date: 2026-06-25

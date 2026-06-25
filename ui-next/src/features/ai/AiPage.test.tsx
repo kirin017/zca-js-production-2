@@ -266,6 +266,157 @@ describe("AiPage", () => {
         expect(localStorage.getItem("zca-ui-next-ai-chat-v1") ?? "").not.toContain("Persisted answer");
     });
 
+    it("restores stored account chat sessions and switches active conversation", async () => {
+        localStorage.setItem(
+            "zca_chat_session_store_v1",
+            JSON.stringify({
+                sessionsByAccount: {
+                    bot1: [
+                        {
+                            id: "session-a",
+                            title: "Launch content plan",
+                            createdAt: "2026-06-25T08:00:00.000Z",
+                            updatedAt: "2026-06-25T08:01:00.000Z",
+                            messages: [
+                                { role: "user", content: "Plan launch posts" },
+                                { role: "assistant", content: "Draft launch answer" },
+                            ],
+                        },
+                        {
+                            id: "session-b",
+                            title: "Follow up reseller",
+                            createdAt: "2026-06-25T09:00:00.000Z",
+                            updatedAt: "2026-06-25T09:01:00.000Z",
+                            messages: [
+                                { role: "user", content: "Follow up leads" },
+                                { role: "assistant", content: "Draft follow-up answer" },
+                            ],
+                        },
+                    ],
+                },
+                activeChatSessionIds: { bot1: "session-a" },
+            }),
+        );
+
+        vi.stubGlobal(
+            "fetch",
+            vi.fn(async (input: RequestInfo | URL) => {
+                const url = String(input);
+                if (url === "/accounts") return ok([account]);
+                if (url === "/phase1/invite-source-groups") return ok([]);
+                if (url === "/ui/llm/config") {
+                    return ok({
+                        provider: "openrouter",
+                        model: "openai/gpt-oss-120b:free",
+                        baseUrl: "https://openrouter.ai/api/v1",
+                        hasKey: true,
+                        keySource: "stored",
+                        temperature: 0.2,
+                        openRouter: {},
+                    });
+                }
+                if (url.startsWith("/ui/llm/usage")) {
+                    return ok({
+                        totals: { requests: 0, failures: 0, totalTokens: 0 },
+                        today: { requests: 0, failures: 0, totalTokens: 0 },
+                        byProvider: {},
+                        recent: [],
+                    });
+                }
+                if (url === "/ui/mcp/zalo/status") return ok({});
+                return ok({});
+            }),
+        );
+
+        const user = userEvent.setup();
+        render(<App />);
+        await user.click(screen.getByRole("button", { name: "AI" }));
+
+        await screen.findByRole("heading", { name: "AI Operations" });
+        expect(screen.getByRole("button", { name: /Launch content plan/i })).toBeInTheDocument();
+        expect(screen.getByRole("button", { name: /Follow up reseller/i })).toBeInTheDocument();
+        expect(screen.getByText("Draft launch answer")).toBeInTheDocument();
+        expect(screen.queryByText("Draft follow-up answer")).not.toBeInTheDocument();
+
+        await user.click(screen.getByRole("button", { name: /Follow up reseller/i }));
+
+        expect(screen.getByText("Draft follow-up answer")).toBeInTheDocument();
+        expect(screen.queryByText("Draft launch answer")).not.toBeInTheDocument();
+        expect(localStorage.getItem("zca-ui-next-ai-chat-sessions-v1")).toContain('"activeChatSessionIds":{"bot1":"session-b"}');
+    });
+
+    it("starts a new chat session and deletes it without erasing saved sessions", async () => {
+        localStorage.setItem(
+            "zca-ui-next-ai-chat-sessions-v1",
+            JSON.stringify({
+                sessionsByAccount: {
+                    bot1: [
+                        {
+                            id: "session-a",
+                            title: "Saved campaign thread",
+                            createdAt: "2026-06-25T08:00:00.000Z",
+                            updatedAt: "2026-06-25T08:01:00.000Z",
+                            messages: [
+                                { role: "user", content: "Keep this plan" },
+                                { role: "assistant", content: "Saved answer" },
+                            ],
+                        },
+                    ],
+                },
+                activeChatSessionIds: { bot1: "session-a" },
+            }),
+        );
+        vi.spyOn(window, "confirm").mockReturnValue(true);
+
+        vi.stubGlobal(
+            "fetch",
+            vi.fn(async (input: RequestInfo | URL) => {
+                const url = String(input);
+                if (url === "/accounts") return ok([account]);
+                if (url === "/phase1/invite-source-groups") return ok([]);
+                if (url === "/ui/llm/config") {
+                    return ok({
+                        provider: "openrouter",
+                        model: "openai/gpt-oss-120b:free",
+                        baseUrl: "https://openrouter.ai/api/v1",
+                        hasKey: true,
+                        keySource: "stored",
+                        temperature: 0.2,
+                        openRouter: {},
+                    });
+                }
+                if (url.startsWith("/ui/llm/usage")) {
+                    return ok({
+                        totals: { requests: 0, failures: 0, totalTokens: 0 },
+                        today: { requests: 0, failures: 0, totalTokens: 0 },
+                        byProvider: {},
+                        recent: [],
+                    });
+                }
+                if (url === "/ui/mcp/zalo/status") return ok({});
+                return ok({});
+            }),
+        );
+
+        const user = userEvent.setup();
+        render(<App />);
+        await user.click(screen.getByRole("button", { name: "AI" }));
+
+        await screen.findByRole("heading", { name: "AI Operations" });
+        expect(screen.getByText("Saved answer")).toBeInTheDocument();
+
+        await user.click(screen.getByRole("button", { name: "New chat" }));
+
+        expect(screen.getByText("No chat run yet.")).toBeInTheDocument();
+        expect(screen.getByRole("button", { name: /Saved campaign thread/i })).toBeInTheDocument();
+        expect(screen.queryByText("Saved answer")).not.toBeInTheDocument();
+
+        await user.click(screen.getByRole("button", { name: "Delete active session" }));
+
+        expect(screen.getByText("Saved answer")).toBeInTheDocument();
+        expect(localStorage.getItem("zca-ui-next-ai-chat-sessions-v1")).toContain("Saved campaign thread");
+    });
+
     it("loads and saves OpenRouter advanced routing config", async () => {
         const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
             const url = String(input);

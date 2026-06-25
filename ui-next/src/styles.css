@@ -2740,6 +2740,68 @@ textarea {
     overflow: auto;
 }
 
+.ai-chat-workspace {
+    display: grid;
+    grid-template-columns: minmax(220px, 0.36fr) minmax(0, 1fr);
+    gap: 14px;
+    align-items: start;
+}
+
+.ai-chat-sessions {
+    display: grid;
+    min-width: 0;
+    gap: 10px;
+}
+
+.ai-chat-session-list {
+    display: grid;
+    max-height: 360px;
+    gap: 8px;
+    overflow: auto;
+}
+
+.ai-chat-session-item {
+    display: grid;
+    width: 100%;
+    min-width: 0;
+    gap: 4px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.03);
+    padding: 10px;
+    color: var(--text);
+    text-align: left;
+    cursor: pointer;
+}
+
+.ai-chat-session-item:hover,
+.ai-chat-session-item:focus-visible {
+    border-color: rgba(99, 102, 241, 0.55);
+    outline: none;
+}
+
+.ai-chat-session-item.active {
+    border-color: rgba(45, 212, 191, 0.48);
+    background: rgba(45, 212, 191, 0.08);
+}
+
+.ai-chat-session-item strong,
+.ai-chat-session-item span {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.ai-chat-session-item strong {
+    font-size: 13px;
+}
+
+.ai-chat-session-item span {
+    color: var(--muted);
+    font-size: 12px;
+}
+
 .ai-chat-message,
 .ai-empty-state {
     border: 1px solid var(--border);
@@ -4062,6 +4124,14 @@ textarea {
 
     .ai-mcp-session-card .ui-button {
         width: 100%;
+    }
+
+    .ai-chat-workspace {
+        grid-template-columns: 1fr;
+    }
+
+    .ai-chat-session-list {
+        max-height: 220px;
     }
 }
 
