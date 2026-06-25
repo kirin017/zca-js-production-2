@@ -3602,11 +3602,44 @@ textarea {
     outline: none;
 }
 
+.tools-method-status-filter {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+}
+
+.tools-method-status-filter button {
+    min-height: 32px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.03);
+    color: var(--muted);
+    padding: 6px 10px;
+    font: inherit;
+    font-size: 12px;
+    cursor: pointer;
+}
+
+.tools-method-status-filter button:hover,
+.tools-method-status-filter button.active {
+    border-color: var(--primary);
+    color: var(--text);
+}
+
+.tools-method-status-filter button.active {
+    background: rgba(56, 189, 248, 0.12);
+}
+
 .tools-method-list {
     display: grid;
     max-height: 520px;
     gap: 8px;
     overflow: auto;
+}
+
+.tools-method-empty {
+    min-height: 96px;
 }
 
 .tools-method-row {

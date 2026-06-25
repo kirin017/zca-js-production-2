@@ -129,6 +129,91 @@ describe("ToolsPage", () => {
         expect(fetchMock.mock.calls.some(([, init]) => init?.method && init.method !== "GET")).toBe(false);
     });
 
+    it("filters API methods by saved probe status without posting on filter changes", async () => {
+        const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+            const url = String(input);
+            if (url === "/accounts") return ok([account]);
+            if (url === "/openapi.json") return raw(openApi);
+            if (url === "/method-status") {
+                return ok({
+                    getOwnId: { status: "ok" },
+                    getAllGroups: { status: "error", error: "Permission denied" },
+                    sendMessage: { status: "unknown" },
+                });
+            }
+            if (url === "/ui/mcp/status") return ok({ bot1: { connected: false, toolCount: 0 } });
+            if (url === "/ui/mcp/payos/status") return ok({ connected: false, toolCount: 0 });
+            if (url === "/payos/config") return ok({ enabled: false });
+            if (url === "/payos/payments") return ok({ enabled: false, items: [] });
+            if (url === "/healthz") return raw({ ok: true, runtimeMode: "local", checks: {} });
+            if (url === "/readyz") return raw({ ready: true, runtimeMode: "local", checks: {} });
+            if (init?.method && init.method !== "GET") {
+                throw new Error(`Method status filters must stay read-only: ${url}`);
+            }
+            return ok([]);
+        });
+        vi.stubGlobal("fetch", fetchMock);
+
+        const user = userEvent.setup();
+        render(<App />);
+
+        await user.click(screen.getByRole("button", { name: "API/Công cụ" }));
+
+        const methodList = await screen.findByLabelText("API methods");
+        expect(within(methodList).getByText("getOwnId")).toBeInTheDocument();
+        expect(within(methodList).getByText("getAllGroups")).toBeInTheDocument();
+        expect(within(methodList).getByText("sendMessage")).toBeInTheDocument();
+
+        await user.click(screen.getByRole("button", { name: "Errors" }));
+        expect(within(methodList).queryByText("getOwnId")).not.toBeInTheDocument();
+        expect(within(methodList).getByText("getAllGroups")).toBeInTheDocument();
+        expect(within(methodList).queryByText("sendMessage")).not.toBeInTheDocument();
+
+        await user.click(screen.getByRole("button", { name: "Needs probe" }));
+        expect(within(methodList).queryByText("getOwnId")).not.toBeInTheDocument();
+        expect(within(methodList).queryByText("getAllGroups")).not.toBeInTheDocument();
+        expect(within(methodList).getByText("sendMessage")).toBeInTheDocument();
+
+        await user.click(screen.getByRole("button", { name: "OK" }));
+        expect(within(methodList).getByText("getOwnId")).toBeInTheDocument();
+        expect(within(methodList).queryByText("getAllGroups")).not.toBeInTheDocument();
+        expect(within(methodList).queryByText("sendMessage")).not.toBeInTheDocument();
+
+        expect(fetchMock.mock.calls.some(([, init]) => init?.method && init.method !== "GET")).toBe(false);
+    });
+
+    it("shows an empty state when a method status filter has no matches", async () => {
+        const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+            const url = String(input);
+            if (url === "/accounts") return ok([account]);
+            if (url === "/openapi.json") return raw(openApi);
+            if (url === "/method-status") {
+                return ok({
+                    getOwnId: { status: "ok" },
+                    getAllGroups: { status: "ok" },
+                    sendMessage: { status: "ok" },
+                });
+            }
+            if (url === "/ui/mcp/status") return ok({ bot1: { connected: false, toolCount: 0 } });
+            if (url === "/ui/mcp/payos/status") return ok({ connected: false, toolCount: 0 });
+            if (url === "/payos/config") return ok({ enabled: false });
+            if (url === "/payos/payments") return ok({ enabled: false, items: [] });
+            if (url === "/healthz") return raw({ ok: true, runtimeMode: "local", checks: {} });
+            if (url === "/readyz") return raw({ ready: true, runtimeMode: "local", checks: {} });
+            return ok([]);
+        });
+        vi.stubGlobal("fetch", fetchMock);
+
+        const user = userEvent.setup();
+        render(<App />);
+
+        await user.click(screen.getByRole("button", { name: "API/Công cụ" }));
+        await screen.findByLabelText("API methods");
+        await user.click(screen.getByRole("button", { name: "Errors" }));
+
+        expect(await screen.findByText("No methods match the current filters.")).toBeInTheDocument();
+    });
+
     it("runs a read-only method probe and requires explicit confirmation for write methods", async () => {
         const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
             const url = String(input);

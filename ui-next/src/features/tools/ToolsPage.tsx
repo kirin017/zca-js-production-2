@@ -129,6 +129,8 @@ type LastProbeResult = {
     response: unknown;
 };
 
+type MethodStatusFilter = "all" | "ok" | "error" | "needs_probe";
+
 type DatasetTableData = {
     columns: string[];
     rows: ToolDatasetRow[];
@@ -143,6 +145,13 @@ function statusTone(status?: string) {
     if (status === "error") return "danger";
     if (status === "probing") return "info";
     return "neutral";
+}
+
+function methodMatchesStatusFilter(status: string | undefined, filter: MethodStatusFilter) {
+    if (filter === "all") return true;
+    if (filter === "ok") return status === "ok";
+    if (filter === "error") return status === "error";
+    return status === "args" || status === "unknown" || !status;
 }
 
 function safeJson(value: unknown) {
@@ -646,6 +655,7 @@ export function ToolsPage() {
     const [serverStatusError, setServerStatusError] = useState<string | undefined>();
     const [selectedMethod, setSelectedMethod] = useState("getOwnId");
     const [methodSearch, setMethodSearch] = useState("");
+    const [methodStatusFilter, setMethodStatusFilter] = useState<MethodStatusFilter>("all");
     const [toolSearch, setToolSearch] = useState("");
     const [argsText, setArgsText] = useState("[]");
     const [writeConfirmation, setWriteConfirmation] = useState("");
@@ -716,9 +726,11 @@ export function ToolsPage() {
 
     const filteredMethods = useMemo(() => {
         const query = methodSearch.trim().toLowerCase();
-        if (!query) return methods;
-        return methods.filter((method) => method.toLowerCase().includes(query));
-    }, [methodSearch, methods]);
+        return methods.filter((method) => {
+            if (query && !method.toLowerCase().includes(query)) return false;
+            return methodMatchesStatusFilter(methodStatus[method]?.status, methodStatusFilter);
+        });
+    }, [methodSearch, methodStatus, methodStatusFilter, methods]);
 
     const bulkProbeMethods = useMemo(() => methods.filter(isBulkProbeableMethod), [methods]);
 
@@ -1569,24 +1581,65 @@ export function ToolsPage() {
                                 <input value={methodSearch} onChange={(event) => setMethodSearch(event.target.value)} />
                             </span>
                         </label>
+                        <div className="tools-method-status-filter" role="group" aria-label="Method status filter">
+                            <button
+                                type="button"
+                                aria-pressed={methodStatusFilter === "all"}
+                                className={methodStatusFilter === "all" ? "active" : ""}
+                                onClick={() => setMethodStatusFilter("all")}
+                            >
+                                All
+                            </button>
+                            <button
+                                type="button"
+                                aria-pressed={methodStatusFilter === "ok"}
+                                className={methodStatusFilter === "ok" ? "active" : ""}
+                                onClick={() => setMethodStatusFilter("ok")}
+                            >
+                                OK
+                            </button>
+                            <button
+                                type="button"
+                                aria-pressed={methodStatusFilter === "error"}
+                                className={methodStatusFilter === "error" ? "active" : ""}
+                                onClick={() => setMethodStatusFilter("error")}
+                            >
+                                Errors
+                            </button>
+                            <button
+                                type="button"
+                                aria-pressed={methodStatusFilter === "needs_probe"}
+                                className={methodStatusFilter === "needs_probe" ? "active" : ""}
+                                onClick={() => setMethodStatusFilter("needs_probe")}
+                            >
+                                Needs probe
+                            </button>
+                        </div>
                         <div className="tools-method-list" aria-label="API methods">
-                            {filteredMethods.map((method) => {
-                                const status = methodStatus[method]?.status ?? "unknown";
-                                return (
-                                    <button
-                                        key={method}
-                                        type="button"
-                                        className={`tools-method-row ${method === selectedMethod ? "active" : ""}`}
-                                        onClick={() => setSelectedMethod(method)}
-                                    >
-                                        <span>
-                                            <Braces size={15} aria-hidden="true" />
-                                            <strong>{method}</strong>
-                                        </span>
-                                        <Badge tone={statusTone(status)}>{status}</Badge>
-                                    </button>
-                                );
-                            })}
+                            {filteredMethods.length ? (
+                                filteredMethods.map((method) => {
+                                    const status = methodStatus[method]?.status ?? "unknown";
+                                    return (
+                                        <button
+                                            key={method}
+                                            type="button"
+                                            className={`tools-method-row ${method === selectedMethod ? "active" : ""}`}
+                                            onClick={() => setSelectedMethod(method)}
+                                        >
+                                            <span>
+                                                <Braces size={15} aria-hidden="true" />
+                                                <strong>{method}</strong>
+                                            </span>
+                                            <Badge tone={statusTone(status)}>{status}</Badge>
+                                        </button>
+                                    );
+                                })
+                            ) : (
+                                <div className="events-empty-state tools-method-empty">
+                                    <Search size={18} aria-hidden="true" />
+                                    <span>No methods match the current filters.</span>
+                                </div>
+                            )}
                         </div>
                     </div>
                 </Panel>

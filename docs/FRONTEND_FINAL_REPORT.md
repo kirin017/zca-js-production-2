@@ -11566,3 +11566,55 @@ Commands run and results:
 Known limitations:
 
 -   This card is observational only. It does not attempt recovery when a readiness check fails.
+
+## UI-Next Tools Method Status Filter
+
+Date: 2026-06-25
+
+Summary of changes:
+
+-   Restored the legacy API method status filter in UI-next Tools.
+-   Added client-side filters for `All`, `OK`, `Errors`, and `Needs probe`.
+-   Added an empty state when the current method filters have no matches.
+-   Kept status filter changes read-only; changing filters does not call probe, save, MCP, or write endpoints.
+
+Files changed:
+
+-   `ui-next/src/features/tools/ToolsPage.tsx`
+-   `ui-next/src/features/tools/ToolsPage.test.tsx`
+-   `ui-next/src/styles.css`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+
+Routes and states checked:
+
+-   `GET http://localhost:3324/ui-next`: 200.
+-   Active server after QA: port `3324`, PID `20468`.
+-   Opened API/Công cụ and exercised `All`, `Errors`, `Needs probe`, and `OK` filters.
+-   Empty state was verified in browser with an unmatched method search; mocked tests cover status-filter no-match cases.
+
+Browser QA status:
+
+-   Desktop 1440x900: no console errors, no write requests, no horizontal overflow; empty state rendered.
+-   Tablet 768x1024: no console errors, no write requests, no horizontal overflow.
+-   Mobile 390x844: no console errors, no write requests, no horizontal overflow.
+-   Screenshots:
+    -   `docs/frontend-qa/ui-next-tools-method-status-filter-desktop-1440.png`
+    -   `docs/frontend-qa/ui-next-tools-method-status-filter-tablet-768.png`
+    -   `docs/frontend-qa/ui-next-tools-method-status-filter-mobile-390.png`
+
+Commands run and results:
+
+-   `npm --prefix ui-next test -- --run src/features/tools/ToolsPage.test.tsx -t "filters API methods"`: failed first for
+    missing filter buttons, then passed after implementation.
+-   `npm --prefix ui-next test -- --run src/features/tools/ToolsPage.test.tsx -t "empty state"`: failed first for
+    missing empty state, then passed after implementation.
+-   `npm --prefix ui-next test -- --run src/features/tools/ToolsPage.test.tsx src/features/tools/toolsApi.test.ts`:
+    passed, 43 tests.
+-   `npm --prefix ui-next test`: passed, 36 files / 322 tests.
+-   `npm --prefix ui-next run build`: passed; existing Vite chunk-size warning remains.
+-   `bun run lint`: passed.
+-   `bun run build`: passed.
+
+Known limitations:
+
+-   The filter uses the saved `/method-status` values. It does not probe methods by itself.
