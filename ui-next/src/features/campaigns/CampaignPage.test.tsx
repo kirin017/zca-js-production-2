@@ -477,6 +477,51 @@ describe("CampaignPage", () => {
         expect(fetchMock).not.toHaveBeenCalledWith(expect.stringContaining("/run-next"), expect.anything());
     });
 
+    it("loads account suggestions for phone lead and group setup without starting work", async () => {
+        const phase1Accounts = [
+            { account_id: "bot_1", display_name: "Mai Linh", role: "scan", status: "active" },
+            { account_id: "bot_2", display_name: "Bao An", role: "friend", status: "warming" },
+        ];
+        const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+            const url = String(input);
+            if (url === "/phase1/dashboard") return ok({});
+            if (url === "/phase1/phone-leads") return ok([]);
+            if (url === "/phase1/group-candidates") return ok([]);
+            if (url === "/phase1/group-candidates/progress") return ok({ total_groups: 0, member_rows: 0 });
+            if (url === "/phase1/accounts") return ok(phase1Accounts);
+            if (init?.method && init.method !== "GET") {
+                throw new Error(`Opening setup screens must not write: ${url}`);
+            }
+            return ok([]);
+        });
+        vi.stubGlobal("fetch", fetchMock);
+
+        const user = userEvent.setup();
+        const { container } = render(<CampaignPage />);
+
+        await user.click(screen.getByRole("button", { name: /Khách SĐT/i }));
+        expect(await screen.findByRole("heading", { name: "Khách SĐT" })).toBeInTheDocument();
+        expect(await screen.findByText("2 account sẵn sàng chọn")).toBeInTheDocument();
+        expect(screen.getByLabelText("Tài khoản dò Zalo")).toHaveAttribute("list", "campaign-account-options");
+        let options = Array.from(container.querySelectorAll<HTMLOptionElement>("#campaign-account-options option"));
+        expect(options.map((option) => [option.value, option.label])).toEqual([
+            ["bot_1", "Mai Linh - bot_1 - scan - active"],
+            ["bot_2", "Bao An - bot_2 - friend - warming"],
+        ]);
+
+        await user.click(screen.getByRole("button", { name: /Nhóm.*Nhập link/i }));
+        expect(await screen.findByRole("heading", { name: "Nhóm" })).toBeInTheDocument();
+        expect(await screen.findByText("2 account sẵn sàng chọn")).toBeInTheDocument();
+        expect(screen.getByLabelText("Tài khoản kiểm tra")).toHaveAttribute("list", "campaign-account-options");
+        options = Array.from(container.querySelectorAll<HTMLOptionElement>("#campaign-account-options option"));
+        expect(options.map((option) => [option.value, option.label])).toEqual([
+            ["bot_1", "Mai Linh - bot_1 - scan - active"],
+            ["bot_2", "Bao An - bot_2 - friend - warming"],
+        ]);
+        expect(fetchMock).toHaveBeenCalledWith("/phase1/accounts", expect.objectContaining({ method: "GET" }));
+        expect(fetchMock.mock.calls.some(([, init]) => init?.method && init.method !== "GET")).toBe(false);
+    });
+
     it("previews and queues group invite actions without running them", async () => {
         const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
             const url = String(input);

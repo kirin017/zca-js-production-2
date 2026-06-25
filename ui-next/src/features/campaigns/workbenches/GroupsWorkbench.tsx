@@ -8,6 +8,7 @@ import type {
     GroupMember,
     GroupMemberGenderEnrichResult,
     GroupScanProgress,
+    Phase1Account,
     QueueWorkbenchFilters,
 } from "../campaignTypes";
 
@@ -105,9 +106,15 @@ type GroupCandidateInspectResultShape = {
     status?: string;
 };
 
+function accountOptionLabel(account: Phase1Account) {
+    return [account.display_name, account.account_id, account.role, account.status].filter(Boolean).join(" - ");
+}
+
 export function GroupsWorkbench({ onOpenQueueReview }: GroupsWorkbenchProps) {
     const [linksText, setLinksText] = useState("");
     const [accountId, setAccountId] = useState("");
+    const [accountSuggestions, setAccountSuggestions] = useState<Phase1Account[]>([]);
+    const [accountListMessage, setAccountListMessage] = useState("Đang tải account...");
     const [campaignId, setCampaignId] = useState("");
     const [sourceId, setSourceId] = useState("");
     const [keywordsText, setKeywordsText] = useState("");
@@ -162,8 +169,23 @@ export function GroupsWorkbench({ onOpenQueueReview }: GroupsWorkbenchProps) {
         }
     }
 
+    async function loadAccounts() {
+        try {
+            const nextAccounts = await campaignApi.phase1Accounts();
+            const safeAccounts = Array.isArray(nextAccounts) ? nextAccounts : [];
+            setAccountSuggestions(safeAccounts);
+            setAccountListMessage(
+                safeAccounts.length ? `${safeAccounts.length} account sẵn sàng chọn` : "Chưa có account để gợi ý",
+            );
+        } catch (error) {
+            setAccountSuggestions([]);
+            setAccountListMessage(`Không tải được account: ${errorMessage(error)}`);
+        }
+    }
+
     useEffect(() => {
         void loadGroups();
+        void loadAccounts();
     }, []);
 
     async function importGroups() {
@@ -390,6 +412,15 @@ export function GroupsWorkbench({ onOpenQueueReview }: GroupsWorkbenchProps) {
         <section className="workbench-grid">
             <Panel title="Nhóm" description="Nhập link nhóm nguồn, queue kiểm tra hoặc chạy workflow quét khi cần.">
                 <div className="form-stack">
+                    <datalist id="campaign-account-options">
+                        {accountSuggestions.map((account) => (
+                            <option
+                                key={account.account_id}
+                                value={account.account_id}
+                                label={accountOptionLabel(account)}
+                            />
+                        ))}
+                    </datalist>
                     <label>
                         Link nhóm
                         <textarea
@@ -403,6 +434,7 @@ export function GroupsWorkbench({ onOpenQueueReview }: GroupsWorkbenchProps) {
                         <label>
                             Tài khoản kiểm tra
                             <input
+                                list="campaign-account-options"
                                 value={accountId}
                                 onChange={(event) => setAccountId(event.target.value)}
                                 placeholder="bot_1"
@@ -449,6 +481,7 @@ export function GroupsWorkbench({ onOpenQueueReview }: GroupsWorkbenchProps) {
                             />
                         </label>
                     </div>
+                    <Badge tone={accountSuggestions.length ? "success" : "neutral"}>{accountListMessage}</Badge>
                     <div className="button-row">
                         <Button icon={<UploadCloud size={16} />} onClick={() => void importGroups()} disabled={busy}>
                             Nhập link nhóm

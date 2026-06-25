@@ -3,7 +3,7 @@ import { Eye, ListChecks, Play, RefreshCw, SearchCheck, UploadCloud } from "luci
 import { ApiError } from "../../../shared/api/client";
 import { Badge, Button, Panel, TableWrap } from "../../../shared/ui";
 import { campaignApi } from "../campaignApi";
-import type { PhoneLead, QueueWorkbenchFilters } from "../campaignTypes";
+import type { Phase1Account, PhoneLead, QueueWorkbenchFilters } from "../campaignTypes";
 
 type PhoneLeadsWorkbenchProps = {
     onOpenQueueReview?: (filters: QueueWorkbenchFilters) => void;
@@ -49,9 +49,15 @@ function leadHaystack(lead: PhoneLead) {
         .join(" ");
 }
 
+function accountOptionLabel(account: Phase1Account) {
+    return [account.display_name, account.account_id, account.role, account.status].filter(Boolean).join(" - ");
+}
+
 export function PhoneLeadsWorkbench({ onOpenQueueReview }: PhoneLeadsWorkbenchProps) {
     const [phonesText, setPhonesText] = useState("");
     const [accountId, setAccountId] = useState("");
+    const [accountSuggestions, setAccountSuggestions] = useState<Phase1Account[]>([]);
+    const [accountListMessage, setAccountListMessage] = useState("Đang tải account...");
     const [sourceId, setSourceId] = useState("");
     const [campaignId, setCampaignId] = useState("");
     const [segment, setSegment] = useState("");
@@ -76,8 +82,23 @@ export function PhoneLeadsWorkbench({ onOpenQueueReview }: PhoneLeadsWorkbenchPr
         }
     }
 
+    async function loadAccounts() {
+        try {
+            const nextAccounts = await campaignApi.phase1Accounts();
+            const safeAccounts = Array.isArray(nextAccounts) ? nextAccounts : [];
+            setAccountSuggestions(safeAccounts);
+            setAccountListMessage(
+                safeAccounts.length ? `${safeAccounts.length} account sẵn sàng chọn` : "Chưa có account để gợi ý",
+            );
+        } catch (error) {
+            setAccountSuggestions([]);
+            setAccountListMessage(`Không tải được account: ${errorMessage(error)}`);
+        }
+    }
+
     useEffect(() => {
         void loadLeads();
+        void loadAccounts();
     }, []);
 
     async function importPhones() {
@@ -217,6 +238,15 @@ export function PhoneLeadsWorkbench({ onOpenQueueReview }: PhoneLeadsWorkbenchPr
         <section className="workbench-grid">
             <Panel title="Khách SĐT" description="Nhập số điện thoại, phân khúc và queue dò Zalo để team kiểm trước.">
                 <div className="form-stack">
+                    <datalist id="campaign-account-options">
+                        {accountSuggestions.map((account) => (
+                            <option
+                                key={account.account_id}
+                                value={account.account_id}
+                                label={accountOptionLabel(account)}
+                            />
+                        ))}
+                    </datalist>
                     <label>
                         Số điện thoại
                         <textarea
@@ -233,6 +263,7 @@ export function PhoneLeadsWorkbench({ onOpenQueueReview }: PhoneLeadsWorkbenchPr
                         <label>
                             Tài khoản dò Zalo
                             <input
+                                list="campaign-account-options"
                                 value={accountId}
                                 onChange={(event) => {
                                     setAccountId(event.target.value);
@@ -286,6 +317,7 @@ export function PhoneLeadsWorkbench({ onOpenQueueReview }: PhoneLeadsWorkbenchPr
                             />
                         </label>
                     </div>
+                    <Badge tone={accountSuggestions.length ? "success" : "neutral"}>{accountListMessage}</Badge>
                     <div className="button-row">
                         <Button icon={<UploadCloud size={16} />} onClick={() => void importPhones()} disabled={busy}>
                             Nhập SĐT

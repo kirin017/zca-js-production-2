@@ -10172,3 +10172,62 @@ Commands run and results:
 Known limitations:
 
 -   Native `datalist` option rendering varies by browser, but both fields remain labelled and accept manual account IDs.
+
+## UI-Next Phone/Group Account Suggestions
+
+Date: 2026-06-25
+
+Summary of changes:
+
+-   Added Phase 1 account suggestions to Campaign > `Khách SĐT`.
+-   Added the same account suggestions to Campaign > `Nhóm`.
+-   Kept both account fields as free-text inputs so operators can still use an ad hoc account ID when needed.
+-   Verified opening the setup screens stays read-only and does not start phone resolving, group inspection, scanning,
+    gender enrichment, or queue execution.
+
+Files changed:
+
+-   `ui-next/src/features/campaigns/CampaignPage.test.tsx`
+-   `ui-next/src/features/campaigns/workbenches/PhoneLeadsWorkbench.tsx`
+-   `ui-next/src/features/campaigns/workbenches/GroupsWorkbench.tsx`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+
+Routes and states checked:
+
+-   `GET http://localhost:3324/ui-next`: 200.
+-   Active server after QA: port `3324`, PID `20468`.
+-   Browser QA route-mocked `/phase1/dashboard`, `/phase1/accounts`, `/phase1/phone-leads`,
+    `/phase1/group-candidates`, and `/phase1/group-candidates/progress`.
+
+Browser QA status:
+
+-   Opened Campaign > `Khách SĐT` and verified `Tài khoản dò Zalo` references `campaign-account-options`.
+-   Opened Campaign > `Nhóm` and verified `Tài khoản kiểm tra` references `campaign-account-options`.
+-   Verified the datalist contained `bot_1` / `bot_2` with display name, role, and status labels in both screens.
+-   Verified opening these screens sent 0 write requests.
+-   Console errors: 0.
+-   Viewport overflow checks:
+    -   Desktop 1440x900: document scroll width `1425`, client width `1425`.
+    -   Tablet 768x1024: document scroll width `753`, client width `753`.
+    -   Mobile 390x844: document scroll width `375`, client width `375`.
+-   Screenshots:
+    -   `docs/frontend-qa/ui-next-phone-leads-account-suggestions-desktop-1440.png`
+    -   `docs/frontend-qa/ui-next-phone-leads-account-suggestions-tablet-768.png`
+    -   `docs/frontend-qa/ui-next-phone-leads-account-suggestions-mobile-390.png`
+    -   `docs/frontend-qa/ui-next-groups-account-suggestions-desktop-1440.png`
+    -   `docs/frontend-qa/ui-next-groups-account-suggestions-tablet-768.png`
+    -   `docs/frontend-qa/ui-next-groups-account-suggestions-mobile-390.png`
+
+Commands run and results:
+
+-   `npm --prefix ui-next test -- CampaignPage.test.tsx -t "loads account suggestions for phone lead and group setup"`:
+    failed first for missing account loading/datalist, then passed after implementation.
+-   `npm --prefix ui-next test -- CampaignPage.test.tsx`: passed, 21 tests.
+-   `npm --prefix ui-next test`: passed, 32 files / 282 tests.
+-   `npm --prefix ui-next run build`: passed; existing Vite chunk-size warning remains.
+-   `bun run build`: passed.
+-   `bun run lint`: passed.
+
+Known limitations:
+
+-   Native `datalist` option rendering varies by browser, but both fields remain labelled and accept manual account IDs.
