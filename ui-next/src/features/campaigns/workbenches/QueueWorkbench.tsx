@@ -106,6 +106,10 @@ function isEditableAction(item: ActionQueueItem) {
     return item.status === "queued" || item.status === "approved";
 }
 
+function isRetryAction(item: ActionQueueItem | undefined) {
+    return item?.status === "failed" || item?.status === "blocked";
+}
+
 function isStaleRunningAction(item: ActionQueueItem) {
     if (item.status !== "running" || !item.started_at) return false;
     const startedAt = new Date(item.started_at).getTime();
@@ -278,8 +282,9 @@ export function QueueWorkbench({ initialFilters = {} }: QueueWorkbenchProps) {
     async function runAction(actionId: string) {
         const nextRun: PendingRun = { mode: "action", actionId };
         if (!isSamePendingRun(pendingRun, nextRun)) {
+            const runVerb = isRetryAction(items.find((item) => item.action_id === actionId)) ? "chạy lại" : "chạy";
             setPendingRun(nextRun);
-            setMessage(`Xác nhận chạy ${actionId}. Bấm Xác nhận chạy ${actionId} để chạy thật.`);
+            setMessage(`Xác nhận ${runVerb} ${actionId}. Bấm Xác nhận ${runVerb} ${actionId} để chạy thật.`);
             return;
         }
         try {
@@ -893,6 +898,11 @@ export function QueueWorkbench({ initialFilters = {} }: QueueWorkbenchProps) {
                                 const pendingActionRun =
                                     pendingRun?.mode === "action" && pendingRun.actionId === item.action_id;
                                 const issueHints = queueIssueHints(item);
+                                const runActionLabel = pendingActionRun
+                                    ? `Xác nhận ${isRetryAction(item) ? "chạy lại" : "chạy"}`
+                                    : isRetryAction(item)
+                                        ? "Chạy lại"
+                                        : "Chạy";
                                 return (
                                     <tr key={item.action_id} className={queueRowClassName(item)}>
                                         <td>
@@ -951,9 +961,9 @@ export function QueueWorkbench({ initialFilters = {} }: QueueWorkbenchProps) {
                                                     className="compact-button"
                                                     icon={<Play size={14} aria-hidden="true" />}
                                                     onClick={() => void runAction(item.action_id)}
-                                                    aria-label={`${pendingActionRun ? "Xác nhận chạy" : "Chạy"} ${item.action_id}`}
+                                                    aria-label={`${runActionLabel} ${item.action_id}`}
                                                 >
-                                                    {pendingActionRun ? "Xác nhận chạy" : "Chạy"}
+                                                    {runActionLabel}
                                                 </Button>
                                                 <Button
                                                     className="compact-button"

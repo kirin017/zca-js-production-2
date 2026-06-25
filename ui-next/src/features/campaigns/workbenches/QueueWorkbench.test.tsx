@@ -338,6 +338,36 @@ describe("QueueWorkbench", () => {
         expect(fetchMock.mock.calls.some(([, init]) => init?.method && init.method !== "GET")).toBe(false);
     });
 
+    it("labels failed and blocked action runs as retries before explicit confirmation", async () => {
+        const issueItems = [
+            ...queueItems,
+            {
+                ...queueItems[2],
+                action_id: "act_blocked",
+                status: "blocked",
+                error: "Account temporarily blocked",
+            },
+        ] as const;
+        const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+            const url = String(input);
+            if (url === "/phase1/action-queue") return ok(issueItems);
+            if (url === "/phase1/action-queue/run-next") return ok({ action_id: "act_failed" });
+            return ok({});
+        });
+        vi.stubGlobal("fetch", fetchMock);
+
+        const user = userEvent.setup();
+        render(<QueueWorkbench />);
+
+        const failedRow = (await screen.findByText("act_failed")).closest("tr");
+        expect(failedRow).toBeTruthy();
+
+        await user.click(within(failedRow as HTMLElement).getByRole("button", { name: /Chạy lại act_failed/i }));
+
+        expect(fetchMock.mock.calls.filter(([input]) => String(input) === "/phase1/action-queue/run-next")).toHaveLength(0);
+        expect(screen.getByText(/Xác nhận chạy lại act_failed/i)).toBeInTheDocument();
+    });
+
     it("filters queue items, bulk-approves selected queued actions, and opens JSON detail", async () => {
         const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
             const url = String(input);

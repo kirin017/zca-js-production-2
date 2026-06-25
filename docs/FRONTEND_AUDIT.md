@@ -3,6 +3,25 @@
 This file satisfies the local frontend audit skill requirement. Current guidance is kept in this file and
 `docs/DESIGN_SYSTEM_NOTES.md`; superseded frontend reports were moved to `docs/archive/legacy-reports/`.
 
+## UI Next Queue Retry Label Addendum
+
+Date: 2026-06-25
+
+Requested scope: align failed/blocked row execution copy with legacy queue retry language.
+
+Current state:
+
+-   Legacy `/ui` labels failed/blocked row execution as `Chạy lại`.
+-   `/ui-next` previously used the generic `Chạy` label for all statuses, which makes retry rows look like first-run
+    actions.
+-   The first click must still only ask for explicit confirmation and must not call `run-next`.
+
+Implementation direction:
+
+-   Detect failed/blocked actions as retry actions.
+-   Render `Chạy lại` and `Xác nhận chạy lại` for retry rows while keeping normal rows as `Chạy`/`Xác nhận chạy`.
+-   Verify first-click retry confirmation remains read-only and browser QA produces no write calls.
+
 ## UI Next Queue Issue KPI Filter Addendum
 
 Date: 2026-06-25

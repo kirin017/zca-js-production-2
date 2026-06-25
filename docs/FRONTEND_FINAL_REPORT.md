@@ -4,6 +4,65 @@ Current source of truth: use the latest dated section first. Older sections are 
 browser evidence has been moved to `docs/archive/frontend-qa-legacy/` so `docs/frontend-qa/` can hold only current QA
 artifacts.
 
+## UI Next Queue Retry Label
+
+Date: 2026-06-25
+
+## Request Summary
+
+Align Queue Workbench failed/blocked action copy with legacy retry wording.
+
+## Implementation Summary
+
+-   Added retry-action detection for `failed` and `blocked` rows.
+-   Rendered retry rows as `Chạy lại` and pending retry confirmation as `Xác nhận chạy lại`.
+-   Kept normal action rows on the existing `Chạy` and `Xác nhận chạy` copy.
+-   Preserved the two-step safety flow; the first retry click does not call `run-next`.
+
+## Files Changed
+
+-   `ui-next/src/features/campaigns/workbenches/QueueWorkbench.tsx`
+-   `ui-next/src/features/campaigns/workbenches/QueueWorkbench.test.tsx`
+-   `docs/FRONTEND_AUDIT.md`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+-   `docs/frontend-qa/ui-next-queue-retry-label-desktop-1440.png`
+-   `docs/frontend-qa/ui-next-queue-retry-label-tablet-768.png`
+-   `docs/frontend-qa/ui-next-queue-retry-label-mobile-390.png`
+
+## Validation Status
+
+-   TDD RED verified first:
+    `npm --prefix ui-next test -- --run src/features/campaigns/workbenches/QueueWorkbench.test.tsx -t "labels failed and blocked"`
+    failed because the failed row button was still labeled `Chạy act_failed`.
+-   Targeted GREEN: the same focused command passed.
+-   Queue Workbench suite: `npm --prefix ui-next test -- --run src/features/campaigns/workbenches/QueueWorkbench.test.tsx`
+    passed with 15 tests.
+-   Full UI Next tests: `npm --prefix ui-next test -- --run` passed with 36 files and 331 tests.
+-   UI Next build/typecheck: `npm --prefix ui-next run build` passed. Vite reported the existing >500 kB chunk warning.
+-   Repo lint: `bun run lint` passed.
+-   Repo typecheck: `bun run build:esm` passed.
+-   Repo build: `bun run build` passed.
+
+## Browser QA Evidence
+
+-   Route checked: `http://localhost:3324/ui-next`.
+-   Browser QA used cached Playwright with mocked read-only Phase 1 routes for `/phase1/dashboard`,
+    `/phase1/action-queue`, `/phase1/action-queue/stats`, and `/phase1/accounts`.
+-   The QA script selected Campaign > `Hàng đợi/Kiểm lỗi`, verified the failed row button text was `Chạy lại`, clicked
+    it once, verified it changed to `Xác nhận chạy lại`, and confirmed no write call occurred.
+-   Browser QA failed on any POST, PUT, PATCH, or DELETE to `/phase1/*`.
+-   Desktop 1440x900, tablet 768x1024, and mobile 390x844 rendered without page-level horizontal overflow.
+-   Console errors and page errors were empty during the clean Playwright QA run.
+-   Screenshot evidence:
+    -   `docs/frontend-qa/ui-next-queue-retry-label-desktop-1440.png`
+    -   `docs/frontend-qa/ui-next-queue-retry-label-tablet-768.png`
+    -   `docs/frontend-qa/ui-next-queue-retry-label-mobile-390.png`
+
+## Known Limitations
+
+-   This slice changes operator-facing retry copy only; actual retry execution remains the existing explicit second-click
+    run-next flow.
+
 ## UI Next Queue Issue KPI Filter
 
 Date: 2026-06-25
