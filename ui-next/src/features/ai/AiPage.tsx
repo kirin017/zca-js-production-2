@@ -42,6 +42,16 @@ type ChatSessionStore = {
     activeChatSessionIds: Record<string, string>;
 };
 
+type ChatRunSummary = {
+    promptTokens?: number;
+    completionTokens?: number;
+    totalTokens?: number;
+    costCredits?: number;
+    durationMs?: number;
+    provider?: string;
+    routedProvider?: string;
+};
+
 function errorMessage(error: unknown) {
     return error instanceof ApiError ? error.message : String(error);
 }
@@ -81,6 +91,11 @@ function providerLabel(provider?: LlmProvider) {
 }
 
 function getAssistantText(events: Awaited<ReturnType<typeof aiApi.chat>>) {
+    const finalDone = [...events]
+        .reverse()
+        .find((event) => event.type === "done" && typeof event.content === "string" && event.content.trim());
+    if (finalDone?.content) return finalDone.content;
+
     const done = [...events].reverse().find((event) => event.type === "llm_done" && event.message?.content);
     if (done?.message?.content) return done.message.content;
     const deltas = events
@@ -91,6 +106,111 @@ function getAssistantText(events: Awaited<ReturnType<typeof aiApi.chat>>) {
 
 function isRecord(value: unknown): value is Record<string, unknown> {
     return !!value && typeof value === "object" && !Array.isArray(value);
+}
+
+function finiteNumber(value: unknown) {
+    const parsed = typeof value === "number" ? value : typeof value === "string" ? Number(value) : Number.NaN;
+    return Number.isFinite(parsed) ? parsed : undefined;
+}
+
+function tokenValue(tokens: Record<string, unknown>, primary: string, fallback: string) {
+    return finiteNumber(tokens[primary]) ?? finiteNumber(tokens[fallback]);
+}
+
+function parseTokenUsage(value: unknown) {
+    if (!isRecord(value)) return {};
+    return {
+        promptTokens: tokenValue(value, "prompt", "prompt_tokens"),
+        completionTokens: tokenValue(value, "completion", "completion_tokens"),
+        totalTokens: tokenValue(value, "total", "total_tokens"),
+    };
+}
+
+function summarizeLlmDoneEvents(events: AiChatEvent[]): ChatRunSummary {
+    const summary: ChatRunSummary = {};
+    let sawCost = false;
+
+    for (const event of events) {
+        if (event.type !== "llm_done") continue;
+        const tokens = parseTokenUsage(event.tokens);
+        summary.promptTokens = (summary.promptTokens ?? 0) + (tokens.promptTokens ?? 0);
+        summary.completionTokens = (summary.completionTokens ?? 0) + (tokens.completionTokens ?? 0);
+        const eventTotalTokens = tokens.totalTokens ?? totalTokensFromParts(tokens.promptTokens, tokens.completionTokens);
+        summary.totalTokens = (summary.totalTokens ?? 0) + (eventTotalTokens ?? 0);
+        const costCredits = finiteNumber(event.costCredits);
+        if (costCredits !== undefined) {
+            summary.costCredits = (summary.costCredits ?? 0) + costCredits;
+            sawCost = true;
+        }
+        summary.durationMs = finiteNumber(event.durationMs) ?? summary.durationMs;
+        summary.provider = typeof event.provider === "string" && event.provider.trim() ? event.provider.trim() : summary.provider;
+        summary.routedProvider =
+            typeof event.routedProvider === "string" && event.routedProvider.trim()
+                ? event.routedProvider.trim()
+                : summary.routedProvider;
+    }
+
+    if (summary.promptTokens === 0) delete summary.promptTokens;
+    if (summary.completionTokens === 0) delete summary.completionTokens;
+    if (summary.totalTokens === 0) delete summary.totalTokens;
+    if (!sawCost) delete summary.costCredits;
+    return summary;
+}
+
+function getChatRunSummary(events: AiChatEvent[]): ChatRunSummary | undefined {
+    const llmSummary = summarizeLlmDoneEvents(events);
+    const finalEvent =
+        [...events].reverse().find((event) => event.type === "done") ??
+        [...events].reverse().find((event) => event.type === "llm_done");
+    if (!finalEvent) return hasChatRunSummary(llmSummary) ? llmSummary : undefined;
+
+    const tokens = parseTokenUsage(finalEvent.tokens);
+    const promptTokens = tokens.promptTokens ?? llmSummary.promptTokens;
+    const completionTokens = tokens.completionTokens ?? llmSummary.completionTokens;
+    const totalTokens = tokens.totalTokens ?? llmSummary.totalTokens ?? totalTokensFromParts(promptTokens, completionTokens);
+    const costCredits = finiteNumber(finalEvent.costCredits) ?? llmSummary.costCredits;
+    const durationMs = finiteNumber(finalEvent.durationMs) ?? llmSummary.durationMs;
+    const provider =
+        typeof finalEvent.provider === "string" && finalEvent.provider.trim()
+            ? finalEvent.provider.trim()
+            : llmSummary.provider;
+    const routedProvider =
+        typeof finalEvent.routedProvider === "string" && finalEvent.routedProvider.trim()
+            ? finalEvent.routedProvider.trim()
+            : llmSummary.routedProvider;
+    const summary = { promptTokens, completionTokens, totalTokens, costCredits, durationMs, provider, routedProvider };
+    return hasChatRunSummary(summary) ? summary : undefined;
+}
+
+function totalTokensFromParts(promptTokens?: number, completionTokens?: number) {
+    return promptTokens !== undefined || completionTokens !== undefined
+        ? (promptTokens ?? 0) + (completionTokens ?? 0)
+        : undefined;
+}
+
+function hasChatRunSummary(summary: ChatRunSummary) {
+    return (
+        summary.promptTokens !== undefined ||
+        summary.completionTokens !== undefined ||
+        summary.totalTokens !== undefined ||
+        summary.costCredits !== undefined ||
+        summary.durationMs !== undefined ||
+        Boolean(summary.provider)
+    );
+}
+
+function formatRunNumber(value: number) {
+    return Number.isInteger(value) ? value.toLocaleString("en-US") : String(value);
+}
+
+function formatRunDuration(durationMs: number) {
+    if (durationMs < 1000) return `${Math.round(durationMs)}ms`;
+    return `${(durationMs / 1000).toFixed(durationMs < 10000 ? 1 : 0)}s`;
+}
+
+function formatRunProvider(summary: ChatRunSummary) {
+    if (!summary.provider) return "";
+    return summary.routedProvider ? `${summary.provider}:${summary.routedProvider}` : summary.provider;
 }
 
 function normalizeStoredChatMessages(value: unknown): AiChatMessage[] {
@@ -353,6 +473,7 @@ export function AiPage() {
     const [activeChatSessionId, setActiveChatSessionId] = useState("");
     const [chatMessages, setChatMessages] = useState<AiChatMessage[]>([]);
     const [chatToolEvents, setChatToolEvents] = useState<AiChatEvent[]>([]);
+    const [chatRunSummary, setChatRunSummary] = useState<ChatRunSummary | undefined>();
     const [confirmResetUsage, setConfirmResetUsage] = useState(false);
 
     const selectedMcpStatus = selectedAccount ? mcpStatus[selectedAccount.accountId] : undefined;
@@ -555,6 +676,7 @@ export function AiPage() {
 
     useEffect(() => {
         setChatToolEvents([]);
+        setChatRunSummary(undefined);
         loadAccountChatState(selectedAccountId);
     }, [selectedAccountId]);
 
@@ -637,6 +759,7 @@ export function AiPage() {
 
     function clearChat() {
         setChatToolEvents([]);
+        setChatRunSummary(undefined);
         persistActiveChatSession([]);
         setMessage("Chat cleared.");
     }
@@ -650,6 +773,7 @@ export function AiPage() {
         writeAccountChatState(selectedAccountId, [session, ...chatSessions], session.id);
         setChatPrompt("");
         setChatToolEvents([]);
+        setChatRunSummary(undefined);
         setMessage("New chat session ready.");
     }
 
@@ -659,6 +783,7 @@ export function AiPage() {
         if (!session) return;
         writeAccountChatState(selectedAccountId, chatSessions, session.id);
         setChatToolEvents([]);
+        setChatRunSummary(undefined);
         setMessage(`Opened ${session.title}.`);
     }
 
@@ -673,6 +798,7 @@ export function AiPage() {
             sessionId === activeChatSessionId ? remainingSessions[0]?.id ?? "" : activeChatSessionId;
         writeAccountChatState(selectedAccountId, remainingSessions, nextActiveSessionId);
         setChatToolEvents([]);
+        setChatRunSummary(undefined);
         setMessage("Chat session deleted.");
     }
 
@@ -715,6 +841,7 @@ export function AiPage() {
         setChatMessages(nextMessages);
         persistActiveChatSession(nextMessages);
         setChatToolEvents([]);
+        setChatRunSummary(undefined);
         setChatPrompt("");
         setBusy("chat");
         try {
@@ -723,6 +850,7 @@ export function AiPage() {
             const errorEvent = events.find((event) => event.type === "error" && event.error);
             setChatToolEvents(getChatToolEvents(events));
             if (errorEvent?.error) throw new Error(String(errorEvent.error));
+            setChatRunSummary(getChatRunSummary(events));
             const completedMessages = assistantText ? [...nextMessages, { role: "assistant" as const, content: assistantText }] : nextMessages;
             if (assistantText) {
                 setChatMessages(completedMessages);
@@ -1073,7 +1201,7 @@ export function AiPage() {
                                 variant="ghost"
                                 icon={<Trash2 size={16} />}
                                 onClick={clearChat}
-                                disabled={!chatMessages.length && !chatToolEvents.length}
+                                disabled={!chatMessages.length && !chatToolEvents.length && !chatRunSummary}
                             >
                                 Clear chat
                             </Button>
@@ -1144,6 +1272,34 @@ export function AiPage() {
                                     </div>
                                 )}
                             </div>
+                            {chatRunSummary ? (
+                                <div className="ai-chat-run-summary" aria-label="AI chat run summary" aria-live="polite">
+                                    <div className="ai-chat-run-summary-header">
+                                        <span className="ai-section-title">Run summary</span>
+                                        <Badge tone="success">Completed</Badge>
+                                    </div>
+                                    <div className="ai-chat-run-summary-grid">
+                                        {chatRunSummary.promptTokens !== undefined ? (
+                                            <span>{formatRunNumber(chatRunSummary.promptTokens)} prompt</span>
+                                        ) : null}
+                                        {chatRunSummary.completionTokens !== undefined ? (
+                                            <span>{formatRunNumber(chatRunSummary.completionTokens)} completion</span>
+                                        ) : null}
+                                        {chatRunSummary.totalTokens !== undefined ? (
+                                            <span>{formatRunNumber(chatRunSummary.totalTokens)} tokens</span>
+                                        ) : null}
+                                        {chatRunSummary.costCredits !== undefined ? (
+                                            <span>{formatRunNumber(chatRunSummary.costCredits)} credits</span>
+                                        ) : null}
+                                        {formatRunProvider(chatRunSummary) ? (
+                                            <span>{formatRunProvider(chatRunSummary)}</span>
+                                        ) : null}
+                                        {chatRunSummary.durationMs !== undefined ? (
+                                            <span>{formatRunDuration(chatRunSummary.durationMs)}</span>
+                                        ) : null}
+                                    </div>
+                                </div>
+                            ) : null}
                             {chatToolEvents.length ? (
                                 <div className="ai-tool-events" aria-label="AI tool events">
                                     <div className="ai-section-title">Tool events</div>

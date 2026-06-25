@@ -212,6 +212,73 @@ describe("AiPage", () => {
         expect(screen.getByText("ok")).toBeInTheDocument();
     });
 
+    it("renders legacy done events and run usage from chat stream", async () => {
+        const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+            const url = String(input);
+            if (url === "/accounts") return ok([account]);
+            if (url === "/phase1/invite-source-groups") return ok([]);
+            if (url === "/ui/llm/config") {
+                return ok({
+                    provider: "openrouter",
+                    model: "openai/gpt-oss-120b:free",
+                    baseUrl: "https://openrouter.ai/api/v1",
+                    hasKey: true,
+                    keySource: "stored",
+                    temperature: 0.2,
+                    openRouter: {},
+                });
+            }
+            if (url.startsWith("/ui/llm/usage")) {
+                return ok({
+                    totals: { requests: 0, failures: 0, totalTokens: 0 },
+                    today: { requests: 0, failures: 0, totalTokens: 0 },
+                    byProvider: {},
+                    recent: [],
+                });
+            }
+            if (url === "/ui/mcp/zalo/status") return ok({ bot1: { connected: true, toolCount: 1 } });
+            if (url === "/ui/chat") {
+                return chatEventStream([
+                    {
+                        type: "llm_done",
+                        tokens: { prompt_tokens: 10, completion_tokens: 20, total_tokens: 30 },
+                        costCredits: 0.001,
+                        provider: "openrouter",
+                        routedProvider: "deepinfra",
+                    },
+                    {
+                        type: "done",
+                        content: "Legacy final answer",
+                        tokens: { prompt: 10, completion: 20, total: 30 },
+                        costCredits: 0.001,
+                        provider: "openrouter",
+                        routedProvider: "deepinfra",
+                        durationMs: 1234,
+                    },
+                ]);
+            }
+            return ok({});
+        });
+        vi.stubGlobal("fetch", fetchMock);
+
+        const user = userEvent.setup();
+        render(<App />);
+        await user.click(screen.getByRole("button", { name: "AI" }));
+
+        await screen.findByRole("heading", { name: "AI Operations" });
+        fireEvent.change(screen.getByLabelText(/Chat prompt/i), { target: { value: "Tong ket buoi live" } });
+        await user.click(screen.getByRole("button", { name: /Send chat/i }));
+
+        expect(await screen.findByText("Legacy final answer")).toBeInTheDocument();
+        expect(screen.getByText("Run summary")).toBeInTheDocument();
+        expect(screen.getByText("10 prompt")).toBeInTheDocument();
+        expect(screen.getByText("20 completion")).toBeInTheDocument();
+        expect(screen.getByText("30 tokens")).toBeInTheDocument();
+        expect(screen.getByText("0.001 credits")).toBeInTheDocument();
+        expect(screen.getByText("openrouter:deepinfra")).toBeInTheDocument();
+        expect(screen.getByText("1.2s")).toBeInTheDocument();
+    });
+
     it("saves tabular tool results into the shared local dataset store", async () => {
         const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
             const url = String(input);

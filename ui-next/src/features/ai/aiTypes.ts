@@ -109,4 +109,12 @@ export type AiChatEvent = Record<string, unknown> & {
     content?: string;
     message?: AiChatMessage;
     error?: string;
+    durationMs?: number;
+    costCredits?: number;
+    name?: string;
+    args?: unknown;
+    result?: unknown;
+    tokens?: unknown;
+    provider?: string;
+    routedProvider?: string;
 };

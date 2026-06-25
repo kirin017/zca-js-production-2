@@ -4,6 +4,68 @@ Current source of truth: use the latest dated section first. Older sections are 
 browser evidence has been moved to `docs/archive/frontend-qa-legacy/` so `docs/frontend-qa/` can hold only current QA
 artifacts.
 
+## UI Next AI Done Event Summary
+
+Date: 2026-06-25
+
+## Request Summary
+
+Continue integrating legacy AI console behavior into `/ui-next`, focusing on backend chat streams that finish with a
+legacy `done` event carrying the final answer, token usage, cost, provider routing, and duration.
+
+## Implementation Summary
+
+-   Updated AI chat parsing so `/ui-next` prefers final `done.content`, then falls back to `llm_done` and streaming
+    deltas.
+-   Added a compact run summary under the chat log with prompt tokens, completion tokens, total tokens, cost credits,
+    provider/routed provider, and duration when the backend sends those fields.
+-   Cleared the run summary on account changes, new chats, session switches, session deletion, clear-chat, and before a
+    new send.
+-   Extended the AI chat event type to reflect existing backend payload fields.
+
+## Files Changed
+
+-   `ui-next/src/features/ai/AiPage.tsx`
+-   `ui-next/src/features/ai/AiPage.test.tsx`
+-   `ui-next/src/features/ai/aiTypes.ts`
+-   `ui-next/src/styles.css`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+-   `docs/frontend-qa/ui-next-ai-done-summary-desktop-1440.png`
+-   `docs/frontend-qa/ui-next-ai-done-summary-tablet-768.png`
+-   `docs/frontend-qa/ui-next-ai-done-summary-mobile-390.png`
+
+## Validation Status
+
+-   TDD RED verified first: `npm --prefix ui-next test -- src/features/ai/AiPage.test.tsx` failed because
+    `Legacy final answer` from the `done` event was not rendered.
+-   Targeted GREEN: `npm --prefix ui-next test -- src/features/ai/AiPage.test.tsx` passed with 12 tests.
+-   Full UI Next tests: `npm --prefix ui-next test` passed with 31 files and 261 tests.
+-   UI Next build/typecheck: `npm --prefix ui-next run build` passed. Vite reported the existing >500 kB chunk warning.
+-   Repo build: `bun run build` passed.
+-   Repo lint: `bun run lint` passed.
+
+## Browser QA Evidence
+
+-   Route checked: `http://localhost:3324/ui-next`.
+-   Existing main server was already listening on port 3324 as PID 5160; `/ui` and `/ui-next` returned 200.
+-   Browser QA used Playwright installed under `.codex-run/playwright`; only `/ui/chat` and supporting API endpoints
+    were patched in the page, so no real LLM call was made.
+-   Workflow exercised: open AI, send a chat prompt, receive `llm_done` plus `done`, render `Legacy final answer`, and
+    verify run summary chips for `10 prompt`, `20 completion`, `30 tokens`, `0.001 credits`, `openrouter:deepinfra`,
+    and `1.2s`.
+-   Desktop 1440x900, tablet 768x1024, and mobile 390x844 rendered without horizontal overflow.
+-   Console errors and page errors were empty during Playwright QA.
+-   Screenshot evidence:
+    -   `docs/frontend-qa/ui-next-ai-done-summary-desktop-1440.png`
+    -   `docs/frontend-qa/ui-next-ai-done-summary-tablet-768.png`
+    -   `docs/frontend-qa/ui-next-ai-done-summary-mobile-390.png`
+
+## Known Limitations
+
+-   The run summary is intentionally per active chat run and is not persisted into saved chat sessions.
+-   This slice does not add token/cost rows to the global usage table; it only displays the run summary returned by the
+    chat stream.
+
 ## UI Next AI Tool Result Datasets
 
 Date: 2026-06-25
