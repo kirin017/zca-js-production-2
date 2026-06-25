@@ -316,6 +316,68 @@ describe("EventsPage", () => {
         expect(fetchMock.mock.calls.some(([url]) => String(url) === "/phase1/zalo-crm/sync-conversation")).toBe(false);
     });
 
+    it("syncs a saved Phase 1 conversation event to CRM only after operator click", async () => {
+        const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+            const url = String(input);
+            if (url === "/accounts") return ok([account]);
+            if (url === "/phase1/zalo-crm/config") {
+                return ok({
+                    base_url_configured: true,
+                    sync_path: "/crm/sync",
+                    mock_allowed: false,
+                    has_secret: true,
+                    has_org_id: true,
+                    has_api_key: false,
+                    timeout_ms: 20000,
+                });
+            }
+            if (url === "/phase1/notifications") return ok([]);
+            if (url === "/phase1/customer-stage-history") return ok([]);
+            if (url === "/phase1/conversation-events") {
+                expect(init?.method).toBe("GET");
+                return ok([
+                    {
+                        event_id: "evt_saved_1",
+                        account_id: "bot1",
+                        thread_id: "group_1",
+                        thread_type: "group",
+                        direction: "inbound",
+                        message_text: "Khach hoi gia si",
+                        created_at: "2026-06-25T08:00:00.000Z",
+                    },
+                ]);
+            }
+            if (url === "/phase1/zalo-crm/sync-conversation" && init?.method === "POST") {
+                expect(JSON.parse(String(init.body))).toEqual({
+                    event_id: "evt_saved_1",
+                    account_id: "bot1",
+                });
+                return ok({ mode: "mock", payload: { event_id: "evt_saved_1" } });
+            }
+            if (init?.method === "POST" || init?.method === "PATCH") {
+                throw new Error(`Unexpected saved event write: ${url}`);
+            }
+            return ok([]);
+        });
+        vi.stubGlobal("fetch", fetchMock);
+        vi.stubGlobal("EventSource", MockEventSource);
+
+        const user = userEvent.setup();
+        render(<App />);
+
+        await user.click(screen.getByRole("button", { name: "Sự kiện" }));
+
+        expect(await screen.findByRole("heading", { name: "Sự kiện Phase 1 đã lưu" })).toBeInTheDocument();
+        expect(fetchMock.mock.calls.some(([url]) => String(url) === "/phase1/zalo-crm/sync-conversation")).toBe(false);
+
+        await user.click(screen.getByRole("button", { name: "Đồng bộ CRM event đã lưu evt_saved_1" }));
+
+        await waitFor(() =>
+            expect(fetchMock.mock.calls.some(([url]) => String(url) === "/phase1/zalo-crm/sync-conversation")).toBe(true),
+        );
+        expect(screen.getByText("Đã đồng bộ CRM event đã lưu: evt_saved_1")).toBeInTheDocument();
+    });
+
     it("connects to the selected account listener and records incoming SSE events", async () => {
         mockFetch();
         vi.stubGlobal("EventSource", MockEventSource);

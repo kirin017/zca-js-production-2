@@ -4,6 +4,29 @@ This file satisfies the local frontend audit skill requirement. Current guidance
 `docs/DESIGN_SYSTEM_NOTES.md`; superseded frontend reports were moved to `docs/archive/legacy-reports/`.
 
 
+## UI Next Saved Event CRM Sync Addendum
+
+Date: 2026-06-25
+
+Requested scope: continue migrating Events operations by allowing operators to sync a saved Phase 1 conversation event
+to ZaloCRM directly from the saved-events list.
+
+Current state:
+
+-   `/ui-next` now shows saved Phase 1 conversation events from `GET /phase1/conversation-events`.
+-   Operators can manually sync an event by copying its ID into the CRM form, but the saved-events row does not expose
+    the old console's faster review-to-sync workflow.
+-   Sync must remain explicit: opening Events should still only load data, and no CRM mutation should occur until a row
+    button is clicked.
+
+Implementation direction:
+
+-   Add a per-event `Đồng bộ CRM` action in the saved-events panel.
+-   Reuse the existing typed CRM sync helper with `{ event_id, account_id }`.
+-   Track per-event loading/success/error state inline so operators can verify the exact event that was synced.
+-   Preserve safe CRM links and the read-only initial load behavior.
+
+
 ## UI Next Saved Conversation Events Addendum
 
 Date: 2026-06-25

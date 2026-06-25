@@ -248,6 +248,7 @@ export function EventsPage() {
     const [notifications, setNotifications] = useState<Phase1Notification[]>([]);
     const [stageHistory, setStageHistory] = useState<CustomerStageHistory[]>([]);
     const [conversationEvents, setConversationEvents] = useState<Phase1ConversationEvent[]>([]);
+    const [conversationEventCrmStatuses, setConversationEventCrmStatuses] = useState<Record<string, EventCrmStatus>>({});
     const [phase1OpsStatus, setPhase1OpsStatus] = useState<Phase1OpsStatus>({
         status: "idle",
         message: "Phase 1 CRM ops not loaded.",
@@ -465,6 +466,32 @@ export function EventsPage() {
             setEventCrmStatuses((current) => ({
                 ...current,
                 [event.id]: { status: "error", message: error instanceof Error ? error.message : String(error) },
+            }));
+        }
+    }
+
+    async function syncSavedConversationEventToCrm(event: Phase1ConversationEvent) {
+        setConversationEventCrmStatuses((current) => ({
+            ...current,
+            [event.event_id]: { status: "loading", message: "Đang đồng bộ CRM event đã lưu..." },
+        }));
+
+        try {
+            await syncListenerEventToCrm({ event_id: event.event_id, account_id: event.account_id });
+            setConversationEventCrmStatuses((current) => ({
+                ...current,
+                [event.event_id]: {
+                    status: "success",
+                    message: `Đã đồng bộ CRM event đã lưu: ${event.event_id}`,
+                },
+            }));
+        } catch (error) {
+            setConversationEventCrmStatuses((current) => ({
+                ...current,
+                [event.event_id]: {
+                    status: "error",
+                    message: error instanceof Error ? error.message : String(error),
+                },
             }));
         }
     }
@@ -985,6 +1012,7 @@ export function EventsPage() {
                             {conversationEvents.length ? (
                                 conversationEvents.slice(0, 10).map((event) => {
                                     const crmUrl = safeHttpUrl(event.zalo_crm_thread_url);
+                                    const crmStatus = conversationEventCrmStatuses[event.event_id];
 
                                     return (
                                         <article key={event.event_id} className="events-ops-row">
@@ -999,17 +1027,38 @@ export function EventsPage() {
                                             <small>
                                                 {event.event_id} · {formatDateTime(event.created_at)}
                                             </small>
-                                            {crmUrl ? (
-                                                <a
-                                                    className="ui-button ui-button-secondary events-crm-event-link"
-                                                    href={crmUrl}
-                                                    target="_blank"
-                                                    rel="noopener noreferrer"
-                                                    aria-label={`Mở CRM ${event.event_id}`}
+                                            <div className="events-event-actions events-saved-event-actions">
+                                                <Button
+                                                    icon={<RefreshCcw size={16} aria-hidden="true" />}
+                                                    disabled={crmStatus?.status === "loading"}
+                                                    onClick={() => void syncSavedConversationEventToCrm(event)}
+                                                    aria-label={`Đồng bộ CRM event đã lưu ${event.event_id}`}
                                                 >
-                                                    Mở CRM {event.event_id}
-                                                </a>
-                                            ) : null}
+                                                    {crmStatus?.status === "loading" ? "Đang sync CRM" : "Đồng bộ CRM"}
+                                                </Button>
+                                                {crmUrl ? (
+                                                    <a
+                                                        className="ui-button ui-button-secondary events-crm-event-link"
+                                                        href={crmUrl}
+                                                        target="_blank"
+                                                        rel="noopener noreferrer"
+                                                        aria-label={`Mở CRM ${event.event_id}`}
+                                                    >
+                                                        Mở CRM {event.event_id}
+                                                    </a>
+                                                ) : null}
+                                                {crmStatus ? (
+                                                    <span
+                                                        className={
+                                                            crmStatus.status === "error"
+                                                                ? "validation-danger"
+                                                                : "validation-success"
+                                                        }
+                                                    >
+                                                        {crmStatus.message}
+                                                    </span>
+                                                ) : null}
+                                            </div>
                                         </article>
                                     );
                                 })

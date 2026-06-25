@@ -5,6 +5,69 @@ browser evidence has been moved to `docs/archive/frontend-qa-legacy/` so `docs/f
 artifacts.
 
 
+## UI Next Saved Event CRM Sync
+
+Date: 2026-06-25
+
+## Request Summary
+
+Continue integrating legacy Events operations into `/ui-next` by letting operators sync a saved Phase 1 conversation
+event to ZaloCRM directly from the saved-events list.
+
+## Implementation Summary
+
+-   Added per-event CRM sync state for saved Phase 1 conversation events.
+-   Added an explicit `Đồng bộ CRM` button on each saved-event row, posting `{ event_id, account_id }` through the
+    existing ZaloCRM sync helper.
+-   Kept page load read-only: saved events, notifications, stage history, and CRM config still load through GET requests
+    only until an operator clicks a sync button.
+-   Kept existing safe CRM links available beside the sync action.
+
+## Files Changed
+
+-   `ui-next/src/features/events/EventsPage.tsx`
+-   `ui-next/src/features/events/EventsPage.test.tsx`
+-   `ui-next/src/styles.css`
+-   `docs/FRONTEND_AUDIT.md`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+-   `docs/frontend-qa/ui-next-events-saved-event-crm-sync-desktop-1440.png`
+-   `docs/frontend-qa/ui-next-events-saved-event-crm-sync-tablet-768.png`
+-   `docs/frontend-qa/ui-next-events-saved-event-crm-sync-mobile-390.png`
+
+## Validation Status
+
+-   TDD RED verified first: `npm --prefix ui-next test -- src/features/events/EventsPage.test.tsx -t "syncs a saved Phase 1 conversation event"` failed because the saved-event row did not have a CRM sync button.
+-   Targeted GREEN: same focused command passed after implementation.
+-   Events regression: `npm --prefix ui-next test -- src/features/events/eventsApi.test.ts src/features/events/EventsPage.test.tsx` passed with 16 tests.
+-   Focused ESLint: `npm exec eslint -- src/features/events/EventsPage.tsx src/features/events/EventsPage.test.tsx` passed from `ui-next/`.
+-   Full UI Next tests: `npm --prefix ui-next test` passed with 31 files and 266 tests.
+-   UI Next build/typecheck: `npm --prefix ui-next run build` passed. Vite reported the existing >500 kB chunk warning.
+-   Repo build: `bun run build` passed.
+-   Repo lint: `bun run lint` passed.
+
+## Browser QA Evidence
+
+-   Route checked: `http://localhost:3324/ui-next`.
+-   Existing main server remained on port 3324 as PID 5160.
+-   Browser QA used Playwright installed temporarily under `.codex-run/playwright`.
+-   API calls were route-mocked for `/accounts`, `/phase1/zalo-crm/config`, `/phase1/conversation-events`,
+    `/phase1/notifications`, `/phase1/customer-stage-history`, and the explicit POST to
+    `/phase1/zalo-crm/sync-conversation`.
+-   The QA script clicked `Đồng bộ CRM event đã lưu evt_saved_1`, verified no sync call happened before the click, and
+    verified exactly one sync payload `{ event_id: "evt_saved_1", account_id: "bot1" }`.
+-   Desktop 1440x900, tablet 768x1024, and mobile 390x844 rendered without horizontal overflow.
+-   Console errors and page errors were empty during Playwright QA.
+-   Screenshot evidence:
+    -   `docs/frontend-qa/ui-next-events-saved-event-crm-sync-desktop-1440.png`
+    -   `docs/frontend-qa/ui-next-events-saved-event-crm-sync-tablet-768.png`
+    -   `docs/frontend-qa/ui-next-events-saved-event-crm-sync-mobile-390.png`
+
+## Known Limitations
+
+-   Sync status is inline and per event, but the list does not refresh a CRM URL returned by an external CRM response.
+-   Bulk sync and filtering remain out of scope.
+
+
 ## UI Next Saved Conversation Events
 
 Date: 2026-06-25

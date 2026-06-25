@@ -3445,6 +3445,9 @@ textarea {
 
 .events-crm-event-link {
     width: fit-content;
+}
+
+.events-saved-event-actions {
     margin-top: 8px;
 }
 
