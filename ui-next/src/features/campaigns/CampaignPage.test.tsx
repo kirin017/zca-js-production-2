@@ -34,6 +34,62 @@ describe("CampaignPage", () => {
         ]);
     });
 
+    it("loads backend Phase 1 dashboard without mutating campaign state", async () => {
+        const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+            const url = String(input);
+            if (url === "/phase1/dashboard") {
+                expect(init?.method).toBe("GET");
+                return ok({
+                    generated_at: "2026-06-25T08:00:00.000Z",
+                    accounts: { total: 3, risk: 1, by_status: { active: 2, limited: 1 } },
+                    phone_leads: { total: 12, resolved: 7, by_stage: { new_lead: 5, ordered: 2 } },
+                    group_candidates: {
+                        total: 5,
+                        inspected: 3,
+                        priority: 2,
+                        scanned_members: 42,
+                        progress: { inspect_percent: 60 },
+                    },
+                    action_queue: {
+                        total: 9,
+                        by_status: { queued: 4, approved: 2, failed: 1, blocked: 1 },
+                        by_type: { send_message: 3, post_group: 2 },
+                    },
+                    agent_jobs: { total: 4, queued: 2, running: 1 },
+                    inbox: { new_notifications: 3, sla_overdue: 1 },
+                    notifications: { total: 4 },
+                    stage_funnel: { new_lead: 5, ordered: 2 },
+                });
+            }
+            if (url === "/phase1/invite-source-groups" || url === "/phase1/invite-target-groups") {
+                return ok([]);
+            }
+            if (init?.method && init.method !== "GET") {
+                throw new Error(`Dashboard render must stay read-only: ${url}`);
+            }
+            return ok([]);
+        });
+        vi.stubGlobal("fetch", fetchMock);
+
+        render(<CampaignPage />);
+
+        const dashboard = await screen.findByLabelText("Tổng quan Phase 1");
+        expect(within(dashboard).getByText("3 tài khoản")).toBeInTheDocument();
+        expect(within(dashboard).getByText("1 risk")).toBeInTheDocument();
+        expect(within(dashboard).getByText("12 SĐT")).toBeInTheDocument();
+        expect(within(dashboard).getByText("7 đã dò")).toBeInTheDocument();
+        expect(within(dashboard).getByText("42 thành viên")).toBeInTheDocument();
+        expect(within(dashboard).getByText("9 action")).toBeInTheDocument();
+        expect(within(dashboard).getByText("4 queued")).toBeInTheDocument();
+        expect(within(dashboard).getByText("2 lỗi/chặn")).toBeInTheDocument();
+        expect(within(dashboard).getByText("2 job chờ")).toBeInTheDocument();
+        expect(within(dashboard).getByText("1 đang chạy")).toBeInTheDocument();
+        expect(within(dashboard).getByText("3 inbox mới")).toBeInTheDocument();
+        expect(within(dashboard).getByText("1 quá SLA")).toBeInTheDocument();
+        expect(fetchMock.mock.calls.some(([url]) => String(url).includes("/run-next"))).toBe(false);
+        expect(fetchMock.mock.calls.some(([, init]) => init?.method && init.method !== "GET")).toBe(false);
+    });
+
     it("manages Phase 1 agent jobs without auto-claiming or auto-completing", async () => {
         const queuedJob: AgentJob = {
             job_id: "job_generate_1",

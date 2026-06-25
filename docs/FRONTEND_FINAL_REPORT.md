@@ -4,6 +4,67 @@ Current source of truth: use the latest dated section first. Older sections are 
 browser evidence has been moved to `docs/archive/frontend-qa-legacy/` so `docs/frontend-qa/` can hold only current QA
 artifacts.
 
+
+## UI Next Campaign Dashboard
+
+Date: 2026-06-25
+
+## Request Summary
+
+Continue integrating remaining backend operations into `/ui-next` by exposing the existing Phase 1 dashboard snapshot
+inside the Campaign workspace.
+
+## Implementation Summary
+
+-   Added a read-only `Tổng quan Phase 1` dashboard above Campaign goal cards.
+-   Loaded `GET /phase1/dashboard` through the existing `campaignApi.dashboard()` wrapper.
+-   Rendered account risk, phone lead resolution, scanned group members, queue health, agent jobs, inbox/SLA, notification
+    count, and top funnel stages.
+-   Added a manual refresh button that reloads only the dashboard snapshot.
+-   Tightened the `Phase1Dashboard` frontend type to match the backend dashboard payload.
+
+## Files Changed
+
+-   `ui-next/src/features/campaigns/CampaignPage.tsx`
+-   `ui-next/src/features/campaigns/CampaignPage.test.tsx`
+-   `ui-next/src/features/campaigns/campaignTypes.ts`
+-   `ui-next/src/styles.css`
+-   `docs/FRONTEND_AUDIT.md`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+-   `docs/frontend-qa/ui-next-campaign-dashboard-desktop-1440.png`
+-   `docs/frontend-qa/ui-next-campaign-dashboard-tablet-768.png`
+-   `docs/frontend-qa/ui-next-campaign-dashboard-mobile-390.png`
+
+## Validation Status
+
+-   TDD RED verified first: `npm --prefix ui-next test -- src/features/campaigns/CampaignPage.test.tsx -t "loads backend Phase 1 dashboard"` failed because `Tổng quan Phase 1` was not rendered.
+-   Targeted GREEN: same focused test passed.
+-   Campaign tests: `npm --prefix ui-next test -- src/features/campaigns/campaignApi.test.ts src/features/campaigns/CampaignPage.test.tsx` passed with 49 tests.
+-   Full UI Next tests: `npm --prefix ui-next test` passed with 31 files and 263 tests.
+-   UI Next build/typecheck: `npm --prefix ui-next run build` passed. Vite reported the existing >500 kB chunk warning.
+-   Repo build: `bun run build` passed.
+-   Repo lint: `bun run lint` passed.
+
+## Browser QA Evidence
+
+-   Route checked: `http://localhost:3324/ui-next`.
+-   Existing main server remained on port 3324 as PID 5160; `/ui`, `/ui-next`, and `/accounts` returned 200.
+-   Browser QA used Playwright installed temporarily under `.codex-run/playwright`; the temp directory was removed after
+    QA.
+-   API calls were route-mocked for `/phase1/dashboard`, `/accounts`, `/phase1/invite-source-groups`, and
+    `/phase1/invite-target-groups`, so no real campaign mutation or Zalo action was executed.
+-   Desktop 1440x900, tablet 768x1024, and mobile 390x844 rendered without horizontal overflow.
+-   Console errors and page errors were empty during Playwright QA.
+-   Screenshot evidence:
+    -   `docs/frontend-qa/ui-next-campaign-dashboard-desktop-1440.png`
+    -   `docs/frontend-qa/ui-next-campaign-dashboard-tablet-768.png`
+    -   `docs/frontend-qa/ui-next-campaign-dashboard-mobile-390.png`
+
+## Known Limitations
+
+-   The dashboard is a read-only snapshot and does not auto-refresh in the background.
+-   Drill-down remains in the existing workbenches and queue filters; this slice does not add clickable KPI deep links.
+
 ## UI Next AI Usage Detail
 
 Date: 2026-06-25

@@ -11,10 +11,52 @@ export type CampaignGoalId =
     | "queue";
 
 export type Phase1Dashboard = {
-    accounts?: unknown[];
-    action_queue?: unknown[];
-    queue?: unknown[];
-    notifications?: unknown[];
+    generated_at?: string;
+    accounts?: {
+        total?: number;
+        risk?: number;
+        by_status?: Record<string, number>;
+    };
+    phone_leads?: {
+        total?: number;
+        resolved?: number;
+        by_stage?: Record<string, number>;
+    };
+    group_candidates?: {
+        total?: number;
+        inspected?: number;
+        priority?: number;
+        scanned_members?: number;
+        by_status?: Record<string, number>;
+        progress?: Record<string, number>;
+    };
+    action_queue?: {
+        total?: number;
+        by_status?: Record<string, number>;
+        by_type?: Record<string, number>;
+    };
+    agent_jobs?: {
+        total?: number;
+        queued?: number;
+        running?: number;
+        by_status?: Record<string, number>;
+        by_type?: Record<string, number>;
+    };
+    friend_requests?: Record<string, unknown>;
+    group_invites?: Record<string, unknown>;
+    message_campaigns?: unknown;
+    inbox?: {
+        inbound_total?: number;
+        new_notifications?: number;
+        sla_overdue?: number;
+    };
+    notifications?: {
+        total?: number;
+        by_type?: Record<string, number>;
+        by_status?: Record<string, number>;
+    };
+    stage_funnel?: Record<string, number>;
+    template_performance?: Record<string, { success?: number; failed?: number; total?: number }>;
     [key: string]: unknown;
 };
 

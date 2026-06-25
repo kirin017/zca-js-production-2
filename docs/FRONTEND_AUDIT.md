@@ -3,6 +3,31 @@
 This file satisfies the local frontend audit skill requirement. Current guidance is kept in this file and
 `docs/DESIGN_SYSTEM_NOTES.md`; superseded frontend reports were moved to `docs/archive/legacy-reports/`.
 
+
+## UI Next Campaign Dashboard Addendum
+
+Date: 2026-06-25
+
+Requested scope: continue integrating remaining backend operations into `/ui-next` by surfacing the existing
+`GET /phase1/dashboard` snapshot directly inside the Campaign workspace.
+
+Current state:
+
+-   Backend already exposes a consolidated Phase 1 dashboard with account risk, phone leads, group scan progress,
+    action queue health, agent jobs, inbox/SLA notifications, and funnel stages.
+-   `/ui-next` had a `campaignApi.dashboard()` wrapper but `CampaignPage` did not render the snapshot, so operators had
+    to use raw API tooling to see the overview.
+-   The dashboard should remain read-only on page load; opening Campaign must not approve, enqueue, run, claim, or mutate
+    any campaign state.
+
+Implementation direction:
+
+-   Render a compact Phase 1 dashboard above Campaign goal cards.
+-   Show the core operational counts: accounts/risk, phone leads, scanned members, queue health, agent jobs, inbox/SLA,
+    notification count, and top funnel stages.
+-   Provide a manual refresh action that only reloads `GET /phase1/dashboard`.
+-   Verify desktop/tablet/mobile with route-mocked browser QA and no horizontal overflow.
+
 ## UI Next Content Review Daily Board Addendum
 
 Date: 2026-06-24

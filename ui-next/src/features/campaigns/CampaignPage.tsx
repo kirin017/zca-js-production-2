@@ -1,5 +1,9 @@
-import { useState } from "react";
-import type { CampaignGoalId, QueueWorkbenchFilters } from "./campaignTypes";
+import { useEffect, useState } from "react";
+import { RefreshCw } from "lucide-react";
+import { ApiError } from "../../shared/api/client";
+import { Badge, Button, Panel } from "../../shared/ui";
+import { campaignApi } from "./campaignApi";
+import type { CampaignGoalId, Phase1Dashboard, QueueWorkbenchFilters } from "./campaignTypes";
 import { AgentJobsWorkbench } from "./workbenches/AgentJobsWorkbench";
 import { GoalCards } from "./GoalCards";
 import { FriendRequestWorkbench } from "./workbenches/FriendRequestWorkbench";
@@ -16,6 +20,154 @@ type CampaignWorkbenchOptions = {
     queueFilters: QueueWorkbenchFilters;
     openQueueReview: (filters: QueueWorkbenchFilters) => void;
 };
+
+type DashboardStatus = "idle" | "loading" | "success" | "error";
+
+function errorMessage(error: unknown) {
+    return error instanceof ApiError ? error.message : String(error);
+}
+
+function metric(value: unknown) {
+    return typeof value === "number" && Number.isFinite(value) ? value : 0;
+}
+
+function countByKey(counts: Record<string, number> | undefined, key: string) {
+    return metric(counts?.[key]);
+}
+
+function formatDashboardTime(value?: string) {
+    if (!value) return "Dashboard chưa tải.";
+    const parsed = new Date(value);
+    return Number.isNaN(parsed.getTime()) ? `Cập nhật ${value}` : `Cập nhật ${parsed.toLocaleString("vi-VN")}`;
+}
+
+function topCountLabel(counts: Record<string, number> | undefined, fallback: string) {
+    const top = Object.entries(counts ?? {}).sort((left, right) => right[1] - left[1])[0];
+    return top ? `${top[0]} ${top[1]}` : fallback;
+}
+
+function CampaignDashboard() {
+    const [dashboard, setDashboard] = useState<Phase1Dashboard>();
+    const [status, setStatus] = useState<DashboardStatus>("idle");
+    const [message, setMessage] = useState("Đang tải tổng quan Phase 1.");
+
+    async function loadDashboard() {
+        setStatus("loading");
+        setMessage("Đang tải tổng quan Phase 1.");
+        try {
+            const nextDashboard = await campaignApi.dashboard();
+            setDashboard(nextDashboard);
+            setStatus("success");
+            setMessage(formatDashboardTime(nextDashboard.generated_at));
+        } catch (error) {
+            setDashboard(undefined);
+            setStatus("error");
+            setMessage(errorMessage(error));
+        }
+    }
+
+    useEffect(() => {
+        void loadDashboard();
+    }, []);
+
+    const actionStatuses = dashboard?.action_queue?.by_status;
+    const queuedActions = countByKey(actionStatuses, "queued");
+    const approvedActions = countByKey(actionStatuses, "approved");
+    const issueActions = countByKey(actionStatuses, "failed") + countByKey(actionStatuses, "blocked");
+    const stageEntries = Object.entries(dashboard?.stage_funnel ?? {})
+        .sort((left, right) => right[1] - left[1])
+        .slice(0, 3);
+
+    return (
+        <Panel
+            title="Tổng quan Phase 1"
+            description={message}
+            actions={
+                <Button
+                    icon={<RefreshCw size={16} aria-hidden="true" />}
+                    onClick={() => void loadDashboard()}
+                    disabled={status === "loading"}
+                >
+                    Làm mới tổng quan
+                </Button>
+            }
+        >
+            <div className="campaign-dashboard" aria-label="Tổng quan Phase 1">
+                <article className="campaign-dashboard-card">
+                    <span>Tài khoản</span>
+                    <strong>{metric(dashboard?.accounts?.total)} tài khoản</strong>
+                    <div>
+                        <Badge tone={metric(dashboard?.accounts?.risk) ? "danger" : "neutral"}>
+                            {metric(dashboard?.accounts?.risk)} risk
+                        </Badge>
+                        <Badge tone="success">{countByKey(dashboard?.accounts?.by_status, "active")} active</Badge>
+                    </div>
+                </article>
+                <article className="campaign-dashboard-card">
+                    <span>Khách SĐT</span>
+                    <strong>{metric(dashboard?.phone_leads?.total)} SĐT</strong>
+                    <div>
+                        <Badge tone="success">{metric(dashboard?.phone_leads?.resolved)} đã dò</Badge>
+                        <Badge tone="neutral">
+                            {topCountLabel(dashboard?.phone_leads?.by_stage, "chưa có stage")}
+                        </Badge>
+                    </div>
+                </article>
+                <article className="campaign-dashboard-card">
+                    <span>Nhóm & thành viên</span>
+                    <strong>{metric(dashboard?.group_candidates?.scanned_members)} thành viên</strong>
+                    <div>
+                        <Badge tone="info">{metric(dashboard?.group_candidates?.total)} nhóm</Badge>
+                        <Badge tone="success">{metric(dashboard?.group_candidates?.inspected)} inspected</Badge>
+                    </div>
+                </article>
+                <article className="campaign-dashboard-card">
+                    <span>Action queue</span>
+                    <strong>{metric(dashboard?.action_queue?.total)} action</strong>
+                    <div>
+                        <Badge tone={queuedActions ? "warning" : "neutral"}>{queuedActions} queued</Badge>
+                        <Badge tone={approvedActions ? "info" : "neutral"}>{approvedActions} approved</Badge>
+                        <Badge tone={issueActions ? "danger" : "neutral"}>{issueActions} lỗi/chặn</Badge>
+                    </div>
+                </article>
+                <article className="campaign-dashboard-card">
+                    <span>Agent jobs</span>
+                    <strong>{metric(dashboard?.agent_jobs?.total)} job</strong>
+                    <div>
+                        <Badge tone={metric(dashboard?.agent_jobs?.queued) ? "warning" : "neutral"}>
+                            {metric(dashboard?.agent_jobs?.queued)} job chờ
+                        </Badge>
+                        <Badge tone={metric(dashboard?.agent_jobs?.running) ? "info" : "neutral"}>
+                            {metric(dashboard?.agent_jobs?.running)} đang chạy
+                        </Badge>
+                    </div>
+                </article>
+                <article className="campaign-dashboard-card">
+                    <span>Inbox & SLA</span>
+                    <strong>{metric(dashboard?.inbox?.new_notifications)} inbox mới</strong>
+                    <div>
+                        <Badge tone={metric(dashboard?.inbox?.sla_overdue) ? "danger" : "neutral"}>
+                            {metric(dashboard?.inbox?.sla_overdue)} quá SLA
+                        </Badge>
+                        <Badge tone="neutral">{metric(dashboard?.notifications?.total)} notification</Badge>
+                    </div>
+                </article>
+                {stageEntries.length ? (
+                    <article className="campaign-dashboard-card campaign-dashboard-card-wide">
+                        <span>Funnel stage</span>
+                        <strong>{stageEntries.map(([stage, count]) => `${stage} ${count}`).join(" · ")}</strong>
+                    </article>
+                ) : null}
+                {status === "error" ? (
+                    <article className="campaign-dashboard-card campaign-dashboard-card-wide">
+                        <span>Lỗi dashboard</span>
+                        <strong>{message}</strong>
+                    </article>
+                ) : null}
+            </div>
+        </Panel>
+    );
+}
 
 function renderWorkbench(goal: CampaignGoalId, options: CampaignWorkbenchOptions) {
     if (goal === "groups") return <GroupsWorkbench onOpenQueueReview={options.openQueueReview} />;
@@ -51,6 +203,7 @@ export function CampaignPage() {
                 <h1>Chiến dịch</h1>
                 <p>Chọn mục tiêu trước, sau đó làm việc trong setup và preview/validation rõ ràng.</p>
             </header>
+            <CampaignDashboard />
             <GoalCards activeGoal={activeGoal} onSelect={selectGoal} />
             {renderWorkbench(activeGoal, { queueFilters, openQueueReview })}
         </div>
