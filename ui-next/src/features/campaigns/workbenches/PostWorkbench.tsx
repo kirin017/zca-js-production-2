@@ -10,6 +10,7 @@ import type {
     ContentReviewLibraryItem,
     ContentReviewLibraryUpdate,
     InviteSourceGroup,
+    Phase1Account,
     QueueWorkbenchFilters,
     TemplateWorkbookGroup,
     TemplateWorkbookPlan,
@@ -148,6 +149,10 @@ function parseLines(value: string) {
 
 function groupOwner(group: InviteSourceGroup) {
     return group.source_account || group.owner_account || "Chưa có account";
+}
+
+function accountOptionLabel(account: Phase1Account) {
+    return [account.display_name, account.account_id, account.role, account.status].filter(Boolean).join(" - ");
 }
 
 function normalizeGroupLink(value: string | undefined) {
@@ -363,6 +368,8 @@ export function PostWorkbench({ onOpenQueueReview }: PostWorkbenchProps) {
     const [postGroups, setPostGroups] = useState<InviteSourceGroup[]>([]);
     const [postGroupSearch, setPostGroupSearch] = useState("");
     const [selectedPostGroupIds, setSelectedPostGroupIds] = useState<string[]>([]);
+    const [accountSuggestions, setAccountSuggestions] = useState<Phase1Account[]>([]);
+    const [accountListMessage, setAccountListMessage] = useState("Đang tải account...");
     const [postAccountId, setPostAccountId] = useState("");
     const [postCampaignId, setPostCampaignId] = useState("");
     const [postMessage, setPostMessage] = useState("");
@@ -486,8 +493,23 @@ export function PostWorkbench({ onOpenQueueReview }: PostWorkbenchProps) {
         }
     }
 
+    async function loadAccounts() {
+        try {
+            const nextAccounts = await campaignApi.phase1Accounts();
+            const safeAccounts = Array.isArray(nextAccounts) ? nextAccounts : [];
+            setAccountSuggestions(safeAccounts);
+            setAccountListMessage(
+                safeAccounts.length ? `${safeAccounts.length} account sẵn sàng chọn` : "Chưa có account để gợi ý",
+            );
+        } catch (error) {
+            setAccountSuggestions([]);
+            setAccountListMessage(`Không tải được account: ${errorMessage(error)}`);
+        }
+    }
+
     useEffect(() => {
         void loadPostGroups();
+        void loadAccounts();
     }, []);
 
     function togglePostGroup(groupId: string, checked: boolean) {
@@ -880,6 +902,15 @@ export function PostWorkbench({ onOpenQueueReview }: PostWorkbenchProps) {
         <section className="workbench-grid post-workbench-grid">
             <Panel title="Đăng bài" description="Workbook -> schedule row -> rendered preview -> queue post.">
                 <div className="form-stack">
+                    <datalist id="campaign-account-options">
+                        {accountSuggestions.map((account) => (
+                            <option
+                                key={account.account_id}
+                                value={account.account_id}
+                                label={accountOptionLabel(account)}
+                            />
+                        ))}
+                    </datalist>
                     <label>
                         Workbook URL
                         <input
@@ -1050,6 +1081,7 @@ export function PostWorkbench({ onOpenQueueReview }: PostWorkbenchProps) {
                             <label>
                                 Tài khoản đăng
                                 <input
+                                    list="campaign-account-options"
                                     value={postAccountId}
                                     onChange={(event) => setPostAccountId(event.target.value)}
                                     placeholder="bot_1"
@@ -1067,6 +1099,7 @@ export function PostWorkbench({ onOpenQueueReview }: PostWorkbenchProps) {
                                 />
                             </label>
                         </div>
+                        <Badge tone={accountSuggestions.length ? "success" : "neutral"}>{accountListMessage}</Badge>
                         <label>
                             Tìm nhóm đăng
                             <input

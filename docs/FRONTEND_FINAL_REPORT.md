@@ -10292,3 +10292,57 @@ Known limitations:
 
 -   Native `datalist` option rendering varies by browser, but the fields remain labelled and accept manual account IDs.
 -   Multi-account textarea suggestions are not implemented yet; this slice covers the single-account message controls.
+
+## UI-Next Post Account Suggestions
+
+Date: 2026-06-25
+
+Summary of changes:
+
+-   Added Phase 1 account suggestions to Campaign > `Đăng bài`.
+-   `Tài khoản đăng` now uses the shared `campaign-account-options` datalist.
+-   Added a visible account availability badge inside the post queue composer.
+-   Verified opening the screen stays read-only and does not create `post_group` actions.
+
+Files changed:
+
+-   `ui-next/src/features/campaigns/workbenches/PostWorkbench.tsx`
+-   `ui-next/src/features/campaigns/workbenches/PostWorkbench.test.tsx`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+
+Routes and states checked:
+
+-   `GET http://localhost:3324/ui-next`: 200.
+-   Active server after QA: port `3324`, PID `20468`.
+-   Browser QA route-mocked `/phase1/dashboard`, `/phase1/accounts`, and `/phase1/invite-source-groups`.
+-   Opened Campaign > `Đăng bài` and waited for the post queue account suggestions.
+
+Browser QA status:
+
+-   Verified `Tài khoản đăng` references `campaign-account-options`.
+-   Verified the datalist contained `bot_1` / `bot_2` with display name, role, and status labels.
+-   Verified 0 write requests during screen open.
+-   Console errors: 0.
+-   Viewport overflow checks:
+    -   Desktop 1440x900: document scroll width `1425`, viewport width `1440`.
+    -   Tablet 768x1024: document scroll width `753`, viewport width `768`.
+    -   Mobile 390x844: document scroll width `375`, viewport width `390`.
+-   Screenshots:
+    -   `docs/frontend-qa/ui-next-post-account-suggestions-desktop-1440.png`
+    -   `docs/frontend-qa/ui-next-post-account-suggestions-tablet-768.png`
+    -   `docs/frontend-qa/ui-next-post-account-suggestions-mobile-390.png`
+
+Commands run and results:
+
+-   `npm --prefix ui-next test -- PostWorkbench.test.tsx -t "loads account suggestions for the post queue account without queueing"`:
+    failed first for missing account loading/datalist, then passed after implementation.
+-   `npm --prefix ui-next test -- PostWorkbench.test.tsx`: passed, 19 tests.
+-   `npm --prefix ui-next test -- CampaignPage.test.tsx`: passed, 21 tests.
+-   `npm --prefix ui-next test`: passed, 32 files / 284 tests.
+-   `npm --prefix ui-next run build`: passed; existing Vite chunk-size warning remains.
+-   `bun run build`: passed.
+-   `bun run lint`: passed.
+
+Known limitations:
+
+-   Native `datalist` option rendering varies by browser, but the field remains labelled and accepts manual account IDs.
