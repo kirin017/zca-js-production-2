@@ -18,6 +18,7 @@ import { parseTemplateRowsText, templateVariableLookup, unresolvedTemplateTokens
 
 type MessageWorkbenchProps = {
     initialQuickGroupId?: string;
+    initialQuickUidsText?: string;
     onOpenQueueReview?: (filters: QueueWorkbenchFilters) => void;
 };
 
@@ -66,7 +67,11 @@ function accountOptionLabel(account: Phase1Account) {
     return [account.display_name, account.account_id, account.role, account.status].filter(Boolean).join(" - ");
 }
 
-export function MessageWorkbench({ initialQuickGroupId = "", onOpenQueueReview }: MessageWorkbenchProps) {
+export function MessageWorkbench({
+    initialQuickGroupId = "",
+    initialQuickUidsText = "",
+    onOpenQueueReview,
+}: MessageWorkbenchProps) {
     const [campaignId, setCampaignId] = useState("");
     const [uidsText, setUidsText] = useState("");
     const [accountIdsText, setAccountIdsText] = useState("");
@@ -92,7 +97,7 @@ export function MessageWorkbench({ initialQuickGroupId = "", onOpenQueueReview }
     const [accountListMessage, setAccountListMessage] = useState("Đang tải account...");
     const [quickAccountId, setQuickAccountId] = useState("");
     const [quickGroupId, setQuickGroupId] = useState(initialQuickGroupId);
-    const [quickUidsText, setQuickUidsText] = useState("");
+    const [quickUidsText, setQuickUidsText] = useState(initialQuickUidsText);
     const [quickCampaignId, setQuickCampaignId] = useState("");
     const [quickTemplateId, setQuickTemplateId] = useState("");
     const [quickLimit, setQuickLimit] = useState("5");

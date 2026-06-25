@@ -23,8 +23,11 @@ import type {
 
 type GroupsWorkbenchProps = {
     onOpenFriendRequest?: (groupId: string) => void;
+    onOpenFriendRequestUid?: (uid: string) => void;
     onOpenGroupInvite?: (groupId: string) => void;
+    onOpenGroupInviteUid?: (uid: string) => void;
     onOpenMessage?: (groupId: string) => void;
+    onOpenMessageUid?: (uid: string) => void;
     onOpenQueueReview?: (filters: QueueWorkbenchFilters) => void;
 };
 
@@ -124,8 +127,11 @@ function accountOptionLabel(account: Phase1Account) {
 
 export function GroupsWorkbench({
     onOpenFriendRequest,
+    onOpenFriendRequestUid,
     onOpenGroupInvite,
+    onOpenGroupInviteUid,
     onOpenMessage,
+    onOpenMessageUid,
     onOpenQueueReview,
 }: GroupsWorkbenchProps) {
     const [linksText, setLinksText] = useState("");
@@ -817,6 +823,7 @@ export function GroupsWorkbench({
                                     <th>Stage</th>
                                     <th>Nguồn</th>
                                     <th>Cập nhật</th>
+                                    <th>Action</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -829,11 +836,42 @@ export function GroupsWorkbench({
                                         <td>{member.stage || "new_lead"}</td>
                                         <td>{member.source_id || "-"}</td>
                                         <td>{formatDateTime(member.updated_at)}</td>
+                                        <td>
+                                            <div className="button-row">
+                                                {member.zalo_uid && onOpenMessageUid ? (
+                                                    <Button
+                                                        icon={<MessageCircle size={16} aria-hidden="true" />}
+                                                        onClick={() => onOpenMessageUid(member.zalo_uid)}
+                                                        aria-label={`Nhắn UID ${member.zalo_uid}`}
+                                                    >
+                                                        Nhắn UID
+                                                    </Button>
+                                                ) : null}
+                                                {member.zalo_uid && onOpenFriendRequestUid ? (
+                                                    <Button
+                                                        icon={<UserPlus size={16} aria-hidden="true" />}
+                                                        onClick={() => onOpenFriendRequestUid(member.zalo_uid)}
+                                                        aria-label={`Kết bạn UID ${member.zalo_uid}`}
+                                                    >
+                                                        Kết bạn UID
+                                                    </Button>
+                                                ) : null}
+                                                {member.zalo_uid && onOpenGroupInviteUid ? (
+                                                    <Button
+                                                        icon={<Send size={16} aria-hidden="true" />}
+                                                        onClick={() => onOpenGroupInviteUid(member.zalo_uid)}
+                                                        aria-label={`Mời nhóm UID ${member.zalo_uid}`}
+                                                    >
+                                                        Mời nhóm
+                                                    </Button>
+                                                ) : null}
+                                            </div>
+                                        </td>
                                     </tr>
                                 ))}
                                 {!visibleMembers.length ? (
                                     <tr>
-                                        <td colSpan={7}>Chưa có thành viên đã quét.</td>
+                                        <td colSpan={8}>Chưa có thành viên đã quét.</td>
                                     </tr>
                                 ) : null}
                             </tbody>

@@ -8,6 +8,76 @@ function ok(data: unknown) {
     return new Response(JSON.stringify({ ok: true, data }));
 }
 
+function mockGroupMemberHandoffFetch() {
+    return vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = String(input);
+        if (url === "/phase1/dashboard") return ok({});
+        if (url === "/phase1/group-candidates") {
+            return ok([
+                {
+                    group_link: "https://zalo.me/g/abc",
+                    group_id: "group_abc",
+                    name: "Nhóm A",
+                    member_count: 480,
+                    score: 8,
+                    status: "inspected",
+                    recommended_action: "scan_members",
+                },
+            ]);
+        }
+        if (url === "/phase1/group-candidates/progress") {
+            return ok({
+                total_groups: 1,
+                inspected_groups: 1,
+                joined_groups: 0,
+                member_rows: 2,
+                queued_actions: 0,
+                running_actions: 0,
+                inspect_percent: 100,
+            });
+        }
+        if (url === "/phase1/group-members?group_id=group_abc") {
+            return ok([
+                {
+                    group_id: "group_abc",
+                    zalo_uid: "uid_1",
+                    name: "Tran Anh",
+                    gender: "female",
+                    stage: "new_lead",
+                    source_id: "source_june",
+                    updated_at: "2026-06-24T05:00:00.000Z",
+                },
+                {
+                    group_id: "group_abc",
+                    zalo_uid: "uid_2",
+                    name: "Le Binh",
+                    gender: "male",
+                    stage: "warm",
+                    source_id: "source_june",
+                    updated_at: "2026-06-24T04:00:00.000Z",
+                },
+            ]);
+        }
+        if (url === "/phase1/accounts") {
+            return ok([
+                {
+                    account_id: "bot_1",
+                    display_name: "Lan Bot",
+                    role: "campaign",
+                    status: "active",
+                },
+            ]);
+        }
+        if (url === "/phase1/invite-source-groups" || url === "/phase1/invite-target-groups") return ok([]);
+        if (url === "/phase1/friend-requests/stats") return ok({});
+        if (url === "/phase1/group-invites/stats?limit=100") return ok({});
+        if (init?.method && init.method !== "GET") {
+            throw new Error(`UID handoff must stay read-only: ${url}`);
+        }
+        return ok([]);
+    });
+}
+
 afterEach(() => {
     vi.restoreAllMocks();
 });
@@ -1257,6 +1327,79 @@ describe("CampaignPage", () => {
         );
         expect(fetchMock).not.toHaveBeenCalledWith(expect.stringContaining("/run-next"), expect.anything());
         expect(fetchMock).not.toHaveBeenCalledWith(expect.stringContaining("/enrich-gender"), expect.anything());
+    });
+
+    it("opens message quick batch setup from a scanned member UID without queueing", async () => {
+        const fetchMock = mockGroupMemberHandoffFetch();
+        vi.stubGlobal("fetch", fetchMock);
+
+        const user = userEvent.setup();
+        render(<CampaignPage />);
+
+        await user.click(screen.getByRole("button", { name: /Nhóm.*Nhập link/i }));
+        expect(await screen.findByRole("heading", { name: "Nhóm" })).toBeInTheDocument();
+        fireEvent.change(screen.getByLabelText("Nhóm đã quét"), { target: { value: "group_abc" } });
+        await user.click(screen.getByRole("button", { name: "Tải thành viên" }));
+        expect(await screen.findByText("uid_1")).toBeInTheDocument();
+
+        await user.click(screen.getByRole("button", { name: "Nhắn UID uid_1" }));
+
+        expect(await screen.findByRole("heading", { name: "Nhắn tin" })).toBeInTheDocument();
+        expect(screen.getByLabelText("Quick batch UID list")).toHaveValue("uid_1");
+        expect(fetchMock).not.toHaveBeenCalledWith(
+            "/phase1/messages/batch",
+            expect.objectContaining({ method: "POST" }),
+        );
+        expect(fetchMock).not.toHaveBeenCalledWith(
+            "/phase1/message-campaigns",
+            expect.objectContaining({ method: "POST" }),
+        );
+    });
+
+    it("opens friend request setup from a scanned member UID without queueing", async () => {
+        const fetchMock = mockGroupMemberHandoffFetch();
+        vi.stubGlobal("fetch", fetchMock);
+
+        const user = userEvent.setup();
+        render(<CampaignPage />);
+
+        await user.click(screen.getByRole("button", { name: /Nhóm.*Nhập link/i }));
+        expect(await screen.findByRole("heading", { name: "Nhóm" })).toBeInTheDocument();
+        fireEvent.change(screen.getByLabelText("Nhóm đã quét"), { target: { value: "group_abc" } });
+        await user.click(screen.getByRole("button", { name: "Tải thành viên" }));
+        expect(await screen.findByText("uid_1")).toBeInTheDocument();
+
+        await user.click(screen.getByRole("button", { name: "Kết bạn UID uid_1" }));
+
+        expect(await screen.findByRole("heading", { name: "Kết bạn" })).toBeInTheDocument();
+        expect(screen.getByLabelText("UID kết bạn")).toHaveValue("uid_1");
+        expect(fetchMock).not.toHaveBeenCalledWith(
+            "/phase1/friend-requests/batch",
+            expect.objectContaining({ method: "POST" }),
+        );
+    });
+
+    it("opens group invite setup from a scanned member UID without queueing", async () => {
+        const fetchMock = mockGroupMemberHandoffFetch();
+        vi.stubGlobal("fetch", fetchMock);
+
+        const user = userEvent.setup();
+        render(<CampaignPage />);
+
+        await user.click(screen.getByRole("button", { name: /Nhóm.*Nhập link/i }));
+        expect(await screen.findByRole("heading", { name: "Nhóm" })).toBeInTheDocument();
+        fireEvent.change(screen.getByLabelText("Nhóm đã quét"), { target: { value: "group_abc" } });
+        await user.click(screen.getByRole("button", { name: "Tải thành viên" }));
+        expect(await screen.findByText("uid_1")).toBeInTheDocument();
+
+        await user.click(screen.getByRole("button", { name: "Mời nhóm UID uid_1" }));
+
+        expect(await screen.findByRole("heading", { name: "Mời nhóm" })).toBeInTheDocument();
+        expect(screen.getByLabelText("UID cần mời")).toHaveValue("uid_1");
+        expect(fetchMock).not.toHaveBeenCalledWith(
+            "/phase1/group-invites/batch",
+            expect.objectContaining({ method: "POST" }),
+        );
     });
 
     it("opens friend request setup from a scanned group candidate without queueing", async () => {

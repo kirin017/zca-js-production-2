@@ -14,6 +14,7 @@ import type {
 
 type GroupInviteWorkbenchProps = {
     initialSourceGroupId?: string;
+    initialUidsText?: string;
     onOpenQueueReview?: (filters: QueueWorkbenchFilters) => void;
 };
 
@@ -78,6 +79,7 @@ function sourceGroupOptionLabel(group: InviteSourceGroup) {
 
 export function GroupInviteWorkbench({
     initialSourceGroupId = "",
+    initialUidsText = "",
     onOpenQueueReview,
 }: GroupInviteWorkbenchProps) {
     const [accountId, setAccountId] = useState("");
@@ -88,7 +90,7 @@ export function GroupInviteWorkbench({
     const [groupListMessage, setGroupListMessage] = useState("Đang tải nhóm...");
     const [targetGroupId, setTargetGroupId] = useState("");
     const [sourceGroupId, setSourceGroupId] = useState(initialSourceGroupId);
-    const [uidsText, setUidsText] = useState("");
+    const [uidsText, setUidsText] = useState(initialUidsText);
     const [limit, setLimit] = useState("5");
     const [delayMs, setDelayMs] = useState("60000");
     const [jitterMs, setJitterMs] = useState("15000");

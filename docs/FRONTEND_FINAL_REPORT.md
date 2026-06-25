@@ -10751,3 +10751,69 @@ Commands run and results:
 Known limitations:
 
 -   `Quét thành viên` only prepares the scan form in UI-next. It does not auto-run the immediate scan behavior from the old inline UI.
+
+## UI-Next Group Member UID Handoffs
+
+Date: 2026-06-25
+
+Summary of changes:
+
+-   Added Campaign > `Nhóm` scanned-member row shortcuts for `Nhắn UID`, `Kết bạn UID`, and `Mời nhóm`.
+-   `Nhắn UID` opens `Nhắn tin` and prefills the quick batch UID list.
+-   `Kết bạn UID` opens `Kết bạn` and prefills the friend request UID list.
+-   `Mời nhóm` opens `Mời nhóm` and prefills the group invite UID list.
+-   Handoff clicks stay read-only and do not create message, friend, invite, or action queue writes.
+
+Files changed:
+
+-   `ui-next/src/features/campaigns/CampaignPage.test.tsx`
+-   `ui-next/src/features/campaigns/CampaignPage.tsx`
+-   `ui-next/src/features/campaigns/workbenches/GroupsWorkbench.tsx`
+-   `ui-next/src/features/campaigns/workbenches/FriendRequestWorkbench.tsx`
+-   `ui-next/src/features/campaigns/workbenches/GroupInviteWorkbench.tsx`
+-   `ui-next/src/features/campaigns/workbenches/MessageWorkbench.tsx`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+
+Routes and states checked:
+
+-   `GET http://localhost:3324/ui-next`: 200.
+-   Active server during QA: port `3324`, PID `20468`.
+-   Live data used Campaign > `Nhóm`, scanned group ID `2698441238118406729`, member UID
+    `6739510659866761148`.
+-   Checked scanned member row `Nhắn UID` -> `Quick batch UID list`.
+-   Checked scanned member row `Kết bạn UID` -> `UID kết bạn`.
+-   Checked scanned member row `Mời nhóm` -> `UID cần mời`.
+
+Browser QA status:
+
+-   Verified all three UID handoffs prefilled `6739510659866761148`.
+-   Verified the handoff clicks produced no write requests to message batch/campaign, friend batch, group invite batch,
+    action queue, or related action endpoints.
+-   Console errors: 0.
+-   Viewport overflow checks:
+    -   Desktop 1440x900: no horizontal page overflow.
+    -   Tablet 768x1024: no horizontal page overflow.
+    -   Mobile 390x844: document scroll width `375`, client width `375`.
+-   Screenshots:
+    -   `docs/frontend-qa/ui-next-member-uid-handoffs-desktop-1440.png`
+    -   `docs/frontend-qa/ui-next-member-uid-handoffs-tablet-768.png`
+    -   `docs/frontend-qa/ui-next-member-uid-handoffs-mobile-390.png`
+
+Commands run and results:
+
+-   `npm --prefix ui-next test -- CampaignPage.test.tsx -t "opens message quick batch setup from a scanned member UID without queueing"`:
+    failed first for missing `Nhắn UID` action, then passed after implementation.
+-   `npm --prefix ui-next test -- CampaignPage.test.tsx -t "opens friend request setup from a scanned member UID without queueing"`:
+    failed first for missing `Kết bạn UID` action, then passed after implementation.
+-   `npm --prefix ui-next test -- CampaignPage.test.tsx -t "opens group invite setup from a scanned member UID without queueing"`:
+    failed first for missing `Mời nhóm UID` action, then passed after implementation.
+-   `npm --prefix ui-next test -- CampaignPage.test.tsx`: passed, 27 tests.
+-   `npm --prefix ui-next test`: passed, 35 files / 296 tests.
+-   `npm --prefix ui-next run build`: passed; existing Vite chunk-size warning remains.
+-   `bun run build`: passed.
+-   `bun run lint`: passed.
+
+Known limitations:
+
+-   These shortcuts only prepare the setup forms. Operators still need to review and manually run dry-run, create queue,
+    or send actions.

@@ -19,11 +19,17 @@ import { SourceGroupsWorkbench } from "./workbenches/SourceGroupsWorkbench";
 
 type CampaignWorkbenchOptions = {
     friendRequestGroupId: string;
+    friendRequestUidsText: string;
     groupInviteSourceGroupId: string;
+    groupInviteUidsText: string;
     messageQuickGroupId: string;
+    messageQuickUidsText: string;
     openFriendRequestFromGroup: (groupId: string) => void;
+    openFriendRequestFromUid: (uid: string) => void;
     openGroupInviteFromGroup: (groupId: string) => void;
+    openGroupInviteFromUid: (uid: string) => void;
     openMessageFromGroup: (groupId: string) => void;
+    openMessageFromUid: (uid: string) => void;
     queueFilters: QueueWorkbenchFilters;
     openQueueReview: (filters: QueueWorkbenchFilters) => void;
 };
@@ -181,8 +187,11 @@ function renderWorkbench(goal: CampaignGoalId, options: CampaignWorkbenchOptions
         return (
             <GroupsWorkbench
                 onOpenFriendRequest={options.openFriendRequestFromGroup}
+                onOpenFriendRequestUid={options.openFriendRequestFromUid}
                 onOpenGroupInvite={options.openGroupInviteFromGroup}
+                onOpenGroupInviteUid={options.openGroupInviteFromUid}
                 onOpenMessage={options.openMessageFromGroup}
+                onOpenMessageUid={options.openMessageFromUid}
                 onOpenQueueReview={options.openQueueReview}
             />
         );
@@ -194,6 +203,7 @@ function renderWorkbench(goal: CampaignGoalId, options: CampaignWorkbenchOptions
         return (
             <GroupInviteWorkbench
                 initialSourceGroupId={options.groupInviteSourceGroupId}
+                initialUidsText={options.groupInviteUidsText}
                 onOpenQueueReview={options.openQueueReview}
             />
         );
@@ -202,6 +212,7 @@ function renderWorkbench(goal: CampaignGoalId, options: CampaignWorkbenchOptions
         return (
             <FriendRequestWorkbench
                 initialGroupId={options.friendRequestGroupId}
+                initialUidsText={options.friendRequestUidsText}
                 onOpenQueueReview={options.openQueueReview}
             />
         );
@@ -211,6 +222,7 @@ function renderWorkbench(goal: CampaignGoalId, options: CampaignWorkbenchOptions
         return (
             <MessageWorkbench
                 initialQuickGroupId={options.messageQuickGroupId}
+                initialQuickUidsText={options.messageQuickUidsText}
                 onOpenQueueReview={options.openQueueReview}
             />
         );
@@ -223,30 +235,63 @@ function renderWorkbench(goal: CampaignGoalId, options: CampaignWorkbenchOptions
 export function CampaignPage() {
     const [activeGoal, setActiveGoal] = useState<CampaignGoalId>("source-groups");
     const [friendRequestGroupId, setFriendRequestGroupId] = useState("");
+    const [friendRequestUidsText, setFriendRequestUidsText] = useState("");
     const [groupInviteSourceGroupId, setGroupInviteSourceGroupId] = useState("");
+    const [groupInviteUidsText, setGroupInviteUidsText] = useState("");
     const [messageQuickGroupId, setMessageQuickGroupId] = useState("");
+    const [messageQuickUidsText, setMessageQuickUidsText] = useState("");
     const [queueFilters, setQueueFilters] = useState<QueueWorkbenchFilters>({});
 
     function selectGoal(goal: CampaignGoalId) {
         if (goal === "queue") setQueueFilters({});
-        if (goal === "friend-requests") setFriendRequestGroupId("");
-        if (goal === "group-invites") setGroupInviteSourceGroupId("");
-        if (goal === "messages") setMessageQuickGroupId("");
+        if (goal === "friend-requests") {
+            setFriendRequestGroupId("");
+            setFriendRequestUidsText("");
+        }
+        if (goal === "group-invites") {
+            setGroupInviteSourceGroupId("");
+            setGroupInviteUidsText("");
+        }
+        if (goal === "messages") {
+            setMessageQuickGroupId("");
+            setMessageQuickUidsText("");
+        }
         setActiveGoal(goal);
     }
 
     function openFriendRequestFromGroup(groupId: string) {
         setFriendRequestGroupId(groupId);
+        setFriendRequestUidsText("");
+        setActiveGoal("friend-requests");
+    }
+
+    function openFriendRequestFromUid(uid: string) {
+        setFriendRequestGroupId("");
+        setFriendRequestUidsText(uid);
         setActiveGoal("friend-requests");
     }
 
     function openGroupInviteFromGroup(groupId: string) {
         setGroupInviteSourceGroupId(groupId);
+        setGroupInviteUidsText("");
+        setActiveGoal("group-invites");
+    }
+
+    function openGroupInviteFromUid(uid: string) {
+        setGroupInviteSourceGroupId("");
+        setGroupInviteUidsText(uid);
         setActiveGoal("group-invites");
     }
 
     function openMessageFromGroup(groupId: string) {
         setMessageQuickGroupId(groupId);
+        setMessageQuickUidsText("");
+        setActiveGoal("messages");
+    }
+
+    function openMessageFromUid(uid: string) {
+        setMessageQuickGroupId("");
+        setMessageQuickUidsText(uid);
         setActiveGoal("messages");
     }
 
@@ -266,11 +311,17 @@ export function CampaignPage() {
             <GoalCards activeGoal={activeGoal} onSelect={selectGoal} />
             {renderWorkbench(activeGoal, {
                 friendRequestGroupId,
+                friendRequestUidsText,
                 groupInviteSourceGroupId,
+                groupInviteUidsText,
                 messageQuickGroupId,
+                messageQuickUidsText,
                 openFriendRequestFromGroup,
+                openFriendRequestFromUid,
                 openGroupInviteFromGroup,
+                openGroupInviteFromUid,
                 openMessageFromGroup,
+                openMessageFromUid,
                 queueFilters,
                 openQueueReview,
             })}

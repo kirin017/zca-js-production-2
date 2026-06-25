@@ -13,6 +13,7 @@ import type {
 
 type FriendRequestWorkbenchProps = {
     initialGroupId?: string;
+    initialUidsText?: string;
     onOpenQueueReview?: (filters: QueueWorkbenchFilters) => void;
 };
 
@@ -77,14 +78,18 @@ function groupCandidateOptionLabel(group: GroupCandidate) {
     return [group.name, groupCandidateIdentifier(group), group.status, group.source_id].filter(Boolean).join(" - ");
 }
 
-export function FriendRequestWorkbench({ initialGroupId = "", onOpenQueueReview }: FriendRequestWorkbenchProps) {
+export function FriendRequestWorkbench({
+    initialGroupId = "",
+    initialUidsText = "",
+    onOpenQueueReview,
+}: FriendRequestWorkbenchProps) {
     const [accountId, setAccountId] = useState("");
     const [accountSuggestions, setAccountSuggestions] = useState<Phase1Account[]>([]);
     const [accountListMessage, setAccountListMessage] = useState("Đang tải account...");
     const [groupSuggestions, setGroupSuggestions] = useState<GroupCandidate[]>([]);
     const [groupListMessage, setGroupListMessage] = useState("Đang tải nhóm...");
     const [groupId, setGroupId] = useState(initialGroupId);
-    const [uidsText, setUidsText] = useState("");
+    const [uidsText, setUidsText] = useState(initialUidsText);
     const [limit, setLimit] = useState("5");
     const [delayMs, setDelayMs] = useState("60000");
     const [jitterMs, setJitterMs] = useState("15000");
