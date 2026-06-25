@@ -277,6 +277,35 @@ describe("PostWorkbench", () => {
         expect(screen.getByText("Không có nội dung đã lưu phù hợp.")).toBeInTheDocument();
     });
 
+    it("shows when saved posting schedule results are truncated and lets MKT review more", async () => {
+        const savedPosts = Array.from({ length: 25 }, (_, index) => ({
+            content_id: `content_bulk_${String(index + 1).padStart(2, "0")}`,
+            post_date: "2026-06-24",
+            post_time: `${String(8 + Math.floor(index / 2)).padStart(2, "0")}:${index % 2 ? "30" : "00"}`,
+            target_group_name: `Nhom ${index + 1}`,
+            generated_content: `Ban viet ${index + 1} de MKT check.`,
+            saved_at: "2026-06-23T07:00:00.000Z",
+        }));
+        const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+            if (String(input) === "/content-review/library") return ok(savedPosts);
+            return ok({ rows: [], counts: { generated: 0, saved: 0, skipped: 0, errors: 0 }, updates: [] });
+        });
+        vi.stubGlobal("fetch", fetchMock);
+
+        const user = userEvent.setup();
+        render(<PostWorkbench />);
+
+        expect(await screen.findByText("content_bulk_01")).toBeInTheDocument();
+        expect(screen.getByText("Đang hiển thị 20/25 bài phù hợp.")).toBeInTheDocument();
+        expect(screen.queryByText("content_bulk_25")).not.toBeInTheDocument();
+
+        await user.click(screen.getByRole("button", { name: "Xem thêm lịch đăng" }));
+
+        expect(screen.getByText("Đang hiển thị 25/25 bài phù hợp.")).toBeInTheDocument();
+        expect(screen.getByText("content_bulk_25")).toBeInTheDocument();
+        expect(screen.queryByRole("button", { name: "Xem thêm lịch đăng" })).not.toBeInTheDocument();
+    });
+
     it("summarizes saved posts by publishing day for MKT schedule review", async () => {
         const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
             if (String(input) === "/content-review/library") {

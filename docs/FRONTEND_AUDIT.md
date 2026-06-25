@@ -3,6 +3,28 @@
 This file satisfies the local frontend audit skill requirement. Current guidance is kept in this file and
 `docs/DESIGN_SYSTEM_NOTES.md`; superseded frontend reports were moved to `docs/archive/legacy-reports/`.
 
+## UI Next Post Schedule Show More Addendum
+
+Date: 2026-06-26
+
+Requested scope: continue improving the MKT saved-content review workflow by making large posting schedules explicit
+instead of silently hiding saved posts after the first 20 rows.
+
+Current state:
+
+-   `/ui-next` loads saved generated content and renders the posting schedule sorted by planned date/time.
+-   The table rendered only the first 20 matching rows with no visible count or expansion action.
+-   When the library has more than 20 matching posts, MKT reviewers can mistake the truncated table for the complete
+    schedule.
+
+Implementation direction:
+
+-   Keep the initial table compact at 20 rows to preserve scanability.
+-   Show an explicit `Đang hiển thị n/m bài phù hợp` footer whenever rows are listed.
+-   Add a responsive `Xem thêm lịch đăng` control that reveals the next 20 matching rows without mutating saved content
+    or queue state.
+-   Reset the visible count when the library or schedule filters change.
+
 ## UI Next Queue Retry Label Addendum
 
 Date: 2026-06-25

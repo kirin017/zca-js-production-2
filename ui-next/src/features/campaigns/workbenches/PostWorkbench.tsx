@@ -40,6 +40,7 @@ const contentReviewStatusOptions: Array<{ value: ContentReviewStatus; label: str
     { value: "approved", label: "Đã duyệt" },
     { value: "needs_changes", label: "Cần sửa" },
 ];
+const contentSchedulePageSize = 20;
 
 function errorMessage(error: unknown) {
     return error instanceof ApiError ? error.message : String(error);
@@ -398,6 +399,7 @@ export function PostWorkbench({ onOpenQueueReview }: PostWorkbenchProps) {
     const [contentScheduleDate, setContentScheduleDate] = useState("");
     const [contentScheduleStatus, setContentScheduleStatus] = useState("");
     const [contentScheduleSearch, setContentScheduleSearch] = useState("");
+    const [contentScheduleVisibleCount, setContentScheduleVisibleCount] = useState(contentSchedulePageSize);
     const [contentReviewBusy, setContentReviewBusy] = useState<
         "generate" | "finalize" | "library" | "library-save" | undefined
     >();
@@ -425,6 +427,11 @@ export function PostWorkbench({ onOpenQueueReview }: PostWorkbenchProps) {
             return true;
         });
     }, [contentReviewSchedule, contentScheduleDate, contentScheduleSearch, contentScheduleStatus]);
+    const visibleContentReviewSchedule = useMemo(
+        () => filteredContentReviewSchedule.slice(0, contentScheduleVisibleCount),
+        [contentScheduleVisibleCount, filteredContentReviewSchedule],
+    );
+    const hasMoreContentReviewSchedule = visibleContentReviewSchedule.length < filteredContentReviewSchedule.length;
     const editingContentItem = useMemo(
         () => contentReviewSchedule.find((item) => item.content_id === contentLibraryEditId),
         [contentLibraryEditId, contentReviewSchedule],
@@ -513,6 +520,10 @@ export function PostWorkbench({ onOpenQueueReview }: PostWorkbenchProps) {
         void loadAccounts();
         void loadContentReviewLibrary();
     }, []);
+
+    useEffect(() => {
+        setContentScheduleVisibleCount(contentSchedulePageSize);
+    }, [contentLibrary, contentScheduleDate, contentScheduleSearch, contentScheduleStatus]);
 
     function togglePostGroup(groupId: string, checked: boolean) {
         setSelectedPostGroupIds((current) => {
@@ -1571,7 +1582,7 @@ export function PostWorkbench({ onOpenQueueReview }: PostWorkbenchProps) {
                                             </tr>
                                         </thead>
                                         <tbody>
-                                            {filteredContentReviewSchedule.slice(0, 20).map((item) => (
+                                            {visibleContentReviewSchedule.map((item) => (
                                                 <tr key={item.content_id}>
                                                     <td>
                                                         <strong>{formatSchedule(item)}</strong>
@@ -1654,6 +1665,27 @@ export function PostWorkbench({ onOpenQueueReview }: PostWorkbenchProps) {
                                             ))}
                                         </tbody>
                                     </table>
+                                    <div className="content-review-schedule-footer">
+                                        <span>
+                                            Đang hiển thị {visibleContentReviewSchedule.length}/
+                                            {filteredContentReviewSchedule.length} bài phù hợp.
+                                        </span>
+                                        {hasMoreContentReviewSchedule ? (
+                                            <Button
+                                                variant="ghost"
+                                                onClick={() =>
+                                                    setContentScheduleVisibleCount((current) =>
+                                                        Math.min(
+                                                            current + contentSchedulePageSize,
+                                                            filteredContentReviewSchedule.length,
+                                                        ),
+                                                    )
+                                                }
+                                            >
+                                                Xem thêm lịch đăng
+                                            </Button>
+                                        ) : null}
+                                    </div>
                                 </div>
                             ) : (
                                 <p className="muted-text">Không có nội dung đã lưu phù hợp.</p>

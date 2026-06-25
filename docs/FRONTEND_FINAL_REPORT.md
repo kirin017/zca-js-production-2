@@ -4,6 +4,68 @@ Current source of truth: use the latest dated section first. Older sections are 
 browser evidence has been moved to `docs/archive/frontend-qa-legacy/` so `docs/frontend-qa/` can hold only current QA
 artifacts.
 
+## UI Next Post Schedule Show More
+
+Date: 2026-06-26
+
+## Request Summary
+
+Continue improving the MKT saved-content review workflow by making truncated posting schedules visible and expandable.
+
+## Implementation Summary
+
+-   Added a 20-row default visible window for saved posting schedule rows.
+-   Added `Đang hiển thị n/m bài phù hợp` so reviewers know whether the table is complete.
+-   Added `Xem thêm lịch đăng` to reveal the next 20 matching saved posts without mutating content or queue state.
+-   Reset the visible window when saved content or schedule filters change.
+-   Reused the existing table/button styles and added a small responsive footer pattern.
+
+## Files Changed
+
+-   `ui-next/src/features/campaigns/workbenches/PostWorkbench.tsx`
+-   `ui-next/src/features/campaigns/workbenches/PostWorkbench.test.tsx`
+-   `ui-next/src/styles.css`
+-   `docs/FRONTEND_AUDIT.md`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+-   `docs/frontend-qa/ui-next-post-schedule-show-more-desktop-1440.png`
+-   `docs/frontend-qa/ui-next-post-schedule-show-more-tablet-768.png`
+-   `docs/frontend-qa/ui-next-post-schedule-show-more-mobile-390.png`
+
+## Validation Status
+
+-   TDD RED verified first:
+    `npm --prefix ui-next test -- --run src/features/campaigns/workbenches/PostWorkbench.test.tsx -t "truncated"`
+    failed because the schedule table did not render `Đang hiển thị 20/25 bài phù hợp.`.
+-   Targeted GREEN: the same focused command passed.
+-   Post Workbench suite:
+    `npm --prefix ui-next test -- --run src/features/campaigns/workbenches/PostWorkbench.test.tsx` passed with 22
+    tests.
+-   Full UI Next tests: `npm --prefix ui-next test -- --run` passed with 36 files and 332 tests.
+-   UI Next build/typecheck: `npm --prefix ui-next run build` passed. Vite reported the existing >500 kB chunk warning.
+-   Repo lint: `bun run lint` passed.
+-   Repo typecheck: `bun run build:esm` passed.
+-   Repo build: `bun run build` passed.
+
+## Browser QA Evidence
+
+-   Route checked: `http://localhost:3324/ui-next`.
+-   Existing main server remained on port 3324 as PID 20468; `/ui-next` returned 200.
+-   Browser QA used cached Playwright with mocked read-only Phase 1 and content-review routes for `/phase1/dashboard`,
+    `/phase1/accounts`, `/phase1/invite-source-groups`, and `/content-review/library`.
+-   The QA script selected Campaign > `Đăng bài`, loaded 25 saved posts, verified the first view showed `20/25`, clicked
+    `Xem thêm lịch đăng`, verified `25/25` and `content_bulk_25`, and failed on any unexpected write call.
+-   Desktop 1440x900, tablet 768x1024, and mobile 390x844 rendered without page-level horizontal overflow.
+-   Console errors and page errors were empty during Playwright QA.
+-   Screenshot evidence:
+    -   `docs/frontend-qa/ui-next-post-schedule-show-more-desktop-1440.png`
+    -   `docs/frontend-qa/ui-next-post-schedule-show-more-tablet-768.png`
+    -   `docs/frontend-qa/ui-next-post-schedule-show-more-mobile-390.png`
+
+## Known Limitations
+
+-   This slice adds incremental reveal for the saved posting schedule only; it does not add pagination URLs, CSV export,
+    or bulk schedule actions.
+
 ## UI Next Queue Retry Label
 
 Date: 2026-06-25
