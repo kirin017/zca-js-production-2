@@ -3,6 +3,28 @@
 This file satisfies the local frontend audit skill requirement. Current guidance is kept in this file and
 `docs/DESIGN_SYSTEM_NOTES.md`; superseded frontend reports were moved to `docs/archive/legacy-reports/`.
 
+## UI Next Queue Issue Hints Addendum
+
+Date: 2026-06-25
+
+Requested scope: continue integrating legacy queue monitoring behavior into `/ui-next` by surfacing old queue issue
+hints directly in the Queue Workbench table.
+
+Current state:
+
+-   Legacy `/ui` marks stale running actions and duplicate/skip failures inline in the queue status cell.
+-   `/ui-next` Queue Workbench already shows queue status, validation text, manual controls, and selectable
+    auto-refresh cadence, but operators must read error text manually to spot stale/duplicate issue classes.
+-   Issue hints must remain read-only and must not approve, run, create, patch, or delete queue actions.
+
+Implementation direction:
+
+-   Detect running actions whose `started_at` is older than 15 minutes and render `chạy quá lâu` under the status badge.
+-   Detect duplicate/skip issue text from `reason` or `error` and render `trùng / bỏ qua` under the status badge.
+-   Add subtle row backgrounds for failed/blocked, stale running, and duplicate rows without changing queue filtering or
+    action execution behavior.
+-   Verify tests and browser QA fail on any queue mutation while rendering issue hints.
+
 ## UI Next Queue Auto-Refresh Cadence Addendum
 
 Date: 2026-06-25

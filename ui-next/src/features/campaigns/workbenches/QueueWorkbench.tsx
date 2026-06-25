@@ -77,6 +77,7 @@ const emptyActionCreateDraft: ActionCreateDraft = {
     type: "send_message",
     ...emptyActionEditDraft,
 };
+const STALE_RUNNING_MS = 15 * 60 * 1000;
 const DEFAULT_QUEUE_AUTO_REFRESH_MS = 15000;
 const QUEUE_AUTO_REFRESH_OPTIONS = [
     { value: "5000", label: "5 giây" },
@@ -103,6 +104,31 @@ function isSamePendingRun(current: PendingRun | undefined, next: PendingRun) {
 
 function isEditableAction(item: ActionQueueItem) {
     return item.status === "queued" || item.status === "approved";
+}
+
+function isStaleRunningAction(item: ActionQueueItem) {
+    if (item.status !== "running" || !item.started_at) return false;
+    const startedAt = new Date(item.started_at).getTime();
+    return Number.isFinite(startedAt) && Date.now() - startedAt > STALE_RUNNING_MS;
+}
+
+function isDuplicateQueueIssue(item: ActionQueueItem) {
+    const issueText = [item.reason, item.error].filter(Boolean).join(" ").toLowerCase();
+    return issueText.includes("duplicate") || issueText.includes("trùng");
+}
+
+function queueIssueHints(item: ActionQueueItem) {
+    const hints: Array<{ label: string; tone: "stale" | "duplicate" }> = [];
+    if (isStaleRunningAction(item)) hints.push({ label: "chạy quá lâu", tone: "stale" });
+    if (isDuplicateQueueIssue(item)) hints.push({ label: "trùng / bỏ qua", tone: "duplicate" });
+    return hints;
+}
+
+function queueRowClassName(item: ActionQueueItem) {
+    if (item.status === "failed" || item.status === "blocked") return "queue-row-failed";
+    if (isStaleRunningAction(item)) return "queue-row-stale";
+    if (isDuplicateQueueIssue(item)) return "queue-row-duplicate";
+    return undefined;
 }
 
 function payloadToText(payload: ActionQueueItem["payload"]) {
@@ -859,8 +885,9 @@ export function QueueWorkbench({ initialFilters = {} }: QueueWorkbenchProps) {
                             {filtered.slice(0, 100).map((item) => {
                                 const pendingActionRun =
                                     pendingRun?.mode === "action" && pendingRun.actionId === item.action_id;
+                                const issueHints = queueIssueHints(item);
                                 return (
-                                    <tr key={item.action_id}>
+                                    <tr key={item.action_id} className={queueRowClassName(item)}>
                                         <td>
                                             <label className="table-checkbox-label">
                                                 <input
@@ -879,7 +906,17 @@ export function QueueWorkbench({ initialFilters = {} }: QueueWorkbenchProps) {
                                         </td>
                                         <td>{item.type}</td>
                                         <td>
-                                            <Badge tone={statusTone(item.status)}>{item.status}</Badge>
+                                            <div className="queue-status-cell">
+                                                <Badge tone={statusTone(item.status)}>{item.status}</Badge>
+                                                {issueHints.map((hint) => (
+                                                    <span
+                                                        key={hint.label}
+                                                        className={`queue-status-hint queue-status-hint-${hint.tone}`}
+                                                    >
+                                                        {hint.label}
+                                                    </span>
+                                                ))}
+                                            </div>
                                         </td>
                                         <td>
                                             <div className="table-action-row">

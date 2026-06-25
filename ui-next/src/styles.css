@@ -2227,6 +2227,18 @@ textarea {
     min-width: 1180px;
 }
 
+.queue-review-table tr.queue-row-failed > td {
+    background: rgba(251, 113, 133, 0.08);
+}
+
+.queue-review-table tr.queue-row-stale > td {
+    background: rgba(245, 158, 11, 0.08);
+}
+
+.queue-review-table tr.queue-row-duplicate > td {
+    background: rgba(148, 163, 184, 0.08);
+}
+
 .source-group-filter-row {
     align-items: end;
 }
@@ -2303,6 +2315,27 @@ textarea {
 
 .queue-review-table strong {
     display: block;
+}
+
+.queue-status-cell {
+    display: grid;
+    align-items: start;
+    gap: 4px;
+}
+
+.queue-status-hint {
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.2;
+    white-space: nowrap;
+}
+
+.queue-status-hint-stale {
+    color: var(--warning);
+}
+
+.queue-status-hint-duplicate {
+    color: var(--muted);
 }
 
 .queue-json-panel {

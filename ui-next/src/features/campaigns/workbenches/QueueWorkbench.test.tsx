@@ -98,6 +98,44 @@ describe("QueueWorkbench", () => {
         );
     });
 
+    it("surfaces stale running and duplicate-recipient hints without mutating queue actions", async () => {
+        const issueItems = [
+            {
+                ...queueItems[0],
+                action_id: "act_running_stale",
+                status: "running",
+                started_at: "2020-01-01T00:00:00.000Z",
+                updated_at: "2020-01-01T00:20:00.000Z",
+            },
+            {
+                ...queueItems[2],
+                action_id: "act_duplicate",
+                error: "duplicate_outreach_recipient: uid already used",
+            },
+        ] as const;
+        const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+            const url = String(input);
+            if (url === "/phase1/action-queue") return ok(issueItems);
+            if (url === "/phase1/action-queue/stats") return ok({});
+            if (init?.method && init.method !== "GET") {
+                throw new Error(`Queue issue hints must stay read-only: ${url}`);
+            }
+            return ok([]);
+        });
+        vi.stubGlobal("fetch", fetchMock);
+
+        render(<QueueWorkbench />);
+
+        const staleRow = (await screen.findByText("act_running_stale")).closest("tr");
+        expect(staleRow).toBeTruthy();
+        expect(within(staleRow as HTMLElement).getByText("chạy quá lâu")).toBeInTheDocument();
+
+        const duplicateRow = screen.getByText("act_duplicate").closest("tr");
+        expect(duplicateRow).toBeTruthy();
+        expect(within(duplicateRow as HTMLElement).getByText("trùng / bỏ qua")).toBeInTheDocument();
+        expect(fetchMock.mock.calls.some(([, init]) => init?.method && init.method !== "GET")).toBe(false);
+    });
+
     it("loads account suggestions for run-next and manual queued actions without running anything", async () => {
         const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
             const url = String(input);
