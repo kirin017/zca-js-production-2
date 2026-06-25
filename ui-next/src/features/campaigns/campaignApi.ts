@@ -53,6 +53,8 @@ import type {
     MessageCampaignRunResult,
     MessageCampaignStatsResponse,
     Phase1Account,
+    Phase1AccountRole,
+    Phase1AccountStatusUpdateRequest,
     Phase1Dashboard,
     PhoneLead,
     PhoneLeadConvertRequest,
@@ -73,6 +75,18 @@ export const campaignApi = {
     dashboard: () => apiRequest<Phase1Dashboard>("/phase1/dashboard"),
 
     phase1Accounts: () => apiRequest<Phase1Account[]>("/phase1/accounts"),
+
+    updateAccountRole: (accountId: string, role: Phase1AccountRole) =>
+        apiRequest<Phase1Account>(`/phase1/accounts/${encodeURIComponent(accountId)}/role`, {
+            method: "PATCH",
+            body: { role },
+        }),
+
+    updateAccountStatus: (accountId: string, body: Phase1AccountStatusUpdateRequest) =>
+        apiRequest<Phase1Account>(`/phase1/accounts/${encodeURIComponent(accountId)}/status`, {
+            method: "PATCH",
+            body,
+        }),
 
     profileSets: () => apiRequest<ProfileSet[]>("/phase1/profile-sets"),
 

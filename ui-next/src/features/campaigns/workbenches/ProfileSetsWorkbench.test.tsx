@@ -79,6 +79,30 @@ describe("ProfileSetsWorkbench", () => {
                     },
                 });
             }
+            if (url === "/phase1/accounts/acc_1/role" && init?.method === "PATCH") {
+                expect(JSON.parse(String(init.body))).toEqual({ role: "invite" });
+                return ok({
+                    account_id: "acc_1",
+                    display_name: "Mai Linh",
+                    role: "invite",
+                    status: "active",
+                    profile_set_id: "profile_mkt",
+                });
+            }
+            if (url === "/phase1/accounts/acc_1/status" && init?.method === "PATCH") {
+                expect(JSON.parse(String(init.body))).toEqual({
+                    status: "limited",
+                    risk_flags: ["manual_review", "daily_limit"],
+                });
+                return ok({
+                    account_id: "acc_1",
+                    display_name: "Mai Linh",
+                    role: "invite",
+                    status: "limited",
+                    risk_flags: ["manual_review", "daily_limit"],
+                    profile_set_id: "profile_mkt",
+                });
+            }
             if (url.includes("/run-next") || url.includes("/approve")) {
                 throw new Error(`Profile set workbench must not execute queue actions: ${url}`);
             }
@@ -93,6 +117,8 @@ describe("ProfileSetsWorkbench", () => {
         expect(await screen.findByText("profile_old")).toBeInTheDocument();
         expect(screen.getByText("Mai Linh")).toBeInTheDocument();
         expect(fetchMock.mock.calls.some(([url]) => String(url).includes("/apply-profile-set"))).toBe(false);
+        await waitFor(() => expect(screen.getByLabelText("Vai trò tài khoản")).toHaveValue("group_care"));
+        expect(screen.getByLabelText("Trạng thái tài khoản")).toHaveValue("active");
 
         fireEvent.change(screen.getByLabelText("Profile set ID"), { target: { value: "profile_mkt" } });
         fireEvent.change(screen.getByLabelText("Campaign profile"), { target: { value: "camp_mkt" } });
@@ -108,6 +134,15 @@ describe("ProfileSetsWorkbench", () => {
         await user.click(screen.getByRole("button", { name: "Queue cập nhật hồ sơ" }));
         expect(await screen.findByText("Đã queue update_profile act_profile_1 cho acc_1.")).toBeInTheDocument();
         expect(fetchMock.mock.calls.some(([url]) => String(url).includes("/run-next"))).toBe(false);
+
+        fireEvent.change(screen.getByLabelText("Vai trò tài khoản"), { target: { value: "invite" } });
+        await user.click(screen.getByRole("button", { name: "Lưu vai trò" }));
+        expect(await screen.findByText("Đã cập nhật vai trò acc_1 thành invite.")).toBeInTheDocument();
+
+        fireEvent.change(screen.getByLabelText("Trạng thái tài khoản"), { target: { value: "limited" } });
+        fireEvent.change(screen.getByLabelText("Risk flags tài khoản"), { target: { value: "manual_review, daily_limit" } });
+        await user.click(screen.getByRole("button", { name: "Lưu trạng thái" }));
+        expect(await screen.findByText("Đã cập nhật trạng thái acc_1 thành limited.")).toBeInTheDocument();
 
         await user.click(screen.getByRole("button", { name: "Mở Queue update_profile" }));
         await waitFor(() =>

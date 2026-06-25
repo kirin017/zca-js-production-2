@@ -210,6 +210,15 @@ export type Phase1Account = {
     updated_at?: string;
 };
 
+export type Phase1AccountRole = NonNullable<Phase1Account["role"]>;
+
+export type Phase1AccountStatus = NonNullable<Phase1Account["status"]>;
+
+export type Phase1AccountStatusUpdateRequest = {
+    status: Phase1AccountStatus;
+    risk_flags?: string[];
+};
+
 export type ProfileSet = {
     profile_set_id: string;
     campaign_id?: string;

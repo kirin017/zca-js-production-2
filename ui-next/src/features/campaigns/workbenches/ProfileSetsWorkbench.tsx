@@ -3,7 +3,14 @@ import { ListChecks, RefreshCw, Save, UserCog } from "lucide-react";
 import { ApiError } from "../../../shared/api/client";
 import { Badge, Button, Panel, TableWrap } from "../../../shared/ui";
 import { campaignApi } from "../campaignApi";
-import type { Phase1Account, ProfileSet, ProfileSetCreateRequest, QueueWorkbenchFilters } from "../campaignTypes";
+import type {
+    Phase1Account,
+    Phase1AccountRole,
+    Phase1AccountStatus,
+    ProfileSet,
+    ProfileSetCreateRequest,
+    QueueWorkbenchFilters,
+} from "../campaignTypes";
 
 type ProfileSetsWorkbenchProps = {
     onOpenQueueReview?: (filters: QueueWorkbenchFilters) => void;
@@ -29,6 +36,10 @@ const emptyDraft: ProfileSetDraft = {
     opening_script_id: "",
 };
 
+const accountRoles: Phase1AccountRole[] = ["scan", "friend", "invite", "group_care", "inbox_sale", "cskh"];
+
+const accountStatuses: Phase1AccountStatus[] = ["warming", "active", "limited", "reported", "locked"];
+
 function errorMessage(error: unknown) {
     return error instanceof ApiError ? error.message : String(error);
 }
@@ -50,6 +61,13 @@ function accountTone(status: Phase1Account["status"]) {
 
 function profileLabel(profile: ProfileSet) {
     return profile.display_name || profile.profile_set_id;
+}
+
+function parseRiskFlags(value: string) {
+    return value
+        .split(",")
+        .map((item) => item.trim())
+        .filter(Boolean);
 }
 
 function formatDateTime(value?: string) {
@@ -76,6 +94,9 @@ export function ProfileSetsWorkbench({ onOpenQueueReview }: ProfileSetsWorkbench
     const [draft, setDraft] = useState<ProfileSetDraft>(emptyDraft);
     const [selectedAccountId, setSelectedAccountId] = useState("");
     const [selectedProfileSetId, setSelectedProfileSetId] = useState("");
+    const [roleDraft, setRoleDraft] = useState<Phase1AccountRole>("scan");
+    const [statusDraft, setStatusDraft] = useState<Phase1AccountStatus>("warming");
+    const [riskFlagsDraft, setRiskFlagsDraft] = useState("");
     const [lastQueueFilters, setLastQueueFilters] = useState<QueueWorkbenchFilters>();
     const [busy, setBusy] = useState(false);
     const [message, setMessage] = useState("Tạo bộ hồ sơ MKT, sau đó queue update_profile để duyệt trước khi chạy.");
@@ -84,6 +105,13 @@ export function ProfileSetsWorkbench({ onOpenQueueReview }: ProfileSetsWorkbench
         () => profileSets.find((profile) => profile.profile_set_id === selectedProfileSetId),
         [profileSets, selectedProfileSetId],
     );
+
+    const selectedAccount = useMemo(
+        () => accounts.find((account) => account.account_id === selectedAccountId),
+        [accounts, selectedAccountId],
+    );
+
+    const selectedRiskFlagsKey = selectedAccount?.risk_flags?.join(",") ?? "";
 
     async function loadProfileOps(successMessage?: string) {
         setBusy(true);
@@ -118,8 +146,22 @@ export function ProfileSetsWorkbench({ onOpenQueueReview }: ProfileSetsWorkbench
         void loadProfileOps();
     }, []);
 
+    useEffect(() => {
+        setRoleDraft(selectedAccount?.role ?? "scan");
+        setStatusDraft(selectedAccount?.status ?? "warming");
+        setRiskFlagsDraft(selectedAccount?.risk_flags?.join(", ") ?? "");
+    }, [selectedAccount?.account_id, selectedAccount?.role, selectedAccount?.status, selectedRiskFlagsKey]);
+
     function updateDraft(key: keyof ProfileSetDraft, value: string) {
         setDraft((current) => ({ ...current, [key]: value }));
+    }
+
+    function updateAccountRow(accountUpdate: Phase1Account) {
+        setAccounts((current) =>
+            current.map((account) =>
+                account.account_id === accountUpdate.account_id ? { ...account, ...accountUpdate } : account,
+            ),
+        );
     }
 
     async function createProfileSet() {
@@ -170,6 +212,45 @@ export function ProfileSetsWorkbench({ onOpenQueueReview }: ProfileSetsWorkbench
             };
             setLastQueueFilters(filters);
             setMessage(`Đã queue update_profile ${result.action.action_id} cho ${selectedAccountId}.`);
+        } catch (error) {
+            setMessage(errorMessage(error));
+        } finally {
+            setBusy(false);
+        }
+    }
+
+    async function updateRole() {
+        if (!selectedAccountId) {
+            setMessage("Chọn tài khoản trước khi cập nhật vai trò.");
+            return;
+        }
+
+        setBusy(true);
+        try {
+            const updated = await campaignApi.updateAccountRole(selectedAccountId, roleDraft);
+            updateAccountRow({ ...updated, account_id: updated.account_id ?? selectedAccountId });
+            setMessage(`Đã cập nhật vai trò ${selectedAccountId} thành ${updated.role ?? roleDraft}.`);
+        } catch (error) {
+            setMessage(errorMessage(error));
+        } finally {
+            setBusy(false);
+        }
+    }
+
+    async function updateStatus() {
+        if (!selectedAccountId) {
+            setMessage("Chọn tài khoản trước khi cập nhật trạng thái.");
+            return;
+        }
+
+        setBusy(true);
+        try {
+            const updated = await campaignApi.updateAccountStatus(selectedAccountId, {
+                status: statusDraft,
+                risk_flags: parseRiskFlags(riskFlagsDraft),
+            });
+            updateAccountRow({ ...updated, account_id: updated.account_id ?? selectedAccountId });
+            setMessage(`Đã cập nhật trạng thái ${selectedAccountId} thành ${updated.status ?? statusDraft}.`);
         } catch (error) {
             setMessage(errorMessage(error));
         } finally {
@@ -280,6 +361,45 @@ export function ProfileSetsWorkbench({ onOpenQueueReview }: ProfileSetsWorkbench
                             </select>
                         </label>
                     </div>
+                    <div className="profile-set-grid">
+                        <label>
+                            Vai trò tài khoản
+                            <select
+                                value={roleDraft}
+                                disabled={!selectedAccountId || busy}
+                                onChange={(event) => setRoleDraft(event.target.value as Phase1AccountRole)}
+                            >
+                                {accountRoles.map((role) => (
+                                    <option key={role} value={role}>
+                                        {role}
+                                    </option>
+                                ))}
+                            </select>
+                        </label>
+                        <label>
+                            Trạng thái tài khoản
+                            <select
+                                value={statusDraft}
+                                disabled={!selectedAccountId || busy}
+                                onChange={(event) => setStatusDraft(event.target.value as Phase1AccountStatus)}
+                            >
+                                {accountStatuses.map((status) => (
+                                    <option key={status} value={status}>
+                                        {status}
+                                    </option>
+                                ))}
+                            </select>
+                        </label>
+                        <label>
+                            Risk flags tài khoản
+                            <input
+                                value={riskFlagsDraft}
+                                disabled={!selectedAccountId || busy}
+                                onChange={(event) => setRiskFlagsDraft(event.target.value)}
+                                placeholder="manual_review, daily_limit"
+                            />
+                        </label>
+                    </div>
                     <div className="button-row">
                         <Button
                             variant="primary"
@@ -288,6 +408,12 @@ export function ProfileSetsWorkbench({ onOpenQueueReview }: ProfileSetsWorkbench
                             disabled={busy}
                         >
                             Queue cập nhật hồ sơ
+                        </Button>
+                        <Button icon={<Save size={16} aria-hidden="true" />} onClick={() => void updateRole()} disabled={busy}>
+                            Lưu vai trò
+                        </Button>
+                        <Button icon={<Save size={16} aria-hidden="true" />} onClick={() => void updateStatus()} disabled={busy}>
+                            Lưu trạng thái
                         </Button>
                         {lastQueueFilters ? (
                             <Button
@@ -353,6 +479,7 @@ export function ProfileSetsWorkbench({ onOpenQueueReview }: ProfileSetsWorkbench
                                     <th>Account</th>
                                     <th>Status</th>
                                     <th>Role</th>
+                                    <th>Risk flags</th>
                                     <th>Profile set</th>
                                 </tr>
                             </thead>
@@ -368,12 +495,13 @@ export function ProfileSetsWorkbench({ onOpenQueueReview }: ProfileSetsWorkbench
                                                 <Badge tone={accountTone(account.status)}>{account.status || "unknown"}</Badge>
                                             </td>
                                             <td>{account.role || "-"}</td>
+                                            <td>{account.risk_flags?.length ? account.risk_flags.join(", ") : "-"}</td>
                                             <td>{account.profile_set_id || "-"}</td>
                                         </tr>
                                     ))
                                 ) : (
                                     <tr>
-                                        <td colSpan={4}>Chưa có account Phase 1.</td>
+                                        <td colSpan={5}>Chưa có account Phase 1.</td>
                                     </tr>
                                 )}
                             </tbody>

@@ -9887,3 +9887,59 @@ Known limitations:
     review action.
 -   The backend apply route currently stores `campaign_id` on the selected profile set and account, while the queued
     action payload is keyed by `profile_set_id`.
+
+## UI-Next Campaign Account Role/Status
+
+Date: 2026-06-25
+
+Summary of changes:
+
+-   Added Campaign API wrappers for Phase 1 account role and status updates.
+-   Added role, status, and risk-flag controls to Campaign > `Tài khoản`.
+-   Updated the account table after saves so operators can verify Phase 1 readiness metadata in the same workflow.
+-   Kept these edits metadata-only; no approve/run route is called.
+
+Files changed:
+
+-   `ui-next/src/features/campaigns/campaignTypes.ts`
+-   `ui-next/src/features/campaigns/campaignApi.ts`
+-   `ui-next/src/features/campaigns/campaignApi.test.ts`
+-   `ui-next/src/features/campaigns/workbenches/ProfileSetsWorkbench.tsx`
+-   `ui-next/src/features/campaigns/workbenches/ProfileSetsWorkbench.test.tsx`
+-   `docs/FRONTEND_AUDIT.md`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+
+Routes and states checked:
+
+-   `GET http://localhost:3324/ui-next`: 200.
+-   Active server after cleanup: port `3324`, PID `17048`.
+-   Browser QA mutated account `201717167719575333` to role `invite`, status `limited`, and risk flags
+    `qa_role_status, manual_review`, then restored `server/data/store.json` from backup.
+-   Post-restore check: no account has risk flag `qa_role_status`.
+
+Browser QA status:
+
+-   Opened `ui-next`, navigated to Campaign > `Tài khoản`, saved role/status/risk flags through the UI, and verified the
+    account table showed the new risk flag.
+-   Restored the store from `.codex-run/store-before-account-role-status-qa.json` and restarted the server after QA.
+-   Console errors: 0.
+-   Mobile overflow check: document scroll width `375`, viewport `390`.
+-   Screenshots:
+    -   `docs/frontend-qa/ui-next-account-role-status-desktop-1440.png`
+    -   `docs/frontend-qa/ui-next-account-role-status-tablet-768.png`
+    -   `docs/frontend-qa/ui-next-account-role-status-mobile-390.png`
+
+Commands run and results:
+
+-   `npm --prefix ui-next test -- ProfileSetsWorkbench.test.tsx campaignApi.test.ts`: failed first for missing
+    wrappers/controls, then passed after implementation.
+-   `npm --prefix ui-next test`: passed, 32 files / 277 tests.
+-   `npm --prefix ui-next run build`: passed; existing Vite chunk-size warning remains.
+-   `bun run build`: passed.
+-   `bun run lint`: passed.
+
+Known limitations:
+
+-   Browser QA did not call real Zalo account update APIs; these role/status routes update Phase 1 metadata only.
+-   Campaign role/status controls intentionally reuse the selected account in the profile-set workbench rather than
+    adding a separate account-management page.

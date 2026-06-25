@@ -1120,6 +1120,33 @@ describe("campaignApi", () => {
         expect(fetchMock.mock.calls.some(([url]) => String(url).includes("/run-next"))).toBe(false);
     });
 
+    it("updates Phase 1 account role and status through explicit account routes", async () => {
+        const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+            const url = String(input);
+            if (url === "/phase1/accounts/acc%2F1/role" && init?.method === "PATCH") {
+                expect(JSON.parse(String(init.body))).toEqual({ role: "invite" });
+                return ok({ account_id: "acc/1", role: "invite" });
+            }
+            if (url === "/phase1/accounts/acc%2F1/status" && init?.method === "PATCH") {
+                expect(JSON.parse(String(init.body))).toEqual({
+                    status: "limited",
+                    risk_flags: ["manual_review", "daily_limit"],
+                });
+                return ok({ account_id: "acc/1", status: "limited", risk_flags: ["manual_review", "daily_limit"] });
+            }
+            return ok({});
+        });
+        vi.stubGlobal("fetch", fetchMock);
+
+        await expect(campaignApi.updateAccountRole("acc/1", "invite")).resolves.toMatchObject({ role: "invite" });
+        await expect(
+            campaignApi.updateAccountStatus("acc/1", {
+                status: "limited",
+                risk_flags: ["manual_review", "daily_limit"],
+            }),
+        ).resolves.toMatchObject({ status: "limited", risk_flags: ["manual_review", "daily_limit"] });
+    });
+
     it("creates queued post group actions through the action queue route", async () => {
         const fetchMock = vi.fn(
             async () =>

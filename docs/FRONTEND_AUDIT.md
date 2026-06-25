@@ -3032,3 +3032,36 @@ Proposed fix:
    `update_profile` for a selected account/profile set.
 4. Do not call approve or run endpoints from the workbench.
 5. Provide a direct handoff to Queue review filtered to `update_profile` and `queued`.
+
+## UI-Next Campaign Account Role/Status Addendum
+
+Date: 2026-06-25
+
+Requested scope: continue the Campaign `Tài khoản` workflow so operators can manage Phase 1 account readiness without
+leaving the campaign console.
+
+Files inspected:
+
+-   `server/src/routes/zalo-phase1.ts`
+-   `ui-next/src/features/accounts/AccountsPage.tsx`
+-   `ui-next/src/features/accounts/accountOperationsApi.ts`
+-   `ui-next/src/features/campaigns/workbenches/ProfileSetsWorkbench.tsx`
+-   `ui-next/src/features/campaigns/campaignApi.ts`
+
+Current UI problem:
+
+1. `ui-next` already had account role/status controls in the main Account page, but Campaign > `Tài khoản` still showed
+   Phase 1 role/status as read-only.
+   Severity: medium. Operators preparing campaign accounts had to leave the campaign workflow to change account
+   readiness metadata.
+
+2. Role/status edits should remain local metadata updates and must not approve or run queue actions.
+   Severity: high. The account workbench should make safe setup changes only.
+
+Proposed fix:
+
+1. Add Campaign API wrappers for `PATCH /phase1/accounts/:accountId/role` and
+   `PATCH /phase1/accounts/:accountId/status`.
+2. Add role, status, and risk-flag controls to `ProfileSetsWorkbench` bound to the selected account.
+3. Update the account table immediately after save so operators can verify readiness metadata.
+4. Keep queue execution unchanged; no approve/run endpoint should be called by role/status edits.
