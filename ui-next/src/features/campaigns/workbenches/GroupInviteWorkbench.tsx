@@ -3,7 +3,14 @@ import { Eye, ListChecks, RefreshCcw, UserPlus } from "lucide-react";
 import { ApiError } from "../../../shared/api/client";
 import { Badge, Button, Panel, TableWrap } from "../../../shared/ui";
 import { campaignApi } from "../campaignApi";
-import type { GroupInviteBatchResult, GroupInviteStats, Phase1Account, QueueWorkbenchFilters } from "../campaignTypes";
+import type {
+    GroupInviteBatchResult,
+    GroupInviteStats,
+    InviteSourceGroup,
+    InviteTargetGroup,
+    Phase1Account,
+    QueueWorkbenchFilters,
+} from "../campaignTypes";
 
 type GroupInviteWorkbenchProps = {
     onOpenQueueReview?: (filters: QueueWorkbenchFilters) => void;
@@ -58,10 +65,23 @@ function accountOptionLabel(account: Phase1Account) {
     return [account.display_name, account.account_id, account.role, account.status].filter(Boolean).join(" - ");
 }
 
+function targetGroupOptionLabel(group: InviteTargetGroup) {
+    return [group.target_group_name, group.target_group_id, group.canonical_cluster, group.traffic_status]
+        .filter(Boolean)
+        .join(" - ");
+}
+
+function sourceGroupOptionLabel(group: InviteSourceGroup) {
+    return [group.source_group_name, group.source_group_id, group.canonical_cluster, group.status].filter(Boolean).join(" - ");
+}
+
 export function GroupInviteWorkbench({ onOpenQueueReview }: GroupInviteWorkbenchProps) {
     const [accountId, setAccountId] = useState("");
     const [accountSuggestions, setAccountSuggestions] = useState<Phase1Account[]>([]);
     const [accountListMessage, setAccountListMessage] = useState("Đang tải account...");
+    const [targetGroupSuggestions, setTargetGroupSuggestions] = useState<InviteTargetGroup[]>([]);
+    const [sourceGroupSuggestions, setSourceGroupSuggestions] = useState<InviteSourceGroup[]>([]);
+    const [groupListMessage, setGroupListMessage] = useState("Đang tải nhóm...");
     const [targetGroupId, setTargetGroupId] = useState("");
     const [sourceGroupId, setSourceGroupId] = useState("");
     const [uidsText, setUidsText] = useState("");
@@ -100,9 +120,25 @@ export function GroupInviteWorkbench({ onOpenQueueReview }: GroupInviteWorkbench
         }
     }
 
+    async function loadGroupSuggestions() {
+        try {
+            const [nextTargets, nextSources] = await Promise.all([campaignApi.targetGroups(), campaignApi.sourceGroups()]);
+            const safeTargets = Array.isArray(nextTargets) ? nextTargets : [];
+            const safeSources = Array.isArray(nextSources) ? nextSources : [];
+            setTargetGroupSuggestions(safeTargets);
+            setSourceGroupSuggestions(safeSources);
+            setGroupListMessage(`${safeTargets.length} nhóm đích / ${safeSources.length} nguồn gợi ý`);
+        } catch (error) {
+            setTargetGroupSuggestions([]);
+            setSourceGroupSuggestions([]);
+            setGroupListMessage(`Không tải được nhóm gợi ý: ${errorMessage(error)}`);
+        }
+    }
+
     useEffect(() => {
         void loadStats();
         void loadAccounts();
+        void loadGroupSuggestions();
     }, []);
 
     function buildBody(dryRun: boolean) {
@@ -171,6 +207,24 @@ export function GroupInviteWorkbench({ onOpenQueueReview }: GroupInviteWorkbench
                             />
                         ))}
                     </datalist>
+                    <datalist id="campaign-target-group-options">
+                        {targetGroupSuggestions.map((group) => (
+                            <option
+                                key={group.target_group_id}
+                                value={group.target_group_id}
+                                label={targetGroupOptionLabel(group)}
+                            />
+                        ))}
+                    </datalist>
+                    <datalist id="campaign-source-group-options">
+                        {sourceGroupSuggestions.map((group) => (
+                            <option
+                                key={group.source_group_id}
+                                value={group.source_group_id}
+                                label={sourceGroupOptionLabel(group)}
+                            />
+                        ))}
+                    </datalist>
                     <label>
                         Tài khoản mời
                         <input
@@ -184,6 +238,7 @@ export function GroupInviteWorkbench({ onOpenQueueReview }: GroupInviteWorkbench
                     <label>
                         ID nhóm đích
                         <input
+                            list="campaign-target-group-options"
                             value={targetGroupId}
                             onChange={(event) => setTargetGroupId(event.target.value)}
                             placeholder="4213078906177653637"
@@ -192,11 +247,15 @@ export function GroupInviteWorkbench({ onOpenQueueReview }: GroupInviteWorkbench
                     <label>
                         Source group đã quét
                         <input
+                            list="campaign-source-group-options"
                             value={sourceGroupId}
                             onChange={(event) => setSourceGroupId(event.target.value)}
                             placeholder="src_healthy hoặc group_id"
                         />
                     </label>
+                    <Badge tone={targetGroupSuggestions.length || sourceGroupSuggestions.length ? "success" : "neutral"}>
+                        {groupListMessage}
+                    </Badge>
                     <label>
                         UID cần mời
                         <textarea

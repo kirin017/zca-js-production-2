@@ -10457,3 +10457,59 @@ Known limitations:
 
 -   Browser MCP did not expose request route mocking, so visual QA used live read-only GET responses and avoided all write/lifecycle buttons.
 -   Native `datalist` option rendering varies by browser, but the field remains labelled and accepts manual account IDs.
+
+## UI-Next Group Invite Group Suggestions
+
+Date: 2026-06-25
+
+Summary of changes:
+
+-   Added target-group and source-group suggestions to Campaign > `Mời nhóm`.
+-   `ID nhóm đích` now uses `campaign-target-group-options` from `/phase1/invite-target-groups`.
+-   `Source group đã quét` now uses `campaign-source-group-options` from `/phase1/invite-source-groups`.
+-   Added a visible group suggestion badge beside the existing account suggestion badge.
+-   Opening the screen remains read-only; it loads stats/accounts/groups and does not create invite actions.
+
+Files changed:
+
+-   `ui-next/src/features/campaigns/workbenches/GroupInviteWorkbench.tsx`
+-   `ui-next/src/features/campaigns/workbenches/GroupInviteWorkbench.test.tsx`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+
+Routes and states checked:
+
+-   `GET http://localhost:3324/ui-next`: 200.
+-   Active server after QA: port `3324`, PID `20468`.
+-   Browser QA used live read-only `GET` data for `/phase1/group-invites/stats`, `/phase1/accounts`, `/phase1/invite-target-groups`, and `/phase1/invite-source-groups`; no batch queue buttons were clicked.
+-   Opened Campaign > `Mời nhóm` and waited for target/source group suggestions in the setup form.
+
+Browser QA status:
+
+-   Verified `ID nhóm đích` references `campaign-target-group-options`.
+-   Verified `Source group đã quét` references `campaign-source-group-options`.
+-   Verified live datalists contained 14 target groups and 52 source groups with name, ID, cluster, and status labels.
+-   Verified the group suggestion badge showed `14 nhóm đích / 52 nguồn gợi ý`.
+-   Console warnings/errors: 0.
+-   Viewport overflow checks:
+    -   Desktop 1440x900: document scroll width `1425`, viewport width `1440`; no clipped form controls.
+    -   Tablet 768x1024: document scroll width `753`, viewport width `768`; no clipped form controls.
+    -   Mobile 390x844: document scroll width `375`, viewport width `390`; the recent invite table remains wider inside its intended table scroller.
+-   Screenshots:
+    -   `docs/frontend-qa/ui-next-group-invite-group-suggestions-desktop-1440.png`
+    -   `docs/frontend-qa/ui-next-group-invite-group-suggestions-tablet-768.png`
+    -   `docs/frontend-qa/ui-next-group-invite-group-suggestions-mobile-390.png`
+
+Commands run and results:
+
+-   `npm --prefix ui-next test -- GroupInviteWorkbench.test.tsx`: failed first for missing target/source group loading and datalists, then passed after implementation.
+-   `npm --prefix ui-next test -- GroupInviteWorkbench.test.tsx`: passed, 1 test.
+-   `npm --prefix ui-next test -- CampaignPage.test.tsx`: passed, 21 tests.
+-   `npm --prefix ui-next test`: passed, 34 files / 287 tests.
+-   `npm --prefix ui-next run build`: passed; existing Vite chunk-size warning remains.
+-   `bun run build`: passed.
+-   `bun run lint`: passed.
+
+Known limitations:
+
+-   Browser MCP did not expose request route mocking, so visual QA used live read-only GET responses and avoided all write/batch buttons.
+-   Native `datalist` option rendering varies by browser, but both fields remain labelled and accept manual group IDs.
