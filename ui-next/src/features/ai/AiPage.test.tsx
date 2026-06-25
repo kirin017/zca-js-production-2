@@ -704,6 +704,77 @@ describe("AiPage", () => {
         expect(screen.getByText(/0 requests total/i)).toBeInTheDocument();
     });
 
+    it("renders provider breakdown and recent LLM usage records", async () => {
+        const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+            const url = String(input);
+            if (url === "/accounts") return ok([account]);
+            if (url === "/phase1/invite-source-groups") return ok([]);
+            if (url === "/ui/llm/config") {
+                return ok({
+                    provider: "openrouter",
+                    model: "openai/gpt-oss-120b:free",
+                    baseUrl: "https://openrouter.ai/api/v1",
+                    hasKey: true,
+                    keySource: "stored",
+                    temperature: 0.2,
+                    openRouter: {},
+                });
+            }
+            if (url === "/ui/llm/usage?limit=50") {
+                return ok({
+                    totals: { requests: 5, failures: 1, totalTokens: 720, costCredits: 0.012 },
+                    today: { requests: 2, failures: 0, promptTokens: 100, totalTokens: 220, costCredits: 0.004 },
+                    byProvider: {
+                        openrouter: { requests: 2, totalTokens: 320, costCredits: 0.006 },
+                        openai: { requests: 3, totalTokens: 400, costCredits: 0.006 },
+                    },
+                    recent: [
+                        {
+                            id: "usage-1",
+                            createdAt: "2026-06-25T08:00:00.000Z",
+                            provider: "openrouter",
+                            routedProvider: "deepinfra",
+                            model: "openai/gpt-oss-120b:free",
+                            source: "chat",
+                            success: true,
+                            totalTokens: 120,
+                            costCredits: 0.002,
+                        },
+                        {
+                            id: "usage-2",
+                            createdAt: "2026-06-25T08:05:00.000Z",
+                            provider: "openai",
+                            model: "gpt-4o-mini",
+                            source: "content-review",
+                            success: false,
+                            totalTokens: 0,
+                            costCredits: 0,
+                            error: "quota exceeded",
+                        },
+                    ],
+                });
+            }
+            if (url === "/ui/mcp/zalo/status") return ok({});
+            return ok({});
+        });
+        vi.stubGlobal("fetch", fetchMock);
+
+        const user = userEvent.setup();
+        render(<App />);
+        await user.click(screen.getByRole("button", { name: "AI" }));
+
+        await screen.findByRole("heading", { name: "AI Operations" });
+        expect(screen.getByText("Provider breakdown")).toBeInTheDocument();
+        expect(screen.getByText("Recent requests")).toBeInTheDocument();
+        expect(screen.getByText("openrouter")).toBeInTheDocument();
+        expect(screen.getByText(/320 tokens/)).toBeInTheDocument();
+        expect(screen.getAllByText(/0.006 credits/).length).toBeGreaterThan(0);
+        expect(screen.getByText("chat")).toBeInTheDocument();
+        expect(screen.getByText("openrouter:deepinfra")).toBeInTheDocument();
+        expect(screen.getByText("gpt-4o-mini")).toBeInTheDocument();
+        expect(screen.getByText("quota exceeded")).toBeInTheDocument();
+    });
+
     it("loads OpenRouter key usage only after an explicit refresh", async () => {
         const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
             const url = String(input);

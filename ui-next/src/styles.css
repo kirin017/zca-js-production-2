@@ -2626,6 +2626,104 @@ textarea {
     font-size: 13px;
 }
 
+.ai-usage-detail-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    margin-top: 12px;
+}
+
+.ai-usage-card {
+    display: grid;
+    min-width: 0;
+    gap: 10px;
+    align-content: start;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.03);
+    padding: 12px;
+}
+
+.ai-usage-card p {
+    margin: 0;
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+}
+
+.ai-usage-card-header,
+.ai-usage-provider-row,
+.ai-usage-recent-head,
+.ai-usage-recent-meta {
+    display: flex;
+    min-width: 0;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.ai-usage-card-header,
+.ai-usage-provider-row,
+.ai-usage-recent-head {
+    justify-content: space-between;
+}
+
+.ai-usage-card-header > span:first-child {
+    color: var(--text);
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.ai-usage-provider-list,
+.ai-usage-recent-list {
+    display: grid;
+    min-width: 0;
+    gap: 8px;
+}
+
+.ai-usage-provider-row,
+.ai-usage-recent-row {
+    min-width: 0;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: rgba(8, 13, 23, 0.36);
+    padding: 10px;
+}
+
+.ai-usage-provider-row > div,
+.ai-usage-recent-head > div {
+    display: grid;
+    min-width: 0;
+    gap: 3px;
+}
+
+.ai-usage-provider-row strong,
+.ai-usage-provider-row span,
+.ai-usage-recent-row strong,
+.ai-usage-recent-row span {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.ai-usage-provider-row > span,
+.ai-usage-recent-meta span {
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: 12px;
+}
+
+.ai-usage-provider-row > div span,
+.ai-usage-recent-head > div span {
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.ai-usage-recent-row {
+    display: grid;
+    gap: 8px;
+}
+
 .ai-usage-reset-card {
     display: grid;
     gap: 10px;
@@ -4133,6 +4231,7 @@ textarea {
     .tools-mcp-list,
     .ai-config-grid,
     .ai-mcp-session-grid,
+    .ai-usage-detail-grid,
     .ai-checkbox-grid {
         grid-template-columns: 1fr;
     }
@@ -4160,7 +4259,8 @@ textarea {
 
     .tools-layout,
     .tools-dataset-layout,
-    .ai-mcp-session-grid {
+    .ai-mcp-session-grid,
+    .ai-usage-detail-grid {
         grid-template-columns: 1fr;
     }
 

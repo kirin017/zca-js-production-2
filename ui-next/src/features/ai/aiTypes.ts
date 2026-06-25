@@ -49,10 +49,12 @@ export type LlmUsageRecord = {
     id: string;
     createdAt: string;
     provider: LlmProvider;
+    routedProvider?: string;
     model: string;
     source: string;
     success: boolean;
     totalTokens: number;
+    costCredits?: number;
     error?: string;
 };
 

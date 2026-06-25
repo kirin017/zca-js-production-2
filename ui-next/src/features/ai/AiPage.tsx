@@ -213,6 +213,23 @@ function formatRunProvider(summary: ChatRunSummary) {
     return summary.routedProvider ? `${summary.provider}:${summary.routedProvider}` : summary.provider;
 }
 
+function formatUsageCost(value?: number) {
+    const cost = finiteNumber(value) ?? 0;
+    if (cost === 0) return "0";
+    const formatted = cost < 0.0001 ? cost.toExponential(2) : cost.toFixed(6);
+    return formatted.replace(/\.?0+$/, "");
+}
+
+function formatUsageDate(value?: string) {
+    if (!value) return "";
+    const date = new Date(value);
+    return Number.isNaN(date.getTime()) ? value : date.toLocaleString("vi-VN", { hour12: false });
+}
+
+function formatUsageProvider(provider: string, routedProvider?: string) {
+    return routedProvider?.trim() ? `${provider}:${routedProvider.trim()}` : provider;
+}
+
 function normalizeStoredChatMessages(value: unknown): AiChatMessage[] {
     if (!Array.isArray(value)) return [];
     return value.filter((item): item is AiChatMessage => {
@@ -485,6 +502,8 @@ export function AiPage() {
     const totalMcpToolCount = selectedZaloToolCount + payosToolCount;
     const hasKey = Boolean(config?.hasKey);
     const openRouterKeyRows = useMemo(() => getOpenRouterKeyRows(openRouterKeyUsage), [openRouterKeyUsage]);
+    const providerUsageRows = useMemo(() => Object.entries(usage.byProvider ?? {}), [usage.byProvider]);
+    const recentUsageRows = usage.recent ?? [];
     const openRouterKeyTone =
         openRouterKeyStatus === "loaded" ? "success" : openRouterKeyStatus === "error" ? "danger" : "neutral";
     const openRouterKeyStatusLabel =
@@ -1075,6 +1094,67 @@ export function AiPage() {
                         <div>
                             <span>Selected account</span>
                             <strong>{selectedAccount?.displayName || selectedAccount?.accountId || "No account"}</strong>
+                        </div>
+                    </div>
+                    <div className="ai-usage-detail-grid">
+                        <div className="ai-usage-card">
+                            <div className="ai-usage-card-header">
+                                <span>Provider breakdown</span>
+                                <Badge tone={providerUsageRows.length ? "info" : "neutral"}>
+                                    {providerUsageRows.length} provider{providerUsageRows.length === 1 ? "" : "s"}
+                                </Badge>
+                            </div>
+                            {providerUsageRows.length ? (
+                                <div className="ai-usage-provider-list">
+                                    {providerUsageRows.map(([name, item]) => (
+                                        <div key={name} className="ai-usage-provider-row">
+                                            <div>
+                                                <strong>{name}</strong>
+                                                <span>{item.requests} request{item.requests === 1 ? "" : "s"}</span>
+                                            </div>
+                                            <span>
+                                                {formatRunNumber(item.totalTokens)} tokens · {formatUsageCost(item.costCredits)} credits
+                                            </span>
+                                        </div>
+                                    ))}
+                                </div>
+                            ) : (
+                                <p>No provider usage yet.</p>
+                            )}
+                        </div>
+                        <div className="ai-usage-card">
+                            <div className="ai-usage-card-header">
+                                <span>Recent requests</span>
+                                <Badge tone={recentUsageRows.length ? "info" : "neutral"}>
+                                    {recentUsageRows.length} recent
+                                </Badge>
+                            </div>
+                            {recentUsageRows.length ? (
+                                <div className="ai-usage-recent-list">
+                                    {recentUsageRows.map((row) => (
+                                        <div key={row.id} className="ai-usage-recent-row">
+                                            <div className="ai-usage-recent-head">
+                                                <div>
+                                                    <strong>{row.source || "unknown"}</strong>
+                                                    <span>{formatUsageDate(row.createdAt)}</span>
+                                                </div>
+                                                <Badge tone={row.success ? "success" : "danger"}>
+                                                    {row.success ? "OK" : "Error"}
+                                                </Badge>
+                                            </div>
+                                            <div className="ai-usage-recent-meta">
+                                                <span>{formatUsageProvider(row.provider, row.routedProvider)}</span>
+                                                <span>{row.model || "model"}</span>
+                                                <span>{formatRunNumber(row.totalTokens)} tokens</span>
+                                                <span>{formatUsageCost(row.costCredits)} credits</span>
+                                            </div>
+                                            {!row.success && row.error ? <p>{row.error}</p> : null}
+                                        </div>
+                                    ))}
+                                </div>
+                            ) : (
+                                <p>No AI requests recorded yet.</p>
+                            )}
                         </div>
                     </div>
                     {confirmResetUsage ? (

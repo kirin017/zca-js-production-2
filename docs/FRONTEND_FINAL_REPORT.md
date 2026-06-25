@@ -4,6 +4,63 @@ Current source of truth: use the latest dated section first. Older sections are 
 browser evidence has been moved to `docs/archive/frontend-qa-legacy/` so `docs/frontend-qa/` can hold only current QA
 artifacts.
 
+## UI Next AI Usage Detail
+
+Date: 2026-06-25
+
+## Request Summary
+
+Continue reducing legacy AI console fallback by exposing the existing `/ui/llm/usage` provider breakdown and recent
+request history inside `/ui-next`.
+
+## Implementation Summary
+
+-   Added provider breakdown rows with request count, total tokens, and cost credits.
+-   Added recent request cards with source, timestamp, provider/routed provider, model, tokens, cost, and error text.
+-   Extended `LlmUsageRecord` with `routedProvider` and `costCredits` to match backend usage payloads.
+-   Added responsive usage-card styling so tablet/mobile panels avoid horizontal scrolling and text clipping.
+
+## Files Changed
+
+-   `ui-next/src/features/ai/AiPage.tsx`
+-   `ui-next/src/features/ai/AiPage.test.tsx`
+-   `ui-next/src/features/ai/aiTypes.ts`
+-   `ui-next/src/styles.css`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+-   `docs/frontend-qa/ui-next-ai-usage-detail-desktop-1440.png`
+-   `docs/frontend-qa/ui-next-ai-usage-detail-tablet-768.png`
+-   `docs/frontend-qa/ui-next-ai-usage-detail-mobile-390.png`
+
+## Validation Status
+
+-   TDD RED verified first: `npm --prefix ui-next test -- src/features/ai/AiPage.test.tsx` failed because
+    `Provider breakdown` was not rendered.
+-   Targeted GREEN: `npm --prefix ui-next test -- src/features/ai/AiPage.test.tsx` passed with 13 tests.
+-   Full UI Next tests: `npm --prefix ui-next test` passed with 31 files and 262 tests.
+-   UI Next build/typecheck: `npm --prefix ui-next run build` passed. Vite reported the existing >500 kB chunk warning.
+-   Repo build: `bun run build` passed.
+-   Repo lint: `bun run lint` passed.
+
+## Browser QA Evidence
+
+-   Route checked: `http://localhost:3324/ui-next`.
+-   Existing main server remained on port 3324 as PID 5160.
+-   Browser QA used Playwright installed under `.codex-run/playwright`; `/ui/llm/usage`, config, account, and MCP status
+    endpoints were patched in the page.
+-   Workflow exercised: open AI and confirm provider breakdown rows plus recent request cards render success and failure
+    records, including `openrouter:deepinfra` and `quota exceeded`.
+-   Desktop 1440x900, tablet 768x1024, and mobile 390x844 rendered without horizontal overflow.
+-   Console errors and page errors were empty during Playwright QA.
+-   Screenshot evidence:
+    -   `docs/frontend-qa/ui-next-ai-usage-detail-desktop-1440.png`
+    -   `docs/frontend-qa/ui-next-ai-usage-detail-tablet-768.png`
+    -   `docs/frontend-qa/ui-next-ai-usage-detail-mobile-390.png`
+
+## Known Limitations
+
+-   This slice renders existing usage history only; it does not add filtering, export, or pagination controls.
+-   Recent usage depends on the backend limit returned by `/ui/llm/usage?limit=50`.
+
 ## UI Next AI Done Event Summary
 
 Date: 2026-06-25
