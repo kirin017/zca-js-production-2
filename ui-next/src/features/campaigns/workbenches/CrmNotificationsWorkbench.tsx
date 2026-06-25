@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
-import { RefreshCw, Send } from "lucide-react";
+import { BellRing, RefreshCw, Save, Send } from "lucide-react";
 import { ApiError } from "../../../shared/api/client";
 import { Badge, Button, Panel, TableWrap } from "../../../shared/ui";
 import { campaignApi } from "../campaignApi";
-import type { Phase1Notification, ZaloCrmConfig } from "../campaignTypes";
+import type { Phase1Notification, ZaloCrmConfig, ZaloWebhookEventRequest } from "../campaignTypes";
 
 function errorMessage(error: unknown) {
     return error instanceof ApiError ? error.message : String(error);
@@ -24,14 +24,33 @@ function metric(value: unknown) {
     return typeof value === "number" ? value : 0;
 }
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+    return Boolean(value && typeof value === "object" && !Array.isArray(value));
+}
+
+const defaultWebhookJson = JSON.stringify(
+    {
+        account_id: "bot_1",
+        thread_id: "thread_1",
+        thread_type: "user",
+        direction: "inbound",
+        message_text: "Xin chao",
+    },
+    null,
+    2,
+);
+
 export function CrmNotificationsWorkbench() {
     const [config, setConfig] = useState<ZaloCrmConfig>();
     const [notifications, setNotifications] = useState<Phase1Notification[]>([]);
     const [eventId, setEventId] = useState("");
     const [accountId, setAccountId] = useState("");
+    const [testThreadId, setTestThreadId] = useState("test-thread");
+    const [webhookJson, setWebhookJson] = useState(defaultWebhookJson);
     const [busy, setBusy] = useState(false);
     const [message, setMessage] = useState("Tải cấu hình CRM và notification để đồng bộ có kiểm soát.");
-    const [syncResult, setSyncResult] = useState<unknown>();
+    const [resultTitle, setResultTitle] = useState("Kết quả thao tác");
+    const [operationResult, setOperationResult] = useState<unknown>();
 
     async function loadCrmState(successMessage?: string) {
         setBusy(true);
@@ -57,6 +76,7 @@ export function CrmNotificationsWorkbench() {
     function prefillSync(notification: Phase1Notification) {
         setEventId(eventIdFromNotification(notification));
         setAccountId(notification.account_id || "");
+        if (notification.thread_id) setTestThreadId(notification.thread_id);
         setMessage(`Đã chọn notification ${notification.notification_id} để đồng bộ.`);
     }
 
@@ -71,10 +91,62 @@ export function CrmNotificationsWorkbench() {
                 event_id: eventId.trim() || undefined,
                 account_id: accountId.trim() || undefined,
             });
-            setSyncResult(result);
+            setResultTitle("Kết quả đồng bộ");
+            setOperationResult(result);
             setMessage("Đã gọi đồng bộ ZaloCRM.");
         } catch (error) {
-            setSyncResult(undefined);
+            setOperationResult(undefined);
+            setMessage(errorMessage(error));
+        } finally {
+            setBusy(false);
+        }
+    }
+
+    async function saveWebhookEvent() {
+        let body: ZaloWebhookEventRequest;
+        try {
+            const parsed = webhookJson.trim() ? JSON.parse(webhookJson) : {};
+            if (!isRecord(parsed)) {
+                setMessage("Webhook JSON lỗi: nội dung phải là object.");
+                return;
+            }
+            body = parsed;
+        } catch (error) {
+            setMessage(`Webhook JSON lỗi: ${errorMessage(error)}`);
+            return;
+        }
+
+        setBusy(true);
+        try {
+            const result = await campaignApi.saveZaloWebhookEvent(body);
+            if (result.event?.event_id) setEventId(result.event.event_id);
+            if (result.event?.account_id) setAccountId(result.event.account_id);
+            if (result.event?.thread_id) setTestThreadId(result.event.thread_id);
+            setResultTitle("Kết quả webhook");
+            setOperationResult(result);
+            await loadCrmState("Đã lưu sự kiện vào chiến dịch.");
+        } catch (error) {
+            setOperationResult(undefined);
+            setMessage(errorMessage(error));
+        } finally {
+            setBusy(false);
+        }
+    }
+
+    async function sendTestNotification() {
+        setBusy(true);
+        try {
+            const result = await campaignApi.createTestNotification({
+                type: "new_inbox",
+                account_id: accountId.trim() || undefined,
+                thread_id: testThreadId.trim() || "test-thread",
+                message: "Thông báo thử từ giao diện chiến dịch",
+            });
+            setResultTitle("Thông báo thử");
+            setOperationResult(result);
+            await loadCrmState("Đã gửi thông báo thử.");
+        } catch (error) {
+            setOperationResult(undefined);
             setMessage(errorMessage(error));
         } finally {
             setBusy(false);
@@ -127,6 +199,14 @@ export function CrmNotificationsWorkbench() {
                                 placeholder="bot_1"
                             />
                         </label>
+                        <label>
+                            Thread ID thông báo thử
+                            <input
+                                value={testThreadId}
+                                onChange={(event) => setTestThreadId(event.target.value)}
+                                placeholder="test-thread"
+                            />
+                        </label>
                     </div>
                     <div className="button-row">
                         <Button
@@ -137,11 +217,36 @@ export function CrmNotificationsWorkbench() {
                         >
                             Đồng bộ ZaloCRM
                         </Button>
+                        <Button
+                            icon={<BellRing size={16} aria-hidden="true" />}
+                            onClick={() => void sendTestNotification()}
+                            disabled={busy}
+                        >
+                            Gửi thông báo thử
+                        </Button>
                     </div>
-                    {syncResult ? (
+                    <label>
+                        JSON sự kiện webhook
+                        <textarea
+                            value={webhookJson}
+                            onChange={(event) => setWebhookJson(event.target.value)}
+                            rows={8}
+                            spellCheck={false}
+                        />
+                    </label>
+                    <div className="button-row">
+                        <Button
+                            icon={<Save size={16} aria-hidden="true" />}
+                            onClick={() => void saveWebhookEvent()}
+                            disabled={busy}
+                        >
+                            Lưu / đồng bộ vào chiến dịch
+                        </Button>
+                    </div>
+                    {operationResult ? (
                         <div className="queue-json-panel">
-                            <h3>Kết quả đồng bộ</h3>
-                            <pre>{JSON.stringify(syncResult, null, 2)}</pre>
+                            <h3>{resultTitle}</h3>
+                            <pre>{JSON.stringify(operationResult, null, 2)}</pre>
                         </div>
                     ) : null}
                 </div>

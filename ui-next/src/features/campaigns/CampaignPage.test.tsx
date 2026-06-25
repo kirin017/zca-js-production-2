@@ -170,6 +170,120 @@ describe("CampaignPage", () => {
         expect(await screen.findByText(/Đã gọi đồng bộ ZaloCRM/)).toBeInTheDocument();
     });
 
+    it("saves webhook events and sends test notifications from the CRM workbench only on explicit clicks", async () => {
+        let notifications: unknown[] = [];
+        const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+            const url = String(input);
+            if (url === "/phase1/dashboard") return ok({});
+            if (url === "/phase1/invite-source-groups" || url === "/phase1/invite-target-groups") return ok([]);
+            if (url === "/phase1/zalo-crm/config") {
+                return ok({
+                    base_url_configured: false,
+                    sync_path: "/api/zca-js/conversations/sync",
+                    mock_allowed: true,
+                    has_secret: false,
+                    has_org_id: false,
+                    has_api_key: false,
+                    timeout_ms: 15000,
+                });
+            }
+            if (url === "/phase1/notifications") return ok(notifications);
+            if (url === "/phase1/webhooks/zalo-event" && init?.method === "POST") {
+                expect(JSON.parse(String(init.body))).toEqual({
+                    account_id: "bot_1",
+                    thread_id: "thread_1",
+                    thread_type: "user",
+                    direction: "inbound",
+                    message_text: "Xin chao",
+                });
+                notifications = [
+                    {
+                        notification_id: "noti_saved",
+                        type: "new_inbox",
+                        account_id: "bot_1",
+                        thread_id: "thread_1",
+                        message: "Webhook saved",
+                        status: "sent",
+                        created_at: "2026-06-25T07:01:00.000Z",
+                        metadata: { event_id: "evt_saved" },
+                    },
+                ];
+                return ok({
+                    event: {
+                        event_id: "evt_saved",
+                        account_id: "bot_1",
+                        thread_id: "thread_1",
+                        thread_type: "user",
+                    },
+                    notification: notifications[0],
+                });
+            }
+            if (url === "/phase1/notifications/test" && init?.method === "POST") {
+                expect(JSON.parse(String(init.body))).toEqual({
+                    type: "new_inbox",
+                    account_id: "bot_1",
+                    thread_id: "thread_1",
+                    message: "Thông báo thử từ giao diện chiến dịch",
+                });
+                notifications = [
+                    ...notifications,
+                    {
+                        notification_id: "noti_test",
+                        type: "new_inbox",
+                        account_id: "bot_1",
+                        thread_id: "thread_1",
+                        message: "Thông báo thử từ giao diện chiến dịch",
+                        status: "sent",
+                        created_at: "2026-06-25T07:05:00.000Z",
+                    },
+                ];
+                return ok(notifications.at(-1));
+            }
+            if (init?.method && init.method !== "GET") {
+                throw new Error(`CRM workbench must not mutate without explicit click: ${url}`);
+            }
+            return ok([]);
+        });
+        vi.stubGlobal("fetch", fetchMock);
+
+        const user = userEvent.setup();
+        render(<CampaignPage />);
+
+        await user.click(screen.getByRole("button", { name: /CRM\/Thông báo/i }));
+
+        expect(await screen.findByRole("heading", { name: "CRM/Thông báo" })).toBeInTheDocument();
+        expect(fetchMock.mock.calls.filter(([url]) => String(url) === "/phase1/webhooks/zalo-event")).toHaveLength(0);
+        expect(fetchMock.mock.calls.filter(([url]) => String(url) === "/phase1/notifications/test")).toHaveLength(0);
+
+        fireEvent.change(screen.getByLabelText("JSON sự kiện webhook"), {
+            target: {
+                value: JSON.stringify({
+                    account_id: "bot_1",
+                    thread_id: "thread_1",
+                    thread_type: "user",
+                    direction: "inbound",
+                    message_text: "Xin chao",
+                }),
+            },
+        });
+        await user.click(screen.getByRole("button", { name: "Lưu / đồng bộ vào chiến dịch" }));
+
+        expect(await screen.findByText("Đã lưu sự kiện vào chiến dịch.")).toBeInTheDocument();
+        expect(screen.getByLabelText("Event ID đồng bộ")).toHaveValue("evt_saved");
+        expect(screen.getByLabelText("Account ID đồng bộ")).toHaveValue("bot_1");
+        await waitFor(() => {
+            expect(screen.getByText("Webhook saved")).toBeInTheDocument();
+        });
+
+        await user.click(screen.getByRole("button", { name: "Gửi thông báo thử" }));
+
+        await waitFor(() => {
+            expect(fetchMock.mock.calls.filter(([url]) => String(url) === "/phase1/notifications/test")).toHaveLength(1);
+        });
+        expect(await screen.findByText("Đã gửi thông báo thử.")).toBeInTheDocument();
+        expect(screen.getByText("Thông báo thử từ giao diện chiến dịch")).toBeInTheDocument();
+    });
+
     it("loads backend Phase 1 dashboard without mutating campaign state", async () => {
         const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
             const url = String(input);

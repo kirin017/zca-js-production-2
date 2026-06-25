@@ -71,10 +71,13 @@ import type {
     Phase1Notification,
     TemplateSheetRowsRequest,
     TemplateSheetRowsResult,
+    TestNotificationRequest,
     TemplateWorkbookPlan,
     ZaloCrmConfig,
     ZaloCrmSyncConversationRequest,
     ZaloCrmSyncConversationResult,
+    ZaloWebhookEventRequest,
+    ZaloWebhookEventResult,
 } from "./campaignTypes";
 
 export const campaignApi = {
@@ -86,6 +89,18 @@ export const campaignApi = {
 
     syncZaloCrmConversation: (body: ZaloCrmSyncConversationRequest) =>
         apiRequest<ZaloCrmSyncConversationResult>("/phase1/zalo-crm/sync-conversation", {
+            method: "POST",
+            body,
+        }),
+
+    saveZaloWebhookEvent: (body: ZaloWebhookEventRequest) =>
+        apiRequest<ZaloWebhookEventResult>("/phase1/webhooks/zalo-event", {
+            method: "POST",
+            body,
+        }),
+
+    createTestNotification: (body: TestNotificationRequest) =>
+        apiRequest<Phase1Notification>("/phase1/notifications/test", {
             method: "POST",
             body,
         }),

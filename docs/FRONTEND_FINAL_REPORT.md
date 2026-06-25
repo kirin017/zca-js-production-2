@@ -11000,3 +11000,68 @@ Known limitations:
 
 -   Browser QA mocked the sync POST to avoid external CRM side effects. Backend route coverage remains in API and
     component tests; live external CRM sync still depends on environment configuration.
+
+## UI-Next CRM Webhook And Test Notifications
+
+Date: 2026-06-25
+
+Summary of changes:
+
+-   Extended Campaign > `CRM/Thông báo` with the remaining legacy CRM operations:
+    `Lưu / đồng bộ vào chiến dịch` for `/phase1/webhooks/zalo-event` and `Gửi thông báo thử` for
+    `/phase1/notifications/test`.
+-   Webhook save now prefills `Event ID đồng bộ`, `Account ID đồng bộ`, and `Thread ID thông báo thử` from the saved
+    event response.
+-   Added typed campaign API wrappers and explicit UI tests to verify the screen remains read-only until an operator
+    clicks a write action.
+
+Files changed:
+
+-   `ui-next/src/features/campaigns/CampaignPage.test.tsx`
+-   `ui-next/src/features/campaigns/campaignApi.test.ts`
+-   `ui-next/src/features/campaigns/campaignApi.ts`
+-   `ui-next/src/features/campaigns/campaignTypes.ts`
+-   `ui-next/src/features/campaigns/workbenches/CrmNotificationsWorkbench.tsx`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+
+Routes and states checked:
+
+-   `GET http://localhost:3324/ui-next`: 200.
+-   Active server after QA: port `3324`, PID `20468`.
+-   Opened Campaign > `CRM/Thông báo`, saved webhook JSON, verified saved notification row, verified event/account/thread
+    prefill, then sent a test notification.
+
+Browser QA status:
+
+-   Playwright MCP was unavailable with `Transport closed`; Chrome headless/CDP fallback was used.
+-   Browser QA mocked only the write endpoints to avoid side effects:
+    `/phase1/webhooks/zalo-event`, `/phase1/notifications/test`, and `/phase1/zalo-crm/sync-conversation`.
+-   Verified initial write count was 0 after opening the workbench.
+-   Verified exactly 2 explicit writes after the two clicks: webhook save and test notification.
+-   Console errors: 0.
+-   Viewport overflow checks:
+    -   Desktop 1440x900: document scroll width `1425`, client width `1425`.
+    -   Tablet 768x1024: document scroll width `753`, client width `753`.
+    -   Mobile 390x844: document scroll width `390`, client width `390`.
+-   Screenshots:
+    -   `docs/frontend-qa/ui-next-crm-webhook-desktop-1440.png`
+    -   `docs/frontend-qa/ui-next-crm-webhook-tablet-768.png`
+    -   `docs/frontend-qa/ui-next-crm-webhook-mobile-390.png`
+
+Commands run and results:
+
+-   `npm --prefix ui-next test -- campaignApi.test.ts -t "saves Zalo webhook events and creates explicit test notifications"`:
+    failed first for missing API methods, then passed after implementation.
+-   `npm --prefix ui-next test -- CampaignPage.test.tsx -t "saves webhook events and sends test notifications"`:
+    failed first for missing webhook controls, then passed after implementation.
+-   `npm --prefix ui-next test -- AccountsPage.test.tsx -t "manages proxies without applying one until the operator clicks"`:
+    passed when rerun alone after an earlier concurrent full-test/build timeout.
+-   `npm --prefix ui-next test`: passed, 36 files / 304 tests.
+-   `npm --prefix ui-next run build`: passed; existing Vite chunk-size warning remains.
+-   `bun run build`: passed.
+-   `bun run lint`: passed.
+
+Known limitations:
+
+-   Browser QA mocked the CRM write calls to avoid mutating local campaign data or external CRM state. Live external
+    ZaloCRM sync still depends on the server environment variables documented by `/phase1/zalo-crm/config`.

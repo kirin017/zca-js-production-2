@@ -447,6 +447,38 @@ export type ZaloCrmSyncConversationRequest = {
 
 export type ZaloCrmSyncConversationResult = Record<string, unknown>;
 
+export type ZaloWebhookEvent = {
+    event_id?: string;
+    account_id?: string;
+    thread_id?: string;
+    thread_type?: string;
+    direction?: "inbound" | "outbound";
+    message_text?: string;
+    attachments?: unknown[];
+    campaign_id?: string;
+    source_id?: string;
+    zalo_crm_thread_url?: string;
+    raw?: unknown;
+    created_at?: string;
+};
+
+export type ZaloWebhookEventRequest = Partial<ZaloWebhookEvent> & Record<string, unknown>;
+
+export type ZaloWebhookEventResult = {
+    event?: ZaloWebhookEvent;
+    notification?: Phase1Notification;
+    [key: string]: unknown;
+};
+
+export type TestNotificationRequest = {
+    type?: string;
+    owner?: string;
+    account_id?: string;
+    thread_id?: string;
+    message?: string;
+    metadata?: Record<string, unknown>;
+};
+
 export type GroupCandidate = {
     group_link: string;
     group_id?: string;

@@ -65,6 +65,69 @@ describe("campaignApi", () => {
         ).resolves.toEqual({ mode: "mock", payload: { event_id: "evt_1", account_id: "bot_1" } });
     });
 
+    it("saves Zalo webhook events and creates explicit test notifications", async () => {
+        const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+            const url = String(input);
+            if (url === "/phase1/webhooks/zalo-event" && init?.method === "POST") {
+                expect(JSON.parse(String(init.body))).toEqual({
+                    account_id: "bot_1",
+                    thread_id: "thread_1",
+                    thread_type: "user",
+                    direction: "inbound",
+                    message_text: "Xin chao",
+                });
+                return ok({
+                    event: {
+                        event_id: "evt_saved",
+                        account_id: "bot_1",
+                        thread_id: "thread_1",
+                        thread_type: "user",
+                        direction: "inbound",
+                    },
+                    notification: { notification_id: "noti_saved", status: "sent" },
+                });
+            }
+            if (url === "/phase1/notifications/test" && init?.method === "POST") {
+                expect(JSON.parse(String(init.body))).toEqual({
+                    type: "new_inbox",
+                    account_id: "bot_1",
+                    thread_id: "thread_1",
+                    message: "Thông báo thử từ giao diện chiến dịch",
+                });
+                return ok({
+                    notification_id: "noti_test",
+                    type: "new_inbox",
+                    account_id: "bot_1",
+                    thread_id: "thread_1",
+                    message: "Thông báo thử từ giao diện chiến dịch",
+                    status: "sent",
+                    created_at: "2026-06-25T07:05:00.000Z",
+                });
+            }
+            throw new Error(`Unexpected CRM write call: ${url}`);
+        });
+        vi.stubGlobal("fetch", fetchMock);
+
+        await expect(
+            campaignApi.saveZaloWebhookEvent({
+                account_id: "bot_1",
+                thread_id: "thread_1",
+                thread_type: "user",
+                direction: "inbound",
+                message_text: "Xin chao",
+            }),
+        ).resolves.toMatchObject({ event: { event_id: "evt_saved", account_id: "bot_1" } });
+
+        await expect(
+            campaignApi.createTestNotification({
+                type: "new_inbox",
+                account_id: "bot_1",
+                thread_id: "thread_1",
+                message: "Thông báo thử từ giao diện chiến dịch",
+            }),
+        ).resolves.toMatchObject({ notification_id: "noti_test", status: "sent" });
+    });
+
     it("manages Phase 1 agent jobs through explicit lifecycle endpoints", async () => {
         const queuedJob = {
             job_id: "job_generate_1",
