@@ -211,6 +211,39 @@ describe("toolsApi", () => {
         });
     });
 
+    it("refreshes one managed PayOS payment by identifier", async () => {
+        const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+            const url = String(input);
+            if (url === "/payos/payments/123/refresh") {
+                expect(init).toMatchObject({ method: "POST" });
+                return ok({
+                    record: {
+                        orderCode: 123,
+                        description: "Order 123",
+                        amount: 50000,
+                        amountPaid: 50000,
+                        amountRemaining: 0,
+                        status: "PAID",
+                        updatedAt: "2026-06-25T15:00:00.000Z",
+                    },
+                    response: { status: "PAID" },
+                });
+            }
+            return ok({});
+        });
+        vi.stubGlobal("fetch", fetchMock);
+
+        await expect(toolsApi.refreshPayosPayment("123")).resolves.toMatchObject({
+            record: { orderCode: 123, status: "PAID", amountRemaining: 0 },
+        });
+        expect(fetchMock).toHaveBeenCalledWith(
+            "/payos/payments/123/refresh",
+            expect.objectContaining({
+                method: "POST",
+            }),
+        );
+    });
+
     it("publishes a selected dataset to the shared server workspace", async () => {
         const dataset = {
             accountId: "phase1",

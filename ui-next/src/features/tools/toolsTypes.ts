@@ -66,6 +66,11 @@ export type PayosPaymentsResponse = {
     items?: PayosPaymentRecord[];
 };
 
+export type PayosPaymentRefreshResponse = {
+    record?: PayosPaymentRecord;
+    response?: unknown;
+};
+
 export type ToolProbeHistoryEntry = {
     id: string;
     accountId: string;

@@ -969,4 +969,71 @@ describe("ToolsPage", () => {
             false,
         );
     });
+
+    it("refreshes a PayOS payment only after an explicit click", async () => {
+        let paymentStatus = "PENDING";
+        const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+            const url = String(input);
+            if (url === "/accounts") return ok([account]);
+            if (url === "/openapi.json") return raw(openApi);
+            if (url === "/method-status") return ok({ getOwnId: { status: "ok" } });
+            if (url === "/ui/mcp/status") return ok({ bot1: { connected: false, toolCount: 0 } });
+            if (url === "/ui/mcp/tools?accountId=bot1") return raw({ ok: false, error: "No tools available" }, { status: 404 });
+            if (url === "/ui/mcp/payos/status") return ok({ connected: false, toolCount: 0 });
+            if (url === "/ui/mcp/payos/tools") return raw({ ok: false, error: "PayOS MCP not connected" }, { status: 404 });
+            if (url === "/payos/config") return ok({ enabled: true, webhookUrl: "https://example.com/payos/webhook" });
+            if (url === "/payos/payments") {
+                return ok({
+                    enabled: true,
+                    items: [
+                        {
+                            orderCode: 123,
+                            description: "Order 123",
+                            amount: 50000,
+                            amountPaid: paymentStatus === "PAID" ? 50000 : 0,
+                            amountRemaining: paymentStatus === "PAID" ? 0 : 50000,
+                            status: paymentStatus,
+                            updatedAt: "2026-06-25T14:00:00.000Z",
+                        },
+                    ],
+                });
+            }
+            if (url === "/payos/payments/123/refresh" && init?.method === "POST") {
+                paymentStatus = "PAID";
+                return ok({
+                    record: {
+                        orderCode: 123,
+                        description: "Order 123",
+                        amount: 50000,
+                        amountPaid: 50000,
+                        amountRemaining: 0,
+                        status: "PAID",
+                        updatedAt: "2026-06-25T15:00:00.000Z",
+                    },
+                    response: { status: "PAID" },
+                });
+            }
+            if (url === "/payos/webhook/register" || (url.startsWith("/payos/payments/") && init?.method === "POST")) {
+                throw new Error(`Unexpected PayOS mutation: ${url}`);
+            }
+            return ok([]);
+        });
+        vi.stubGlobal("fetch", fetchMock);
+
+        const user = userEvent.setup();
+        render(<App />);
+
+        await user.click(screen.getByRole("button", { name: "API/Công cụ" }));
+
+        expect(await screen.findByText("PENDING")).toBeInTheDocument();
+        expect(fetchMock.mock.calls.filter(([url]) => String(url) === "/payos/payments/123/refresh")).toHaveLength(0);
+
+        await user.click(await screen.findByRole("button", { name: "Refresh PayOS payment 123" }));
+
+        expect(await screen.findByText("PayOS payment 123 refreshed.")).toBeInTheDocument();
+        expect(await screen.findByText("PAID")).toBeInTheDocument();
+        expect(screen.getByText("0 VND")).toBeInTheDocument();
+        expect(fetchMock.mock.calls.filter(([url]) => String(url) === "/payos/payments/123/refresh")).toHaveLength(1);
+        expect(fetchMock.mock.calls.some(([url]) => String(url) === "/payos/webhook/register")).toBe(false);
+    });
 });

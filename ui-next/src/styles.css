@@ -4178,6 +4178,14 @@ textarea {
     margin: 0;
 }
 
+.tools-payment-actions {
+    display: flex;
+    min-width: 0;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
 .validation-danger,
 .validation-success,
 .validation-warning {

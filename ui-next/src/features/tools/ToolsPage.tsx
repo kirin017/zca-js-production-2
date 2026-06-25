@@ -653,6 +653,7 @@ export function ToolsPage() {
     const [lastProbeResult, setLastProbeResult] = useState<LastProbeResult | undefined>();
     const [loadingDatasetId, setLoadingDatasetId] = useState("");
     const [groupMembersCsvGroupId, setGroupMembersCsvGroupId] = useState("");
+    const [refreshingPayosIdentifier, setRefreshingPayosIdentifier] = useState("");
 
     const selectedMcpStatus = selectedAccount ? mcpStatus[selectedAccount.accountId] : undefined;
     const selectedMcpConnected = Boolean(selectedMcpStatus?.connected);
@@ -733,6 +734,35 @@ export function ToolsPage() {
             setMessage(result.error ?? `PayOS payments loaded: ${result.count}.`);
         } finally {
             setBusy(undefined);
+        }
+    }
+
+    async function refreshPayosPayment(payment: PayosPaymentRecord) {
+        const identifier = String(payment.orderCode);
+        setRefreshingPayosIdentifier(identifier);
+        try {
+            const result = await toolsApi.refreshPayosPayment(identifier);
+            const nextRecord = normalizePayosPayment(result.record);
+            if (!nextRecord) {
+                const reloadResult = await loadPayosPaymentState();
+                setMessage(reloadResult.error ?? `PayOS payment ${identifier} refreshed.`);
+                return;
+            }
+
+            setPayosPayments((current) => {
+                const hasPayment = current.some((item) => item.orderCode === nextRecord.orderCode);
+                return hasPayment
+                    ? current.map((item) => (item.orderCode === nextRecord.orderCode ? nextRecord : item))
+                    : [nextRecord, ...current];
+            });
+            setPayosPaymentsError(undefined);
+            setMessage(`PayOS payment ${identifier} refreshed.`);
+        } catch (error) {
+            const message = errorMessage(error);
+            setPayosPaymentsError(message);
+            setMessage(message);
+        } finally {
+            setRefreshingPayosIdentifier("");
         }
     }
 
@@ -1935,42 +1965,61 @@ export function ToolsPage() {
                         {payosPaymentsError ? <div className="validation-danger">{payosPaymentsError}</div> : null}
                         <div className="tools-payment-list" aria-label="PayOS payments">
                             {payosPayments.length ? (
-                                payosPayments.map((payment) => (
-                                    <article key={payment.orderCode} className="tools-payment-card">
-                                        <header>
-                                            <div>
-                                                <span>Order code {payment.orderCode}</span>
-                                                <strong>{payment.description || `Payment ${payment.orderCode}`}</strong>
+                                payosPayments.map((payment) => {
+                                    const paymentIdentifier = String(payment.orderCode);
+                                    const isRefreshing = refreshingPayosIdentifier === paymentIdentifier;
+                                    return (
+                                        <article key={payment.orderCode} className="tools-payment-card">
+                                            <header>
+                                                <div>
+                                                    <span>Order code {payment.orderCode}</span>
+                                                    <strong>{payment.description || `Payment ${payment.orderCode}`}</strong>
+                                                </div>
+                                                <Badge tone={payment.status === "PAID" ? "success" : "neutral"}>
+                                                    {payment.status || "UNKNOWN"}
+                                                </Badge>
+                                            </header>
+                                            <dl className="tools-payment-meta">
+                                                <div>
+                                                    <dt>Amount</dt>
+                                                    <dd>{formatPayosAmount(payment.amount)}</dd>
+                                                </div>
+                                                <div>
+                                                    <dt>Remaining</dt>
+                                                    <dd>{formatPayosAmount(payment.amountRemaining)}</dd>
+                                                </div>
+                                                <div>
+                                                    <dt>Customer</dt>
+                                                    <dd>{payment.customerName || payment.customerId || payment.accountId || "-"}</dd>
+                                                </div>
+                                                <div>
+                                                    <dt>Updated</dt>
+                                                    <dd>{formatPayosDate(payment.updatedAt) || "-"}</dd>
+                                                </div>
+                                            </dl>
+                                            <div className="tools-payment-actions">
+                                                <Button
+                                                    variant="ghost"
+                                                    icon={<RefreshCcw size={16} />}
+                                                    onClick={() => void refreshPayosPayment(payment)}
+                                                    disabled={
+                                                        Boolean(refreshingPayosIdentifier) ||
+                                                        busy === "load" ||
+                                                        busy === "payos-payments"
+                                                    }
+                                                    aria-label={`Refresh PayOS payment ${paymentIdentifier}`}
+                                                >
+                                                    {isRefreshing ? "Refreshing payment" : "Refresh payment"}
+                                                </Button>
+                                                {payment.checkoutUrl ? (
+                                                    <a className="legacy-link tools-legacy-link" href={payment.checkoutUrl}>
+                                                        Open checkout URL
+                                                    </a>
+                                                ) : null}
                                             </div>
-                                            <Badge tone={payment.status === "PAID" ? "success" : "neutral"}>
-                                                {payment.status || "UNKNOWN"}
-                                            </Badge>
-                                        </header>
-                                        <dl className="tools-payment-meta">
-                                            <div>
-                                                <dt>Amount</dt>
-                                                <dd>{formatPayosAmount(payment.amount)}</dd>
-                                            </div>
-                                            <div>
-                                                <dt>Remaining</dt>
-                                                <dd>{formatPayosAmount(payment.amountRemaining)}</dd>
-                                            </div>
-                                            <div>
-                                                <dt>Customer</dt>
-                                                <dd>{payment.customerName || payment.customerId || payment.accountId || "-"}</dd>
-                                            </div>
-                                            <div>
-                                                <dt>Updated</dt>
-                                                <dd>{formatPayosDate(payment.updatedAt) || "-"}</dd>
-                                            </div>
-                                        </dl>
-                                        {payment.checkoutUrl ? (
-                                            <a className="legacy-link tools-legacy-link" href={payment.checkoutUrl}>
-                                                Open checkout URL
-                                            </a>
-                                        ) : null}
-                                    </article>
-                                ))
+                                        </article>
+                                    );
+                                })
                             ) : (
                                 <div className="events-empty-state">
                                     <CreditCard size={18} aria-hidden="true" />

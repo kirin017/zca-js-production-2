@@ -8,6 +8,7 @@ import type {
     PayosConfigSummary,
     PayosMcpConnectResponse,
     PayosMcpStatus,
+    PayosPaymentRefreshResponse,
     PayosPaymentsResponse,
 } from "./toolsTypes";
 
@@ -157,6 +158,10 @@ export const toolsApi = {
         }),
     payosConfig: () => apiRequest<PayosConfigSummary>("/payos/config"),
     payosPayments: () => apiRequest<PayosPaymentsResponse>("/payos/payments"),
+    refreshPayosPayment: (identifier: string | number) =>
+        apiRequest<PayosPaymentRefreshResponse>(`/payos/payments/${encodeURIComponent(String(identifier))}/refresh`, {
+            method: "POST",
+        }),
     callMethod: (accountId: string, method: string, args: unknown[]) =>
         apiRequest<unknown>(`/api/${encodeURIComponent(accountId)}/${encodeURIComponent(method)}`, {
             method: "POST",

@@ -11322,3 +11322,65 @@ Known limitations:
 
 -   This slice is read-only for PayOS payments. Cancel payment, register webhook, and live payment refresh/cancel actions
     still need separate guarded UX before they should be exposed.
+
+## UI-Next PayOS Payment Refresh
+
+Date: 2026-06-25
+
+Summary of changes:
+
+-   Added a guarded PayOS payment refresh action to the Tools > PayOS payments panel.
+-   Added `toolsApi.refreshPayosPayment(identifier)` for `POST /payos/payments/:identifier/refresh`.
+-   Merged the refreshed record back into the current payment list without auto-running PayOS mutations on page load.
+-   Kept cancel and webhook registration out of this slice.
+
+Files changed:
+
+-   `ui-next/src/features/tools/toolsTypes.ts`
+-   `ui-next/src/features/tools/toolsApi.ts`
+-   `ui-next/src/features/tools/toolsApi.test.ts`
+-   `ui-next/src/features/tools/ToolsPage.tsx`
+-   `ui-next/src/features/tools/ToolsPage.test.tsx`
+-   `ui-next/src/styles.css`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+
+Routes and states checked:
+
+-   `GET http://localhost:3324/ui-next`: 200.
+-   Active server after QA: port `3324`, PID `20468`.
+-   Browser QA route-mocked `/accounts`, `/openapi.json`, `/method-status`, `/ui/mcp/*`, `/payos/config`,
+    `/payos/payments`, and `/payos/payments/123/refresh`.
+
+Browser QA status:
+
+-   Opened API/Cong cu > PayOS payments with a mocked pending payment.
+-   Verified opening the screen sent 0 PayOS POST requests.
+-   Clicked `Refresh PayOS payment 123`; verified exactly 1 `POST /payos/payments/123/refresh`.
+-   Verified status changed from `PENDING` to `PAID`, remaining amount changed to `0 VND`, and no webhook/cancel POST was sent.
+-   Console errors: 0.
+-   Viewports checked with no horizontal overflow:
+    -   Desktop 1440x900.
+    -   Tablet 768x1024.
+    -   Mobile 390x844.
+-   Screenshots:
+    -   `docs/frontend-qa/ui-next-payos-refresh-desktop-1440.png`
+    -   `docs/frontend-qa/ui-next-payos-refresh-tablet-768.png`
+    -   `docs/frontend-qa/ui-next-payos-refresh-mobile-390.png`
+
+Commands run and results:
+
+-   `npm --prefix ui-next test -- --run src/features/tools/toolsApi.test.ts -t "refreshes one managed PayOS payment"`:
+    failed first because `toolsApi.refreshPayosPayment` was missing, then passed after implementation.
+-   `npm --prefix ui-next test -- --run src/features/tools/ToolsPage.test.tsx -t "refreshes a PayOS payment"`:
+    failed first because the refresh button was missing, then passed after implementation.
+-   `npm --prefix ui-next test -- --run src/features/tools/toolsApi.test.ts src/features/tools/ToolsPage.test.tsx`:
+    passed, 35 tests.
+-   `npm --prefix ui-next run build`: passed; existing Vite chunk-size warning remains.
+-   `npm --prefix ui-next test`: passed, 36 files / 314 tests.
+-   `bun run build`: passed.
+-   `bun run lint`: passed.
+
+Known limitations:
+
+-   This slice refreshes PayOS payment status only. Cancel payment and webhook registration remain intentionally unexposed.
+-   Browser QA used mocked PayOS endpoints to avoid mutating real payment data.
