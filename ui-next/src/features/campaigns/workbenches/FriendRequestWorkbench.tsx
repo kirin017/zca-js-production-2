@@ -3,7 +3,13 @@ import { Eye, ListChecks, RefreshCcw, UserPlus } from "lucide-react";
 import { ApiError } from "../../../shared/api/client";
 import { Badge, Button, Panel } from "../../../shared/ui";
 import { campaignApi } from "../campaignApi";
-import type { FriendRequestBatchResult, FriendRequestStats, Phase1Account, QueueWorkbenchFilters } from "../campaignTypes";
+import type {
+    FriendRequestBatchResult,
+    FriendRequestStats,
+    GroupCandidate,
+    Phase1Account,
+    QueueWorkbenchFilters,
+} from "../campaignTypes";
 
 type FriendRequestWorkbenchProps = {
     onOpenQueueReview?: (filters: QueueWorkbenchFilters) => void;
@@ -62,10 +68,20 @@ function accountOptionLabel(account: Phase1Account) {
     return [account.display_name, account.account_id, account.role, account.status].filter(Boolean).join(" - ");
 }
 
+function groupCandidateIdentifier(group: GroupCandidate) {
+    return group.group_id || group.group_link;
+}
+
+function groupCandidateOptionLabel(group: GroupCandidate) {
+    return [group.name, groupCandidateIdentifier(group), group.status, group.source_id].filter(Boolean).join(" - ");
+}
+
 export function FriendRequestWorkbench({ onOpenQueueReview }: FriendRequestWorkbenchProps) {
     const [accountId, setAccountId] = useState("");
     const [accountSuggestions, setAccountSuggestions] = useState<Phase1Account[]>([]);
     const [accountListMessage, setAccountListMessage] = useState("Đang tải account...");
+    const [groupSuggestions, setGroupSuggestions] = useState<GroupCandidate[]>([]);
+    const [groupListMessage, setGroupListMessage] = useState("Đang tải nhóm...");
     const [groupId, setGroupId] = useState("");
     const [uidsText, setUidsText] = useState("");
     const [limit, setLimit] = useState("5");
@@ -104,9 +120,22 @@ export function FriendRequestWorkbench({ onOpenQueueReview }: FriendRequestWorkb
         }
     }
 
+    async function loadGroups() {
+        try {
+            const nextGroups = await campaignApi.groupCandidates();
+            const safeGroups = Array.isArray(nextGroups) ? nextGroups : [];
+            setGroupSuggestions(safeGroups);
+            setGroupListMessage(safeGroups.length ? `${safeGroups.length} nhóm đã quét gợi ý` : "Chưa có nhóm để gợi ý");
+        } catch (error) {
+            setGroupSuggestions([]);
+            setGroupListMessage(`Không tải được nhóm: ${errorMessage(error)}`);
+        }
+    }
+
     useEffect(() => {
         void loadStats();
         void loadAccounts();
+        void loadGroups();
     }, []);
 
     function buildBody(dryRun: boolean) {
@@ -172,6 +201,15 @@ export function FriendRequestWorkbench({ onOpenQueueReview }: FriendRequestWorkb
                             />
                         ))}
                     </datalist>
+                    <datalist id="friend-request-group-options">
+                        {groupSuggestions.map((group) => (
+                            <option
+                                key={groupCandidateIdentifier(group)}
+                                value={groupCandidateIdentifier(group)}
+                                label={groupCandidateOptionLabel(group)}
+                            />
+                        ))}
+                    </datalist>
                     <label>
                         Tài khoản kết bạn
                         <input
@@ -185,11 +223,13 @@ export function FriendRequestWorkbench({ onOpenQueueReview }: FriendRequestWorkb
                     <label>
                         Nhóm đã quét
                         <input
+                            list="friend-request-group-options"
                             value={groupId}
                             onChange={(event) => setGroupId(event.target.value)}
                             placeholder="src_healthy hoặc group_id"
                         />
                     </label>
+                    <Badge tone={groupSuggestions.length ? "success" : "neutral"}>{groupListMessage}</Badge>
                     <label>
                         UID kết bạn
                         <textarea

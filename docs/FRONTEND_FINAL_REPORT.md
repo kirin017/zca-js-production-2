@@ -10513,3 +10513,62 @@ Known limitations:
 
 -   Browser MCP did not expose request route mocking, so visual QA used live read-only GET responses and avoided all write/batch buttons.
 -   Native `datalist` option rendering varies by browser, but both fields remain labelled and accept manual group IDs.
+
+## UI-Next Friend Request Group Suggestions
+
+Date: 2026-06-25
+
+Summary of changes:
+
+-   Added scanned-group suggestions to Campaign > `Kết bạn`.
+-   `Nhóm đã quét` now uses `friend-request-group-options` loaded from `/phase1/group-candidates`.
+-   Option values use `group_id` when available and fall back to the group link, with labels showing name, ID/link,
+    status, and source.
+-   Added a visible group suggestion badge under the group field.
+-   Opening the screen remains read-only; it loads stats/accounts/groups and does not create friend-request actions.
+
+Files changed:
+
+-   `ui-next/src/features/campaigns/workbenches/FriendRequestWorkbench.tsx`
+-   `ui-next/src/features/campaigns/workbenches/FriendRequestWorkbench.test.tsx`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+
+Routes and states checked:
+
+-   `GET http://localhost:3324/ui-next`: 200.
+-   Active server after QA: port `3324`, PID `20468`.
+-   Browser QA used live read-only `GET` data for `/phase1/dashboard`, `/phase1/accounts`,
+    `/phase1/friend-requests/stats`, and `/phase1/group-candidates`.
+-   Opened Campaign > `Kết bạn` and waited for scanned-group suggestions in the setup form.
+
+Browser QA status:
+
+-   Verified `Nhóm đã quét` references `friend-request-group-options`.
+-   Verified the live datalist contained 388 scanned groups with name, ID/link, status, and source labels when present.
+-   Verified the group suggestion badge showed `388 nhóm đã quét gợi ý`.
+-   Network phase1 calls during QA were GET-only; no `/phase1/friend-requests/batch` POST was sent.
+-   Console warnings/errors: 0.
+-   Viewport overflow checks:
+    -   Desktop 1440x900: document scroll width `1425`, client width `1425`; no clipped form controls.
+    -   Tablet 768x1024: document scroll width `753`, client width `753`; no clipped form controls.
+    -   Mobile 390x844: document scroll width `375`, client width `375`; no clipped form controls.
+-   Screenshots:
+    -   `docs/frontend-qa/ui-next-friend-request-group-suggestions-desktop-1440.png`
+    -   `docs/frontend-qa/ui-next-friend-request-group-suggestions-tablet-768.png`
+    -   `docs/frontend-qa/ui-next-friend-request-group-suggestions-mobile-390.png`
+
+Commands run and results:
+
+-   `npm --prefix ui-next test -- FriendRequestWorkbench.test.tsx`: failed first for missing scanned-group loading,
+    badge, and datalist, then passed after implementation.
+-   `npm --prefix ui-next test -- FriendRequestWorkbench.test.tsx`: passed, 1 test.
+-   `npm --prefix ui-next test -- CampaignPage.test.tsx`: passed, 21 tests.
+-   `npm --prefix ui-next test`: passed, 35 files / 288 tests.
+-   `npm --prefix ui-next run build`: passed; existing Vite chunk-size warning remains.
+-   `bun run build`: passed.
+-   `bun run lint`: passed.
+
+Known limitations:
+
+-   Browser QA used live read-only GET responses and avoided all write/batch buttons.
+-   Native `datalist` option rendering varies by browser, but the field remains labelled and accepts manual group IDs.
