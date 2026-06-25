@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
     getZaloCrmConfig,
+    listConversationEvents,
     listCustomerStageHistory,
     listPhase1Notifications,
     saveListenerEventToPhase1,
@@ -135,6 +136,53 @@ describe("eventsApi", () => {
             expect.objectContaining({
                 method: "GET",
             }),
+        );
+    });
+
+    it("loads saved Phase 1 conversation events without mutating CRM state", async () => {
+        const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+            const url = String(input);
+            if (url === "/phase1/conversation-events") {
+                expect(init).toMatchObject({ method: "GET" });
+                return new Response(
+                    JSON.stringify({
+                        ok: true,
+                        data: [
+                            {
+                                event_id: "evt_saved_1",
+                                account_id: "bot1",
+                                thread_id: "group_1",
+                                thread_type: "group",
+                                direction: "inbound",
+                                message_text: "Khach hoi gia si",
+                                campaign_id: "camp_inbox",
+                                source_id: "src_group",
+                                zalo_crm_thread_url: "https://crm.local/thread/1",
+                                created_at: "2026-06-25T08:00:00.000Z",
+                            },
+                        ],
+                    }),
+                );
+            }
+            if (url.includes("/sync-conversation") || init?.method === "POST" || init?.method === "PATCH") {
+                throw new Error(`Conversation event list must stay read-only: ${url}`);
+            }
+            return new Response(JSON.stringify({ ok: true, data: [] }));
+        });
+        vi.stubGlobal("fetch", fetchMock);
+
+        await expect(listConversationEvents()).resolves.toMatchObject([
+            {
+                event_id: "evt_saved_1",
+                account_id: "bot1",
+                thread_id: "group_1",
+                direction: "inbound",
+                message_text: "Khach hoi gia si",
+            },
+        ]);
+        expect(fetchMock).toHaveBeenCalledWith(
+            "/phase1/conversation-events",
+            expect.objectContaining({ method: "GET" }),
         );
     });
 

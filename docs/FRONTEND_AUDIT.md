@@ -4,6 +4,29 @@ This file satisfies the local frontend audit skill requirement. Current guidance
 `docs/DESIGN_SYSTEM_NOTES.md`; superseded frontend reports were moved to `docs/archive/legacy-reports/`.
 
 
+## UI Next Saved Conversation Events Addendum
+
+Date: 2026-06-25
+
+Requested scope: continue integrating safe Phase 1 Events operations into `/ui-next` by exposing saved conversation
+events from `GET /phase1/conversation-events`.
+
+Current state:
+
+-   Backend stores Phase 1 conversation events when live listener events are saved or when campaign actions record
+    conversation outcomes.
+-   `/ui-next` Events could save live events, sync saved events to CRM, inspect notifications, and update customer
+    stages, but it did not show the saved event list.
+-   Operators needed a read-only way to verify stored events before manual CRM sync without falling back to Tools/API.
+
+Implementation direction:
+
+-   Add a typed `listConversationEvents()` helper for `GET /phase1/conversation-events`.
+-   Load saved conversation events alongside notifications and stage history in Events ops.
+-   Render a full-width read-only saved-events panel with inbound/outbound counts, event metadata, message text, and safe
+    CRM links.
+-   Opening Events must not sync CRM, create notification tests, or patch customer stages.
+
 ## UI Next Campaign Dashboard Addendum
 
 Date: 2026-06-25

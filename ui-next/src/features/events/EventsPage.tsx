@@ -4,6 +4,7 @@ import { Badge, Button, Panel } from "../../shared/ui";
 import { useAccountContext } from "../accounts/AccountContext";
 import {
     getZaloCrmConfig,
+    listConversationEvents,
     listCustomerStageHistory,
     listPhase1Notifications,
     saveListenerEventToPhase1,
@@ -12,6 +13,7 @@ import {
     updateCustomerStage,
     type CustomerStage,
     type CustomerStageHistory,
+    type Phase1ConversationEvent,
     type Phase1Notification,
     type Phase1NotificationType,
     type Phase1ListenerEventPayload,
@@ -112,6 +114,28 @@ function notificationTone(notification: Phase1Notification) {
     }
     if (notification.type === "sla_overdue") return "warning";
     return "neutral";
+}
+
+function conversationEventTone(event: Phase1ConversationEvent) {
+    return event.direction === "inbound" ? "success" : "info";
+}
+
+function conversationEventMeta(event: Phase1ConversationEvent) {
+    return `${event.account_id} · ${event.thread_id} · ${event.thread_type}`;
+}
+
+function conversationEventSource(event: Phase1ConversationEvent) {
+    return [event.campaign_id, event.source_id].filter(Boolean).join(" · ") || "Không có campaign/source";
+}
+
+function safeHttpUrl(value?: string) {
+    if (!value) return undefined;
+    try {
+        const parsed = new URL(value);
+        return parsed.protocol === "http:" || parsed.protocol === "https:" ? value : undefined;
+    } catch {
+        return undefined;
+    }
 }
 
 function parsePayload(rawData: string) {
@@ -223,6 +247,7 @@ export function EventsPage() {
     const [enabledTypes, setEnabledTypes] = useState<Set<ListenerEventType>>(() => new Set(DEFAULT_ENABLED_TYPES));
     const [notifications, setNotifications] = useState<Phase1Notification[]>([]);
     const [stageHistory, setStageHistory] = useState<CustomerStageHistory[]>([]);
+    const [conversationEvents, setConversationEvents] = useState<Phase1ConversationEvent[]>([]);
     const [phase1OpsStatus, setPhase1OpsStatus] = useState<Phase1OpsStatus>({
         status: "idle",
         message: "Phase 1 CRM ops not loaded.",
@@ -298,18 +323,23 @@ export function EventsPage() {
     async function loadPhase1Ops(successMessage?: string) {
         setPhase1OpsStatus({ status: "loading", message: "Đang tải thông báo và lịch sử stage..." });
         try {
-            const [nextNotifications, nextStageHistory] = await Promise.all([
+            const [nextNotifications, nextStageHistory, nextConversationEvents] = await Promise.all([
                 listPhase1Notifications(),
                 listCustomerStageHistory(),
+                listConversationEvents(),
             ]);
             setNotifications(nextNotifications);
             setStageHistory(nextStageHistory);
+            setConversationEvents(nextConversationEvents);
             setPhase1OpsStatus({
                 status: "success",
-                message: successMessage ?? `Đã tải ${nextNotifications.length} notification và ${nextStageHistory.length} stage event.`,
+                message:
+                    successMessage ??
+                    `Đã tải ${nextNotifications.length} notification, ${nextStageHistory.length} stage event, ${nextConversationEvents.length} saved event.`,
             });
         } catch (error) {
             setPhase1OpsStatus({ status: "error", message: error instanceof Error ? error.message : String(error) });
+            setConversationEvents([]);
         }
     }
 
@@ -930,6 +960,63 @@ export function EventsPage() {
                                 <div className="events-empty-state">
                                     <GitBranch size={18} aria-hidden="true" />
                                     <span>Chưa có lịch sử stage.</span>
+                                </div>
+                            )}
+                        </div>
+                    </div>
+                </Panel>
+
+                <Panel
+                    className="events-conversation-events-panel"
+                    title="Sự kiện Phase 1 đã lưu"
+                    description="Danh sách event đã lưu trong Phase 1 để kiểm tra trước khi đồng bộ CRM."
+                >
+                    <div className="events-ops-stack">
+                        <div className="events-ops-summary" aria-label="Tóm tắt sự kiện Phase 1 đã lưu">
+                            <Badge tone="neutral">{conversationEvents.length} event đã lưu</Badge>
+                            <Badge tone="success">
+                                {conversationEvents.filter((event) => event.direction === "inbound").length} inbound
+                            </Badge>
+                            <Badge tone="info">
+                                {conversationEvents.filter((event) => event.direction === "outbound").length} outbound
+                            </Badge>
+                        </div>
+                        <div className="events-ops-list" aria-label="Danh sách sự kiện Phase 1 đã lưu">
+                            {conversationEvents.length ? (
+                                conversationEvents.slice(0, 10).map((event) => {
+                                    const crmUrl = safeHttpUrl(event.zalo_crm_thread_url);
+
+                                    return (
+                                        <article key={event.event_id} className="events-ops-row">
+                                            <header>
+                                                <div>
+                                                    <strong>{event.message_text || event.event_id}</strong>
+                                                    <span>{conversationEventMeta(event)}</span>
+                                                    <span>{conversationEventSource(event)}</span>
+                                                </div>
+                                                <Badge tone={conversationEventTone(event)}>{event.direction}</Badge>
+                                            </header>
+                                            <small>
+                                                {event.event_id} · {formatDateTime(event.created_at)}
+                                            </small>
+                                            {crmUrl ? (
+                                                <a
+                                                    className="ui-button ui-button-secondary events-crm-event-link"
+                                                    href={crmUrl}
+                                                    target="_blank"
+                                                    rel="noopener noreferrer"
+                                                    aria-label={`Mở CRM ${event.event_id}`}
+                                                >
+                                                    Mở CRM {event.event_id}
+                                                </a>
+                                            ) : null}
+                                        </article>
+                                    );
+                                })
+                            ) : (
+                                <div className="events-empty-state">
+                                    <GitBranch size={18} aria-hidden="true" />
+                                    <span>Chưa có sự kiện Phase 1 đã lưu.</span>
                                 </div>
                             )}
                         </div>

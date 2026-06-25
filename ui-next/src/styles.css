@@ -3381,6 +3381,10 @@ textarea {
     min-width: 0;
 }
 
+.events-conversation-events-panel {
+    grid-column: 1 / -1;
+}
+
 .events-ops-stack,
 .events-ops-list,
 .events-ops-row {
@@ -3437,6 +3441,11 @@ textarea {
 .events-ops-row small {
     color: var(--muted);
     font-size: 12px;
+}
+
+.events-crm-event-link {
+    width: fit-content;
+    margin-top: 8px;
 }
 
 .tools-page {

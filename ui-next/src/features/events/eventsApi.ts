@@ -29,6 +29,21 @@ export type Phase1ListenerCrmSyncRequest = {
 
 export type Phase1ListenerCrmSyncResponse = Record<string, unknown>;
 
+export type Phase1ConversationEvent = {
+    event_id: string;
+    account_id: string;
+    thread_id: string;
+    thread_type: "group" | "user";
+    direction: "inbound" | "outbound";
+    message_text?: string;
+    attachments?: unknown[];
+    campaign_id?: string;
+    source_id?: string;
+    zalo_crm_thread_url?: string;
+    raw?: unknown;
+    created_at: string;
+};
+
 export type ZaloCrmConfig = {
     base_url_configured?: boolean;
     base_url?: string;
@@ -121,6 +136,10 @@ export function syncListenerEventToCrm(
 
 export function getZaloCrmConfig(): Promise<ZaloCrmConfig> {
     return apiRequest<ZaloCrmConfig>("/phase1/zalo-crm/config");
+}
+
+export function listConversationEvents(): Promise<Phase1ConversationEvent[]> {
+    return apiRequest<Phase1ConversationEvent[]>("/phase1/conversation-events");
 }
 
 export function listPhase1Notifications(): Promise<Phase1Notification[]> {

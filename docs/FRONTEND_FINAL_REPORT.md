@@ -5,6 +5,68 @@ browser evidence has been moved to `docs/archive/frontend-qa-legacy/` so `docs/f
 artifacts.
 
 
+## UI Next Saved Conversation Events
+
+Date: 2026-06-25
+
+## Request Summary
+
+Continue integrating safe Phase 1 Events operations into `/ui-next` by exposing the saved conversation event list from
+`GET /phase1/conversation-events`.
+
+## Implementation Summary
+
+-   Added `Phase1ConversationEvent` typing and `listConversationEvents()` in the Events API layer.
+-   Loaded saved conversation events with Phase 1 notifications and customer stage history.
+-   Added a full-width `Sự kiện Phase 1 đã lưu` panel with saved-event counts, inbound/outbound split, message text,
+    account/thread/type metadata, campaign/source metadata, created time, and safe CRM links.
+-   Kept the panel read-only: opening Events only performs GET requests and does not sync CRM, create notifications, or
+    patch stages.
+
+## Files Changed
+
+-   `ui-next/src/features/events/eventsApi.ts`
+-   `ui-next/src/features/events/eventsApi.test.ts`
+-   `ui-next/src/features/events/EventsPage.tsx`
+-   `ui-next/src/features/events/EventsPage.test.tsx`
+-   `ui-next/src/styles.css`
+-   `docs/FRONTEND_AUDIT.md`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+-   `docs/frontend-qa/ui-next-events-saved-events-desktop-1440.png`
+-   `docs/frontend-qa/ui-next-events-saved-events-tablet-768.png`
+-   `docs/frontend-qa/ui-next-events-saved-events-mobile-390.png`
+
+## Validation Status
+
+-   TDD RED verified first: `npm --prefix ui-next test -- src/features/events/eventsApi.test.ts src/features/events/EventsPage.test.tsx -t "conversation events"` failed because `listConversationEvents` and the saved-events panel did not exist.
+-   Targeted GREEN: same focused command passed.
+-   Events regression: `npm --prefix ui-next test -- src/features/events/eventsApi.test.ts src/features/events/EventsPage.test.tsx` passed with 15 tests.
+-   Full UI Next tests: `npm --prefix ui-next test` passed with 31 files and 265 tests.
+-   UI Next build/typecheck: `npm --prefix ui-next run build` passed. Vite reported the existing >500 kB chunk warning.
+-   Repo build: `bun run build` passed.
+-   Repo lint: `bun run lint` passed.
+
+## Browser QA Evidence
+
+-   Route checked: `http://localhost:3324/ui-next`.
+-   Existing main server remained on port 3324 as PID 5160.
+-   Browser QA used Playwright installed temporarily under `.codex-run/playwright`; the temp directory was removed after
+    QA.
+-   API calls were route-mocked for `/accounts`, `/phase1/zalo-crm/config`, `/phase1/conversation-events`,
+    `/phase1/notifications`, and `/phase1/customer-stage-history`.
+-   The QA script failed on any unexpected non-GET `/phase1/*` request; no mutation request occurred.
+-   Desktop 1440x900, tablet 768x1024, and mobile 390x844 rendered without horizontal overflow.
+-   Console errors and page errors were empty during Playwright QA.
+-   Screenshot evidence:
+    -   `docs/frontend-qa/ui-next-events-saved-events-desktop-1440.png`
+    -   `docs/frontend-qa/ui-next-events-saved-events-tablet-768.png`
+    -   `docs/frontend-qa/ui-next-events-saved-events-mobile-390.png`
+
+## Known Limitations
+
+-   The saved-events panel is a recent read-only list. It does not add pagination, filtering, or bulk CRM sync.
+-   CRM links render only when the stored URL is `http` or `https`.
+
 ## UI Next Campaign Dashboard
 
 Date: 2026-06-25
