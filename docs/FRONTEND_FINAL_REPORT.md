@@ -10817,3 +10817,61 @@ Known limitations:
 
 -   These shortcuts only prepare the setup forms. Operators still need to review and manually run dry-run, create queue,
     or send actions.
+
+## UI-Next Phone And Group CSV Exports
+
+Date: 2026-06-25
+
+Summary of changes:
+
+-   Added a shared client-side CSV serializer for already-loaded workbench rows.
+-   Added `Tải CSV khách SĐT` in Campaign > `Khách SĐT`.
+-   Added `Tải CSV nhóm ứng viên` in Campaign > `Nhóm`.
+-   Export links use `data:text/csv` downloads and do not fetch CSV routes or mutate Phase 1 data.
+
+Files changed:
+
+-   `ui-next/src/features/campaigns/workbenches/PhoneLeadsWorkbench.test.tsx`
+-   `ui-next/src/features/campaigns/workbenches/GroupsWorkbench.test.tsx`
+-   `ui-next/src/features/campaigns/workbenches/PhoneLeadsWorkbench.tsx`
+-   `ui-next/src/features/campaigns/workbenches/GroupsWorkbench.tsx`
+-   `ui-next/src/features/campaigns/workbenches/workbenchUtils.ts`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+
+Routes and states checked:
+
+-   `GET http://localhost:3324/ui-next`: 200.
+-   Active server during QA: port `3324`, PID `20468`.
+-   Checked Campaign > `Khách SĐT` export link.
+-   Checked Campaign > `Nhóm` export link.
+
+Browser QA status:
+
+-   Verified `Tải CSV khách SĐT` has `download="phase1-phone-leads.csv"` and a `data:text/csv` href.
+-   Verified `Tải CSV nhóm ứng viên` has `download="phase1-group-candidates.csv"` and a `data:text/csv` href.
+-   Verified opening both workbenches sent 0 write requests.
+-   Console errors: 0.
+-   Viewport overflow checks:
+    -   Desktop 1440x900: document scroll width `1425`, client width `1425`.
+    -   Tablet 768x1024: document scroll width `753`, client width `753`.
+    -   Mobile 390x844: document scroll width `375`, client width `375`.
+-   Screenshots:
+    -   `docs/frontend-qa/ui-next-csv-export-desktop-1440.png`
+    -   `docs/frontend-qa/ui-next-csv-export-tablet-768.png`
+    -   `docs/frontend-qa/ui-next-csv-export-mobile-390.png`
+
+Commands run and results:
+
+-   `npm --prefix ui-next test -- PhoneLeadsWorkbench.test.tsx -t "offers a CSV export link for loaded phone leads without fetching CSV"`:
+    failed first for missing `Tải CSV khách SĐT`, then passed after implementation.
+-   `npm --prefix ui-next test -- GroupsWorkbench.test.tsx -t "offers a CSV export link for loaded group candidates without fetching CSV"`:
+    failed first for missing `Tải CSV nhóm ứng viên`, then passed after implementation.
+-   `npm --prefix ui-next test`: passed, 36 files / 298 tests.
+-   `npm --prefix ui-next run build`: passed; existing Vite chunk-size warning remains.
+-   `bun run build`: passed.
+-   `bun run lint`: passed.
+
+Known limitations:
+
+-   These exports use the rows currently loaded in UI-next. The scanned group-member CSV still uses the existing
+    `/phase1/group-members.csv` server export route.

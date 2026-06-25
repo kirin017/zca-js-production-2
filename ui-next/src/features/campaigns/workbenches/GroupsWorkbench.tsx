@@ -20,6 +20,7 @@ import type {
     Phase1Account,
     QueueWorkbenchFilters,
 } from "../campaignTypes";
+import { csvDataHref } from "./workbenchUtils";
 
 type GroupsWorkbenchProps = {
     onOpenFriendRequest?: (groupId: string) => void;
@@ -439,6 +440,7 @@ export function GroupsWorkbench({
                 .includes(search);
         })
         .sort((a, b) => String(b.updated_at || "").localeCompare(String(a.updated_at || "")));
+    const groupCandidatesCsvHref = csvDataHref(groups);
     const memberExportUrl = campaignApi.groupMembersCsvUrl(memberGroupId.trim() || undefined);
 
     return (
@@ -655,6 +657,16 @@ export function GroupsWorkbench({
                     </Badge>
                 </div>
                 <div className="button-row">
+                    <a
+                        className="ui-button ui-button-secondary group-candidate-export-link"
+                        href={groupCandidatesCsvHref}
+                        download="phase1-group-candidates.csv"
+                    >
+                        <span className="ui-button-icon">
+                            <Download size={16} aria-hidden="true" />
+                        </span>
+                        <span>Tải CSV nhóm ứng viên</span>
+                    </a>
                     {onOpenQueueReview && lastQueueFilters ? (
                         <Button icon={<ListChecks size={16} />} onClick={() => onOpenQueueReview(lastQueueFilters)}>
                             {lastQueueFilters.type === "scan_group_member"

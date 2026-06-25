@@ -135,4 +135,42 @@ describe("GroupsWorkbench", () => {
 
         expect(exportLink).toHaveAttribute("href", "/phase1/group-members.csv?group_id=group%2Fabc");
     });
+
+    it("offers a CSV export link for loaded group candidates without fetching CSV", async () => {
+        const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+            const url = String(input);
+            if (url === "/phase1/group-candidates") {
+                return ok([
+                    {
+                        group_link: "https://zalo.me/g/abc",
+                        group_id: "group_abc",
+                        name: "Nhóm A",
+                        member_count: 480,
+                        score: 8,
+                        status: "inspected",
+                        source_id: "source_group",
+                    },
+                ]);
+            }
+            if (url === "/phase1/group-candidates/progress") return ok({ total_groups: 1, member_rows: 0 });
+            if (url.includes("group-candidates.csv") || (init?.method && init.method !== "GET")) {
+                throw new Error(`Group candidate CSV export must not fetch or mutate during render: ${url}`);
+            }
+            return ok([]);
+        });
+        vi.stubGlobal("fetch", fetchMock);
+
+        render(<GroupsWorkbench />);
+
+        expect(await screen.findByText("group_abc")).toBeInTheDocument();
+
+        const exportLink = screen.getByRole("link", { name: /Tải CSV nhóm ứng viên/i });
+        expect(exportLink).toHaveAttribute("download", "phase1-group-candidates.csv");
+
+        const href = exportLink.getAttribute("href") ?? "";
+        expect(href).toMatch(/^data:text\/csv;charset=utf-8,/);
+        const csv = decodeURIComponent(href.replace(/^data:text\/csv;charset=utf-8,/, ""));
+        expect(csv).toContain("group_link,group_id,name,member_count,score,status,source_id");
+        expect(csv).toContain("https://zalo.me/g/abc,group_abc,Nhóm A,480,8,inspected,source_group");
+    });
 });

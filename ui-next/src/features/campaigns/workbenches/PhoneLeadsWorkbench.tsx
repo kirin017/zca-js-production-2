@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
-import { Eye, ListChecks, Play, RefreshCw, SearchCheck, UploadCloud } from "lucide-react";
+import { Download, Eye, ListChecks, Play, RefreshCw, SearchCheck, UploadCloud } from "lucide-react";
 import { ApiError } from "../../../shared/api/client";
 import { Badge, Button, Panel, TableWrap } from "../../../shared/ui";
 import { campaignApi } from "../campaignApi";
 import type { Phase1Account, PhoneLead, QueueWorkbenchFilters } from "../campaignTypes";
+import { csvDataHref } from "./workbenchUtils";
 
 type PhoneLeadsWorkbenchProps = {
     onOpenQueueReview?: (filters: QueueWorkbenchFilters) => void;
@@ -233,6 +234,7 @@ export function PhoneLeadsWorkbench({ onOpenQueueReview }: PhoneLeadsWorkbenchPr
     const resolvedCount = leads.filter((lead) => lead.zalo_uid).length;
     const unresolvedCount = leads.length - resolvedCount;
     const selectedLead = leads.find((lead) => lead.phone === selectedPhone);
+    const phoneLeadsCsvHref = csvDataHref(leads);
 
     return (
         <section className="workbench-grid">
@@ -370,6 +372,16 @@ export function PhoneLeadsWorkbench({ onOpenQueueReview }: PhoneLeadsWorkbenchPr
                     </label>
                 </div>
                 <div className="button-row">
+                    <a
+                        className="ui-button ui-button-secondary phone-lead-export-link"
+                        href={phoneLeadsCsvHref}
+                        download="phase1-phone-leads.csv"
+                    >
+                        <span className="ui-button-icon">
+                            <Download size={16} aria-hidden="true" />
+                        </span>
+                        <span>Tải CSV khách SĐT</span>
+                    </a>
                     {onOpenQueueReview && lastQueueFilters ? (
                         <Button icon={<ListChecks size={16} />} onClick={() => onOpenQueueReview(lastQueueFilters)}>
                             Mở hàng đợi dò SĐT

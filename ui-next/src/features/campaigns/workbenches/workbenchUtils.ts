@@ -1,5 +1,30 @@
 import type { ActionQueueItem, InviteSourceGroup } from "../campaignTypes";
 
+function csvEscape(value: unknown) {
+    const text = value === null || value === undefined
+        ? ""
+        : typeof value === "object"
+            ? JSON.stringify(value)
+            : String(value);
+    return /[",\r\n]/.test(text) ? `"${text.replace(/"/g, "\"\"")}"` : text;
+}
+
+export function rowsToCsv<T extends object>(rows: T[]) {
+    if (!rows.length) return "";
+    const headers = Object.keys(rows[0] as Record<string, unknown>);
+    return [
+        headers.join(","),
+        ...rows.map((row) => {
+            const record = row as Record<string, unknown>;
+            return headers.map((header) => csvEscape(record[header])).join(",");
+        }),
+    ].join("\n");
+}
+
+export function csvDataHref<T extends object>(rows: T[]) {
+    return `data:text/csv;charset=utf-8,${encodeURIComponent(rowsToCsv(rows))}`;
+}
+
 export function filterSourceGroups(
     groups: InviteSourceGroup[],
     filters: { search?: string; status?: string; priority?: string },
