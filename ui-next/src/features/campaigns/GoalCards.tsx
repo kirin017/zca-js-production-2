@@ -1,6 +1,7 @@
 import {
     ClipboardList,
     Database,
+    BellRing,
     MessageSquareText,
     Newspaper,
     Phone,
@@ -81,6 +82,13 @@ export const CAMPAIGN_GOALS: Array<{
         description: "Bộ hồ sơ MKT và queue update_profile chờ duyệt.",
         accent: "neutral",
         Icon: UserCog,
+    },
+    {
+        id: "crm",
+        label: "CRM/Thông báo",
+        description: "Xem notification, kiểm cấu hình ZaloCRM và đồng bộ event có chủ đích.",
+        accent: "info",
+        Icon: BellRing,
     },
     {
         id: "agent-jobs",

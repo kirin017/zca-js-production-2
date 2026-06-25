@@ -10936,3 +10936,67 @@ Known limitations:
 
 -   Browser QA intentionally did not click `Lưu giai đoạn` to avoid mutating live CRM data. Submit/PATCH behavior is
     covered by component tests with mocked backend responses.
+
+## UI-Next CRM Notifications And Sync
+
+Date: 2026-06-25
+
+Summary of changes:
+
+-   Added Campaign goal `CRM/Thông báo`.
+-   Added CRM config and notification loading through UI-next API wrappers.
+-   Added notification table with per-row `Đồng bộ` action that only prefills Event ID and Account ID.
+-   Added explicit `Đồng bộ ZaloCRM` submit action for `/phase1/zalo-crm/sync-conversation`.
+
+Files changed:
+
+-   `ui-next/src/features/campaigns/CampaignPage.test.tsx`
+-   `ui-next/src/features/campaigns/CampaignPage.tsx`
+-   `ui-next/src/features/campaigns/GoalCards.tsx`
+-   `ui-next/src/features/campaigns/campaignApi.test.ts`
+-   `ui-next/src/features/campaigns/campaignApi.ts`
+-   `ui-next/src/features/campaigns/campaignTypes.ts`
+-   `ui-next/src/features/campaigns/workbenches/CrmNotificationsWorkbench.tsx`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+
+Routes and states checked:
+
+-   `GET http://localhost:3324/ui-next`: 200.
+-   Active server during QA: port `3324`, PID `20468`.
+-   Checked Campaign > `CRM/Thông báo`.
+-   Live notification used in browser QA: `noti_1779852013211_15ee3r`, event
+    `evt_1779852013204_bzhcwp`, account `618357667163361711`.
+
+Browser QA status:
+
+-   Playwright MCP transport closed during QA, so browser verification used Chrome headless via DevTools Protocol.
+-   Verified `CRM/Thông báo` loads config summary, sync form, and notification table.
+-   Verified row `Đồng bộ` prefills Event ID and Account ID.
+-   Verified prefill created 0 write requests.
+-   Verified explicit submit created exactly one `/phase1/zalo-crm/sync-conversation` POST, mocked in-browser to avoid
+    mutating live CRM state.
+-   Console errors: 0.
+-   Viewport overflow checks:
+    -   Desktop 1440x900: document scroll width `1425`, client width `1425`.
+    -   Tablet 768x1024: document scroll width `753`, client width `753`.
+    -   Mobile 390x844: document scroll width `390`, client width `390`.
+-   Screenshots:
+    -   `docs/frontend-qa/ui-next-crm-notifications-desktop-1440.png`
+    -   `docs/frontend-qa/ui-next-crm-notifications-tablet-768.png`
+    -   `docs/frontend-qa/ui-next-crm-notifications-mobile-390.png`
+
+Commands run and results:
+
+-   `npm --prefix ui-next test -- campaignApi.test.ts -t "loads CRM config and notifications and syncs a conversation event explicitly"`:
+    failed first for missing API methods, then passed after implementation.
+-   `npm --prefix ui-next test -- CampaignPage.test.tsx -t "opens CRM notifications, prefills sync from a notification, and syncs only on explicit submit"`:
+    failed first for missing `CRM/Thông báo` goal, then passed after implementation.
+-   `npm --prefix ui-next test`: passed, 36 files / 302 tests.
+-   `npm --prefix ui-next run build`: passed; existing Vite chunk-size warning remains.
+-   `bun run build`: passed.
+-   `bun run lint`: passed.
+
+Known limitations:
+
+-   Browser QA mocked the sync POST to avoid external CRM side effects. Backend route coverage remains in API and
+    component tests; live external CRM sync still depends on environment configuration.

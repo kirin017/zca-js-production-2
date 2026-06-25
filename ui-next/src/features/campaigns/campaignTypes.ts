@@ -8,6 +8,7 @@ export type CampaignGoalId =
     | "post"
     | "messages"
     | "accounts"
+    | "crm"
     | "agent-jobs"
     | "queue";
 
@@ -413,6 +414,38 @@ export type CustomerStageUpdateResult = {
         group_members?: number;
     };
 };
+
+export type ZaloCrmConfig = {
+    base_url_configured?: boolean;
+    base_url?: string;
+    sync_path?: string;
+    mock_allowed?: boolean;
+    has_secret?: boolean;
+    has_org_id?: boolean;
+    has_api_key?: boolean;
+    timeout_ms?: number;
+};
+
+export type Phase1Notification = {
+    notification_id: string;
+    type: string;
+    owner?: string;
+    account_id?: string;
+    thread_id?: string;
+    message: string;
+    status: string;
+    created_at: string;
+    read_at?: string;
+    error?: string;
+    metadata?: Record<string, unknown>;
+};
+
+export type ZaloCrmSyncConversationRequest = {
+    event_id?: string;
+    account_id?: string;
+};
+
+export type ZaloCrmSyncConversationResult = Record<string, unknown>;
 
 export type GroupCandidate = {
     group_link: string;

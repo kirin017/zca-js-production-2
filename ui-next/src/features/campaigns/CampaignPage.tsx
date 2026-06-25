@@ -5,6 +5,7 @@ import { Badge, Button, Panel } from "../../shared/ui";
 import { campaignApi } from "./campaignApi";
 import type { CampaignGoalId, Phase1Dashboard, QueueWorkbenchFilters } from "./campaignTypes";
 import { AgentJobsWorkbench } from "./workbenches/AgentJobsWorkbench";
+import { CrmNotificationsWorkbench } from "./workbenches/CrmNotificationsWorkbench";
 import { GoalCards } from "./GoalCards";
 import { FriendRequestWorkbench } from "./workbenches/FriendRequestWorkbench";
 import { GroupsWorkbench } from "./workbenches/GroupsWorkbench";
@@ -228,6 +229,7 @@ function renderWorkbench(goal: CampaignGoalId, options: CampaignWorkbenchOptions
         );
     }
     if (goal === "accounts") return <ProfileSetsWorkbench onOpenQueueReview={options.openQueueReview} />;
+    if (goal === "crm") return <CrmNotificationsWorkbench />;
     if (goal === "agent-jobs") return <AgentJobsWorkbench />;
     return <QueueWorkbench initialFilters={options.queueFilters} />;
 }

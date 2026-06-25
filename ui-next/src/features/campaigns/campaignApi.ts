@@ -68,13 +68,27 @@ import type {
     ProfileSet,
     ProfileSetApplyResult,
     ProfileSetCreateRequest,
+    Phase1Notification,
     TemplateSheetRowsRequest,
     TemplateSheetRowsResult,
     TemplateWorkbookPlan,
+    ZaloCrmConfig,
+    ZaloCrmSyncConversationRequest,
+    ZaloCrmSyncConversationResult,
 } from "./campaignTypes";
 
 export const campaignApi = {
     dashboard: () => apiRequest<Phase1Dashboard>("/phase1/dashboard"),
+
+    zaloCrmConfig: () => apiRequest<ZaloCrmConfig>("/phase1/zalo-crm/config"),
+
+    notifications: () => apiRequest<Phase1Notification[]>("/phase1/notifications"),
+
+    syncZaloCrmConversation: (body: ZaloCrmSyncConversationRequest) =>
+        apiRequest<ZaloCrmSyncConversationResult>("/phase1/zalo-crm/sync-conversation", {
+            method: "POST",
+            body,
+        }),
 
     phase1Accounts: () => apiRequest<Phase1Account[]>("/phase1/accounts"),
 

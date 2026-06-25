@@ -87,7 +87,7 @@ describe("CampaignPage", () => {
         render(<CampaignPage />);
         const goalGrid = screen.getByLabelText("Mục tiêu chiến dịch");
         const cards = within(goalGrid).getAllByRole("button", {
-            name: /Nhóm|Nguồn nhóm|Khách SĐT|Kéo thành viên|Mời nhóm|Kết bạn|Đăng bài|Nhắn tin|Tài khoản|Agent jobs|Hàng đợi/i,
+            name: /Nhóm|Nguồn nhóm|Khách SĐT|Kéo thành viên|Mời nhóm|Kết bạn|Đăng bài|Nhắn tin|Tài khoản|CRM|Agent jobs|Hàng đợi/i,
         });
 
         expect(cards.map((card) => card.textContent)).toEqual([
@@ -100,9 +100,74 @@ describe("CampaignPage", () => {
             expect.stringContaining("Đăng bài"),
             expect.stringContaining("Nhắn tin"),
             expect.stringContaining("Tài khoản"),
+            expect.stringContaining("CRM"),
             expect.stringContaining("Agent jobs"),
             expect.stringContaining("Hàng đợi"),
         ]);
+    });
+
+    it("opens CRM notifications, prefills sync from a notification, and syncs only on explicit submit", async () => {
+        const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+            const url = String(input);
+            if (url === "/phase1/dashboard") return ok({});
+            if (url === "/phase1/invite-source-groups" || url === "/phase1/invite-target-groups") return ok([]);
+            if (url === "/phase1/zalo-crm/config") {
+                return ok({
+                    base_url_configured: false,
+                    sync_path: "/api/zca-js/conversations/sync",
+                    mock_allowed: true,
+                    has_secret: false,
+                    has_org_id: false,
+                    has_api_key: false,
+                    timeout_ms: 15000,
+                });
+            }
+            if (url === "/phase1/notifications") {
+                return ok([
+                    {
+                        notification_id: "noti_1",
+                        type: "new_inbox",
+                        account_id: "bot_1",
+                        thread_id: "thread_1",
+                        message: "Tin nhắn mới từ khách",
+                        status: "sent",
+                        created_at: "2026-06-25T07:00:00.000Z",
+                        metadata: { event_id: "evt_1" },
+                    },
+                ]);
+            }
+            if (url === "/phase1/zalo-crm/sync-conversation" && init?.method === "POST") {
+                expect(JSON.parse(String(init.body))).toEqual({ event_id: "evt_1", account_id: "bot_1" });
+                return ok({ mode: "mock", payload: { event_id: "evt_1", account_id: "bot_1" } });
+            }
+            if (init?.method && init.method !== "GET") {
+                throw new Error(`CRM view must not mutate without explicit submit: ${url}`);
+            }
+            return ok([]);
+        });
+        vi.stubGlobal("fetch", fetchMock);
+
+        const user = userEvent.setup();
+        render(<CampaignPage />);
+
+        await user.click(screen.getByRole("button", { name: /CRM\/Thông báo/i }));
+
+        expect(await screen.findByRole("heading", { name: "CRM/Thông báo" })).toBeInTheDocument();
+        expect(screen.getByText("Tin nhắn mới từ khách")).toBeInTheDocument();
+        expect(fetchMock.mock.calls.filter(([url]) => String(url) === "/phase1/zalo-crm/sync-conversation")).toHaveLength(0);
+
+        await user.click(screen.getByRole("button", { name: "Đồng bộ notification noti_1" }));
+
+        expect(screen.getByLabelText("Event ID đồng bộ")).toHaveValue("evt_1");
+        expect(screen.getByLabelText("Account ID đồng bộ")).toHaveValue("bot_1");
+        expect(fetchMock.mock.calls.filter(([url]) => String(url) === "/phase1/zalo-crm/sync-conversation")).toHaveLength(0);
+
+        await user.click(screen.getByRole("button", { name: "Đồng bộ ZaloCRM" }));
+
+        await waitFor(() => {
+            expect(fetchMock.mock.calls.filter(([url]) => String(url) === "/phase1/zalo-crm/sync-conversation")).toHaveLength(1);
+        });
+        expect(await screen.findByText(/Đã gọi đồng bộ ZaloCRM/)).toBeInTheDocument();
     });
 
     it("loads backend Phase 1 dashboard without mutating campaign state", async () => {

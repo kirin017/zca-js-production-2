@@ -18,6 +18,53 @@ describe("campaignApi", () => {
         expect(fetchMock).toHaveBeenCalledWith("/phase1/dashboard", expect.objectContaining({ method: "GET" }));
     });
 
+    it("loads CRM config and notifications and syncs a conversation event explicitly", async () => {
+        const notification = {
+            notification_id: "noti_1",
+            type: "new_inbox",
+            account_id: "bot_1",
+            thread_id: "thread_1",
+            message: "Tin nhắn mới",
+            status: "sent",
+            created_at: "2026-06-25T07:00:00.000Z",
+            metadata: { event_id: "evt_1" },
+        };
+        const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+            const url = String(input);
+            if (url === "/phase1/zalo-crm/config") {
+                expect(init).toMatchObject({ method: "GET" });
+                return ok({
+                    base_url_configured: false,
+                    sync_path: "/api/zca-js/conversations/sync",
+                    mock_allowed: true,
+                    has_secret: false,
+                    has_org_id: false,
+                    has_api_key: false,
+                    timeout_ms: 15000,
+                });
+            }
+            if (url === "/phase1/notifications") {
+                expect(init).toMatchObject({ method: "GET" });
+                return ok([notification]);
+            }
+            if (url === "/phase1/zalo-crm/sync-conversation" && init?.method === "POST") {
+                expect(JSON.parse(String(init.body))).toEqual({ event_id: "evt_1", account_id: "bot_1" });
+                return ok({ mode: "mock", payload: { event_id: "evt_1", account_id: "bot_1" } });
+            }
+            throw new Error(`Unexpected CRM API call: ${url}`);
+        });
+        vi.stubGlobal("fetch", fetchMock);
+
+        await expect(campaignApi.zaloCrmConfig()).resolves.toMatchObject({
+            sync_path: "/api/zca-js/conversations/sync",
+            mock_allowed: true,
+        });
+        await expect(campaignApi.notifications()).resolves.toEqual([notification]);
+        await expect(
+            campaignApi.syncZaloCrmConversation({ event_id: "evt_1", account_id: "bot_1" }),
+        ).resolves.toEqual({ mode: "mock", payload: { event_id: "evt_1", account_id: "bot_1" } });
+    });
+
     it("manages Phase 1 agent jobs through explicit lifecycle endpoints", async () => {
         const queuedJob = {
             job_id: "job_generate_1",
