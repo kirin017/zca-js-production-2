@@ -785,6 +785,25 @@ export type MessageCampaignApproveResult = {
     stats?: MessageCampaignStats;
 };
 
+export type MessageCampaignRunRequest = {
+    account_id?: string;
+    count?: number;
+    delay_ms?: number;
+    jitter_ms?: number;
+};
+
+export type MessageCampaignRunResult = {
+    campaign_id: string;
+    requested?: number;
+    executed?: ActionQueueItem[];
+    stats?: MessageCampaignStats;
+    rate_limit?: {
+        delay_ms?: number;
+        jitter_ms?: number;
+        min_delay_ms?: number;
+    };
+};
+
 export type MessageCampaignAccountPlan = {
     account_id: string;
     assigned?: number;

@@ -5,6 +5,73 @@ browser evidence has been moved to `docs/archive/frontend-qa-legacy/` so `docs/f
 artifacts.
 
 
+## UI Next Message Campaign Run-Next
+
+Date: 2026-06-25
+
+## Request Summary
+
+Continue integrating old Phase 1 campaign operations into `/ui-next` by exposing campaign-level message `run-next`
+with explicit safety confirmation.
+
+## Implementation Summary
+
+-   Added `campaignApi.runMessageCampaign(campaignId, body)` for
+    `POST /phase1/message-campaigns/:campaignId/run-next`.
+-   Added run controls to the Message Workbench stats panel: account, count, delay, jitter, and a two-click run button.
+-   Kept execution gated: the first click only shows confirmation, and the live POST occurs only on `Xác nhận chạy
+    campaign`.
+-   Kept campaign run separate from `/phase1/action-queue/run-next`.
+
+## Files Changed
+
+-   `ui-next/src/features/campaigns/campaignApi.ts`
+-   `ui-next/src/features/campaigns/campaignApi.test.ts`
+-   `ui-next/src/features/campaigns/campaignTypes.ts`
+-   `ui-next/src/features/campaigns/workbenches/MessageWorkbench.tsx`
+-   `ui-next/src/features/campaigns/workbenches/MessageWorkbench.test.tsx`
+-   `docs/FRONTEND_AUDIT.md`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+-   `docs/frontend-qa/ui-next-message-campaign-run-next-desktop-1440.png`
+-   `docs/frontend-qa/ui-next-message-campaign-run-next-tablet-768.png`
+-   `docs/frontend-qa/ui-next-message-campaign-run-next-mobile-390.png`
+
+## Validation Status
+
+-   TDD RED verified first:
+    `npm --prefix ui-next test -- campaignApi.test.ts MessageWorkbench.test.tsx` failed because
+    `campaignApi.runMessageCampaign` did not exist and the UI had no campaign run controls.
+-   Targeted GREEN: the same focused command passed with 42 tests.
+-   Focused ESLint:
+    `npm exec eslint -- src/features/campaigns/campaignApi.ts src/features/campaigns/campaignApi.test.ts src/features/campaigns/campaignTypes.ts src/features/campaigns/workbenches/MessageWorkbench.tsx src/features/campaigns/workbenches/MessageWorkbench.test.tsx`
+    passed from `ui-next/`.
+-   Full UI Next tests: `npm --prefix ui-next test` passed with 31 files and 272 tests.
+-   UI Next build/typecheck: `npm --prefix ui-next run build` passed. Vite reported the existing >500 kB chunk warning.
+-   Repo build: `bun run build` passed.
+-   Repo lint: `bun run lint` passed.
+
+## Browser QA Evidence
+
+-   Route checked: `http://localhost:3324/ui-next`.
+-   Existing main server remained on port 3324 as PID 5160; `/ui-next` returned 200.
+-   Browser QA used MCP Playwright. API calls were route-mocked for `/accounts`, `/phase1/dashboard`,
+    `/phase1/invite-source-groups`, `/phase1/invite-target-groups`, `/phase1/message-campaigns/mkt_queue`, and
+    `/phase1/message-campaigns/mkt_queue/run-next`.
+-   The QA script selected Campaign > Nhắn tin, loaded campaign stats, entered account/count/delay/jitter, clicked
+    `Chạy campaign`, verified no POST occurred, then clicked `Xác nhận chạy campaign` and verified the campaign
+    run-next body.
+-   Browser QA failed on any `/phase1/action-queue/run-next`, approve endpoint, or unexpected POST call.
+-   Desktop 1440x900, tablet 768x1024, and mobile 390x844 rendered without page-level horizontal overflow.
+-   Console errors and page errors were empty during Playwright QA.
+-   Screenshot evidence:
+    -   `docs/frontend-qa/ui-next-message-campaign-run-next-desktop-1440.png`
+    -   `docs/frontend-qa/ui-next-message-campaign-run-next-tablet-768.png`
+    -   `docs/frontend-qa/ui-next-message-campaign-run-next-mobile-390.png`
+
+## Known Limitations
+
+-   This slice runs only the next approved campaign actions. It does not add bulk campaign-run scheduling.
+
 ## UI Next Phone Lead Detail
 
 Date: 2026-06-25

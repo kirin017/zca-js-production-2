@@ -4,6 +4,30 @@ This file satisfies the local frontend audit skill requirement. Current guidance
 `docs/DESIGN_SYSTEM_NOTES.md`; superseded frontend reports were moved to `docs/archive/legacy-reports/`.
 
 
+## UI Next Message Campaign Run-Next Addendum
+
+Date: 2026-06-25
+
+Requested scope: continue integrating old Phase 1 message campaign operations into `/ui-next` by exposing the existing
+campaign-level run-next route safely.
+
+Current state:
+
+-   Legacy `/ui` can run approved send-message actions through `POST /phase1/message-campaigns/:campaignId/run-next`
+    with optional account, count, delay, and jitter controls.
+-   `/ui-next` Message Workbench can dry-run, queue, view stats, approve queued actions, and open queue review, but it
+    cannot execute the next approved campaign actions from the campaign stats panel.
+-   This route can send real messages, so the first click must only request explicit confirmation and must not post to
+    either campaign run-next or action-queue run-next.
+
+Implementation direction:
+
+-   Add a typed `campaignApi.runMessageCampaign(campaignId, body)` helper for the campaign route.
+-   Add run controls in the message campaign stats panel: account filter, count, delay, jitter, and a two-step run
+    button.
+-   Disable running until a loaded campaign has approved actions.
+-   Verify tests and browser QA fail on accidental first-click execution or calls to `/phase1/action-queue/run-next`.
+
 ## UI Next Phone Lead Detail Addendum
 
 Date: 2026-06-25

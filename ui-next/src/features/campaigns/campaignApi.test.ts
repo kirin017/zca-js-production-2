@@ -660,6 +660,56 @@ describe("campaignApi", () => {
         );
     });
 
+    it("runs next approved message campaign actions through the campaign run route", async () => {
+        const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+            if (String(input) === "/phase1/message-campaigns/mkt_queue/run-next") {
+                expect(init?.method).toBe("POST");
+                expect(JSON.parse(String(init?.body))).toEqual({
+                    account_id: "bot1",
+                    count: 2,
+                    delay_ms: 15000,
+                    jitter_ms: 5000,
+                });
+                return new Response(
+                    JSON.stringify({
+                        ok: true,
+                        data: {
+                            campaign_id: "mkt_queue",
+                            requested: 2,
+                            executed: [
+                                { action_id: "act_1", status: "success" },
+                                { action_id: "act_2", status: "failed" },
+                            ],
+                            stats: { campaign_id: "mkt_queue", total: 3, sent: 1, failed: 1 },
+                            rate_limit: { delay_ms: 15000, jitter_ms: 5000, min_delay_ms: 10000 },
+                        },
+                    }),
+                );
+            }
+            return new Response(JSON.stringify({ ok: true, data: {} }));
+        });
+        vi.stubGlobal("fetch", fetchMock);
+
+        await expect(
+            campaignApi.runMessageCampaign("mkt_queue", {
+                account_id: "bot1",
+                count: 2,
+                delay_ms: 15000,
+                jitter_ms: 5000,
+            }),
+        ).resolves.toEqual(
+            expect.objectContaining({
+                campaign_id: "mkt_queue",
+                requested: 2,
+                executed: expect.arrayContaining([expect.objectContaining({ action_id: "act_1", status: "success" })]),
+            }),
+        );
+        expect(fetchMock).toHaveBeenCalledWith(
+            "/phase1/message-campaigns/mkt_queue/run-next",
+            expect.objectContaining({ method: "POST" }),
+        );
+    });
+
     it("updates an invite candidate message before queueing", async () => {
         const fetchMock = vi.fn(
             async () =>

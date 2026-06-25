@@ -49,6 +49,8 @@ import type {
     MessageCampaignDryRunRequest,
     MessageCampaignDryRunResult,
     MessageCampaignQueueResult,
+    MessageCampaignRunRequest,
+    MessageCampaignRunResult,
     MessageCampaignStatsResponse,
     Phase1Dashboard,
     PhoneLead,
@@ -358,6 +360,12 @@ export const campaignApi = {
                 body: accountId ? { account_id: accountId } : {},
             },
         ),
+
+    runMessageCampaign: (campaignId: string, body: MessageCampaignRunRequest) =>
+        apiRequest<MessageCampaignRunResult>(`/phase1/message-campaigns/${encodeURIComponent(campaignId)}/run-next`, {
+            method: "POST",
+            body,
+        }),
 
     messageBatch: (body: MessageBatchRequest) =>
         apiRequest<MessageBatchResult>("/phase1/messages/batch", {

@@ -467,6 +467,88 @@ describe("MessageWorkbench", () => {
         );
     });
 
+    it("requires confirmation before running approved message campaign actions", async () => {
+        const runBodies: unknown[] = [];
+        const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+            const url = String(input);
+            if (url === "/phase1/message-campaigns/mkt_queue" && init?.method === "GET") {
+                return ok({
+                    campaign_id: "mkt_queue",
+                    total: 4,
+                    unique_targets: 4,
+                    pending: 2,
+                    sent: 1,
+                    failed: 0,
+                    skipped: 0,
+                    by_status: { queued: 0, approved: 2, success: 1 },
+                    by_account: [{ account_id: "bot1", total: 3, pending: 2, sent: 1, failed: 0 }],
+                });
+            }
+            if (url === "/phase1/message-campaigns/mkt_queue/run-next" && init?.method === "POST") {
+                const body = JSON.parse(String(init.body));
+                runBodies.push(body);
+                expect(body).toEqual({
+                    account_id: "bot1",
+                    count: 2,
+                    delay_ms: 15000,
+                    jitter_ms: 5000,
+                });
+                return ok({
+                    campaign_id: "mkt_queue",
+                    requested: 2,
+                    executed: [
+                        { action_id: "act_1", status: "success" },
+                        { action_id: "act_2", status: "failed" },
+                    ],
+                    stats: {
+                        campaign_id: "mkt_queue",
+                        total: 4,
+                        unique_targets: 4,
+                        pending: 1,
+                        sent: 2,
+                        failed: 1,
+                        skipped: 0,
+                        by_status: { queued: 0, approved: 0, success: 2, failed: 1 },
+                        by_account: [{ account_id: "bot1", total: 3, pending: 1, sent: 2, failed: 1 }],
+                    },
+                    rate_limit: { delay_ms: 15000, jitter_ms: 5000, min_delay_ms: 10000 },
+                });
+            }
+            if (url === "/phase1/action-queue/run-next" || url.includes("/approve")) {
+                throw new Error(`Campaign run must not call unrelated queue route: ${url}`);
+            }
+            return ok({});
+        });
+        vi.stubGlobal("fetch", fetchMock);
+
+        const user = userEvent.setup();
+        render(<MessageWorkbench />);
+
+        fireEvent.change(screen.getByLabelText(/Campaign ID/i), { target: { value: "mkt_queue" } });
+        await user.click(screen.getByRole("button", { name: /Làm mới số liệu/i }));
+        expect(await screen.findByText("0 queued / 2 approved")).toBeInTheDocument();
+
+        fireEvent.change(screen.getByLabelText("Campaign run account"), { target: { value: "bot1" } });
+        fireEvent.change(screen.getByLabelText("Campaign run count"), { target: { value: "2" } });
+        fireEvent.change(screen.getByLabelText("Campaign run delay ms"), { target: { value: "15000" } });
+        fireEvent.change(screen.getByLabelText("Campaign run jitter ms"), { target: { value: "5000" } });
+
+        await user.click(screen.getByRole("button", { name: "Chạy campaign" }));
+
+        expect(screen.getByText(/Xác nhận chạy 2 action approved cho campaign mkt_queue/i)).toBeInTheDocument();
+        expect(runBodies).toHaveLength(0);
+
+        await user.click(screen.getByRole("button", { name: "Xác nhận chạy campaign" }));
+
+        expect(await screen.findByText(/Đã chạy 2 action, thành công 1/i)).toBeInTheDocument();
+        expect(runBodies).toHaveLength(1);
+        expect(screen.getByText("0 queued / 0 approved")).toBeInTheDocument();
+        expect(fetchMock).not.toHaveBeenCalledWith(
+            "/phase1/action-queue/run-next",
+            expect.anything(),
+        );
+    });
+
     it("opens queue review from loaded message campaign stats", async () => {
         const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
             const url = String(input);

@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { CheckCircle2, ListChecks, RefreshCw } from "lucide-react";
+import { CheckCircle2, ListChecks, Play, RefreshCw } from "lucide-react";
 import { ApiError } from "../../../shared/api/client";
 import { Badge, Button, Panel, TableWrap } from "../../../shared/ui";
 import { campaignApi } from "../campaignApi";
@@ -76,6 +76,12 @@ export function MessageWorkbench({ onOpenQueueReview }: MessageWorkbenchProps) {
     const [busy, setBusy] = useState(false);
     const [statsBusy, setStatsBusy] = useState(false);
     const [approveBusy, setApproveBusy] = useState(false);
+    const [runBusy, setRunBusy] = useState(false);
+    const [confirmCampaignRun, setConfirmCampaignRun] = useState(false);
+    const [campaignRunAccountId, setCampaignRunAccountId] = useState("");
+    const [campaignRunCount, setCampaignRunCount] = useState("1");
+    const [campaignRunDelayMs, setCampaignRunDelayMs] = useState("15000");
+    const [campaignRunJitterMs, setCampaignRunJitterMs] = useState("5000");
     const [quickAccountId, setQuickAccountId] = useState("");
     const [quickGroupId, setQuickGroupId] = useState("");
     const [quickUidsText, setQuickUidsText] = useState("");
@@ -222,6 +228,7 @@ export function MessageWorkbench({ onOpenQueueReview }: MessageWorkbenchProps) {
 
     async function refreshCampaignStats() {
         setStatsBusy(true);
+        setConfirmCampaignRun(false);
         try {
             const nextStats = await campaignApi.messageCampaignStats(campaignId.trim() || undefined);
             const selectedStats = selectMessageCampaignStats(nextStats, campaignId);
@@ -285,6 +292,7 @@ export function MessageWorkbench({ onOpenQueueReview }: MessageWorkbenchProps) {
         }
 
         setApproveBusy(true);
+        setConfirmCampaignRun(false);
         try {
             const nextResult = await campaignApi.approveMessageCampaign(targetCampaignId);
             if (nextResult.stats) {
@@ -295,6 +303,49 @@ export function MessageWorkbench({ onOpenQueueReview }: MessageWorkbenchProps) {
             setMessage(errorMessage(error));
         } finally {
             setApproveBusy(false);
+        }
+    }
+
+    async function runMessageCampaignNext() {
+        const targetCampaignId = selectedCampaignStats?.campaign_id || campaignId.trim();
+        if (!targetCampaignId) {
+            setMessage("Nhập Campaign ID hoặc tải số liệu campaign trước khi chạy.");
+            return;
+        }
+
+        const count = numberValue(campaignRunCount) ?? 1;
+        const request = {
+            ...(campaignRunAccountId.trim() ? { account_id: campaignRunAccountId.trim() } : {}),
+            count,
+            ...(numberValue(campaignRunDelayMs) ? { delay_ms: numberValue(campaignRunDelayMs) } : {}),
+            ...(numberValue(campaignRunJitterMs) ? { jitter_ms: numberValue(campaignRunJitterMs) } : {}),
+        };
+
+        if (!confirmCampaignRun) {
+            setConfirmCampaignRun(true);
+            setMessage(
+                `Xác nhận chạy ${count} action approved cho campaign ${targetCampaignId}${
+                    request.account_id ? ` bằng ${request.account_id}` : ""
+                }. Bấm Xác nhận chạy campaign để chạy live.`,
+            );
+            return;
+        }
+
+        setRunBusy(true);
+        try {
+            const result = await campaignApi.runMessageCampaign(targetCampaignId, request);
+            if (result.stats) {
+                setCampaignStats(result.stats);
+            }
+            const executed = result.executed ?? [];
+            const successCount = executed.filter((action) => action.status === "success").length;
+            setConfirmCampaignRun(false);
+            setMessage(`Đã chạy ${executed.length} action, thành công ${successCount}.`);
+        } catch (error) {
+            setConfirmCampaignRun(false);
+            setMessage(errorMessage(error));
+        } finally {
+            setRunBusy(false);
         }
     }
 
@@ -323,7 +374,13 @@ export function MessageWorkbench({ onOpenQueueReview }: MessageWorkbenchProps) {
                 <div className="form-stack">
                     <label>
                         Campaign ID
-                        <input value={campaignId} onChange={(event) => setCampaignId(event.target.value)} />
+                        <input
+                            value={campaignId}
+                            onChange={(event) => {
+                                setCampaignId(event.target.value);
+                                setConfirmCampaignRun(false);
+                            }}
+                        />
                     </label>
                     <label>
                         UID list
@@ -617,6 +674,65 @@ export function MessageWorkbench({ onOpenQueueReview }: MessageWorkbenchProps) {
                                     Mở hàng đợi campaign
                                 </Button>
                             ) : null}
+                        </div>
+                        <div className="message-campaign-limits message-campaign-run-controls">
+                            <label>
+                                Campaign run account
+                                <input
+                                    value={campaignRunAccountId}
+                                    onChange={(event) => {
+                                        setCampaignRunAccountId(event.target.value);
+                                        setConfirmCampaignRun(false);
+                                    }}
+                                    placeholder="bot1"
+                                />
+                            </label>
+                            <label>
+                                Campaign run count
+                                <input
+                                    value={campaignRunCount}
+                                    onChange={(event) => {
+                                        setCampaignRunCount(event.target.value);
+                                        setConfirmCampaignRun(false);
+                                    }}
+                                    type="number"
+                                    min="1"
+                                />
+                            </label>
+                            <label>
+                                Campaign run delay ms
+                                <input
+                                    value={campaignRunDelayMs}
+                                    onChange={(event) => {
+                                        setCampaignRunDelayMs(event.target.value);
+                                        setConfirmCampaignRun(false);
+                                    }}
+                                    type="number"
+                                    min="10000"
+                                />
+                            </label>
+                            <label>
+                                Campaign run jitter ms
+                                <input
+                                    value={campaignRunJitterMs}
+                                    onChange={(event) => {
+                                        setCampaignRunJitterMs(event.target.value);
+                                        setConfirmCampaignRun(false);
+                                    }}
+                                    type="number"
+                                    min="0"
+                                />
+                            </label>
+                        </div>
+                        <div className="button-row message-campaign-stats-actions">
+                            <Button
+                                variant={confirmCampaignRun ? "danger" : "secondary"}
+                                icon={<Play size={16} aria-hidden="true" />}
+                                onClick={runMessageCampaignNext}
+                                disabled={runBusy || !selectedCampaignId || !approvedActionCount}
+                            >
+                                {confirmCampaignRun ? "Xác nhận chạy campaign" : "Chạy campaign"}
+                            </Button>
                         </div>
                         {selectedCampaignStats.by_account?.length ? (
                             <TableWrap>
