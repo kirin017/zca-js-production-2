@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ListChecks, Play, RefreshCw, SearchCheck, UploadCloud } from "lucide-react";
+import { Eye, ListChecks, Play, RefreshCw, SearchCheck, UploadCloud } from "lucide-react";
 import { ApiError } from "../../../shared/api/client";
 import { Badge, Button, Panel, TableWrap } from "../../../shared/ui";
 import { campaignApi } from "../campaignApi";
@@ -62,6 +62,8 @@ export function PhoneLeadsWorkbench({ onOpenQueueReview }: PhoneLeadsWorkbenchPr
     const [lastQueueFilters, setLastQueueFilters] = useState<QueueWorkbenchFilters>();
     const [confirmLiveConvert, setConfirmLiveConvert] = useState(false);
     const [busy, setBusy] = useState(false);
+    const [detailBusyPhone, setDetailBusyPhone] = useState("");
+    const [selectedPhone, setSelectedPhone] = useState("");
     const [message, setMessage] = useState("Nhập SĐT trước, sau đó lưu hoặc xếp hàng dò Zalo.");
 
     async function loadLeads(successMessage?: string) {
@@ -181,6 +183,24 @@ export function PhoneLeadsWorkbench({ onOpenQueueReview }: PhoneLeadsWorkbenchPr
         }
     }
 
+    async function openLeadDetail(phone: string) {
+        try {
+            setDetailBusyPhone(phone);
+            const detail = await campaignApi.phoneLead(phone);
+            setLeads((current) =>
+                current.some((lead) => lead.phone === detail.phone)
+                    ? current.map((lead) => (lead.phone === detail.phone ? detail : lead))
+                    : [detail, ...current],
+            );
+            setSelectedPhone(detail.phone);
+            setMessage(`Đã tải detail SĐT ${detail.phone}.`);
+        } catch (error) {
+            setMessage(errorMessage(error));
+        } finally {
+            setDetailBusyPhone("");
+        }
+    }
+
     const visibleLeads = leads
         .filter((lead) => {
             if (resolvedFilter === "resolved" && !lead.zalo_uid) return false;
@@ -191,6 +211,7 @@ export function PhoneLeadsWorkbench({ onOpenQueueReview }: PhoneLeadsWorkbenchPr
         .sort((a, b) => String(b.updated_at || "").localeCompare(String(a.updated_at || "")));
     const resolvedCount = leads.filter((lead) => lead.zalo_uid).length;
     const unresolvedCount = leads.length - resolvedCount;
+    const selectedLead = leads.find((lead) => lead.phone === selectedPhone);
 
     return (
         <section className="workbench-grid">
@@ -335,6 +356,7 @@ export function PhoneLeadsWorkbench({ onOpenQueueReview }: PhoneLeadsWorkbenchPr
                                 <th>Giai đoạn</th>
                                 <th>Nguồn</th>
                                 <th>Cập nhật</th>
+                                <th>Thao tác</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -348,16 +370,33 @@ export function PhoneLeadsWorkbench({ onOpenQueueReview }: PhoneLeadsWorkbenchPr
                                     <td>{lead.stage || "new_lead"}</td>
                                     <td>{lead.source_id || "-"}</td>
                                     <td>{formatDateTime(lead.updated_at)}</td>
+                                    <td>
+                                        <Button
+                                            className="compact-button"
+                                            icon={<Eye size={14} aria-hidden="true" />}
+                                            onClick={() => void openLeadDetail(lead.phone)}
+                                            disabled={detailBusyPhone === lead.phone}
+                                            aria-label={`Mở detail SĐT ${lead.phone}`}
+                                        >
+                                            Detail
+                                        </Button>
+                                    </td>
                                 </tr>
                             ))}
                             {!visibleLeads.length ? (
                                 <tr>
-                                    <td colSpan={8}>Không có khách SĐT phù hợp.</td>
+                                    <td colSpan={9}>Không có khách SĐT phù hợp.</td>
                                 </tr>
                             ) : null}
                         </tbody>
                     </table>
                 </TableWrap>
+                {selectedLead ? (
+                    <div className="queue-json-panel phone-lead-detail-panel">
+                        <h3>JSON khách SĐT</h3>
+                        <pre>{JSON.stringify(selectedLead, null, 2)}</pre>
+                    </div>
+                ) : null}
             </Panel>
         </section>
     );

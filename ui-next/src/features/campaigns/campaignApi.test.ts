@@ -694,6 +694,19 @@ describe("campaignApi", () => {
                     }),
                 );
             }
+            if (url === "/phase1/phone-leads/%2B84%20901%20000001") {
+                return new Response(
+                    JSON.stringify({
+                        ok: true,
+                        data: {
+                            phone: "84901000001",
+                            zalo_uid: "uid_1",
+                            profile_name: "Detail Lead",
+                            stage: "engaged",
+                        },
+                    }),
+                );
+            }
             if (url === "/phase1/phone-leads/import") {
                 expect(JSON.parse(String(init?.body))).toEqual({
                     text: "0901000001\n0912000002",
@@ -753,6 +766,14 @@ describe("campaignApi", () => {
         ).resolves.toEqual(expect.objectContaining({ enqueued: 2 }));
 
         expect(fetchMock).toHaveBeenCalledWith("/phase1/phone-leads", expect.objectContaining({ method: "GET" }));
+        await expect(campaignApi.phoneLead("+84 901 000001")).resolves.toMatchObject({
+            phone: "84901000001",
+            profile_name: "Detail Lead",
+        });
+        expect(fetchMock).toHaveBeenCalledWith(
+            "/phase1/phone-leads/%2B84%20901%20000001",
+            expect.objectContaining({ method: "GET" }),
+        );
         expect(fetchMock).toHaveBeenCalledWith(
             "/phase1/phone-leads/import",
             expect.objectContaining({ method: "POST" }),

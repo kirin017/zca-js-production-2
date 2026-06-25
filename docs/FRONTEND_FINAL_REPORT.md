@@ -5,6 +5,68 @@ browser evidence has been moved to `docs/archive/frontend-qa-legacy/` so `docs/f
 artifacts.
 
 
+## UI Next Phone Lead Detail
+
+Date: 2026-06-25
+
+## Request Summary
+
+Continue integrating old Phase 1 campaign operations into `/ui-next` by exposing the backend phone-lead detail route in
+the Phone Leads workbench.
+
+## Implementation Summary
+
+-   Added `campaignApi.phoneLead(phone)` for `GET /phase1/phone-leads/:phone`.
+-   Added a per-row `Detail` action in `PhoneLeadsWorkbench` that fetches one lead detail, upserts it into the list, and
+    renders a read-only JSON detail panel.
+-   Kept detail lookup separate from resolve, convert, and run-next workflows.
+
+## Files Changed
+
+-   `ui-next/src/features/campaigns/campaignApi.ts`
+-   `ui-next/src/features/campaigns/campaignApi.test.ts`
+-   `ui-next/src/features/campaigns/CampaignPage.test.tsx`
+-   `ui-next/src/features/campaigns/workbenches/PhoneLeadsWorkbench.tsx`
+-   `docs/FRONTEND_AUDIT.md`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+-   `docs/frontend-qa/ui-next-phone-lead-detail-desktop-1440.png`
+-   `docs/frontend-qa/ui-next-phone-lead-detail-tablet-768.png`
+-   `docs/frontend-qa/ui-next-phone-lead-detail-mobile-390.png`
+
+## Validation Status
+
+-   TDD RED verified first:
+    `npm --prefix ui-next test -- campaignApi.test.ts CampaignPage.test.tsx` failed because `campaignApi.phoneLead`
+    did not exist and the UI had no `Mở detail SĐT ...` button.
+-   Targeted GREEN: the same focused command passed with 52 tests.
+-   Focused ESLint:
+    `npm exec eslint -- src/features/campaigns/campaignApi.ts src/features/campaigns/campaignApi.test.ts src/features/campaigns/CampaignPage.test.tsx src/features/campaigns/workbenches/PhoneLeadsWorkbench.tsx`
+    passed from `ui-next/`.
+-   Full UI Next tests: `npm --prefix ui-next test` passed with 31 files and 270 tests.
+-   UI Next build/typecheck: `npm --prefix ui-next run build` passed. Vite reported the existing >500 kB chunk warning.
+-   Repo build: `bun run build` passed.
+-   Repo lint: `bun run lint` passed.
+
+## Browser QA Evidence
+
+-   Route checked: `http://localhost:3324/ui-next`.
+-   Existing main server remained on port 3324 as PID 5160.
+-   Browser QA used MCP Playwright. API calls were route-mocked for `/accounts`, `/phase1/dashboard`,
+    `/phase1/invite-source-groups`, `/phase1/invite-target-groups`, `/phase1/phone-leads`, and
+    `/phase1/phone-leads/84901000001`.
+-   The QA script selected Campaign > Khách SĐT, clicked `Mở detail SĐT 84901000001`, verified the detail JSON
+    contained `uid_1` and the mocked raw note, and failed on unexpected resolve, convert, run-next, or POST mutations.
+-   Desktop 1440x900, tablet 768x1024, and mobile 390x844 rendered without page-level horizontal overflow.
+-   Console errors and page errors were empty during Playwright QA.
+-   Screenshot evidence:
+    -   `docs/frontend-qa/ui-next-phone-lead-detail-desktop-1440.png`
+    -   `docs/frontend-qa/ui-next-phone-lead-detail-tablet-768.png`
+    -   `docs/frontend-qa/ui-next-phone-lead-detail-mobile-390.png`
+
+## Known Limitations
+
+-   This slice exposes one-lead detail lookup only; it does not add bulk phone-lead detail refresh.
+
 ## UI Next Agent Job Detail
 
 Date: 2026-06-25

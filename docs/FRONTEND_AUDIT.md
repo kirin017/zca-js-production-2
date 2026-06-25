@@ -4,6 +4,28 @@ This file satisfies the local frontend audit skill requirement. Current guidance
 `docs/DESIGN_SYSTEM_NOTES.md`; superseded frontend reports were moved to `docs/archive/legacy-reports/`.
 
 
+## UI Next Phone Lead Detail Addendum
+
+Date: 2026-06-25
+
+Requested scope: continue integrating old Phase 1 operations into `/ui-next` by exposing the existing phone-lead detail
+route in the Phone Leads workbench.
+
+Current state:
+
+-   Backend exposes `GET /phase1/phone-leads/:phone` for fetching one normalized phone lead with the latest Zalo UID,
+    profile, segment, stage, source, and raw detail fields.
+-   `/ui-next` Phone Leads lists, imports, queues resolve actions, and can run explicit live conversion, but it cannot
+    refresh one selected phone lead from the detail route before MKT/ops reviews it.
+-   Detail lookup must stay read-only and separate from `resolve`, `convert`, and `run-next` workflows.
+
+Implementation direction:
+
+-   Add a typed `campaignApi.phoneLead(phone)` helper for `GET /phase1/phone-leads/:phone`.
+-   Add a per-row read-only Detail action in `PhoneLeadsWorkbench`.
+-   Upsert the returned lead into the local list and render a JSON detail panel for review.
+-   Verify desktop, tablet, and mobile route-mocked browser QA, failing on unexpected resolve/convert/run mutations.
+
 ## UI Next Agent Job Detail Addendum
 
 Date: 2026-06-25

@@ -156,6 +156,8 @@ export const campaignApi = {
 
     phoneLeads: () => apiRequest<PhoneLead[]>("/phase1/phone-leads"),
 
+    phoneLead: (phone: string) => apiRequest<PhoneLead>(`/phase1/phone-leads/${encodeURIComponent(phone)}`),
+
     importPhoneLeads: (body: PhoneLeadImportRequest) =>
         apiRequest<PhoneLeadImportResult>("/phase1/phone-leads/import", {
             method: "POST",

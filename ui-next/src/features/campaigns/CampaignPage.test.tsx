@@ -360,6 +360,52 @@ describe("CampaignPage", () => {
         expect(fetchMock).not.toHaveBeenCalledWith(expect.stringContaining("/run-next"), expect.anything());
     });
 
+    it("opens fresh phone lead detail without resolving or converting leads", async () => {
+        const listedLead = {
+            phone: "84901000001",
+            stage: "new_lead",
+            source_id: "source_phone",
+            updated_at: "2026-06-24T06:00:00.000Z",
+        };
+        const detailLead = {
+            ...listedLead,
+            zalo_uid: "uid_1",
+            profile_name: "Detail Lead",
+            friend_status: "none",
+            segment: "mẹ bỉm",
+            stage: "engaged",
+            raw: { note: "detail route" },
+            updated_at: "2026-06-24T07:00:00.000Z",
+        };
+        const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+            const url = String(input);
+            if (url === "/phase1/phone-leads" && (!init || init.method === "GET")) return ok([listedLead]);
+            if (url === "/phase1/phone-leads/84901000001" && (!init || init.method === "GET")) return ok(detailLead);
+            if (url.includes("/resolve") || url.includes("/convert") || url.includes("/run-next") || init?.method === "POST") {
+                throw new Error(`Phone detail must stay read-only: ${url}`);
+            }
+            return ok([]);
+        });
+        vi.stubGlobal("fetch", fetchMock);
+
+        const user = userEvent.setup();
+        render(<CampaignPage />);
+
+        await user.click(screen.getByRole("button", { name: /Khách SĐT/i }));
+        expect(await screen.findByText("84901000001")).toBeInTheDocument();
+
+        await user.click(screen.getByRole("button", { name: "Mở detail SĐT 84901000001" }));
+
+        expect(await screen.findByText("Đã tải detail SĐT 84901000001.")).toBeInTheDocument();
+        const detailPanel = screen.getByText("JSON khách SĐT").closest(".phone-lead-detail-panel") as HTMLElement;
+        expect(within(detailPanel).getByText(/Detail Lead/i)).toBeInTheDocument();
+        expect(within(detailPanel).getByText(/detail route/i)).toBeInTheDocument();
+        expect(fetchMock.mock.calls.filter(([url]) => String(url) === "/phase1/phone-leads/84901000001")).toHaveLength(1);
+        expect(fetchMock.mock.calls.some(([url]) => String(url).includes("/resolve"))).toBe(false);
+        expect(fetchMock.mock.calls.some(([url]) => String(url).includes("/convert"))).toBe(false);
+        expect(fetchMock.mock.calls.some(([url]) => String(url).includes("/run-next"))).toBe(false);
+    });
+
     it("requires confirmation before running live phone lead conversion", async () => {
         const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
             const url = String(input);
