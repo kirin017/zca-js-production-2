@@ -10231,3 +10231,64 @@ Commands run and results:
 Known limitations:
 
 -   Native `datalist` option rendering varies by browser, but both fields remain labelled and accept manual account IDs.
+
+## UI-Next Message Account Suggestions
+
+Date: 2026-06-25
+
+Summary of changes:
+
+-   Added Phase 1 account suggestions to Campaign > `Nhắn tin`.
+-   `Quick batch account` and `Campaign run account` now use the shared account datalist.
+-   Added a visible account availability badge near `Account IDs`.
+-   Kept `Account IDs` as a free-text textarea for multi-account entry because native datalist does not apply to
+    textareas.
+-   Verified opening the screen and refreshing campaign stats stays read-only and does not create, approve, or run
+    send_message actions.
+
+Files changed:
+
+-   `ui-next/src/features/campaigns/workbenches/MessageWorkbench.tsx`
+-   `ui-next/src/features/campaigns/workbenches/MessageWorkbench.test.tsx`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+
+Routes and states checked:
+
+-   `GET http://localhost:3324/ui-next`: 200.
+-   Active server after QA: port `3324`, PID `20468`.
+-   Browser QA route-mocked `/phase1/dashboard`, `/phase1/accounts`, and
+    `/phase1/message-campaigns/msg_june`.
+-   Opened Campaign > `Nhắn tin`, waited for account suggestions, entered `msg_june`, and refreshed message campaign
+    stats to reveal `Campaign run account`.
+
+Browser QA status:
+
+-   Verified `Quick batch account` and `Campaign run account` both reference `campaign-account-options`.
+-   Verified the datalist contained `bot_1` / `bot_2` with display name, role, and status labels.
+-   Verified 0 write requests during open and stats refresh.
+-   Console errors: 0.
+-   Viewport overflow checks:
+    -   Desktop 1440x900: document scroll width `1425`, viewport width `1440`.
+    -   Tablet 768x1024: document scroll width `753`, viewport width `768`.
+    -   Mobile 390x844: document scroll width `375`, viewport width `390`; the account stats table remains wider
+        inside its intended `TableWrap` horizontal scroller.
+-   Screenshots:
+    -   `docs/frontend-qa/ui-next-message-account-suggestions-desktop-1440.png`
+    -   `docs/frontend-qa/ui-next-message-account-suggestions-tablet-768.png`
+    -   `docs/frontend-qa/ui-next-message-account-suggestions-mobile-390.png`
+
+Commands run and results:
+
+-   `npm --prefix ui-next test -- MessageWorkbench.test.tsx -t "loads account suggestions for quick batch and campaign run controls without sending"`:
+    failed first for missing account loading/datalist, then passed after implementation.
+-   `npm --prefix ui-next test -- MessageWorkbench.test.tsx`: passed, 9 tests.
+-   `npm --prefix ui-next test -- CampaignPage.test.tsx`: passed, 21 tests.
+-   `npm --prefix ui-next test`: passed, 32 files / 283 tests.
+-   `npm --prefix ui-next run build`: passed; existing Vite chunk-size warning remains.
+-   `bun run build`: passed.
+-   `bun run lint`: passed.
+
+Known limitations:
+
+-   Native `datalist` option rendering varies by browser, but the fields remain labelled and accept manual account IDs.
+-   Multi-account textarea suggestions are not implemented yet; this slice covers the single-account message controls.

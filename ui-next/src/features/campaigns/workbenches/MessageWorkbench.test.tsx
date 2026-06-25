@@ -12,6 +12,72 @@ afterEach(() => {
 });
 
 describe("MessageWorkbench", () => {
+    it("loads account suggestions for quick batch and campaign run controls without sending", async () => {
+        const phase1Accounts = [
+            {
+                account_id: "bot_1",
+                display_name: "Mai Linh",
+                role: "inbox_sale",
+                status: "active",
+            },
+            {
+                account_id: "bot_2",
+                display_name: "Bao An",
+                role: "group_care",
+                status: "warming",
+            },
+        ];
+        const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+            const url = String(input);
+            if (url === "/phase1/accounts") {
+                expect(init?.method).toBe("GET");
+                return ok(phase1Accounts);
+            }
+            if (url === "/phase1/message-campaigns/msg_june") {
+                expect(init?.method).toBe("GET");
+                return ok({
+                    campaign_id: "msg_june",
+                    total: 4,
+                    unique_targets: 4,
+                    pending: 1,
+                    sent: 0,
+                    failed: 0,
+                    skipped: 0,
+                    by_status: { queued: 0, approved: 2 },
+                    by_account: [{ account_id: "bot_1", total: 4, pending: 1, sent: 0, failed: 0 }],
+                });
+            }
+            if (init?.method && init.method !== "GET") {
+                throw new Error(`Message account suggestions must stay read-only: ${url}`);
+            }
+            return ok({});
+        });
+        vi.stubGlobal("fetch", fetchMock);
+
+        const user = userEvent.setup();
+        const { container } = render(<MessageWorkbench />);
+
+        expect(await screen.findByText("2 account sẵn sàng chọn")).toBeInTheDocument();
+        expect(screen.getByLabelText("Quick batch account")).toHaveAttribute("list", "campaign-account-options");
+
+        fireEvent.change(screen.getByLabelText(/Campaign ID/i), { target: { value: "msg_june" } });
+        await user.click(screen.getByRole("button", { name: /Làm mới số liệu/i }));
+
+        expect(await screen.findByLabelText("Số liệu chiến dịch tin nhắn")).toBeInTheDocument();
+        expect(screen.getByLabelText("Campaign run account")).toHaveAttribute("list", "campaign-account-options");
+        expect(
+            Array.from(container.querySelectorAll<HTMLOptionElement>("#campaign-account-options option")).map((option) => [
+                option.value,
+                option.label,
+            ]),
+        ).toEqual([
+            ["bot_1", "Mai Linh - bot_1 - inbox_sale - active"],
+            ["bot_2", "Bao An - bot_2 - group_care - warming"],
+        ]);
+        expect(fetchMock).toHaveBeenCalledWith("/phase1/accounts", expect.objectContaining({ method: "GET" }));
+        expect(fetchMock.mock.calls.some(([, init]) => init?.method && init.method !== "GET")).toBe(false);
+    });
+
     it("runs a dry-run message campaign and displays rendered preview", async () => {
         const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
             if (String(input) === "/phase1/message-campaigns") {

@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { CheckCircle2, ListChecks, Play, RefreshCw } from "lucide-react";
 import { ApiError } from "../../../shared/api/client";
 import { Badge, Button, Panel, TableWrap } from "../../../shared/ui";
@@ -11,6 +11,7 @@ import type {
     MessageCampaignQueueResult,
     MessageCampaignStats,
     MessageCampaignStatsResponse,
+    Phase1Account,
     QueueWorkbenchFilters,
 } from "../campaignTypes";
 import { parseTemplateRowsText, templateVariableLookup, unresolvedTemplateTokens } from "./workbenchUtils";
@@ -60,6 +61,10 @@ function formatDateTime(value?: string) {
     return Number.isNaN(parsed.getTime()) ? value : parsed.toLocaleString("vi-VN");
 }
 
+function accountOptionLabel(account: Phase1Account) {
+    return [account.display_name, account.account_id, account.role, account.status].filter(Boolean).join(" - ");
+}
+
 export function MessageWorkbench({ onOpenQueueReview }: MessageWorkbenchProps) {
     const [campaignId, setCampaignId] = useState("");
     const [uidsText, setUidsText] = useState("");
@@ -82,6 +87,8 @@ export function MessageWorkbench({ onOpenQueueReview }: MessageWorkbenchProps) {
     const [campaignRunCount, setCampaignRunCount] = useState("1");
     const [campaignRunDelayMs, setCampaignRunDelayMs] = useState("15000");
     const [campaignRunJitterMs, setCampaignRunJitterMs] = useState("5000");
+    const [accountSuggestions, setAccountSuggestions] = useState<Phase1Account[]>([]);
+    const [accountListMessage, setAccountListMessage] = useState("Đang tải account...");
     const [quickAccountId, setQuickAccountId] = useState("");
     const [quickGroupId, setQuickGroupId] = useState("");
     const [quickUidsText, setQuickUidsText] = useState("");
@@ -118,6 +125,24 @@ export function MessageWorkbench({ onOpenQueueReview }: MessageWorkbenchProps) {
         selectedCampaignStats?.by_status?.queued ?? selectedCampaignStats?.pending ?? 0;
     const approvedActionCount = selectedCampaignStats?.by_status?.approved ?? 0;
     const queueReviewStatus = queuedActionCount ? "queued" : approvedActionCount ? "approved" : undefined;
+
+    async function loadAccounts() {
+        try {
+            const nextAccounts = await campaignApi.phase1Accounts();
+            const safeAccounts = Array.isArray(nextAccounts) ? nextAccounts : [];
+            setAccountSuggestions(safeAccounts);
+            setAccountListMessage(
+                safeAccounts.length ? `${safeAccounts.length} account sẵn sàng chọn` : "Chưa có account để gợi ý",
+            );
+        } catch (error) {
+            setAccountSuggestions([]);
+            setAccountListMessage(`Không tải được account: ${errorMessage(error)}`);
+        }
+    }
+
+    useEffect(() => {
+        void loadAccounts();
+    }, []);
 
     function buildMessageCampaignRequest(): MessageCampaignDryRunRequest | undefined {
         const uids = parseLines(uidsText);
@@ -373,6 +398,15 @@ export function MessageWorkbench({ onOpenQueueReview }: MessageWorkbenchProps) {
         <section className="workbench-grid message-workbench-grid">
             <Panel title="Nhắn tin" description="Audience, template, dry-run và approval campaign.">
                 <div className="form-stack">
+                    <datalist id="campaign-account-options">
+                        {accountSuggestions.map((account) => (
+                            <option
+                                key={account.account_id}
+                                value={account.account_id}
+                                label={accountOptionLabel(account)}
+                            />
+                        ))}
+                    </datalist>
                     <label>
                         Campaign ID
                         <input
@@ -426,6 +460,7 @@ export function MessageWorkbench({ onOpenQueueReview }: MessageWorkbenchProps) {
                             placeholder={"bot1\nbot2"}
                         />
                     </label>
+                    <Badge tone={accountSuggestions.length ? "success" : "neutral"}>{accountListMessage}</Badge>
                     <div className="message-campaign-limits">
                         <label>
                             Limit
@@ -476,7 +511,12 @@ export function MessageWorkbench({ onOpenQueueReview }: MessageWorkbenchProps) {
                     <div className="message-campaign-limits">
                         <label>
                             Quick batch account
-                            <input value={quickAccountId} onChange={(event) => setQuickAccountId(event.target.value)} />
+                            <input
+                                list="campaign-account-options"
+                                value={quickAccountId}
+                                onChange={(event) => setQuickAccountId(event.target.value)}
+                                placeholder="bot_1"
+                            />
                         </label>
                         <label>
                             Quick batch group ID
@@ -680,6 +720,7 @@ export function MessageWorkbench({ onOpenQueueReview }: MessageWorkbenchProps) {
                             <label>
                                 Campaign run account
                                 <input
+                                    list="campaign-account-options"
                                     value={campaignRunAccountId}
                                     onChange={(event) => {
                                         setCampaignRunAccountId(event.target.value);
