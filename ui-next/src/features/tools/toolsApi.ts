@@ -8,6 +8,7 @@ import type {
     PayosConfigSummary,
     PayosMcpConnectResponse,
     PayosMcpStatus,
+    PayosPaymentCancelResponse,
     PayosPaymentRefreshResponse,
     PayosPaymentsResponse,
     PayosWebhookRegisterResponse,
@@ -162,6 +163,11 @@ export const toolsApi = {
     refreshPayosPayment: (identifier: string | number) =>
         apiRequest<PayosPaymentRefreshResponse>(`/payos/payments/${encodeURIComponent(String(identifier))}/refresh`, {
             method: "POST",
+        }),
+    cancelPayosPayment: (identifier: string | number, cancellationReason?: string) =>
+        apiRequest<PayosPaymentCancelResponse>(`/payos/payments/${encodeURIComponent(String(identifier))}/cancel`, {
+            method: "POST",
+            body: cancellationReason?.trim() ? { cancellationReason: cancellationReason.trim() } : {},
         }),
     registerPayosWebhook: (webhookUrl: string) =>
         apiRequest<PayosWebhookRegisterResponse>("/payos/webhook/register", {

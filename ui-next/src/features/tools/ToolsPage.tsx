@@ -41,6 +41,7 @@ const TOOLS_DATASET_LIMIT = 20;
 const TOOLS_DATASET_ROW_LIMIT = 500;
 const TOOLS_DATASET_COLUMN_LIMIT = 30;
 const WRITE_CONFIRMATION_PHRASE = "RUN WRITE METHOD";
+const PAYOS_CANCEL_CONFIRMATION_PHRASE = "CANCEL PAYOS PAYMENT";
 const ZERO_ARG_PROBE_METHODS = new Set([
     "fetchAccountInfo",
     "getOwnId",
@@ -656,6 +657,10 @@ export function ToolsPage() {
     const [groupMembersCsvGroupId, setGroupMembersCsvGroupId] = useState("");
     const [refreshingPayosIdentifier, setRefreshingPayosIdentifier] = useState("");
     const [payosWebhookDraft, setPayosWebhookDraft] = useState("");
+    const [cancelPayosIdentifier, setCancelPayosIdentifier] = useState("");
+    const [payosCancelReason, setPayosCancelReason] = useState("");
+    const [payosCancelConfirmation, setPayosCancelConfirmation] = useState("");
+    const [cancellingPayosIdentifier, setCancellingPayosIdentifier] = useState("");
 
     const selectedMcpStatus = selectedAccount ? mcpStatus[selectedAccount.accountId] : undefined;
     const selectedMcpConnected = Boolean(selectedMcpStatus?.connected);
@@ -766,6 +771,49 @@ export function ToolsPage() {
             setMessage(message);
         } finally {
             setRefreshingPayosIdentifier("");
+        }
+    }
+
+    function preparePayosCancel(identifier: string) {
+        setCancelPayosIdentifier(identifier);
+        setPayosCancelReason("");
+        setPayosCancelConfirmation("");
+    }
+
+    async function cancelPayosPayment(payment: PayosPaymentRecord) {
+        const identifier = String(payment.orderCode);
+        if (cancelPayosIdentifier !== identifier || payosCancelConfirmation !== PAYOS_CANCEL_CONFIRMATION_PHRASE) {
+            setMessage(`Type ${PAYOS_CANCEL_CONFIRMATION_PHRASE} before cancelling PayOS payment ${identifier}.`);
+            return;
+        }
+
+        setCancellingPayosIdentifier(identifier);
+        try {
+            const result = await toolsApi.cancelPayosPayment(identifier, payosCancelReason);
+            const nextRecord = normalizePayosPayment(result.record);
+            if (!nextRecord) {
+                const reloadResult = await loadPayosPaymentState();
+                setMessage(reloadResult.error ?? `PayOS payment ${identifier} cancelled.`);
+                return;
+            }
+
+            setPayosPayments((current) => {
+                const hasPayment = current.some((item) => item.orderCode === nextRecord.orderCode);
+                return hasPayment
+                    ? current.map((item) => (item.orderCode === nextRecord.orderCode ? nextRecord : item))
+                    : [nextRecord, ...current];
+            });
+            setCancelPayosIdentifier("");
+            setPayosCancelReason("");
+            setPayosCancelConfirmation("");
+            setPayosPaymentsError(undefined);
+            setMessage(`PayOS payment ${identifier} cancelled.`);
+        } catch (error) {
+            const message = errorMessage(error);
+            setPayosPaymentsError(message);
+            setMessage(message);
+        } finally {
+            setCancellingPayosIdentifier("");
         }
     }
 
@@ -2016,6 +2064,11 @@ export function ToolsPage() {
                                 payosPayments.map((payment) => {
                                     const paymentIdentifier = String(payment.orderCode);
                                     const isRefreshing = refreshingPayosIdentifier === paymentIdentifier;
+                                    const isCancelling = cancellingPayosIdentifier === paymentIdentifier;
+                                    const canCancelPayment =
+                                        cancelPayosIdentifier === paymentIdentifier &&
+                                        payosCancelReason.trim().length > 0 &&
+                                        payosCancelConfirmation === PAYOS_CANCEL_CONFIRMATION_PHRASE;
                                     return (
                                         <article key={payment.orderCode} className="tools-payment-card">
                                             <header>
@@ -2064,7 +2117,45 @@ export function ToolsPage() {
                                                         Open checkout URL
                                                     </a>
                                                 ) : null}
+                                                <Button
+                                                    variant="danger"
+                                                    icon={<ShieldAlert size={16} />}
+                                                    onClick={() => preparePayosCancel(paymentIdentifier)}
+                                                    disabled={Boolean(cancellingPayosIdentifier) || payment.status === "CANCELLED"}
+                                                    aria-label={`Prepare PayOS cancel ${paymentIdentifier}`}
+                                                >
+                                                    Prepare cancel
+                                                </Button>
                                             </div>
+                                            {cancelPayosIdentifier === paymentIdentifier ? (
+                                                <div className="tools-payment-cancel-panel">
+                                                    <label>
+                                                        PayOS cancel reason {paymentIdentifier}
+                                                        <input
+                                                            value={payosCancelReason}
+                                                            onChange={(event) => setPayosCancelReason(event.target.value)}
+                                                            placeholder="Customer requested cancellation"
+                                                        />
+                                                    </label>
+                                                    <label>
+                                                        PayOS cancel confirmation {paymentIdentifier}
+                                                        <input
+                                                            value={payosCancelConfirmation}
+                                                            onChange={(event) => setPayosCancelConfirmation(event.target.value)}
+                                                            placeholder={PAYOS_CANCEL_CONFIRMATION_PHRASE}
+                                                        />
+                                                    </label>
+                                                    <Button
+                                                        variant="danger"
+                                                        icon={<ShieldAlert size={16} />}
+                                                        onClick={() => void cancelPayosPayment(payment)}
+                                                        disabled={!canCancelPayment || Boolean(cancellingPayosIdentifier)}
+                                                        aria-label={`Cancel PayOS payment ${paymentIdentifier}`}
+                                                    >
+                                                        {isCancelling ? "Cancelling PayOS payment" : "Cancel payment"}
+                                                    </Button>
+                                                </div>
+                                            ) : null}
                                         </article>
                                     );
                                 })

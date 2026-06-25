@@ -1089,4 +1089,82 @@ describe("ToolsPage", () => {
         expect(fetchMock.mock.calls.filter(([url]) => String(url) === "/payos/webhook/register")).toHaveLength(1);
         expect(fetchMock.mock.calls.some(([url]) => String(url).endsWith("/cancel"))).toBe(false);
     });
+
+    it("cancels a PayOS payment only after a typed confirmation", async () => {
+        let paymentStatus = "PENDING";
+        const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+            const url = String(input);
+            if (url === "/accounts") return ok([account]);
+            if (url === "/openapi.json") return raw(openApi);
+            if (url === "/method-status") return ok({ getOwnId: { status: "ok" } });
+            if (url === "/ui/mcp/status") return ok({ bot1: { connected: false, toolCount: 0 } });
+            if (url === "/ui/mcp/tools?accountId=bot1") return raw({ ok: false, error: "No tools available" }, { status: 404 });
+            if (url === "/ui/mcp/payos/status") return ok({ connected: false, toolCount: 0 });
+            if (url === "/ui/mcp/payos/tools") return raw({ ok: false, error: "PayOS MCP not connected" }, { status: 404 });
+            if (url === "/payos/config") return ok({ enabled: true, webhookUrl: "https://example.com/payos/webhook" });
+            if (url === "/payos/payments") {
+                return ok({
+                    enabled: true,
+                    items: [
+                        {
+                            orderCode: 123,
+                            description: "Order 123",
+                            amount: 50000,
+                            amountPaid: 0,
+                            amountRemaining: 50000,
+                            status: paymentStatus,
+                            updatedAt: "2026-06-25T14:00:00.000Z",
+                        },
+                    ],
+                });
+            }
+            if (url === "/payos/payments/123/cancel" && init?.method === "POST") {
+                expect(JSON.parse(String(init.body))).toEqual({ cancellationReason: "Wrong order" });
+                paymentStatus = "CANCELLED";
+                return ok({
+                    record: {
+                        orderCode: 123,
+                        description: "Order 123",
+                        amount: 50000,
+                        amountPaid: 0,
+                        amountRemaining: 50000,
+                        status: "CANCELLED",
+                        updatedAt: "2026-06-25T15:30:00.000Z",
+                    },
+                    response: { status: "CANCELLED" },
+                });
+            }
+            if (url === "/payos/webhook/register" || url === "/payos/payments/123/refresh") {
+                throw new Error(`Unexpected PayOS mutation: ${url}`);
+            }
+            return ok([]);
+        });
+        vi.stubGlobal("fetch", fetchMock);
+
+        const user = userEvent.setup();
+        render(<App />);
+
+        await user.click(screen.getByRole("button", { name: "API/Công cụ" }));
+
+        expect(await screen.findByText("PENDING")).toBeInTheDocument();
+        expect(fetchMock.mock.calls.filter(([url]) => String(url) === "/payos/payments/123/cancel")).toHaveLength(0);
+
+        await user.click(await screen.findByRole("button", { name: "Prepare PayOS cancel 123" }));
+        const cancelButton = await screen.findByRole("button", { name: "Cancel PayOS payment 123" });
+        expect(cancelButton).toBeDisabled();
+
+        fireEvent.change(screen.getByLabelText("PayOS cancel reason 123"), { target: { value: "Wrong order" } });
+        fireEvent.change(screen.getByLabelText("PayOS cancel confirmation 123"), { target: { value: "CANCEL" } });
+        expect(cancelButton).toBeDisabled();
+
+        fireEvent.change(screen.getByLabelText("PayOS cancel confirmation 123"), {
+            target: { value: "CANCEL PAYOS PAYMENT" },
+        });
+        expect(cancelButton).toBeEnabled();
+        await user.click(cancelButton);
+
+        expect(await screen.findByText("PayOS payment 123 cancelled.")).toBeInTheDocument();
+        expect(await screen.findByText("CANCELLED")).toBeInTheDocument();
+        expect(fetchMock.mock.calls.filter(([url]) => String(url) === "/payos/payments/123/cancel")).toHaveLength(1);
+    });
 });

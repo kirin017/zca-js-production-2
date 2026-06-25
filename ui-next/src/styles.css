@@ -4186,6 +4186,15 @@ textarea {
     gap: 8px;
 }
 
+.tools-payment-cancel-panel {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) auto;
+    gap: 10px;
+    align-items: end;
+    border-top: 1px solid var(--border);
+    padding-top: 10px;
+}
+
 .tools-webhook-control {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
@@ -4523,6 +4532,10 @@ textarea {
     }
 
     .tools-payment-meta {
+        grid-template-columns: 1fr;
+    }
+
+    .tools-payment-cancel-panel {
         grid-template-columns: 1fr;
     }
 

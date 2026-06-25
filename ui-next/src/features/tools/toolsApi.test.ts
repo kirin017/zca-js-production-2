@@ -271,6 +271,41 @@ describe("toolsApi", () => {
         );
     });
 
+    it("cancels one managed PayOS payment with an explicit reason", async () => {
+        const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+            const url = String(input);
+            if (url === "/payos/payments/123/cancel") {
+                expect(init).toMatchObject({ method: "POST" });
+                expect(JSON.parse(String(init?.body))).toEqual({ cancellationReason: "Wrong order" });
+                return ok({
+                    record: {
+                        orderCode: 123,
+                        description: "Order 123",
+                        amount: 50000,
+                        amountPaid: 0,
+                        amountRemaining: 50000,
+                        status: "CANCELLED",
+                        updatedAt: "2026-06-25T15:30:00.000Z",
+                    },
+                    response: { status: "CANCELLED" },
+                });
+            }
+            return ok({});
+        });
+        vi.stubGlobal("fetch", fetchMock);
+
+        await expect(toolsApi.cancelPayosPayment("123", "Wrong order")).resolves.toMatchObject({
+            record: { orderCode: 123, status: "CANCELLED" },
+        });
+        expect(fetchMock).toHaveBeenCalledWith(
+            "/payos/payments/123/cancel",
+            expect.objectContaining({
+                method: "POST",
+                body: JSON.stringify({ cancellationReason: "Wrong order" }),
+            }),
+        );
+    });
+
     it("publishes a selected dataset to the shared server workspace", async () => {
         const dataset = {
             accountId: "phase1",

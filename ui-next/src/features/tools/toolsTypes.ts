@@ -71,6 +71,11 @@ export type PayosPaymentRefreshResponse = {
     response?: unknown;
 };
 
+export type PayosPaymentCancelResponse = {
+    record?: PayosPaymentRecord;
+    response?: unknown;
+};
+
 export type PayosWebhookRegisterResponse = {
     webhookUrl?: string;
     response?: unknown;

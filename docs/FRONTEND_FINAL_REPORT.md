@@ -11447,3 +11447,68 @@ Known limitations:
 
 -   Browser QA used mocked PayOS endpoints to avoid changing a real merchant webhook during validation.
 -   Payment cancel remains intentionally unexposed until it has a stricter confirmation UX.
+
+## UI-Next PayOS Payment Cancel
+
+Date: 2026-06-25
+
+Summary of changes:
+
+-   Added a guarded PayOS payment cancel flow to Tools > PayOS payments.
+-   Added `toolsApi.cancelPayosPayment(identifier, cancellationReason)` for `POST /payos/payments/:identifier/cancel`.
+-   Required a cancellation reason and the exact typed phrase `CANCEL PAYOS PAYMENT` before enabling the cancel action.
+-   Updated the local payment card from the returned cancel record after success.
+
+Files changed:
+
+-   `ui-next/src/features/tools/toolsTypes.ts`
+-   `ui-next/src/features/tools/toolsApi.ts`
+-   `ui-next/src/features/tools/toolsApi.test.ts`
+-   `ui-next/src/features/tools/ToolsPage.tsx`
+-   `ui-next/src/features/tools/ToolsPage.test.tsx`
+-   `ui-next/src/styles.css`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+
+Routes and states checked:
+
+-   `GET http://localhost:3324/ui-next`: 200.
+-   Active server after QA: port `3324`, PID `20468`.
+-   Browser QA route-mocked `/accounts`, `/openapi.json`, `/method-status`, `/ui/mcp/*`, `/payos/config`,
+    `/payos/payments`, and `/payos/payments/123/cancel`.
+
+Browser QA status:
+
+-   Opened API/Cong cu > PayOS payments with a mocked pending payment.
+-   Verified opening the screen sent 0 PayOS POST requests.
+-   Clicked `Prepare PayOS cancel 123`; verified cancel stayed disabled before reason and confirmation.
+-   Entered a wrong confirmation and verified no cancel POST was sent.
+-   Entered `CANCEL PAYOS PAYMENT`; clicked `Cancel PayOS payment 123`; verified exactly 1 cancel POST.
+-   Verified status changed from `PENDING` to `CANCELLED`.
+-   Verified no PayOS webhook register or refresh POST was sent.
+-   Console errors: 0.
+-   Viewports checked with no horizontal overflow:
+    -   Desktop 1440x900.
+    -   Tablet 768x1024.
+    -   Mobile 390x844.
+-   Screenshots:
+    -   `docs/frontend-qa/ui-next-payos-cancel-desktop-1440.png`
+    -   `docs/frontend-qa/ui-next-payos-cancel-tablet-768.png`
+    -   `docs/frontend-qa/ui-next-payos-cancel-mobile-390.png`
+
+Commands run and results:
+
+-   `npm --prefix ui-next test -- --run src/features/tools/toolsApi.test.ts -t "cancels one managed PayOS payment"`:
+    failed first because `toolsApi.cancelPayosPayment` was missing, then passed after implementation.
+-   `npm --prefix ui-next test -- --run src/features/tools/ToolsPage.test.tsx -t "cancels a PayOS payment"`:
+    failed first because the cancel controls were missing, then passed after implementation.
+-   `npm --prefix ui-next test -- --run src/features/tools/toolsApi.test.ts src/features/tools/ToolsPage.test.tsx`:
+    passed, 39 tests.
+-   `npm --prefix ui-next run build`: passed; existing Vite chunk-size warning remains.
+-   `npm --prefix ui-next test`: passed, 36 files / 318 tests.
+-   `bun run build`: passed.
+-   `bun run lint`: passed.
+
+Known limitations:
+
+-   Browser QA used mocked PayOS endpoints to avoid cancelling a real payment during validation.
+-   The cancel flow is intentionally manual and per-payment; bulk cancellation is not exposed.
