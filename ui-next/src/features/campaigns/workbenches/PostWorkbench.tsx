@@ -388,6 +388,7 @@ export function PostWorkbench({ onOpenQueueReview }: PostWorkbenchProps) {
     const [contentReviewMessage, setContentReviewMessage] = useState("Paste rows copied from Google Sheet.");
     const [contentReviewResult, setContentReviewResult] = useState<ContentReviewBatchResult | undefined>();
     const [contentLibrary, setContentLibrary] = useState<ContentReviewLibraryItem[]>([]);
+    const [contentLibraryLoaded, setContentLibraryLoaded] = useState(false);
     const [contentLibraryEditId, setContentLibraryEditId] = useState("");
     const [contentLibraryEditDraft, setContentLibraryEditDraft] = useState<ContentReviewLibraryUpdate>({});
     const [writeBack, setWriteBack] = useState(false);
@@ -510,6 +511,7 @@ export function PostWorkbench({ onOpenQueueReview }: PostWorkbenchProps) {
     useEffect(() => {
         void loadPostGroups();
         void loadAccounts();
+        void loadContentReviewLibrary();
     }, []);
 
     function togglePostGroup(groupId: string, checked: boolean) {
@@ -778,8 +780,12 @@ export function PostWorkbench({ onOpenQueueReview }: PostWorkbenchProps) {
         setContentReviewBusy("library");
         try {
             const library = await campaignApi.contentReviewLibrary();
-            setContentLibrary(library);
-            setContentReviewMessage(`Loaded ${library.length} saved content item${library.length === 1 ? "" : "s"}.`);
+            const nextLibrary = Array.isArray(library) ? library : [];
+            setContentLibrary(nextLibrary);
+            setContentLibraryLoaded(true);
+            setContentReviewMessage(
+                `Loaded ${nextLibrary.length} saved content item${nextLibrary.length === 1 ? "" : "s"}.`,
+            );
         } catch (error) {
             setContentReviewMessage(errorMessage(error));
         } finally {
@@ -1653,6 +1659,8 @@ export function PostWorkbench({ onOpenQueueReview }: PostWorkbenchProps) {
                                 <p className="muted-text">Không có nội dung đã lưu phù hợp.</p>
                             )}
                         </>
+                    ) : contentLibraryLoaded ? (
+                        <p className="muted-text">No saved content is saved yet.</p>
                     ) : (
                         <p className="muted-text">No saved content loaded yet.</p>
                     )}

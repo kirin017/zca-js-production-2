@@ -11618,3 +11618,57 @@ Commands run and results:
 Known limitations:
 
 -   The filter uses the saved `/method-status` values. It does not probe methods by itself.
+
+## UI-Next Post Auto-Loads Saved Content
+
+Date: 2026-06-25
+
+Summary of changes:
+
+-   Auto-loaded the saved MKT content review library when `Chiến dịch -> Đăng bài` opens.
+-   Kept the load read-only: opening the workbench calls `GET /content-review/library` and does not create queue actions,
+    approve content, finalize rows, or post to Zalo.
+-   Normalized unexpected non-array library responses to an empty list so the schedule review does not crash on malformed
+    or legacy responses.
+-   Updated the loaded-empty state to `No saved content is saved yet.` so operators can distinguish an empty library from
+    a library that has not been requested.
+
+Files changed:
+
+-   `ui-next/src/features/campaigns/workbenches/PostWorkbench.tsx`
+-   `ui-next/src/features/campaigns/workbenches/PostWorkbench.test.tsx`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+
+Routes and states checked:
+
+-   `GET http://localhost:3324/ui-next`: 200.
+-   `GET http://localhost:3324/content-review/library`: returned `[]` during live QA.
+-   Active server after QA: port `3324`, PID `20468`.
+-   Opened `Chiến dịch -> Đăng bài` and verified the saved-content library was loaded automatically.
+-   Verified the live empty library state rendered `No saved content is saved yet.`.
+
+Browser QA status:
+
+-   Desktop 1440x900: one `GET /content-review/library`, no write requests, no console errors, no horizontal overflow.
+-   Tablet 768x1024: same loaded-empty state, no write requests, no console errors, no horizontal overflow.
+-   Mobile 390x844: same loaded-empty state, no write requests, no console errors, no horizontal overflow.
+-   Screenshots:
+    -   `docs/frontend-qa/ui-next-post-auto-library-desktop-1440.png`
+    -   `docs/frontend-qa/ui-next-post-auto-library-tablet-768.png`
+    -   `docs/frontend-qa/ui-next-post-auto-library-mobile-390.png`
+
+Commands run and results:
+
+-   `npm --prefix ui-next test -- --run src/features/campaigns/workbenches/PostWorkbench.test.tsx -t "auto-loads saved content schedule|empty saved-content"`:
+    failed first because the library did not auto-load and the loaded-empty state did not exist, then passed after
+    implementation.
+-   `npm --prefix ui-next test -- --run src/features/campaigns/workbenches/PostWorkbench.test.tsx`: passed, 21 tests.
+-   `npm --prefix ui-next test`: passed, 36 files / 324 tests.
+-   `npm --prefix ui-next run build`: passed; existing Vite chunk-size warning remains.
+-   `bun run lint`: passed.
+-   `bun run build`: passed.
+
+Known limitations:
+
+-   Auto-load only reads the current saved-content library. Generating drafts, finalizing rows, approving content, and
+    queueing group posts remain explicit operator actions.

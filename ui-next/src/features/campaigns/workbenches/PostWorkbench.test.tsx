@@ -121,6 +121,67 @@ describe("PostWorkbench", () => {
         expect(screen.getByText("Nhom A")).toBeInTheDocument();
     });
 
+    it("auto-loads saved content schedule when the post workbench opens without queueing", async () => {
+        const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+            const url = String(input);
+            if (url === "/phase1/accounts") return ok([]);
+            if (url === "/phase1/invite-source-groups") return ok([]);
+            if (url === "/content-review/library") {
+                expect(init?.method).toBe("GET");
+                return ok([
+                    {
+                        content_id: "content_auto",
+                        post_date: "2026-06-26",
+                        post_time: "08:15",
+                        target_group_name: "Nhom Tu Dong",
+                        generated_content: "Bai da luu tu dong hien cho MKT.",
+                        saved_at: "2026-06-25T08:00:00.000Z",
+                    },
+                ]);
+            }
+            if (url === "/phase1/action-queue") {
+                throw new Error("Opening the post workbench must not queue saved content.");
+            }
+            if (init?.method && init.method !== "GET") {
+                throw new Error(`Auto-loading saved content must stay read-only: ${url}`);
+            }
+            return ok([]);
+        });
+        vi.stubGlobal("fetch", fetchMock);
+
+        render(<PostWorkbench />);
+
+        expect(await screen.findByText("Posting schedule review")).toBeInTheDocument();
+        expect(await screen.findByText("content_auto")).toBeInTheDocument();
+        expect(screen.getByText("2026-06-26 · 08:15")).toBeInTheDocument();
+        expect(screen.getByText("Bai da luu tu dong hien cho MKT.")).toBeInTheDocument();
+        expect(fetchMock).toHaveBeenCalledWith("/content-review/library", expect.objectContaining({ method: "GET" }));
+        expect(fetchMock.mock.calls.some(([, init]) => init?.method && init.method !== "GET")).toBe(false);
+    });
+
+    it("shows an empty saved-content state after the auto-loaded library is empty", async () => {
+        const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+            const url = String(input);
+            if (url === "/phase1/accounts") return ok([]);
+            if (url === "/phase1/invite-source-groups") return ok([]);
+            if (url === "/content-review/library") {
+                expect(init?.method).toBe("GET");
+                return ok([]);
+            }
+            if (init?.method && init.method !== "GET") {
+                throw new Error(`Empty library auto-load must stay read-only: ${url}`);
+            }
+            return ok([]);
+        });
+        vi.stubGlobal("fetch", fetchMock);
+
+        render(<PostWorkbench />);
+
+        expect(await screen.findByText("No saved content is saved yet.")).toBeInTheDocument();
+        expect(screen.queryByText("No saved content loaded yet.")).not.toBeInTheDocument();
+        expect(fetchMock.mock.calls.some(([, init]) => init?.method && init.method !== "GET")).toBe(false);
+    });
+
     it("shows saved content as a posting schedule for MKT review", async () => {
         const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
             if (String(input) === "/content-review/library") {
@@ -537,7 +598,7 @@ describe("PostWorkbench", () => {
         const user = userEvent.setup();
         render(<PostWorkbench />);
 
-        expect(await screen.findByText("Nhom An Lanh")).toBeInTheDocument();
+        expect(await screen.findByLabelText("Chọn nhóm src_match")).toBeInTheDocument();
         await user.click(screen.getByRole("button", { name: /Load library/i }));
         await user.click(await screen.findByRole("button", { name: "Dùng nội dung content_review_1" }));
 
