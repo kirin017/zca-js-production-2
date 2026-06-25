@@ -134,6 +134,59 @@ describe("ToolsPage", () => {
         expect(writeRequests()).toHaveLength(1);
     });
 
+    it("bulk probes read-only methods and saves the method status catalog without running write methods", async () => {
+        let savedStatus: unknown;
+        const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+            const url = String(input);
+            if (url === "/accounts") return ok([account]);
+            if (url === "/openapi.json") return raw(openApi);
+            if (url === "/method-status" && (!init || init.method === "GET")) {
+                return ok({
+                    getOwnId: { status: "unknown" },
+                    getAllGroups: { status: "unknown" },
+                    sendMessage: { status: "unknown" },
+                });
+            }
+            if (url === "/method-status" && init?.method === "POST") {
+                savedStatus = JSON.parse(String(init.body));
+                return new Response(JSON.stringify({ ok: true }));
+            }
+            if (url === "/ui/mcp/status") return ok({ bot1: { connected: false, toolCount: 0 } });
+            if (url === "/ui/mcp/tools?accountId=bot1") return raw({ ok: false, error: "No tools available" }, { status: 404 });
+            if (url === "/api/bot1/getOwnId") {
+                expect(init).toMatchObject({ method: "POST" });
+                expect(JSON.parse(String(init?.body))).toEqual({ args: [] });
+                return ok("111");
+            }
+            if (url === "/api/bot1/getAllGroups") {
+                expect(init).toMatchObject({ method: "POST" });
+                expect(JSON.parse(String(init?.body))).toEqual({ args: [] });
+                return new Response(JSON.stringify({ ok: false, error: "Permission denied" }));
+            }
+            if (url === "/api/bot1/sendMessage") {
+                throw new Error("bulk probe must not run sendMessage");
+            }
+            return ok([]);
+        });
+        vi.stubGlobal("fetch", fetchMock);
+
+        const user = userEvent.setup();
+        render(<App />);
+
+        await user.click(screen.getByRole("button", { name: "API/Công cụ" }));
+        await user.click(await screen.findByRole("button", { name: "Probe read-only methods" }));
+
+        expect(await screen.findByText(/Probed 2 read-only methods/i)).toBeInTheDocument();
+        expect(fetchMock.mock.calls.some(([input]) => String(input) === "/api/bot1/getOwnId")).toBe(true);
+        expect(fetchMock.mock.calls.some(([input]) => String(input) === "/api/bot1/getAllGroups")).toBe(true);
+        expect(fetchMock.mock.calls.some(([input]) => String(input) === "/api/bot1/sendMessage")).toBe(false);
+        expect(savedStatus).toMatchObject({
+            getOwnId: { status: "ok" },
+            getAllGroups: { status: "error", error: "Permission denied" },
+            sendMessage: { status: "unknown" },
+        });
+    });
+
     it("records read-only probe history and restores a saved entry", async () => {
         const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
             const url = String(input);

@@ -45,6 +45,33 @@ describe("toolsApi", () => {
         await expect(toolsApi.callMethod("bot1", "getOwnId", [])).resolves.toBe("111");
     });
 
+    it("saves method status after catalog probing", async () => {
+        const status = {
+            getOwnId: { status: "ok" },
+            getAllGroups: { status: "error", error: "Permission denied" },
+            sendMessage: { status: "unknown" },
+        };
+        const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+            const url = String(input);
+            if (url === "/method-status") {
+                expect(init).toMatchObject({ method: "POST" });
+                expect(JSON.parse(String(init?.body))).toEqual(status);
+                return new Response(JSON.stringify({ ok: true }));
+            }
+            return ok({});
+        });
+        vi.stubGlobal("fetch", fetchMock);
+
+        await expect(toolsApi.saveMethodStatus(status)).resolves.toBeUndefined();
+        expect(fetchMock).toHaveBeenCalledWith(
+            "/method-status",
+            expect.objectContaining({
+                method: "POST",
+                body: JSON.stringify(status),
+            }),
+        );
+    });
+
     it("connects and disconnects Zalo MCP for a selected account", async () => {
         const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
             const url = String(input);

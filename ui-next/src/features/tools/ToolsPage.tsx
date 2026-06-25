@@ -31,6 +31,31 @@ const TOOLS_DATASET_LIMIT = 20;
 const TOOLS_DATASET_ROW_LIMIT = 500;
 const TOOLS_DATASET_COLUMN_LIMIT = 30;
 const WRITE_CONFIRMATION_PHRASE = "RUN WRITE METHOD";
+const ZERO_ARG_PROBE_METHODS = new Set([
+    "fetchAccountInfo",
+    "getOwnId",
+    "getAllGroups",
+    "getAllFriends",
+    "getAliasList",
+    "getAvatarList",
+    "getArchivedChatList",
+    "getAutoDeleteChat",
+    "getAutoReplyList",
+    "getCloseFriends",
+    "getFriendOnlines",
+    "getFriendRecommendations",
+    "getHiddenConversations",
+    "getLabels",
+    "getMute",
+    "getPinConversations",
+    "getQuickMessageList",
+    "getSentFriendRequest",
+    "getSettings",
+    "getUnreadMark",
+    "keepAlive",
+    "getCatalogList",
+    "getGroupInviteBoxList",
+]);
 
 const PHASE1_DATASET_LOADERS = [
     {
@@ -177,6 +202,10 @@ function countStatuses(methods: string[], statusMap: MethodStatusMap) {
         },
         { ok: 0, error: 0, unknown: 0 },
     );
+}
+
+function isBulkProbeableMethod(method: string) {
+    return ZERO_ARG_PROBE_METHODS.has(method) && isReadOnlyMethod(method);
 }
 
 function makeHistoryId() {
@@ -454,6 +483,7 @@ export function ToolsPage() {
     const [busy, setBusy] = useState<
         | "load"
         | "run"
+        | "probe-all"
         | "mcp-connect"
         | "mcp-disconnect"
         | "payos-mcp-connect"
@@ -505,6 +535,8 @@ export function ToolsPage() {
         if (!query) return methods;
         return methods.filter((method) => method.toLowerCase().includes(query));
     }, [methodSearch, methods]);
+
+    const bulkProbeMethods = useMemo(() => methods.filter(isBulkProbeableMethod), [methods]);
 
     const filteredTools = useMemo(() => {
         const query = toolSearch.trim().toLowerCase();
@@ -675,6 +707,51 @@ export function ToolsPage() {
 
     async function runConfirmedWriteMethod() {
         await executeSelectedMethod(true);
+    }
+
+    async function probeReadOnlyMethods() {
+        if (!selectedAccount) {
+            setMessage("Select an active account before probing methods.");
+            return;
+        }
+        if (!bulkProbeMethods.length) {
+            setMessage("No zero-arg read-only methods are available to probe.");
+            return;
+        }
+
+        setBusy("probe-all");
+        let nextStatus = methods.reduce<MethodStatusMap>((status, method) => {
+            status[method] = methodStatus[method] ?? { status: "unknown" };
+            return status;
+        }, {});
+        let okCount = 0;
+        let errorCount = 0;
+
+        try {
+            for (const method of bulkProbeMethods) {
+                nextStatus = { ...nextStatus, [method]: { status: "probing" } };
+                setMethodStatus(nextStatus);
+
+                try {
+                    await toolsApi.callMethod(selectedAccount.accountId, method, []);
+                    nextStatus = { ...nextStatus, [method]: { status: "ok" } };
+                    okCount += 1;
+                } catch (error) {
+                    nextStatus = { ...nextStatus, [method]: { status: "error", error: errorMessage(error) } };
+                    errorCount += 1;
+                }
+                setMethodStatus(nextStatus);
+            }
+
+            await toolsApi.saveMethodStatus(nextStatus);
+            setMessage(
+                `Probed ${bulkProbeMethods.length} read-only methods: ${okCount} ok, ${errorCount} error. Status catalog saved.`,
+            );
+        } catch (error) {
+            setMessage(errorMessage(error));
+        } finally {
+            setBusy(undefined);
+        }
     }
 
     async function connectSelectedMcp() {
@@ -1082,9 +1159,18 @@ export function ToolsPage() {
                     title="Method catalog"
                     description={`${filteredMethods.length} visible method${filteredMethods.length === 1 ? "" : "s"}.`}
                     actions={
-                        <Button icon={<RefreshCcw size={16} />} onClick={loadToolsState} disabled={busy === "load"}>
-                            Refresh
-                        </Button>
+                        <div className="button-row tools-actions">
+                            <Button
+                                icon={<Play size={16} />}
+                                onClick={probeReadOnlyMethods}
+                                disabled={!selectedAccount || busy === "probe-all" || busy === "load" || !bulkProbeMethods.length}
+                            >
+                                {busy === "probe-all" ? "Probing methods" : "Probe read-only methods"}
+                            </Button>
+                            <Button icon={<RefreshCcw size={16} />} onClick={loadToolsState} disabled={busy === "load"}>
+                                Refresh
+                            </Button>
+                        </div>
                     }
                 >
                     <div className="form-stack">

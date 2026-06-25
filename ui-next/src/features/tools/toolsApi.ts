@@ -116,6 +116,11 @@ export type DeleteSharedToolDatasetResponse = {
 export const toolsApi = {
     openApi: () => rawJson<OpenApiSpec>("/openapi.json"),
     methodStatus: () => apiRequest<MethodStatusMap>("/method-status"),
+    saveMethodStatus: (status: MethodStatusMap) =>
+        apiRequest<void>("/method-status", {
+            method: "POST",
+            body: status,
+        }),
     mcpStatus: () => apiRequest<McpStatusMap>("/ui/mcp/status"),
     mcpTools: (accountId: string) => rawJson<McpTool[]>(`/ui/mcp/tools?accountId=${encodeURIComponent(accountId)}`),
     connectMcp: (accountId: string) =>

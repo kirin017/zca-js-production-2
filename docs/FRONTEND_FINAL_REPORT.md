@@ -11133,3 +11133,66 @@ Known limitations:
 
 -   Browser QA route-mocked PayOS MCP responses and did not connect to a real PayOS MCP server.
 -   PayOS tools are listed and connectable from Tools, but this slice does not add a PayOS tool invocation form.
+
+## UI-Next Read-Only Method Probe
+
+Date: 2026-06-25
+
+Summary of changes:
+
+-   Added a `Probe read-only methods` bulk action to the API/Tools method catalog.
+-   Limited bulk probing to the legacy zero-argument read-only method allowlist so write methods such as `sendMessage`
+    are not executed.
+-   Saved the refreshed method status catalog back to `/method-status` after probing.
+-   Kept the existing single-method runner and guarded write-method flow unchanged.
+
+Files changed:
+
+-   `ui-next/src/features/tools/toolsApi.ts`
+-   `ui-next/src/features/tools/toolsApi.test.ts`
+-   `ui-next/src/features/tools/ToolsPage.tsx`
+-   `ui-next/src/features/tools/ToolsPage.test.tsx`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+-   `docs/frontend-qa/ui-next-method-probe-desktop-1440.png`
+-   `docs/frontend-qa/ui-next-method-probe-tablet-768.png`
+-   `docs/frontend-qa/ui-next-method-probe-mobile-390.png`
+
+Routes and states checked:
+
+-   `GET http://localhost:3324/ui-next`: 200.
+-   Active server after QA: port `3324`, PID `20468`.
+-   Browser QA route-mocked `/accounts`, `/openapi.json`, `/method-status`, `/ui/mcp/status`,
+    `/ui/mcp/tools?accountId=bot1`, `/ui/mcp/payos/status`, `/ui/tools/datasets`, `/api/bot1/getOwnId`,
+    `/api/bot1/getAllGroups`, and `/api/bot1/sendMessage`.
+
+Browser QA status:
+
+-   Desktop 1440x900, tablet 768x1024, and mobile 390x844 rendered the API/Tools screen without page-level horizontal
+    overflow.
+-   Verified opening the page made 0 write-method side effects.
+-   Verified clicking `Probe read-only methods` probed `getOwnId` and `getAllGroups`, saved their resulting status map,
+    and did not call `sendMessage`.
+-   Verified the saved status kept `sendMessage` at `unknown`.
+-   Screenshots:
+    -   `docs/frontend-qa/ui-next-method-probe-desktop-1440.png`
+    -   `docs/frontend-qa/ui-next-method-probe-tablet-768.png`
+    -   `docs/frontend-qa/ui-next-method-probe-mobile-390.png`
+
+Commands run and results:
+
+-   `npm --prefix ui-next test -- --run src/features/tools/toolsApi.test.ts -t "saves method status"`: failed first
+    because `toolsApi.saveMethodStatus` did not exist, then passed after implementation.
+-   `npm --prefix ui-next test -- --run src/features/tools/ToolsPage.test.tsx -t "bulk probes read-only"`: failed first
+    because the bulk probe action was not rendered, then passed after implementation.
+-   `npm --prefix ui-next test -- --run src/features/tools/toolsApi.test.ts src/features/tools/ToolsPage.test.tsx`:
+    passed, 29 tests.
+-   Playwright browser QA: passed, saved 3 screenshots.
+-   `npm --prefix ui-next test`: passed, 36 files / 308 tests.
+-   `npm --prefix ui-next run build`: passed; existing Vite chunk-size warning remains.
+-   `bun run build`: passed.
+-   `bun run lint`: passed.
+
+Known limitations:
+
+-   Bulk probing intentionally excludes methods that need arguments, even if they are read-only, until each method has a
+    reviewed safe sample payload.
