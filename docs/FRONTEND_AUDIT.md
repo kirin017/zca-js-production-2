@@ -3,6 +3,27 @@
 This file satisfies the local frontend audit skill requirement. Current guidance is kept in this file and
 `docs/DESIGN_SYSTEM_NOTES.md`; superseded frontend reports were moved to `docs/archive/legacy-reports/`.
 
+## UI Next Post Daily Status Counts Addendum
+
+Date: 2026-06-26
+
+Requested scope: continue improving the MKT saved-content schedule review workflow so reviewers can see whether a
+publishing day is ready before opening individual saved posts.
+
+Current state:
+
+-   `/ui-next` already auto-loads saved generated posts and groups them by publishing day in `Posting schedule review`.
+-   The daily board showed total posts plus missing time/group warnings, but it did not summarize MKT review status for
+    the day.
+-   Reviewers still had to scan the detailed table to know how many posts were `Chờ MKT`, `Đã duyệt`, or `Cần sửa`.
+
+Implementation direction:
+
+-   Count saved content review statuses per publishing day from the existing library response.
+-   Render compact status badges in each daily board row using existing MKT review labels and badge tones.
+-   Keep the workflow read-only: no queue creation, review-status patch, post, or send action happens from the summary
+    itself.
+
 ## UI Next Message Timeline Hide Addendum
 
 Date: 2026-06-26

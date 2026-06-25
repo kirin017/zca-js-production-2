@@ -4,6 +4,68 @@ Current source of truth: use the latest dated section first. Older sections are 
 browser evidence has been moved to `docs/archive/frontend-qa-legacy/` so `docs/frontend-qa/` can hold only current QA
 artifacts.
 
+## UI Next Post Daily Status Counts
+
+Date: 2026-06-26
+
+## Request Summary
+
+Continue moving the new UI toward full daily MKT usability by making the saved-post schedule board show review readiness
+per publishing day.
+
+## Implementation Summary
+
+-   Added per-day MKT review status counts to `Posting schedule review`.
+-   The daily board now shows badges such as `1 Chờ MKT`, `1 Đã duyệt`, and `1 Cần sửa` alongside missing time/group
+    readiness badges.
+-   Counts are derived client-side from the existing `/content-review/library` response.
+-   No queue, posting, sending, or review-status mutation is triggered by the daily summary.
+
+## Files Changed
+
+-   `ui-next/src/features/campaigns/workbenches/PostWorkbench.tsx`
+-   `ui-next/src/features/campaigns/workbenches/PostWorkbench.test.tsx`
+-   `docs/FRONTEND_AUDIT.md`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+-   `docs/frontend-qa/ui-next-post-daily-status-counts-desktop-1440.png`
+-   `docs/frontend-qa/ui-next-post-daily-status-counts-tablet-768.png`
+-   `docs/frontend-qa/ui-next-post-daily-status-counts-mobile-390.png`
+
+## Validation Status
+
+-   TDD RED verified first:
+    `npm --prefix ui-next test -- --run src/features/campaigns/workbenches/PostWorkbench.test.tsx -t "summarizes MKT review status counts"`
+    failed because the daily board only rendered total posts, times, and missing field badges.
+-   Targeted GREEN: the same focused command passed.
+-   Post workbench suite:
+    `npm --prefix ui-next test -- --run src/features/campaigns/workbenches/PostWorkbench.test.tsx` passed with 23 tests.
+-   Full UI Next tests: `npm --prefix ui-next test -- --run` passed with 36 files and 334 tests.
+-   UI Next build/typecheck: `npm --prefix ui-next run build` passed. Vite reported the existing large chunk warning.
+-   Repo lint: `bun run lint` passed.
+-   Repo typecheck: `bun run build:esm` passed.
+-   Repo build: `bun run build` passed.
+
+## Browser QA Evidence
+
+-   Route checked: `http://localhost:3324/ui-next`.
+-   Existing main server remained on port 3324 as PID 20468; `/ui-next` returned 200.
+-   Browser QA used cached Playwright with mocked `/accounts`, `/phase1/dashboard`, `/phase1/accounts`,
+    `/phase1/invite-source-groups`, `/phase1/invite-target-groups`, and `/content-review/library`.
+-   The QA script opened `Chiến dịch`, selected `Đăng bài`, verified the daily board showed `1 Chờ MKT`,
+    `1 Đã duyệt`, and `1 Cần sửa`, then clicked the date filter and verified `3/3 saved posts`.
+-   Browser QA failed on any unexpected API write call under `/phase1/*` or `/content-review/*`.
+-   Desktop 1440x900, tablet 768x1024, and mobile 390x844 rendered without horizontal overflow.
+-   Console errors and page errors were empty during Playwright QA.
+-   Screenshot evidence:
+    -   `docs/frontend-qa/ui-next-post-daily-status-counts-desktop-1440.png`
+    -   `docs/frontend-qa/ui-next-post-daily-status-counts-tablet-768.png`
+    -   `docs/frontend-qa/ui-next-post-daily-status-counts-mobile-390.png`
+
+## Known Limitations
+
+-   This slice summarizes MKT review status per day; it does not add one-click bulk approve, bulk edit, or a day-level
+    export.
+
 ## UI Next Message Timeline Hide
 
 Date: 2026-06-26

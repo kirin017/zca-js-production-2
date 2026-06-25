@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { PostWorkbench } from "./PostWorkbench";
@@ -356,6 +356,52 @@ describe("PostWorkbench", () => {
         expect(screen.getByText("1/3 saved posts")).toBeInTheDocument();
         expect(screen.getByText("content_missing_group")).toBeInTheDocument();
         expect(screen.queryByText("content_morning")).not.toBeInTheDocument();
+    });
+
+    it("summarizes MKT review status counts by publishing day", async () => {
+        const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+            if (String(input) === "/content-review/library") {
+                return ok([
+                    {
+                        content_id: "content_pending",
+                        post_date: "2026-06-24",
+                        post_time: "09:30",
+                        target_group_name: "Nhom Sang",
+                        generated_content: "Bai cho MKT check.",
+                        review_status: "pending_review",
+                        saved_at: "2026-06-23T07:00:00.000Z",
+                    },
+                    {
+                        content_id: "content_approved",
+                        post_date: "2026-06-24",
+                        post_time: "10:30",
+                        target_group_name: "Nhom Trua",
+                        generated_content: "Bai da duyet.",
+                        review_status: "approved",
+                        saved_at: "2026-06-23T08:00:00.000Z",
+                    },
+                    {
+                        content_id: "content_needs_changes",
+                        post_date: "2026-06-24",
+                        post_time: "15:00",
+                        target_group_name: "Nhom Chieu",
+                        generated_content: "Bai can sua.",
+                        review_status: "needs_changes",
+                        saved_at: "2026-06-23T09:00:00.000Z",
+                    },
+                ]);
+            }
+            return ok({ rows: [], counts: { generated: 0, saved: 0, skipped: 0, errors: 0 }, updates: [] });
+        });
+        vi.stubGlobal("fetch", fetchMock);
+
+        render(<PostWorkbench />);
+
+        const dayRow = (await screen.findByRole("button", { name: "Lọc ngày 2026-06-24" })).closest("article");
+
+        expect(within(dayRow as HTMLElement).getByText("1 Chờ MKT")).toBeInTheDocument();
+        expect(within(dayRow as HTMLElement).getByText("1 Đã duyệt")).toBeInTheDocument();
+        expect(within(dayRow as HTMLElement).getByText("1 Cần sửa")).toBeInTheDocument();
     });
 
     it("shows review notes in the saved posting schedule and searches them", async () => {

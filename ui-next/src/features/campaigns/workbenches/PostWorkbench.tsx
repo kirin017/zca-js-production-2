@@ -117,10 +117,25 @@ function contentReviewNoteRows(item: ContentReviewLibraryItem) {
     ].filter((row): row is { label: string; value: string } => Boolean(row));
 }
 
+function emptyContentReviewStatusCounts(): Record<ContentReviewStatus, number> {
+    return {
+        pending_review: 0,
+        approved: 0,
+        needs_changes: 0,
+    };
+}
+
 function contentScheduleDaySummaries(items: ContentReviewLibraryItem[]) {
     const summaries = new Map<
         string,
-        { date: string; total: number; missingTime: number; missingTarget: number; times: string[] }
+        {
+            date: string;
+            total: number;
+            missingTime: number;
+            missingTarget: number;
+            times: string[];
+            statusCounts: Record<ContentReviewStatus, number>;
+        }
     >();
 
     for (const item of items) {
@@ -132,12 +147,14 @@ function contentScheduleDaySummaries(items: ContentReviewLibraryItem[]) {
             missingTime: 0,
             missingTarget: 0,
             times: [],
+            statusCounts: emptyContentReviewStatusCounts(),
         };
 
         summary.total += 1;
         if (!item.post_time?.trim()) summary.missingTime += 1;
         if (!item.target_group_name?.trim() && !item.target_group_link?.trim()) summary.missingTarget += 1;
         if (!summary.times.includes(time)) summary.times.push(time);
+        summary.statusCounts[contentReviewStatus(item)] += 1;
         summaries.set(date, summary);
     }
 
@@ -1435,6 +1452,13 @@ export function PostWorkbench({ onOpenQueueReview }: PostWorkbenchProps) {
                                             </div>
                                             <p>{summary.times.join(", ")}</p>
                                             <div className="content-review-day-badges">
+                                                {contentReviewStatusOptions.map((option) =>
+                                                    summary.statusCounts[option.value] ? (
+                                                        <Badge key={option.value} tone={contentReviewStatusTone(option.value)}>
+                                                            {summary.statusCounts[option.value]} {option.label}
+                                                        </Badge>
+                                                    ) : null,
+                                                )}
                                                 {summary.missingTime ? (
                                                     <Badge tone="warning">{summary.missingTime} thiếu giờ</Badge>
                                                 ) : (
