@@ -10695,3 +10695,59 @@ Commands run and results:
 Known limitations:
 
 -   The shortcuts only prefill the setup forms. Operators still need to review and manually run dry-run/queue actions.
+
+## UI-Next Group Row Score/Scan Handoffs
+
+Date: 2026-06-25
+
+Summary of changes:
+
+-   Added Campaign > `Nhóm` row shortcuts for `Chấm điểm` and `Quét thành viên`.
+-   `Chấm điểm` prefills `Nhóm cần chấm điểm` from the selected row.
+-   `Quét thành viên` prefills `Nhóm cần quét` from the selected row and keeps `Nhóm đã quét` aligned when a group ID exists.
+-   Both shortcuts stay read-only; operators still choose whether to submit score updates or queue scan actions.
+
+Files changed:
+
+-   `ui-next/src/features/campaigns/workbenches/GroupsWorkbench.test.tsx`
+-   `ui-next/src/features/campaigns/workbenches/GroupsWorkbench.tsx`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+
+Routes and states checked:
+
+-   `GET http://localhost:3324/ui-next`: 200.
+-   Active server during QA: port `3324`, PID `20468`.
+-   Live data used Campaign > `Nhóm`, first group ID `2698441238118406729`.
+-   Checked row `Chấm điểm` -> `Nhóm cần chấm điểm`.
+-   Checked row `Quét thành viên` -> `Nhóm cần quét`.
+
+Browser QA status:
+
+-   Verified `Nhóm cần chấm điểm` prefilled `2698441238118406729`.
+-   Verified `Nhóm cần quét` prefilled `2698441238118406729`.
+-   Verified the handoff clicks produced no write requests to `/phase1/group-candidates/*`, `/phase1/action-queue/*`, or related scan/score endpoints.
+-   Console errors: 0.
+-   Viewport overflow checks:
+    -   Desktop 1440x900: no horizontal page overflow; row actions remain inside the table scroller.
+    -   Tablet 768x1024: no horizontal page overflow.
+    -   Mobile 390x844: no horizontal page overflow; prefilled fields are visible and readable.
+-   Screenshots:
+    -   `docs/frontend-qa/ui-next-group-row-score-scan-handoff-desktop-1440.png`
+    -   `docs/frontend-qa/ui-next-group-row-score-scan-handoff-tablet-768.png`
+    -   `docs/frontend-qa/ui-next-group-row-score-scan-handoff-mobile-390.png`
+
+Commands run and results:
+
+-   `npm --prefix ui-next test -- GroupsWorkbench.test.tsx -t "prefills group scoring from a candidate row without queueing actions"`:
+    failed first for missing shortcut button, then passed after implementation.
+-   `npm --prefix ui-next test -- GroupsWorkbench.test.tsx -t "prefills member scanning from a candidate row without queueing actions"`:
+    failed first for missing shortcut button, then passed after implementation.
+-   `npm --prefix ui-next test -- GroupsWorkbench.test.tsx`: passed, 2 files / 8 tests.
+-   `npm --prefix ui-next test`: passed, 35 files / 293 tests.
+-   `npm --prefix ui-next run build`: passed; existing Vite chunk-size warning remains.
+-   `bun run build`: passed.
+-   `bun run lint`: passed.
+
+Known limitations:
+
+-   `Quét thành viên` only prepares the scan form in UI-next. It does not auto-run the immediate scan behavior from the old inline UI.

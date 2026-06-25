@@ -205,6 +205,16 @@ export function GroupsWorkbench({
         void loadAccounts();
     }, []);
 
+    function prefillScoreGroup(group: GroupCandidate) {
+        setScoreGroupId(groupIdentifier(group));
+    }
+
+    function prefillScanGroup(group: GroupCandidate) {
+        const identifier = groupIdentifier(group);
+        setScanGroupId(identifier);
+        if (group.group_id) setMemberGroupId(group.group_id);
+    }
+
     async function importGroups() {
         if (!linksText.trim()) {
             setMessage("Nhập ít nhất một link nhóm trước.");
@@ -676,6 +686,24 @@ export function GroupsWorkbench({
                                     <td>
                                         <div className="button-row">
                                             <Badge tone="neutral">{group.recommended_action || "inspect"}</Badge>
+                                            {groupIdentifier(group) ? (
+                                                <Button
+                                                    icon={<ListChecks size={16} aria-hidden="true" />}
+                                                    onClick={() => prefillScoreGroup(group)}
+                                                    aria-label={`Chấm điểm từ nhóm ${groupIdentifier(group)}`}
+                                                >
+                                                    Chấm điểm
+                                                </Button>
+                                            ) : null}
+                                            {groupIdentifier(group) ? (
+                                                <Button
+                                                    icon={<SearchCheck size={16} aria-hidden="true" />}
+                                                    onClick={() => prefillScanGroup(group)}
+                                                    aria-label={`Quét thành viên từ nhóm ${groupIdentifier(group)}`}
+                                                >
+                                                    Quét thành viên
+                                                </Button>
+                                            ) : null}
                                             {group.group_id && onOpenFriendRequest ? (
                                                 <Button
                                                     icon={<UserPlus size={16} aria-hidden="true" />}
