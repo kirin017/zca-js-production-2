@@ -1,5 +1,5 @@
-import { Send, WandSparkles } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { Paperclip, Send, WandSparkles, X } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Button, Panel } from "../../shared/ui";
 import { validateDraftContent } from "./draftValidation";
 import {
@@ -29,7 +29,7 @@ type DraftComposerPanelProps = {
     error?: string;
     onSave: (body: SaveMessageDraftBody) => Promise<void> | void;
     onDelete: () => Promise<void> | void;
-    onSend?: (text: string) => Promise<void> | void;
+    onSend?: (text: string, attachments?: File[]) => Promise<void> | void;
     aiInstructionDefault?: string;
     onSuggestAi?: (instruction: string) => Promise<string> | string;
 };
@@ -43,6 +43,13 @@ function formatDraftTime(value?: string) {
 
 function templateById(templateId: string): MessageDraftTemplate | undefined {
     return MOCK_MESSAGE_DRAFT_TEMPLATES.find((template) => template.id === templateId);
+}
+
+function formatFileSize(size: number): string {
+    if (!Number.isFinite(size) || size <= 0) return "0 B";
+    if (size >= 1024 * 1024) return `${(size / (1024 * 1024)).toFixed(1)} MB`;
+    if (size >= 1024) return `${Math.round(size / 1024)} KB`;
+    return `${Math.round(size)} B`;
 }
 
 export function DraftComposerPanel({
@@ -60,24 +67,31 @@ export function DraftComposerPanel({
 }: DraftComposerPanelProps) {
     const [selectedTemplateId, setSelectedTemplateId] = useState("");
     const [content, setContent] = useState("");
+    const [attachments, setAttachments] = useState<File[]>([]);
     const [aiInstruction, setAiInstruction] = useState(aiInstructionDefault);
     const [suggestStatus, setSuggestStatus] = useState<DraftActionStatus>("idle");
     const [suggestMessage, setSuggestMessage] = useState<string | undefined>();
     const [sendConfirmOpen, setSendConfirmOpen] = useState(false);
+    const attachmentInputRef = useRef<HTMLInputElement>(null);
 
     useEffect(() => {
         setSelectedTemplateId(draft?.templateId ?? "");
         setContent(draft?.content ?? "");
+        setAttachments([]);
         setAiInstruction(aiInstructionDefault);
         setSuggestStatus("idle");
         setSuggestMessage(undefined);
         setSendConfirmOpen(false);
+        if (attachmentInputRef.current) attachmentInputRef.current.value = "";
     }, [aiInstructionDefault, conversation?.accountId, conversation?.threadType, conversation?.threadId, draft]);
 
     const trimmedContent = content.trim();
     const warnings = useMemo(() => validateDraftContent(content), [content]);
     const isBusy = loadStatus === "loading" || actionStatus === "loading" || suggestStatus === "loading";
-    const canSend = Boolean(onSend && trimmedContent);
+    const canSend = Boolean(onSend && (trimmedContent || attachments.length));
+    const attachmentSummary = attachments.length
+        ? `${attachments.length} file đính kèm: ${attachments.map((attachment) => attachment.name).join(", ")}`
+        : "";
 
     if (!conversation) {
         return (
@@ -111,11 +125,30 @@ export function DraftComposerPanel({
         }
     }
 
-    async function handleConfirmSend() {
-        if (!onSend || !trimmedContent) return;
-
-        await onSend(trimmedContent);
+    function handleAttachmentChange(files: FileList | null) {
+        const selectedFiles = Array.from(files ?? []);
+        setAttachments(selectedFiles);
         setSendConfirmOpen(false);
+        if (attachmentInputRef.current) attachmentInputRef.current.value = "";
+    }
+
+    function removeAttachment(indexToRemove: number) {
+        setAttachments((current) => current.filter((_, index) => index !== indexToRemove));
+        setSendConfirmOpen(false);
+        if (attachmentInputRef.current) attachmentInputRef.current.value = "";
+    }
+
+    async function handleConfirmSend() {
+        if (!onSend || (!trimmedContent && !attachments.length)) return;
+
+        if (attachments.length) {
+            await onSend(trimmedContent, attachments);
+        } else {
+            await onSend(trimmedContent);
+        }
+        setSendConfirmOpen(false);
+        setAttachments([]);
+        if (attachmentInputRef.current) attachmentInputRef.current.value = "";
     }
 
     return (
@@ -182,6 +215,42 @@ export function DraftComposerPanel({
                     />
                 </label>
 
+                <div className="message-draft-attachment-control">
+                    <label className={isBusy ? "message-file-picker is-disabled" : "message-file-picker"}>
+                        <Paperclip size={16} aria-hidden="true" />
+                        <span>Đính kèm file</span>
+                        <input
+                            ref={attachmentInputRef}
+                            type="file"
+                            multiple
+                            disabled={isBusy}
+                            aria-label="Đính kèm file"
+                            onChange={(event) => handleAttachmentChange(event.currentTarget.files)}
+                        />
+                    </label>
+                    {attachments.length ? (
+                        <ul className="message-draft-attachment-list" aria-label="File đính kèm chuẩn bị gửi">
+                            {attachments.map((attachment, index) => (
+                                <li key={`${attachment.name}-${attachment.size}-${attachment.lastModified}`}>
+                                    <span className="message-draft-attachment-main">
+                                        <strong>{attachment.name}</strong>
+                                        <span>{formatFileSize(attachment.size)}</span>
+                                    </span>
+                                    <button
+                                        type="button"
+                                        className="message-attachment-remove"
+                                        disabled={isBusy}
+                                        aria-label={`Xóa file ${attachment.name}`}
+                                        onClick={() => removeAttachment(index)}
+                                    >
+                                        <X size={14} aria-hidden="true" />
+                                    </button>
+                                </li>
+                            ))}
+                        </ul>
+                    ) : null}
+                </div>
+
                 <div className="message-draft-preview" aria-label="Bản xem trước draft">
                     <strong>Bản xem trước</strong>
                     <p>{content.trim() || "Chưa có nội dung để preview."}</p>
@@ -214,7 +283,8 @@ export function DraftComposerPanel({
                 {sendConfirmOpen ? (
                     <div className="message-send-confirm" role="group" aria-label="Xác nhận gửi tin nhắn">
                         <strong>Chuẩn bị gửi thật đến {conversation.title}.</strong>
-                        <p>{trimmedContent}</p>
+                        <p>{trimmedContent || "Không có nội dung văn bản."}</p>
+                        {attachmentSummary ? <p>{attachmentSummary}</p> : null}
                         <div className="button-row">
                             <Button type="button" variant="danger" disabled={isBusy} onClick={() => void handleConfirmSend()}>
                                 Xác nhận gửi

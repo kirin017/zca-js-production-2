@@ -1,4 +1,4 @@
-import { apiRequest } from "../../shared/api/client";
+import { ApiError, apiRequest, type ApiEnvelope } from "../../shared/api/client";
 import type {
     EnqueueRecentMessagesResponse,
     MessageListFilters,
@@ -55,6 +55,28 @@ function buildThreadPath(accountId: string, threadType: MessageThreadType, threa
         encodeURIComponent(threadType),
         encodeURIComponent(threadId),
     ].join("/");
+}
+
+async function apiFormRequest<T>(path: string, body: FormData): Promise<T> {
+    const response = await fetch(path, {
+        method: "POST",
+        headers: { Accept: "application/json" },
+        body,
+    });
+
+    let json: ApiEnvelope<T>;
+    try {
+        json = (await response.json()) as ApiEnvelope<T>;
+    } catch {
+        throw new ApiError(`Invalid JSON response from ${path}`, response.status);
+    }
+
+    if (!response.ok || !json.ok) {
+        const error = json.ok ? response.statusText || "Request failed" : json.error;
+        throw new ApiError(error, response.status, json.ok ? undefined : json.data);
+    }
+
+    return json.data;
 }
 
 function buildPaginationQuery(limit?: number | null, offset?: number | null): string {
@@ -150,12 +172,24 @@ export function suggestMessageReply(params: MessageReplySuggestionParams): Promi
 }
 
 export function sendThreadMessage(params: SendThreadMessageParams): Promise<SendThreadMessageResponse> {
+    const text = params.text.trim();
+    const attachments = params.attachments?.filter(Boolean) ?? [];
+    const path = `${buildThreadPath(params.accountId, params.threadType, params.threadId)}/send`;
+
+    if (attachments.length) {
+        const form = new FormData();
+        form.set("text", text);
+        attachments.forEach((attachment) => form.append("attachments", attachment, attachment.name));
+
+        return apiFormRequest<SendThreadMessageResponse>(path, form);
+    }
+
     return apiRequest<SendThreadMessageResponse>(
-        `${buildThreadPath(params.accountId, params.threadType, params.threadId)}/send`,
+        path,
         {
             method: "POST",
             body: {
-                text: params.text.trim(),
+                text,
             },
         },
     );

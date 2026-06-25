@@ -937,7 +937,7 @@ export function MessagesPage() {
         return suggestion.text;
     }
 
-    async function handleSendDraft(text: string) {
+    async function handleSendDraft(text: string, attachments?: File[]) {
         if (!activeConversation) return;
 
         setDraftActionStatus("loading");
@@ -950,6 +950,7 @@ export function MessagesPage() {
                 threadType: activeConversation.thread_type,
                 threadId: activeConversation.thread_id,
                 text,
+                attachments,
             });
 
             if (sent.message) appendSentMessage(sent.message);

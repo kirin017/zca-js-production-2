@@ -499,6 +499,54 @@ describe("MessagesPage", () => {
         expect(screen.getByText("Em gui lai thong tin minh can.", { selector: ".message-event p" })).toBeInTheDocument();
     });
 
+    it("sends selected draft attachments as multipart only after confirmation", async () => {
+        const sentBodies: FormData[] = [];
+        const sentMessage = {
+            message_id: "sent-ui-next-file",
+            account_id: "bot1",
+            thread_id: "u1",
+            thread_type: "user",
+            direction: "outbound",
+            sender_name: "Bot One",
+            message_text: "Em gui kem bao gia.",
+            attachments: [{ fileName: "bao-gia.pdf", type: "application/pdf" }],
+            sent_at: "2026-06-24T09:16:00.000Z",
+            synced_at: "2026-06-24T09:16:00.000Z",
+            updated_at: "2026-06-24T09:16:00.000Z",
+        };
+        const fetchMock = createFetchMock({
+            "/messages/bot1/thread/user/u1/send": (init?: RequestInit) => {
+                expect(init?.method).toBe("POST");
+                expect(init?.body).toBeInstanceOf(FormData);
+                sentBodies.push(init?.body as FormData);
+                return ok({ response: { msgId: "zalo-sent-file" }, message: sentMessage });
+            },
+        });
+        vi.stubGlobal("fetch", fetchMock);
+        const user = userEvent.setup();
+        const file = new File(["pdf"], "bao-gia.pdf", { type: "application/pdf" });
+
+        renderMessagesPage();
+
+        await user.click(await screen.findByRole("button", { name: /Khach A/i }));
+        fireEvent.change(await screen.findByLabelText("Nội dung draft"), {
+            target: { value: "  Em gui kem bao gia.  " },
+        });
+        await user.upload(screen.getByLabelText("Đính kèm file"), file);
+
+        await user.click(screen.getByRole("button", { name: "Gửi thật" }));
+        expect(sentBodies).toHaveLength(0);
+
+        await user.click(screen.getByRole("button", { name: "Xác nhận gửi" }));
+
+        await waitFor(() => expect(sentBodies).toHaveLength(1));
+        expect(sentBodies[0].get("text")).toBe("Em gui kem bao gia.");
+        const attachments = sentBodies[0].getAll("attachments") as File[];
+        expect(attachments).toHaveLength(1);
+        expect(attachments[0].name).toBe("bao-gia.pdf");
+        expect(screen.getByText("Đã gửi tin nhắn.")).toBeInTheDocument();
+    });
+
     it("deletes a server draft for the selected conversation", async () => {
         const fetchMock = createFetchMock({
             "/messages/drafts/bot1/user/u1": (init?: RequestInit) => {

@@ -375,6 +375,64 @@ describe("messagesApi", () => {
         );
     });
 
+    it("sends selected attachments as multipart form data", async () => {
+        const sentMessage: SyncedMessage = {
+            message_id: "sent-file-1",
+            account_id: "acc/1",
+            thread_id: "thread 1/2",
+            thread_type: "user",
+            direction: "outbound",
+            synced_at: "2026-06-24T09:16:00.000Z",
+            updated_at: "2026-06-24T09:16:00.000Z",
+            message_text: "Em gui kem bao gia.",
+            attachments: [{ fileName: "bao-gia.pdf", type: "application/pdf" }],
+        };
+        const fetchMock = vi.fn(async () =>
+            new Response(
+                JSON.stringify({
+                    ok: true,
+                    data: {
+                        response: { msgId: "zalo-sent-file-1" },
+                        message: sentMessage,
+                    },
+                }),
+            ),
+        );
+        vi.stubGlobal("fetch", fetchMock);
+        const file = new File(["pdf"], "bao-gia.pdf", { type: "application/pdf" });
+
+        await expect(
+            sendThreadMessage({
+                accountId: "acc/1",
+                threadType: "user",
+                threadId: "thread 1/2",
+                text: "  Em gui kem bao gia.  ",
+                attachments: [file],
+            }),
+        ).resolves.toEqual({
+            response: { msgId: "zalo-sent-file-1" },
+            message: sentMessage,
+        });
+
+        expect(fetchMock).toHaveBeenCalledWith(
+            "/messages/acc%2F1/thread/user/thread%201%2F2/send",
+            expect.objectContaining({
+                method: "POST",
+                body: expect.any(FormData),
+            }),
+        );
+        const fetchCalls = fetchMock.mock.calls as unknown as Array<[RequestInfo | URL, RequestInit?]>;
+        const [, init] = fetchCalls[0];
+        expect(init?.headers).toEqual({ Accept: "application/json" });
+        const form = init?.body as FormData;
+        expect(form.get("text")).toBe("Em gui kem bao gia.");
+        const attachments = form.getAll("attachments") as File[];
+        expect(attachments).toHaveLength(1);
+        expect(attachments[0]).toBeInstanceOf(File);
+        expect(attachments[0].name).toBe("bao-gia.pdf");
+        expect(attachments[0].type).toBe("application/pdf");
+    });
+
     it("saves a selected message as a Phase 1 conversation event and syncs it to CRM", async () => {
         const savedEvent = {
             event_id: "evt_1",

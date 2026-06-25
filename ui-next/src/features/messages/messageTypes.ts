@@ -182,6 +182,7 @@ export type SendThreadMessageParams = {
     threadType: MessageThreadType;
     threadId: string;
     text: string;
+    attachments?: File[];
 };
 
 export type SendThreadMessageResponse = {

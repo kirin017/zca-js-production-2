@@ -4,6 +4,75 @@ Current source of truth: use the latest dated section first. Older sections are 
 browser evidence has been moved to `docs/archive/frontend-qa-legacy/` so `docs/frontend-qa/` can hold only current QA
 artifacts.
 
+## UI Next Message Attachment Send
+
+Date: 2026-06-25
+
+## Request Summary
+
+Continue integrating the legacy chat inbox into `/ui-next` by letting operators attach files to a reviewed Messages
+draft, keep the existing explicit confirmation gate, and send the final payload through the backend multipart route.
+
+## Implementation Summary
+
+-   Extended `sendThreadMessage` so text-only replies still use JSON, while replies with selected files use `FormData`
+    with trimmed `text` and repeated `attachments` fields.
+-   Added a file picker, attachment chips, remove controls, and attachment summary inside `DraftComposerPanel`.
+-   Kept the send guard intact: clicking `Gửi thật` opens confirmation, and only `Xác nhận gửi` calls `/send`.
+-   Cleared queued attachments after successful send or when the selected conversation/draft changes.
+-   Added responsive styles for the picker, chips, and confirmation panel using existing UI tokens.
+
+## Files Changed
+
+-   `ui-next/src/features/messages/messageTypes.ts`
+-   `ui-next/src/features/messages/messagesApi.ts`
+-   `ui-next/src/features/messages/messagesApi.test.ts`
+-   `ui-next/src/features/messages/DraftComposerPanel.tsx`
+-   `ui-next/src/features/messages/DraftComposerPanel.test.tsx`
+-   `ui-next/src/features/messages/MessagesPage.tsx`
+-   `ui-next/src/features/messages/MessagesPage.test.tsx`
+-   `ui-next/src/styles.css`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+-   `docs/frontend-qa/ui-next-message-attachment-send-desktop-1440.png`
+-   `docs/frontend-qa/ui-next-message-attachment-send-tablet-768.png`
+-   `docs/frontend-qa/ui-next-message-attachment-send-mobile-390.png`
+
+## Validation Status
+
+-   TDD RED verified first:
+    `npm --prefix ui-next test -- messagesApi.test.ts DraftComposerPanel.test.tsx MessagesPage.test.tsx` failed because
+    multipart send and the file picker did not exist yet.
+-   Focused GREEN:
+    `npm --prefix ui-next test -- messagesApi.test.ts DraftComposerPanel.test.tsx MessagesPage.test.tsx` passed with
+    44 tests.
+-   Full UI Next tests: `npm --prefix ui-next test` passed with 30 files and 251 tests.
+-   UI Next build/typecheck: `npm --prefix ui-next run build` passed.
+-   Repo build: `bun run build` passed.
+-   Repo lint: `bun run lint` passed.
+
+## Browser QA Evidence
+
+-   Route checked: `http://localhost:3324/ui-next`.
+-   Main server was started from `server/src/index.ts`; `/`, `/ui`, `/ui-next`, and `/accounts` returned 200.
+-   Playwright route-mocked accounts, inbox conversations, thread messages, drafts, and the send endpoint.
+-   Browser workflow opened `Tin nhắn`, selected `Khach A`, filled a draft, attached `bao-gia.pdf`, opened confirmation,
+    verified no send happened before confirmation, then clicked `Xác nhận gửi`.
+-   Desktop 1440x900, tablet 768x1024, and mobile 390x844 rendered without console errors, page errors, HTTP errors, or
+    horizontal overflow.
+-   Each viewport sent exactly one multipart request containing `text` and `bao-gia.pdf`.
+-   Browser QA blocked and observed zero QR login, run-next, or queue-approve calls.
+-   Screenshot evidence:
+    -   `docs/frontend-qa/ui-next-message-attachment-send-desktop-1440.png`
+    -   `docs/frontend-qa/ui-next-message-attachment-send-tablet-768.png`
+    -   `docs/frontend-qa/ui-next-message-attachment-send-mobile-390.png`
+
+## Known Limitations
+
+-   Browser QA used route-mocked data and a synthetic PDF file. It verifies UI behavior and multipart payload shape, not
+    live Zalo media upload reliability.
+-   Attachments are intentionally not persisted with saved text drafts; they are queued only for the immediate confirmed
+    send action.
+
 ## UI Next Message Attachments
 
 Date: 2026-06-24

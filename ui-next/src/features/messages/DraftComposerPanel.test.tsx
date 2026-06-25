@@ -107,6 +107,39 @@ describe("DraftComposerPanel", () => {
         await waitFor(() => expect(onSend).toHaveBeenCalledWith("Em gui lai thong tin minh can."));
     });
 
+    it("keeps attachments queued until the operator confirms sending", async () => {
+        const user = userEvent.setup();
+        const onSend = vi.fn(async () => undefined);
+        const file = new File(["pdf"], "bao-gia.pdf", { type: "application/pdf" });
+        render(
+            <DraftComposerPanel
+                conversation={conversation}
+                draft={null}
+                loadStatus="success"
+                actionStatus="idle"
+                onSave={vi.fn()}
+                onDelete={vi.fn()}
+                onSend={onSend}
+            />,
+        );
+
+        fireEvent.change(screen.getByLabelText("Nội dung draft"), {
+            target: { value: "  Em gui kem bao gia.  " },
+        });
+        await user.upload(screen.getByLabelText("Đính kèm file"), file);
+
+        expect(screen.getByText("bao-gia.pdf")).toBeInTheDocument();
+
+        await user.click(screen.getByRole("button", { name: "Gửi thật" }));
+
+        expect(onSend).not.toHaveBeenCalled();
+        expect(screen.getByText("1 file đính kèm: bao-gia.pdf")).toBeInTheDocument();
+
+        await user.click(screen.getByRole("button", { name: "Xác nhận gửi" }));
+
+        await waitFor(() => expect(onSend).toHaveBeenCalledWith("Em gui kem bao gia.", [file]));
+    });
+
     it("uses editable AI instructions to generate draft content without saving it", async () => {
         const user = userEvent.setup();
         const onSave = vi.fn(async () => undefined);
