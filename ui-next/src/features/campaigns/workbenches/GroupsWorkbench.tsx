@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Download, ListChecks, RefreshCcw, SearchCheck, UploadCloud } from "lucide-react";
+import { Download, ListChecks, RefreshCcw, SearchCheck, UploadCloud, UserPlus } from "lucide-react";
 import { ApiError } from "../../../shared/api/client";
 import { Badge, Button, Panel, TableWrap } from "../../../shared/ui";
 import { campaignApi } from "../campaignApi";
@@ -13,6 +13,7 @@ import type {
 } from "../campaignTypes";
 
 type GroupsWorkbenchProps = {
+    onOpenFriendRequest?: (groupId: string) => void;
     onOpenQueueReview?: (filters: QueueWorkbenchFilters) => void;
 };
 
@@ -110,7 +111,7 @@ function accountOptionLabel(account: Phase1Account) {
     return [account.display_name, account.account_id, account.role, account.status].filter(Boolean).join(" - ");
 }
 
-export function GroupsWorkbench({ onOpenQueueReview }: GroupsWorkbenchProps) {
+export function GroupsWorkbench({ onOpenFriendRequest, onOpenQueueReview }: GroupsWorkbenchProps) {
     const [linksText, setLinksText] = useState("");
     const [accountId, setAccountId] = useState("");
     const [accountSuggestions, setAccountSuggestions] = useState<Phase1Account[]>([]);
@@ -656,7 +657,20 @@ export function GroupsWorkbench({ onOpenQueueReview }: GroupsWorkbenchProps) {
                                     <td>{metric(group.member_count)}</td>
                                     <td>{metric(group.score)}</td>
                                     <td>{group.status || "new"}</td>
-                                    <td>{group.recommended_action || "inspect"}</td>
+                                    <td>
+                                        <div className="button-row">
+                                            <Badge tone="neutral">{group.recommended_action || "inspect"}</Badge>
+                                            {group.group_id && onOpenFriendRequest ? (
+                                                <Button
+                                                    icon={<UserPlus size={16} aria-hidden="true" />}
+                                                    onClick={() => onOpenFriendRequest(group.group_id || "")}
+                                                    aria-label={`Kết bạn từ nhóm ${group.group_id}`}
+                                                >
+                                                    Kết bạn
+                                                </Button>
+                                            ) : null}
+                                        </div>
+                                    </td>
                                 </tr>
                             ))}
                             {!groups.length ? (

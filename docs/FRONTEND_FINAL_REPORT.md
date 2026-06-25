@@ -10572,3 +10572,64 @@ Known limitations:
 
 -   Browser QA used live read-only GET responses and avoided all write/batch buttons.
 -   Native `datalist` option rendering varies by browser, but the field remains labelled and accepts manual group IDs.
+
+## UI-Next Group To Friend Handoff
+
+Date: 2026-06-25
+
+Summary of changes:
+
+-   Restored the legacy shortcut from Campaign > `Nhóm` scanned candidates into Campaign > `Kết bạn`.
+-   Added a per-row `Kết bạn` action for group candidates that have a `group_id`.
+-   Clicking the action opens the `Kết bạn` workbench and pre-fills `Nhóm đã quét` with the selected `group_id`.
+-   Manual entry still works: opening the `Kết bạn` goal directly clears the handoff prefill.
+-   The handoff is read-only; it does not create friend-request batches or run queue actions.
+
+Files changed:
+
+-   `ui-next/src/features/campaigns/CampaignPage.tsx`
+-   `ui-next/src/features/campaigns/CampaignPage.test.tsx`
+-   `ui-next/src/features/campaigns/workbenches/GroupsWorkbench.tsx`
+-   `ui-next/src/features/campaigns/workbenches/FriendRequestWorkbench.tsx`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+
+Routes and states checked:
+
+-   `GET http://localhost:3324/ui-next`: 200.
+-   Active server after QA: port `3324`, PID `20468`.
+-   Browser QA used live read-only `GET` data for `/phase1/dashboard`, `/phase1/invite-source-groups`,
+    `/phase1/invite-target-groups`, `/phase1/group-candidates`, `/phase1/group-candidates/progress`,
+    `/phase1/accounts`, and `/phase1/friend-requests/stats`.
+-   Opened Campaign > `Nhóm`, clicked `Kết bạn từ nhóm 2698441238118406729`, and verified Campaign > `Kết bạn`
+    opened with `Nhóm đã quét` prefilled.
+
+Browser QA status:
+
+-   Verified `Nhóm đã quét` value was `2698441238118406729`.
+-   Verified the prefilled field still references `friend-request-group-options`.
+-   Network phase1 calls during QA were GET-only; no `/phase1/friend-requests/batch` POST was sent.
+-   Console warnings/errors: 0.
+-   Viewport overflow checks:
+    -   Desktop 1440x900: document scroll width `1425`, client width `1425`; no clipped form controls.
+    -   Tablet 768x1024: document scroll width `753`, client width `753`; no clipped form controls.
+    -   Mobile 390x844: document scroll width `375`, client width `375`; no clipped form controls.
+-   Screenshots:
+    -   `docs/frontend-qa/ui-next-group-to-friend-handoff-desktop-1440.png`
+    -   `docs/frontend-qa/ui-next-group-to-friend-handoff-tablet-768.png`
+    -   `docs/frontend-qa/ui-next-group-to-friend-handoff-mobile-390.png`
+
+Commands run and results:
+
+-   `npm --prefix ui-next test -- CampaignPage.test.tsx -t "opens friend request setup from a scanned group candidate without queueing"`:
+    failed first because the group candidate table had no friend-request handoff action, then passed after implementation.
+-   `npm --prefix ui-next test -- CampaignPage.test.tsx`: passed, 22 tests.
+-   `npm --prefix ui-next test`: passed, 35 files / 289 tests.
+-   `npm --prefix ui-next run build`: passed; existing Vite chunk-size warning remains.
+-   `bun run build`: passed.
+-   `bun run lint`: passed.
+
+Known limitations:
+
+-   This slice restores the `Kết bạn` group handoff only; `Nguồn mời` and `Nhắn tin` group handoffs remain follow-up
+    legacy shortcuts.
+-   Browser QA used live read-only GET responses and avoided all write/batch buttons.

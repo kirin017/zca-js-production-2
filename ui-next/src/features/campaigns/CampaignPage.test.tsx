@@ -1259,6 +1259,70 @@ describe("CampaignPage", () => {
         expect(fetchMock).not.toHaveBeenCalledWith(expect.stringContaining("/enrich-gender"), expect.anything());
     });
 
+    it("opens friend request setup from a scanned group candidate without queueing", async () => {
+        const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+            const url = String(input);
+            if (url === "/phase1/dashboard") return ok({});
+            if (url === "/phase1/invite-source-groups" || url === "/phase1/invite-target-groups") return ok([]);
+            if (url === "/phase1/group-candidates") {
+                return ok([
+                    {
+                        group_link: "https://zalo.me/g/abc",
+                        group_id: "group_abc",
+                        name: "Nhóm A",
+                        member_count: 480,
+                        score: 8,
+                        status: "inspected",
+                        recommended_action: "scan_members",
+                    },
+                ]);
+            }
+            if (url === "/phase1/group-candidates/progress") {
+                return ok({
+                    total_groups: 1,
+                    inspected_groups: 1,
+                    joined_groups: 0,
+                    member_rows: 480,
+                    queued_actions: 0,
+                    running_actions: 0,
+                    inspect_percent: 100,
+                });
+            }
+            if (url === "/phase1/accounts") {
+                return ok([
+                    {
+                        account_id: "bot_friend",
+                        display_name: "Lan Friend",
+                        role: "friend",
+                        status: "active",
+                    },
+                ]);
+            }
+            if (url === "/phase1/friend-requests/stats") return ok({});
+            if (init?.method && init.method !== "GET") {
+                throw new Error(`Group-to-friend handoff must stay read-only: ${url}`);
+            }
+            return ok([]);
+        });
+        vi.stubGlobal("fetch", fetchMock);
+
+        const user = userEvent.setup();
+        render(<CampaignPage />);
+
+        await user.click(screen.getByRole("button", { name: /Nhóm.*Nhập link/i }));
+        expect(await screen.findByRole("heading", { name: "Nhóm" })).toBeInTheDocument();
+        expect(await screen.findByText("group_abc")).toBeInTheDocument();
+
+        await user.click(screen.getByRole("button", { name: "Kết bạn từ nhóm group_abc" }));
+
+        expect(await screen.findByRole("heading", { name: "Kết bạn" })).toBeInTheDocument();
+        expect(screen.getByLabelText("Nhóm đã quét")).toHaveValue("group_abc");
+        expect(fetchMock).not.toHaveBeenCalledWith(
+            "/phase1/friend-requests/batch",
+            expect.objectContaining({ method: "POST" }),
+        );
+    });
+
     it("updates group candidate scores without running actions", async () => {
         const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
             const url = String(input);
