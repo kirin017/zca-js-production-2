@@ -3,6 +3,26 @@
 This file satisfies the local frontend audit skill requirement. Current guidance is kept in this file and
 `docs/DESIGN_SYSTEM_NOTES.md`; superseded frontend reports were moved to `docs/archive/legacy-reports/`.
 
+## UI Next Shared Dataset Auto-Load Addendum
+
+Date: 2026-06-25
+
+Requested scope: continue integrating legacy Data review behavior into `/ui-next` by making shared review datasets visible as soon as operators open Tools.
+
+Current state:
+
+-   Campaign workbenches can now publish reviewed data, such as scanned group members, to `/ui/tools/datasets`.
+-   Tools already has a shared review dataset panel, but operators must remember to click `Refresh shared datasets` before seeing data published from Campaign.
+-   Legacy Data tab showed locally saved review datasets immediately after opening the data workspace.
+-   Opening Tools should remain read-only for datasets and must not publish, patch, delete, probe write methods, or run Zalo actions.
+
+Implementation direction:
+
+-   Auto-load `GET /ui/tools/datasets` when `ToolsPage` loads alongside API metadata.
+-   Normalize unexpected non-array responses to an empty list, preserving the existing empty state.
+-   Keep the manual `Refresh shared datasets` button for explicit reloads.
+-   Verify initial Tools load performs only read requests for shared datasets and does not mutate dataset rows or Campaign/Phase 1 state.
+
 ## UI Next Group Members Shared Dataset Addendum
 
 Date: 2026-06-25

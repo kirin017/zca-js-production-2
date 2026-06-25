@@ -947,7 +947,12 @@ export function ToolsPage() {
             }
 
             await loadPayosPaymentState();
-            setMessage("API metadata loaded.");
+            const sharedDatasetResult = await loadSharedDatasets({ announce: false, markBusy: false });
+            setMessage(
+                sharedDatasetResult.error
+                    ? `API metadata loaded. Shared datasets: ${sharedDatasetResult.error}`
+                    : "API metadata loaded.",
+            );
         } catch (error) {
             setMessage(errorMessage(error));
         } finally {
@@ -1302,8 +1307,10 @@ export function ToolsPage() {
         }
     }
 
-    async function loadSharedDatasets() {
-        setBusy("shared-datasets");
+    async function loadSharedDatasets(options: { announce?: boolean; markBusy?: boolean } = {}) {
+        const announce = options.announce ?? true;
+        const markBusy = options.markBusy ?? true;
+        if (markBusy) setBusy("shared-datasets");
         try {
             const result = await toolsApi.sharedDatasets();
             const nextDatasets = Array.isArray(result) ? result : [];
@@ -1311,11 +1318,14 @@ export function ToolsPage() {
             setActiveSharedDatasetId((current) =>
                 current && nextDatasets.some((dataset) => dataset.id === current) ? current : nextDatasets[0]?.id ?? "",
             );
-            setMessage(`Shared datasets loaded: ${nextDatasets.length}.`);
+            if (announce) setMessage(`Shared datasets loaded: ${nextDatasets.length}.`);
+            return { count: nextDatasets.length };
         } catch (error) {
-            setMessage(errorMessage(error));
+            const message = errorMessage(error);
+            if (announce) setMessage(message);
+            return { count: 0, error: message };
         } finally {
-            setBusy(undefined);
+            if (markBusy) setBusy(undefined);
         }
     }
 

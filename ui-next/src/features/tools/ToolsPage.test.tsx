@@ -502,6 +502,50 @@ describe("ToolsPage", () => {
         expect(screen.getByDisplayValue("Lead One")).toBeInTheDocument();
     });
 
+    it("auto-loads shared review datasets when the tools page opens without mutating them", async () => {
+        const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+            const url = String(input);
+            if (url === "/accounts") return ok([account]);
+            if (url === "/openapi.json") return raw(openApi);
+            if (url === "/method-status") return ok({ getAllGroups: { status: "ok" }, getOwnId: { status: "ok" } });
+            if (url === "/ui/mcp/status") return ok({ bot1: { connected: false, toolCount: 0 } });
+            if (url === "/ui/tools/datasets" && (!init || init.method === "GET")) {
+                return ok([
+                    {
+                        id: "shared_dataset_members",
+                        accountId: "phase1",
+                        accountLabel: "Phase 1",
+                        method: "phase1_group_members",
+                        title: "Thành viên nhóm chiến dịch · group_abc",
+                        createdAt: "2026-06-25T00:00:00.000Z",
+                        publishedAt: "2026-06-25T00:01:00.000Z",
+                        columns: ["zalo_uid", "name"],
+                        rows: [{ zalo_uid: "uid_lan", name: "Lan" }],
+                    },
+                ]);
+            }
+            if (url.startsWith("/ui/tools/datasets") && init?.method && init.method !== "GET") {
+                throw new Error(`Opening tools must not mutate shared datasets: ${url}`);
+            }
+            return ok([]);
+        });
+        vi.stubGlobal("fetch", fetchMock);
+
+        const user = userEvent.setup();
+        render(<App />);
+
+        await user.click(screen.getByRole("button", { name: "API/Công cụ" }));
+
+        expect((await screen.findAllByText("Thành viên nhóm chiến dịch · group_abc")).length).toBeGreaterThan(0);
+        expect(screen.getByDisplayValue("uid_lan")).toBeInTheDocument();
+        expect(fetchMock).toHaveBeenCalledWith("/ui/tools/datasets", expect.objectContaining({ method: "GET" }));
+        expect(
+            fetchMock.mock.calls.some(
+                ([url, init]) => String(url).startsWith("/ui/tools/datasets") && init?.method && init.method !== "GET",
+            ),
+        ).toBe(false);
+    });
+
     it("deletes the selected shared dataset from the server review workspace", async () => {
         let sharedDatasets = [
             {

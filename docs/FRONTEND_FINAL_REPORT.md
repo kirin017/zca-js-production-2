@@ -11726,3 +11726,55 @@ Known limitations:
 
 -   The button publishes the currently loaded client-side member rows. Operators still need to load members first, and
     large server saves are subject to the existing `/ui/tools/datasets` row limit.
+
+## UI-Next Shared Review Datasets Auto-Load
+
+Date: 2026-06-25
+
+Summary of changes:
+
+-   Auto-loaded shared review datasets when operators open `API/Công cụ`.
+-   Kept the load read-only: opening Tools calls `GET /ui/tools/datasets` and does not publish, patch, delete, probe write
+    methods, or run Phase 1 actions.
+-   Preserved the manual `Refresh shared datasets` action for explicit reloads.
+-   Normalized unexpected non-array shared dataset responses to the existing empty shared-dataset state.
+
+Files changed:
+
+-   `ui-next/src/features/tools/ToolsPage.tsx`
+-   `ui-next/src/features/tools/ToolsPage.test.tsx`
+-   `docs/FRONTEND_AUDIT.md`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+
+Routes and states checked:
+
+-   `GET http://localhost:3324/ui-next`: loaded the app shell.
+-   Route-mocked `API/Công cụ` with one shared dataset from `/ui/tools/datasets`.
+-   Verified the shared dataset title and editable row inputs appeared without clicking `Refresh shared datasets`.
+-   Verified the request audit had one `GET /ui/tools/datasets` and no write calls.
+
+Browser QA status:
+
+-   Desktop 1440x900: shared dataset auto-loaded, no write requests, no console errors, no horizontal overflow.
+-   Tablet 768x1024: shared dataset auto-loaded, no write requests, no console errors, no horizontal overflow.
+-   Mobile 390x844: shared dataset auto-loaded, no write requests, no console errors, no horizontal overflow.
+-   Screenshots:
+    -   `docs/frontend-qa/ui-next-shared-datasets-autoload-desktop-1440.png`
+    -   `docs/frontend-qa/ui-next-shared-datasets-autoload-tablet-768.png`
+    -   `docs/frontend-qa/ui-next-shared-datasets-autoload-mobile-390.png`
+
+Commands run and results:
+
+-   `npm --prefix ui-next test -- --run src/features/tools/ToolsPage.test.tsx -t "auto-loads shared review datasets"`:
+    failed first because shared datasets did not auto-load, then passed after implementation.
+-   `npm --prefix ui-next test -- --run src/features/tools/ToolsPage.test.tsx`: passed, 27 tests.
+-   `npm --prefix ui-next test`: passed, 36 files / 326 tests.
+-   `npm --prefix ui-next run build`: passed; existing Vite chunk-size warning remains.
+-   `bun run lint`: passed.
+-   `bun run build`: passed.
+-   `git diff --check`: passed; Git reported existing CRLF normalization warnings only.
+
+Known limitations:
+
+-   Auto-load is a read-only snapshot. Operators still use the existing refresh button when they need to pull newer shared
+    datasets after the Tools page is already open.
