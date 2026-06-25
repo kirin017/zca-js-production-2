@@ -48,6 +48,54 @@ afterEach(() => {
 });
 
 describe("InviteWorkbench", () => {
+    it("loads account suggestions for invite enqueue without queueing", async () => {
+        const phase1Accounts = [
+            { account_id: "bot_1", display_name: "Mai Linh", role: "invite", status: "active" },
+            { account_id: "bot_2", display_name: "Bao An", role: "friend", status: "warming" },
+        ];
+        const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+            const url = String(input);
+            if (url === "/phase1/accounts") {
+                expect(init?.method).toBe("GET");
+                return ok(phase1Accounts);
+            }
+            if (
+                url === "/phase1/invite-candidates?limit=100" ||
+                url === "/phase1/invite-source-groups" ||
+                url === "/phase1/invite-target-groups" ||
+                url === "/phase1/invite-events?limit=100"
+            ) {
+                expect(init?.method).toBe("GET");
+                return ok([]);
+            }
+            if (url === "/phase1/invite-candidates/stats") {
+                expect(init?.method).toBe("GET");
+                return ok({});
+            }
+            if (init?.method && init.method !== "GET") {
+                throw new Error(`Invite account suggestions must stay read-only: ${url}`);
+            }
+            return ok([]);
+        });
+        vi.stubGlobal("fetch", fetchMock);
+
+        const { container } = render(<InviteWorkbench />);
+
+        expect(await screen.findByText("2 account sẵn sàng chọn")).toBeInTheDocument();
+        expect(screen.getByLabelText("Tài khoản enqueue")).toHaveAttribute("list", "campaign-account-options");
+        expect(
+            Array.from(container.querySelectorAll<HTMLOptionElement>("#campaign-account-options option")).map((option) => [
+                option.value,
+                option.label,
+            ]),
+        ).toEqual([
+            ["bot_1", "Mai Linh - bot_1 - invite - active"],
+            ["bot_2", "Bao An - bot_2 - friend - warming"],
+        ]);
+        expect(fetchMock).toHaveBeenCalledWith("/phase1/accounts", expect.objectContaining({ method: "GET" }));
+        expect(fetchMock.mock.calls.some(([, init]) => init?.method && init.method !== "GET")).toBe(false);
+    });
+
     it("loads invite workflow stats and event timeline without mutating queue state", async () => {
         const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
             const url = String(input);

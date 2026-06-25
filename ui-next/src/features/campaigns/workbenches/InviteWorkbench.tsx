@@ -9,6 +9,7 @@ import type {
     InviteEvent,
     InviteSourceGroup,
     InviteTargetGroup,
+    Phase1Account,
     QueueWorkbenchFilters,
 } from "../campaignTypes";
 
@@ -119,6 +120,10 @@ function topRecordEntry(record: Record<string, number> | undefined) {
     return Object.entries(record ?? {}).sort((left, right) => Number(right[1] || 0) - Number(left[1] || 0))[0];
 }
 
+function accountOptionLabel(account: Phase1Account) {
+    return [account.display_name, account.account_id, account.role, account.status].filter(Boolean).join(" - ");
+}
+
 export function InviteWorkbench({ onOpenQueueReview }: InviteWorkbenchProps) {
     const [campaignId, setCampaignId] = useState("");
     const [statusFilter, setStatusFilter] = useState("");
@@ -128,6 +133,8 @@ export function InviteWorkbench({ onOpenQueueReview }: InviteWorkbenchProps) {
     const [sourceGroupIdsText, setSourceGroupIdsText] = useState("");
     const [targetGroupIdsText, setTargetGroupIdsText] = useState("");
     const [perSourceLimit, setPerSourceLimit] = useState("10");
+    const [accountSuggestions, setAccountSuggestions] = useState<Phase1Account[]>([]);
+    const [accountListMessage, setAccountListMessage] = useState("Đang tải account...");
     const [enqueueAccountId, setEnqueueAccountId] = useState("");
     const [enqueueLimit, setEnqueueLimit] = useState("10");
     const [enqueueDelayMs, setEnqueueDelayMs] = useState("15000");
@@ -183,8 +190,23 @@ export function InviteWorkbench({ onOpenQueueReview }: InviteWorkbenchProps) {
         await Promise.all([loadCandidates(successMessage), loadInviteOverview()]);
     }
 
+    async function loadAccounts() {
+        try {
+            const nextAccounts = await campaignApi.phase1Accounts();
+            const safeAccounts = Array.isArray(nextAccounts) ? nextAccounts : [];
+            setAccountSuggestions(safeAccounts);
+            setAccountListMessage(
+                safeAccounts.length ? `${safeAccounts.length} account sẵn sàng chọn` : "Chưa có account để gợi ý",
+            );
+        } catch (error) {
+            setAccountSuggestions([]);
+            setAccountListMessage(`Không tải được account: ${errorMessage(error)}`);
+        }
+    }
+
     useEffect(() => {
         void refreshInviteReview();
+        void loadAccounts();
         void Promise.all([campaignApi.sourceGroups(), campaignApi.targetGroups()])
             .then(([nextSourceGroups, nextTargetGroups]) => {
                 setSourceGroups(nextSourceGroups);
@@ -437,6 +459,15 @@ export function InviteWorkbench({ onOpenQueueReview }: InviteWorkbenchProps) {
         <section className="workbench-grid">
             <Panel title="Kéo thành viên" description="Generate, lọc và rà soát ứng viên trước khi xếp hàng gửi.">
                 <div className="form-stack">
+                    <datalist id="campaign-account-options">
+                        {accountSuggestions.map((account) => (
+                            <option
+                                key={account.account_id}
+                                value={account.account_id}
+                                label={accountOptionLabel(account)}
+                            />
+                        ))}
+                    </datalist>
                     <label>
                         Campaign ID
                         <input
@@ -580,6 +611,7 @@ export function InviteWorkbench({ onOpenQueueReview }: InviteWorkbenchProps) {
                     <label>
                         Tài khoản enqueue
                         <input
+                            list="campaign-account-options"
                             value={enqueueAccountId}
                             onChange={(event) => setEnqueueAccountId(event.target.value)}
                             placeholder="bot_1"
@@ -610,6 +642,7 @@ export function InviteWorkbench({ onOpenQueueReview }: InviteWorkbenchProps) {
                         />
                     </label>
                 </div>
+                <Badge tone={accountSuggestions.length ? "success" : "neutral"}>{accountListMessage}</Badge>
                 <label>
                     Lý do bỏ qua
                     <input value={skipReason} onChange={(event) => setSkipReason(event.target.value)} />

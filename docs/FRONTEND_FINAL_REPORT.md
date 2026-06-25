@@ -10346,3 +10346,60 @@ Commands run and results:
 Known limitations:
 
 -   Native `datalist` option rendering varies by browser, but the field remains labelled and accepts manual account IDs.
+
+## UI-Next Invite Enqueue Account Suggestions
+
+Date: 2026-06-25
+
+Summary of changes:
+
+-   Added Phase 1 account suggestions to Campaign > `Kéo thành viên`.
+-   `Tài khoản enqueue` now uses the shared `campaign-account-options` datalist.
+-   Added a visible account availability badge near the invite enqueue controls.
+-   Kept `Account IDs` as a free-text textarea for multi-account candidate generation.
+-   Verified opening the screen stays read-only and does not enqueue or run invite workflow actions.
+
+Files changed:
+
+-   `ui-next/src/features/campaigns/workbenches/InviteWorkbench.tsx`
+-   `ui-next/src/features/campaigns/workbenches/InviteWorkbench.test.tsx`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+
+Routes and states checked:
+
+-   `GET http://localhost:3324/ui-next`: 200.
+-   Active server after QA: port `3324`, PID `20468`.
+-   Browser QA route-mocked `/phase1/dashboard`, `/phase1/accounts`, `/phase1/invite-candidates`,
+    `/phase1/invite-candidates/stats`, `/phase1/invite-events`, `/phase1/invite-source-groups`, and
+    `/phase1/invite-target-groups`.
+-   Opened Campaign > `Kéo thành viên` and waited for invite enqueue account suggestions.
+
+Browser QA status:
+
+-   Verified `Tài khoản enqueue` references `campaign-account-options`.
+-   Verified the datalist contained `bot_1` / `bot_2` with display name, role, and status labels.
+-   Verified 0 write requests during screen open.
+-   Console errors: 0.
+-   Viewport overflow checks:
+    -   Desktop 1440x900: document scroll width `1425`, viewport width `1440`; the invite candidate table remains wider inside its intended table scroller.
+    -   Tablet 768x1024: document scroll width `753`, viewport width `768`; the invite candidate table remains wider inside its intended table scroller.
+    -   Mobile 390x844: document scroll width `375`, viewport width `390`; the invite candidate table remains wider inside its intended table scroller.
+-   Screenshots:
+    -   `docs/frontend-qa/ui-next-invite-enqueue-account-suggestions-desktop-1440.png`
+    -   `docs/frontend-qa/ui-next-invite-enqueue-account-suggestions-tablet-768.png`
+    -   `docs/frontend-qa/ui-next-invite-enqueue-account-suggestions-mobile-390.png`
+
+Commands run and results:
+
+-   `npm --prefix ui-next test -- InviteWorkbench.test.tsx -t "loads account suggestions for invite enqueue without queueing"`: failed first for missing account loading/datalist, then passed after implementation.
+-   `npm --prefix ui-next test -- InviteWorkbench.test.tsx`: passed, 6 tests.
+-   `npm --prefix ui-next test -- CampaignPage.test.tsx`: passed, 21 tests.
+-   `npm --prefix ui-next test`: passed, 32 files / 285 tests.
+-   `npm --prefix ui-next run build`: passed; existing Vite chunk-size warning remains.
+-   `bun run build`: passed.
+-   `bun run lint`: passed.
+
+Known limitations:
+
+-   Native `datalist` option rendering varies by browser, but the field remains labelled and accepts manual account IDs.
+-   Multi-account candidate generation remains textarea-based in this slice.
