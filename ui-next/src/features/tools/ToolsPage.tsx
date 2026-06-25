@@ -31,6 +31,7 @@ import type {
     PayosMcpStatus,
     PayosPaymentRecord,
     PayosPaymentsResponse,
+    ServerStatusResponse,
     ToolProbeHistoryEntry,
 } from "./toolsTypes";
 
@@ -162,6 +163,26 @@ function normalizePayosMcpStatus(value: unknown): PayosMcpStatus {
         connected: typeof value.connected === "boolean" ? value.connected : undefined,
         toolCount: typeof value.toolCount === "number" ? value.toolCount : undefined,
     };
+}
+
+function serverReadinessLabel(readiness?: ServerStatusResponse, health?: ServerStatusResponse) {
+    if (readiness) return readiness.data.ready ? "Ready" : "Not ready";
+    if (health) return health.data.ok ? "Healthy" : "Unhealthy";
+    return "Unknown";
+}
+
+function serverRuntimeLabel(health?: ServerStatusResponse, readiness?: ServerStatusResponse) {
+    const runtimeMode = readiness?.data.runtimeMode ?? health?.data.runtimeMode;
+    return runtimeMode ? `runtime ${runtimeMode}` : "runtime unknown";
+}
+
+function serverCheckRows(health?: ServerStatusResponse, readiness?: ServerStatusResponse) {
+    const checks = readiness?.data.checks ?? health?.data.checks ?? {};
+    return Object.entries(checks).map(([name, check]) => ({
+        name,
+        ok: Boolean(check?.ok),
+        message: check?.message,
+    }));
 }
 
 function normalizePayosConfig(value: unknown): PayosConfigSummary {
@@ -620,6 +641,9 @@ export function ToolsPage() {
     const [payosPayments, setPayosPayments] = useState<PayosPaymentRecord[]>([]);
     const [payosPaymentsEnabled, setPayosPaymentsEnabled] = useState<boolean | undefined>();
     const [payosPaymentsError, setPayosPaymentsError] = useState<string | undefined>();
+    const [serverHealth, setServerHealth] = useState<ServerStatusResponse | undefined>();
+    const [serverReadiness, setServerReadiness] = useState<ServerStatusResponse | undefined>();
+    const [serverStatusError, setServerStatusError] = useState<string | undefined>();
     const [selectedMethod, setSelectedMethod] = useState("getOwnId");
     const [methodSearch, setMethodSearch] = useState("");
     const [toolSearch, setToolSearch] = useState("");
@@ -673,6 +697,9 @@ export function ToolsPage() {
     const selectedMcpToolCount = selectedMcpStatus?.toolCount ?? mcpTools.length;
     const payosMcpToolCount = payosMcpStatus.toolCount ?? payosMcpTools.length;
     const mcpToolCount = selectedMcpToolCount + payosMcpToolCount;
+    const serverReady = Boolean(serverReadiness?.data.ready ?? serverHealth?.data.ok);
+    const serverStatusCode = serverReadiness?.status ?? serverHealth?.status;
+    const serverChecks = serverCheckRows(serverHealth, serverReadiness);
     const probeDatasetPreview = useMemo(
         () => (lastProbeResult ? buildDatasetRows(lastProbeResult.response) : undefined),
         [lastProbeResult],
@@ -841,17 +868,32 @@ export function ToolsPage() {
         }
     }
 
+    async function loadServerStatuses() {
+        try {
+            const [health, readiness] = await Promise.all([toolsApi.serverHealth(), toolsApi.serverReadiness()]);
+            return { health, readiness, error: undefined };
+        } catch (error) {
+            return {
+                health: undefined,
+                readiness: undefined,
+                error: errorMessage(error),
+            };
+        }
+    }
+
     async function loadToolsState() {
         setBusy("load");
         setMcpToolsError(undefined);
         setPayosMcpToolsError(undefined);
         setPayosPaymentsError(undefined);
+        setServerStatusError(undefined);
         try {
-            const [spec, nextStatus, nextMcpStatus, nextPayosMcpStatusRaw] = await Promise.all([
+            const [spec, nextStatus, nextMcpStatus, nextPayosMcpStatusRaw, nextServerStatuses] = await Promise.all([
                 toolsApi.openApi(),
                 toolsApi.methodStatus(),
                 toolsApi.mcpStatus(),
                 toolsApi.payosMcpStatus(),
+                loadServerStatuses(),
             ]);
             const nextPayosMcpStatus = normalizePayosMcpStatus(nextPayosMcpStatusRaw);
             const nextMethods = extractApiMethods(spec);
@@ -859,6 +901,9 @@ export function ToolsPage() {
             setMethodStatus(nextStatus);
             setMcpStatus(nextMcpStatus);
             setPayosMcpStatus(nextPayosMcpStatus);
+            setServerHealth(nextServerStatuses.health);
+            setServerReadiness(nextServerStatuses.readiness);
+            setServerStatusError(nextServerStatuses.error);
             setSelectedMethod((current) => (current && nextMethods.includes(current) ? current : nextMethods[0] ?? ""));
 
             const accountMcpStatus = selectedAccount ? nextMcpStatus[selectedAccount.accountId] : undefined;
@@ -1472,6 +1517,28 @@ export function ToolsPage() {
                     <Badge tone={methodIsReadOnly ? "success" : "warning"}>
                         {methodIsReadOnly ? "Read-only probe" : "Write confirmation"}
                     </Badge>
+                </div>
+                <div className="metric-card tools-server-status-card" aria-label="Server health and readiness">
+                    <span>Server readiness</span>
+                    <strong>{serverReadinessLabel(serverReadiness, serverHealth)}</strong>
+                    <small>{serverRuntimeLabel(serverHealth, serverReadiness)}</small>
+                    <Badge tone={serverReady ? "success" : serverStatusError ? "warning" : "danger"}>
+                        {serverStatusCode ? `HTTP ${serverStatusCode}` : "No status"}
+                    </Badge>
+                    {serverStatusError ? <small className="tools-server-error">{serverStatusError}</small> : null}
+                    {serverChecks.length ? (
+                        <dl className="tools-server-checks">
+                            {serverChecks.map((check) => (
+                                <div key={check.name}>
+                                    <dt>{check.name}</dt>
+                                    <dd>
+                                        <Badge tone={check.ok ? "success" : "danger"}>{check.ok ? "OK" : "Issue"}</Badge>
+                                        {check.message ? <small>{check.message}</small> : null}
+                                    </dd>
+                                </div>
+                            ))}
+                        </dl>
+                    ) : null}
                 </div>
             </section>
 

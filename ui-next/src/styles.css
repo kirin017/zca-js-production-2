@@ -3493,7 +3493,7 @@ textarea {
 
 .tools-status-grid {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
     gap: 12px;
 }
 
@@ -3521,6 +3521,54 @@ textarea {
 
 .tools-status-grid .metric-card .ui-badge {
     width: fit-content;
+}
+
+.tools-server-status-card {
+    align-content: start;
+}
+
+.tools-server-error {
+    color: var(--danger);
+    overflow-wrap: anywhere;
+}
+
+.tools-server-checks {
+    display: grid;
+    gap: 6px;
+    margin: 2px 0 0;
+}
+
+.tools-server-checks div {
+    display: grid;
+    grid-template-columns: minmax(90px, 1fr) minmax(0, auto);
+    gap: 8px;
+    align-items: center;
+    min-width: 0;
+}
+
+.tools-server-checks dt,
+.tools-server-checks dd {
+    min-width: 0;
+    margin: 0;
+}
+
+.tools-server-checks dt {
+    overflow: hidden;
+    color: var(--text);
+    font-size: 12px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.tools-server-checks dd {
+    display: inline-flex;
+    gap: 6px;
+    align-items: center;
+    justify-content: flex-end;
+}
+
+.tools-server-checks dd small {
+    overflow-wrap: anywhere;
 }
 
 .tools-layout {

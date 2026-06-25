@@ -12,6 +12,8 @@ import type {
     PayosPaymentRefreshResponse,
     PayosPaymentsResponse,
     PayosWebhookRegisterResponse,
+    ServerHealthSummary,
+    ServerStatusResponse,
 } from "./toolsTypes";
 
 const WRITE_PREFIXES = [
@@ -57,6 +59,18 @@ async function rawJson<T>(path: string): Promise<T> {
     }
 
     return json as T;
+}
+
+async function rawJsonWithStatus<T>(path: string): Promise<{ status: number; data: T }> {
+    const response = await fetch(path, { headers: { Accept: "application/json" } });
+    let json: unknown;
+    try {
+        json = await response.json();
+    } catch {
+        throw new ApiError(`Invalid JSON response from ${path}`, response.status);
+    }
+
+    return { status: response.status, data: json as T };
 }
 
 async function rawText(path: string, accept = "text/plain"): Promise<string> {
@@ -131,6 +145,8 @@ export type DeleteSharedToolDatasetResponse = {
 
 export const toolsApi = {
     openApi: () => rawJson<OpenApiSpec>("/openapi.json"),
+    serverHealth: (): Promise<ServerStatusResponse> => rawJsonWithStatus<ServerHealthSummary>("/healthz"),
+    serverReadiness: (): Promise<ServerStatusResponse> => rawJsonWithStatus<ServerHealthSummary>("/readyz"),
     methodStatus: () => apiRequest<MethodStatusMap>("/method-status"),
     saveMethodStatus: (status: MethodStatusMap) =>
         apiRequest<void>("/method-status", {

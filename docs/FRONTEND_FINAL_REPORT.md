@@ -11512,3 +11512,57 @@ Known limitations:
 
 -   Browser QA used mocked PayOS endpoints to avoid cancelling a real payment during validation.
 -   The cancel flow is intentionally manual and per-payment; bulk cancellation is not exposed.
+
+## UI-Next Server Readiness
+
+Date: 2026-06-25
+
+Summary of changes:
+
+-   Added read-only `/healthz` and `/readyz` visibility to API/Công cụ.
+-   Preserved readiness JSON even when `/readyz` returns HTTP 503 so operators can see the failing check.
+-   Added compact server check rows for runtime, HTTP status, and individual health/readiness checks.
+
+Files changed:
+
+-   `ui-next/src/features/tools/toolsTypes.ts`
+-   `ui-next/src/features/tools/toolsApi.ts`
+-   `ui-next/src/features/tools/toolsApi.test.ts`
+-   `ui-next/src/features/tools/ToolsPage.tsx`
+-   `ui-next/src/features/tools/ToolsPage.test.tsx`
+-   `ui-next/src/styles.css`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+
+Routes and states checked:
+
+-   `GET http://localhost:3324/ui-next`: 200.
+-   Active server after QA: port `3324`, PID `20468`.
+-   Opened API/Công cụ and verified the `Server health and readiness` status card.
+-   Live readiness state: `Ready`, `runtime local`, `HTTP 200`, `dataDirWritable OK`, `auditLogWritable OK`.
+
+Browser QA status:
+
+-   Desktop 1440x900: no console errors, no request failures, no write requests, no horizontal overflow.
+-   Tablet 768x1024: no console errors, no request failures, no write requests, no horizontal overflow.
+-   Mobile 390x844: no console errors, no request failures, no write requests, no horizontal overflow.
+-   Screenshots:
+    -   `docs/frontend-qa/ui-next-server-readiness-desktop-1440.png`
+    -   `docs/frontend-qa/ui-next-server-readiness-tablet-768.png`
+    -   `docs/frontend-qa/ui-next-server-readiness-mobile-390.png`
+
+Commands run and results:
+
+-   `npm --prefix ui-next test -- --run src/features/tools/toolsApi.test.ts -t "loads server health"`: failed first for
+    missing API methods, then passed after implementation.
+-   `npm --prefix ui-next test -- --run src/features/tools/ToolsPage.test.tsx -t "shows server health"`: failed first for
+    missing readiness card, then passed after implementation.
+-   `npm --prefix ui-next test -- --run src/features/tools/toolsApi.test.ts src/features/tools/ToolsPage.test.tsx`:
+    passed, 41 tests.
+-   `npm --prefix ui-next test`: passed, 36 files / 320 tests.
+-   `npm --prefix ui-next run build`: passed; existing Vite chunk-size warning remains.
+-   `bun run lint`: passed.
+-   `bun run build`: passed.
+
+Known limitations:
+
+-   This card is observational only. It does not attempt recovery when a readiness check fails.

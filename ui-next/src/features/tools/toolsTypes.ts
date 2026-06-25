@@ -11,6 +11,23 @@ export type MethodStatusMap = Record<string, MethodStatus>;
 
 export type McpStatusMap = Record<string, { connected?: boolean; toolCount?: number }>;
 
+export type ServerHealthCheck = {
+    ok?: boolean;
+    message?: string;
+};
+
+export type ServerHealthSummary = {
+    ok?: boolean;
+    ready?: boolean;
+    runtimeMode?: string;
+    checks?: Record<string, ServerHealthCheck>;
+};
+
+export type ServerStatusResponse = {
+    status: number;
+    data: ServerHealthSummary;
+};
+
 export type PayosMcpStatus = {
     connected?: boolean;
     toolCount?: number;

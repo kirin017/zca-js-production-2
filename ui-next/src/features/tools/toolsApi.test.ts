@@ -18,6 +18,10 @@ function ok(data: unknown) {
     return new Response(JSON.stringify({ ok: true, data }));
 }
 
+function raw(data: unknown, init?: ResponseInit) {
+    return new Response(JSON.stringify(data), init);
+}
+
 afterEach(() => {
     vi.restoreAllMocks();
     vi.unstubAllGlobals();
@@ -43,6 +47,42 @@ describe("toolsApi", () => {
 
         await expect(toolsApi.methodStatus()).resolves.toMatchObject({ getOwnId: { status: "ok" } });
         await expect(toolsApi.callMethod("bot1", "getOwnId", [])).resolves.toBe("111");
+    });
+
+    it("loads server health and readiness even when readiness is not ready", async () => {
+        const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+            const url = String(input);
+            if (url === "/healthz") {
+                return raw({
+                    ok: true,
+                    runtimeMode: "local",
+                    checks: {
+                        dataDirWritable: { ok: true },
+                    },
+                }, { status: 200 });
+            }
+            if (url === "/readyz") {
+                return raw({
+                    ready: false,
+                    runtimeMode: "local",
+                    checks: {
+                        dataDirWritable: { ok: true },
+                        auditLogWritable: { ok: false, message: "permission denied" },
+                    },
+                }, { status: 503 });
+            }
+            return ok({});
+        });
+        vi.stubGlobal("fetch", fetchMock);
+
+        await expect(toolsApi.serverHealth()).resolves.toMatchObject({
+            status: 200,
+            data: { ok: true, runtimeMode: "local" },
+        });
+        await expect(toolsApi.serverReadiness()).resolves.toMatchObject({
+            status: 503,
+            data: { ready: false, checks: { auditLogWritable: { ok: false } } },
+        });
     });
 
     it("saves method status after catalog probing", async () => {

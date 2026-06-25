@@ -75,6 +75,60 @@ describe("ToolsPage", () => {
         expect(await screen.findByText("zalo_get_groups")).toBeInTheDocument();
     });
 
+    it("shows server health and readiness in the tools summary without posting on render", async () => {
+        const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+            const url = String(input);
+            if (url === "/accounts") return ok([account]);
+            if (url === "/openapi.json") return raw(openApi);
+            if (url === "/method-status") return ok({ getOwnId: { status: "ok" } });
+            if (url === "/ui/mcp/status") return ok({ bot1: { connected: false, toolCount: 0 } });
+            if (url === "/ui/mcp/tools?accountId=bot1") return raw({ ok: false, error: "No tools available" }, { status: 404 });
+            if (url === "/ui/mcp/payos/status") return ok({ connected: false, toolCount: 0 });
+            if (url === "/ui/mcp/payos/tools") return raw({ ok: false, error: "PayOS MCP not connected" }, { status: 404 });
+            if (url === "/payos/config") return ok({ enabled: false });
+            if (url === "/payos/payments") return ok({ enabled: false, items: [] });
+            if (url === "/healthz") {
+                return raw({
+                    ok: true,
+                    runtimeMode: "local",
+                    checks: {
+                        dataDirWritable: { ok: true },
+                        auditLogWritable: { ok: true },
+                    },
+                });
+            }
+            if (url === "/readyz") {
+                return raw({
+                    ready: false,
+                    runtimeMode: "local",
+                    checks: {
+                        dataDirWritable: { ok: true },
+                        auditLogWritable: { ok: false, message: "permission denied" },
+                    },
+                }, { status: 503 });
+            }
+            if (init?.method && init.method !== "GET") {
+                throw new Error(`Tools readiness must stay read-only on render: ${url}`);
+            }
+            return ok([]);
+        });
+        vi.stubGlobal("fetch", fetchMock);
+
+        const user = userEvent.setup();
+        render(<App />);
+
+        await user.click(screen.getByRole("button", { name: "API/Công cụ" }));
+
+        const summary = await screen.findByLabelText("Server health and readiness");
+        expect(within(summary).getByText("Server readiness")).toBeInTheDocument();
+        expect(within(summary).getByText("Not ready")).toBeInTheDocument();
+        expect(within(summary).getByText("runtime local")).toBeInTheDocument();
+        expect(within(summary).getByText("dataDirWritable")).toBeInTheDocument();
+        expect(within(summary).getByText("auditLogWritable")).toBeInTheDocument();
+        expect(within(summary).getByText("permission denied")).toBeInTheDocument();
+        expect(fetchMock.mock.calls.some(([, init]) => init?.method && init.method !== "GET")).toBe(false);
+    });
+
     it("runs a read-only method probe and requires explicit confirmation for write methods", async () => {
         const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
             const url = String(input);
