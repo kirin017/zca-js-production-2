@@ -3662,6 +3662,7 @@ app.post("/messages/batch", async (c) => {
     const campaignId = getString(body, "campaign_id") ?? getString(body, "campaignId");
     const templateId = getString(body, "template_id") ?? getString(body, "templateId");
     const maxSameContentPerDay = positiveNumber(body.max_same_content_per_day ?? body.maxSameContentPerDay, Math.min(20, dailyLimit));
+    const autoApprove = getBoolean(body, "auto_approve", getBoolean(body, "autoApprove", true));
 
     if (body.dry_run === true || body.dryRun === true) {
         return c.json({
@@ -3708,27 +3709,30 @@ app.post("/messages/batch", async (c) => {
         }),
     );
 
-    const approvedActions = actions.map((action) =>
-        saveActionQueueItem({
-            ...action,
-            status: "approved",
-            approved_at: nowIso(),
-            updated_at: nowIso(),
-        }),
-    );
-    const executed = body.run === true
-        ? await executeActionsSequentialWithDelay(approvedActions, delayMs, jitterMs)
+    const queuedActions = autoApprove
+        ? actions.map((action) =>
+            saveActionQueueItem({
+                ...action,
+                status: "approved",
+                approved_at: nowIso(),
+                updated_at: nowIso(),
+            }),
+        )
+        : actions;
+    const executed = body.run === true && autoApprove
+        ? await executeActionsSequentialWithDelay(queuedActions, delayMs, jitterMs)
         : [];
 
     return c.json({
         ok: true,
         data: {
             requested: rawUids.length,
-            enqueued: approvedActions.length,
+            enqueued: queuedActions.length,
             source: inputUids.length ? "uids" : "group_members",
             group_id: groupId,
-            actions: approvedActions,
+            actions: queuedActions,
             executed,
+            auto_approve: autoApprove,
             rate_limit: {
                 delay_ms: delayMs,
                 jitter_ms: jitterMs,
@@ -3798,6 +3802,7 @@ app.post("/group-invites/batch", async (c) => {
     const jitterMs = resolveGroupInviteJitterMs(body.jitter_ms ?? body.jitterMs);
     const campaignId = getString(body, "campaign_id") ?? getString(body, "campaignId");
     const source = sourceGroupId && inputUids.length ? "mixed" : sourceGroupId ? "group_members" : "uids";
+    const autoApprove = getBoolean(body, "auto_approve", getBoolean(body, "autoApprove", true));
 
     if (body.dry_run === true || body.dryRun === true) {
         return c.json({
@@ -3837,28 +3842,31 @@ app.post("/group-invites/batch", async (c) => {
         }),
     );
 
-    const approvedActions = actions.map((action) =>
-        saveActionQueueItem({
-            ...action,
-            status: "approved",
-            approved_at: nowIso(),
-            updated_at: nowIso(),
-        }),
-    );
-    const executed = body.run === true
-        ? await executeActionsSequentialWithDelay(approvedActions, delayMs, jitterMs)
+    const queuedActions = autoApprove
+        ? actions.map((action) =>
+            saveActionQueueItem({
+                ...action,
+                status: "approved",
+                approved_at: nowIso(),
+                updated_at: nowIso(),
+            }),
+        )
+        : actions;
+    const executed = body.run === true && autoApprove
+        ? await executeActionsSequentialWithDelay(queuedActions, delayMs, jitterMs)
         : [];
 
     return c.json({
         ok: true,
         data: {
             requested: rawUids.length,
-            enqueued: approvedActions.length,
+            enqueued: queuedActions.length,
             source,
             target_group_id: targetGroupId,
             source_group_id: sourceGroupId,
-            actions: approvedActions,
+            actions: queuedActions,
             executed,
+            auto_approve: autoApprove,
             rate_limit: {
                 delay_ms: delayMs,
                 jitter_ms: jitterMs,
@@ -3915,6 +3923,7 @@ app.post("/friend-requests/batch", async (c) => {
     const campaignId = getString(body, "campaign_id") ?? getString(body, "campaignId");
     const templateId = getString(body, "template_id") ?? getString(body, "templateId");
     const maxSameContentPerDay = positiveNumber(body.max_same_content_per_day ?? body.maxSameContentPerDay, dailyLimit);
+    const autoApprove = getBoolean(body, "auto_approve", getBoolean(body, "autoApprove", true));
 
     if (body.dry_run === true || body.dryRun === true) {
         return c.json({
@@ -3955,27 +3964,30 @@ app.post("/friend-requests/batch", async (c) => {
         }),
     );
 
-    const approvedActions = actions.map((action) =>
-        saveActionQueueItem({
-            ...action,
-            status: "approved",
-            approved_at: nowIso(),
-            updated_at: nowIso(),
-        }),
-    );
-    const executed = body.run === true
-        ? await executeActionsSequentialWithDelay(approvedActions, delayMs, jitterMs)
+    const queuedActions = autoApprove
+        ? actions.map((action) =>
+            saveActionQueueItem({
+                ...action,
+                status: "approved",
+                approved_at: nowIso(),
+                updated_at: nowIso(),
+            }),
+        )
+        : actions;
+    const executed = body.run === true && autoApprove
+        ? await executeActionsSequentialWithDelay(queuedActions, delayMs, jitterMs)
         : [];
 
     return c.json({
         ok: true,
         data: {
             requested: rawUids.length,
-            enqueued: approvedActions.length,
+            enqueued: queuedActions.length,
             source: inputUids.length ? "uids" : "group_members",
             group_id: groupId,
-            actions: approvedActions,
+            actions: queuedActions,
             executed,
+            auto_approve: autoApprove,
             rate_limit: {
                 delay_ms: delayMs,
                 jitter_ms: jitterMs,

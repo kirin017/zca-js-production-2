@@ -499,6 +499,9 @@ describe("CampaignPage", () => {
                     campaign_id: "group_invite_june",
                     run: false,
                 });
+                if (body.dry_run === false) {
+                    expect(body).toMatchObject({ auto_approve: false });
+                }
 
                 if (body.dry_run) {
                     return ok({
@@ -526,7 +529,7 @@ describe("CampaignPage", () => {
                         {
                             action_id: "act_group_invite",
                             type: "invite_group",
-                            status: "approved",
+                            status: "queued",
                             account_id: "bot_1",
                             campaign_id: "group_invite_june",
                             target_type: "user",
@@ -547,7 +550,7 @@ describe("CampaignPage", () => {
                     {
                         action_id: "act_group_invite",
                         type: "invite_group",
-                        status: "approved",
+                        status: "queued",
                         account_id: "bot_1",
                         campaign_id: "group_invite_june",
                         target_type: "user",
@@ -585,13 +588,13 @@ describe("CampaignPage", () => {
         await user.click(screen.getByRole("button", { name: "Xem thử mời nhóm" }));
         expect(await screen.findByText(/Xem thử OK: chọn 2\/3 UID/i)).toBeInTheDocument();
         await user.click(screen.getByRole("button", { name: "Tạo queue mời nhóm" }));
-        expect(await screen.findByText(/Đã tạo 2 action invite_group approved/i)).toBeInTheDocument();
+        expect(await screen.findByText(/Đã tạo 2 action invite_group queued/i)).toBeInTheDocument();
         await user.click(screen.getByRole("button", { name: /Mở hàng đợi invite_group/i }));
 
         expect(await screen.findByRole("heading", { name: "Hàng đợi/Kiểm lỗi" })).toBeInTheDocument();
         expect(screen.getByLabelText(/Campaign ID/i)).toHaveValue("group_invite_june");
         expect(screen.getByLabelText(/Lọc loại/i)).toHaveValue("invite_group");
-        expect(screen.getByLabelText(/Lọc trạng thái/i)).toHaveValue("approved");
+        expect(screen.getByLabelText(/Lọc trạng thái/i)).toHaveValue("queued");
         await waitFor(() => {
             expect(screen.getByText("act_group_invite")).toBeInTheDocument();
         });
@@ -625,6 +628,9 @@ describe("CampaignPage", () => {
                     message: "Xin chào, mình muốn kết bạn.",
                     run: false,
                 });
+                if (body.dry_run === false) {
+                    expect(body).toMatchObject({ auto_approve: false });
+                }
 
                 if (body.dry_run) {
                     return ok({
@@ -653,7 +659,7 @@ describe("CampaignPage", () => {
                         {
                             action_id: "act_friend",
                             type: "send_friend_request",
-                            status: "approved",
+                            status: "queued",
                             account_id: "bot_1",
                             campaign_id: "friend_june",
                             target_type: "user",
@@ -674,7 +680,7 @@ describe("CampaignPage", () => {
                     {
                         action_id: "act_friend",
                         type: "send_friend_request",
-                        status: "approved",
+                        status: "queued",
                         account_id: "bot_1",
                         campaign_id: "friend_june",
                         target_type: "user",
@@ -715,13 +721,13 @@ describe("CampaignPage", () => {
         await user.click(screen.getByRole("button", { name: "Xem thử kết bạn" }));
         expect(await screen.findByText(/Xem thử OK: chọn 2\/3 UID/i)).toBeInTheDocument();
         await user.click(screen.getByRole("button", { name: "Tạo queue kết bạn" }));
-        expect(await screen.findByText(/Đã tạo 2 action send_friend_request approved/i)).toBeInTheDocument();
+        expect(await screen.findByText(/Đã tạo 2 action send_friend_request queued/i)).toBeInTheDocument();
         await user.click(screen.getByRole("button", { name: /Mở hàng đợi kết bạn/i }));
 
         expect(await screen.findByRole("heading", { name: "Hàng đợi/Kiểm lỗi" })).toBeInTheDocument();
         expect(screen.getByLabelText(/Campaign ID/i)).toHaveValue("friend_june");
         expect(screen.getByLabelText(/Lọc loại/i)).toHaveValue("send_friend_request");
-        expect(screen.getByLabelText(/Lọc trạng thái/i)).toHaveValue("approved");
+        expect(screen.getByLabelText(/Lọc trạng thái/i)).toHaveValue("queued");
         await waitFor(() => {
             expect(screen.getByText("act_friend")).toBeInTheDocument();
         });

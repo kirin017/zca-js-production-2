@@ -249,6 +249,9 @@ describe("MessageWorkbench", () => {
                         run: false,
                     }),
                 );
+                if (body.dry_run === false) {
+                    expect(body).toEqual(expect.objectContaining({ auto_approve: false }));
+                }
                 if (body.dry_run === true) {
                     return ok({
                         mode: "dry_run",
@@ -281,14 +284,14 @@ describe("MessageWorkbench", () => {
                         {
                             action_id: "act_quick_1",
                             type: "send_message",
-                            status: "approved",
+                            status: "queued",
                             campaign_id: "quick_june",
                             target_id: "uid_1",
                         },
                         {
                             action_id: "act_quick_2",
                             type: "send_message",
-                            status: "approved",
+                            status: "queued",
                             campaign_id: "quick_june",
                             target_id: "uid_2",
                         },
@@ -337,18 +340,18 @@ describe("MessageWorkbench", () => {
         expect(screen.getByText("Xin chào An")).toBeInTheDocument();
         expect(bodies[0]).toEqual(expect.objectContaining({ dry_run: true, run: false }));
 
-        await user.click(screen.getByRole("button", { name: "Tạo approved quick queue" }));
+        await user.click(screen.getByRole("button", { name: "Tạo queued quick queue" }));
 
-        expect(await screen.findByText("Đã tạo 2 action send_message approved.")).toBeInTheDocument();
-        expect(bodies[1]).toEqual(expect.objectContaining({ dry_run: false, run: false }));
+        expect(await screen.findByText("Đã tạo 2 action send_message queued.")).toBeInTheDocument();
+        expect(bodies[1]).toEqual(expect.objectContaining({ dry_run: false, run: false, auto_approve: false }));
         expect(bodies).toHaveLength(2);
         expect(fetchMock.mock.calls.some(([input]) => String(input).includes("/run-next"))).toBe(false);
 
-        await user.click(screen.getByRole("button", { name: "Mở approved quick queue" }));
+        await user.click(screen.getByRole("button", { name: "Mở queued quick queue" }));
         expect(openQueueReview).toHaveBeenCalledWith({
             campaignId: "quick_june",
             type: "send_message",
-            status: "approved",
+            status: "queued",
         });
     });
 

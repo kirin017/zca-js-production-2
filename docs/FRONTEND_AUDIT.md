@@ -2938,3 +2938,30 @@ Proposed fix:
 4. After creation, prepend the action to the visible queue and open its JSON detail for review.
 5. Reuse the existing Queue editor grid, badge, button, and JSON textarea patterns so the responsive layout remains
    consistent.
+
+## UI-Next Safe Batch Queue Addendum
+
+Date: 2026-06-25
+
+Requested scope: continue making `ui-next` safe enough for marketing/ops to use without falling back to legacy batch
+screens.
+
+Files inspected:
+
+-   `ui-next/src/features/campaigns/workbenches/MessageWorkbench.tsx`
+-   `ui-next/src/features/campaigns/workbenches/GroupInviteWorkbench.tsx`
+-   `ui-next/src/features/campaigns/workbenches/FriendRequestWorkbench.tsx`
+-   `server/src/routes/zalo-phase1.ts`
+
+Current UI problem:
+
+1. Quick direct-message, group-invite, and friend-request batch flows created `approved` actions by default.
+   Severity: high. This skips the explicit review state even though the new UI direction is safe queue review before
+   execution.
+
+Proposed fix:
+
+1. Keep backend legacy-compatible: missing `auto_approve` still behaves as before.
+2. Make `ui-next` send `auto_approve:false` for non-dry-run safe batch creation.
+3. Keep created actions in `queued`, show queued copy, and open Queue review filtered to `queued`.
+4. Keep all execution behind existing Queue approval/run controls.

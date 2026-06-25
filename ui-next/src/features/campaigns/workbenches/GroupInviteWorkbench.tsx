@@ -33,9 +33,10 @@ function resultSummary(result: GroupInviteBatchResult, dryRun: boolean) {
     const requested = metric(result.requested);
     const selected = metric(result.selected ?? result.enqueued);
     const rate = result.rate_limit ?? {};
+    const status = result.actions?.find((action) => action.status)?.status || "queued";
     const base = dryRun
         ? `Xem thử OK: chọn ${selected}/${requested} UID.`
-        : `Đã tạo ${selected} action invite_group approved.`;
+        : `Đã tạo ${selected} action invite_group ${status}.`;
     return [
         base,
         `Nguồn ${result.source || "uids"} · nhóm đích ${result.target_group_id || "chưa có"}`,
@@ -49,7 +50,7 @@ function queueFiltersFromResult(result: GroupInviteBatchResult, campaignId: stri
     return {
         campaignId: action.campaign_id || campaignId,
         type: "invite_group",
-        status: action.status || "approved",
+        status: action.status || "queued",
     };
 }
 
@@ -95,6 +96,7 @@ export function GroupInviteWorkbench({ onOpenQueueReview }: GroupInviteWorkbench
             campaign_id: campaignId.trim() || undefined,
             dry_run: dryRun,
             run: false,
+            ...(dryRun ? {} : { auto_approve: false }),
         };
     }
 

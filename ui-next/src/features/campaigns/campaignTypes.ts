@@ -485,6 +485,7 @@ export type GroupInviteBatchRequest = {
     campaign_id?: string;
     dry_run?: boolean;
     run?: boolean;
+    auto_approve?: boolean;
 };
 
 export type GroupInviteBatchResult = {
@@ -531,6 +532,7 @@ export type FriendRequestBatchRequest = {
     max_same_content_per_day?: number;
     dry_run?: boolean;
     run?: boolean;
+    auto_approve?: boolean;
 };
 
 export type FriendRequestBatchResult = {
@@ -846,6 +848,7 @@ export type MessageBatchRequest = {
     max_same_content_per_day?: number;
     dry_run?: boolean;
     run?: boolean;
+    auto_approve?: boolean;
 };
 
 export type MessageBatchRenderedPreview = {

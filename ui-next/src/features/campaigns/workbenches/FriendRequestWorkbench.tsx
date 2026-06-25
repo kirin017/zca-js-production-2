@@ -33,9 +33,10 @@ function resultSummary(result: FriendRequestBatchResult, dryRun: boolean) {
     const requested = metric(result.requested);
     const selected = metric(result.selected ?? result.enqueued);
     const rate = result.rate_limit ?? {};
+    const status = result.actions?.find((action) => action.status)?.status || "queued";
     const base = dryRun
         ? `Xem thử OK: chọn ${selected}/${requested} UID.`
-        : `Đã tạo ${selected} action send_friend_request approved.`;
+        : `Đã tạo ${selected} action send_friend_request ${status}.`;
 
     return [
         base,
@@ -53,7 +54,7 @@ function queueFiltersFromResult(
     return {
         campaignId: action.campaign_id || campaignId,
         type: "send_friend_request",
-        status: action.status || "approved",
+        status: action.status || "queued",
     };
 }
 
@@ -99,6 +100,7 @@ export function FriendRequestWorkbench({ onOpenQueueReview }: FriendRequestWorkb
             message: friendMessage.trim() || undefined,
             dry_run: dryRun,
             run: false,
+            ...(dryRun ? {} : { auto_approve: false }),
         };
     }
 

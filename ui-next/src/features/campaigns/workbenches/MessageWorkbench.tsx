@@ -187,6 +187,7 @@ export function MessageWorkbench({ onOpenQueueReview }: MessageWorkbenchProps) {
             max_same_content_per_day: numberValue(quickMaxSameContentPerDay),
             dry_run: dryRun,
             run: false,
+            ...(dryRun ? {} : { auto_approve: false }),
         };
     }
 
@@ -218,7 +219,7 @@ export function MessageWorkbench({ onOpenQueueReview }: MessageWorkbenchProps) {
         try {
             const nextResult = await campaignApi.messageBatch(request);
             setQuickResult(nextResult);
-            setQuickStatus(`Đã tạo ${quickBatchSelectedCount(nextResult)} action send_message approved.`);
+            setQuickStatus(`Đã tạo ${quickBatchSelectedCount(nextResult)} action send_message queued.`);
         } catch (error) {
             setQuickStatus(errorMessage(error));
         } finally {
@@ -364,7 +365,7 @@ export function MessageWorkbench({ onOpenQueueReview }: MessageWorkbenchProps) {
         onOpenQueueReview({
             ...(actionCampaignId || quickCampaignId.trim() ? { campaignId: actionCampaignId || quickCampaignId.trim() } : {}),
             type: "send_message",
-            status: "approved",
+            status: "queued",
         });
     }
 
@@ -561,14 +562,14 @@ export function MessageWorkbench({ onOpenQueueReview }: MessageWorkbenchProps) {
                             Dry-run quick batch
                         </Button>
                         <Button onClick={createQuickBatchQueue} disabled={quickBusy}>
-                            Tạo approved quick queue
+                            Tạo queued quick queue
                         </Button>
                         {onOpenQueueReview && quickResult?.actions?.length ? (
                             <Button
                                 icon={<ListChecks size={16} aria-hidden="true" />}
                                 onClick={openQuickBatchQueueReview}
                             >
-                                Mở approved quick queue
+                                Mở queued quick queue
                             </Button>
                         ) : null}
                     </div>
@@ -603,9 +604,9 @@ export function MessageWorkbench({ onOpenQueueReview }: MessageWorkbenchProps) {
                             {quickResult.actions?.length ? (
                                 <div className="message-campaign-rendered-preview">
                                     <article>
-                                        <strong>Approved queue</strong>
+                                        <strong>Queued review</strong>
                                         <p>
-                                            {quickResult.actions.length} action approved ·{" "}
+                                            {quickResult.actions.length} action queued ·{" "}
                                             {quickResult.actions.slice(0, 4).map((action) => action.action_id).join(" · ")}
                                         </p>
                                     </article>

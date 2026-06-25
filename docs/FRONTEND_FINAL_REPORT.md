@@ -9706,3 +9706,64 @@ Known limitations:
 -   Manual action creation is an ops power tool. Operators still need to know the payload shape required by each action
     type before approval.
 -   Browser QA did not execute a real Zalo action; execution remains intentionally behind Queue approval/run controls.
+
+## UI-Next Safe Batch Queue Review
+
+Date: 2026-06-25
+
+Summary of changes:
+
+-   Changed quick direct-message, group-invite, and friend-request batch creation in `ui-next` to request queued review
+    actions instead of approved actions.
+-   Added backend `auto_approve` support while preserving legacy behavior for callers that omit the flag.
+-   Queue handoff now opens review filtered to `queued`, not `approved`.
+
+Files changed:
+
+-   `ui-next/src/features/campaigns/workbenches/MessageWorkbench.tsx`
+-   `ui-next/src/features/campaigns/workbenches/GroupInviteWorkbench.tsx`
+-   `ui-next/src/features/campaigns/workbenches/FriendRequestWorkbench.tsx`
+-   `ui-next/src/features/campaigns/campaignTypes.ts`
+-   `ui-next/src/features/campaigns/workbenches/MessageWorkbench.test.tsx`
+-   `ui-next/src/features/campaigns/CampaignPage.test.tsx`
+-   `server/src/routes/zalo-phase1.ts`
+-   `docs/FRONTEND_AUDIT.md`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+
+Routes and states checked:
+
+-   `GET http://localhost:3324/ui-next`: 200.
+-   Active server: port `3324`, PID `5160`.
+-   Campaign > Nhắn tin quick batch.
+-   Campaign > Mời nhóm batch.
+-   Campaign > Kết bạn batch.
+
+Viewport coverage:
+
+-   Desktop: 1440x900, message quick batch, no horizontal overflow.
+-   Tablet: 768x1024, group invite batch, no horizontal overflow.
+-   Mobile: 390x844, friend request batch, no horizontal overflow.
+
+Browser QA status:
+
+-   Mocked non-dry-run batch requests included `auto_approve:false`.
+-   No `/approve` or `/run-next` requests were made by the safe batch flows.
+-   Console errors: 0.
+-   Screenshots:
+    -   `docs/frontend-qa/ui-next-safe-batch-message-desktop-1440.png`
+    -   `docs/frontend-qa/ui-next-safe-batch-group-invite-tablet-768.png`
+    -   `docs/frontend-qa/ui-next-safe-batch-friend-mobile-390.png`
+
+Commands run and results:
+
+-   `npm --prefix ui-next test -- MessageWorkbench.test.tsx CampaignPage.test.tsx`: failed before implementation for
+    the expected missing queued/`auto_approve` behavior, then passed after implementation.
+-   `npm --prefix ui-next test`: passed, 31 files / 273 tests.
+-   `npm --prefix ui-next run build`: passed; existing Vite chunk-size warning remains.
+-   `bun run build`: passed.
+-   `bun run lint`: passed.
+
+Known limitations:
+
+-   Backend route behavior was verified by build and UI request assertions; no credentialed Zalo send was executed.
+-   Legacy callers that omit `auto_approve` still get approved actions by design.
