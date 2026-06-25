@@ -10059,3 +10059,57 @@ Known limitations:
     the live Queue screen and confirm a run action.
 -   Native `datalist` option rendering varies by browser, but both account inputs remain fully labelled and preserve
     manual account entry.
+
+## UI-Next Queue Edit Account Suggestions
+
+Date: 2026-06-25
+
+Summary of changes:
+
+-   Extended the shared Queue account suggestions to the `Edit action account` field.
+-   Kept edit mode read-only until the operator explicitly saves; opening the edit form does not call approve, run, or
+    patch routes.
+
+Files changed:
+
+-   `ui-next/src/features/campaigns/workbenches/QueueWorkbench.tsx`
+-   `ui-next/src/features/campaigns/workbenches/QueueWorkbench.test.tsx`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+
+Routes and states checked:
+
+-   `GET http://localhost:3324/ui-next`: 200.
+-   Active server after QA: port `3324`, PID `20468`.
+-   Browser QA route-mocked `/phase1/dashboard`, `/phase1/accounts`, `/phase1/action-queue`, and
+    `/phase1/action-queue/stats`.
+
+Browser QA status:
+
+-   Opened `ui-next`, navigated to Campaign > `Hàng đợi/Kiểm lỗi`, opened `Sửa action act_queued`, and verified
+    `Edit action account` references `queue-account-options`.
+-   Verified the datalist contained `acc_1` / `acc_2` with display name, role, and status labels.
+-   Verified opening the edit form sent 0 write requests.
+-   Console errors: 0.
+-   Viewport overflow checks:
+    -   Desktop 1440x900: document scroll width `1425`, client width `1425`.
+    -   Tablet 768x1024: document scroll width `753`, client width `753`.
+    -   Mobile 390x844: document scroll width `375`, client width `375`.
+-   Screenshots:
+    -   `docs/frontend-qa/ui-next-queue-edit-account-suggestions-desktop-1440.png`
+    -   `docs/frontend-qa/ui-next-queue-edit-account-suggestions-tablet-768.png`
+    -   `docs/frontend-qa/ui-next-queue-edit-account-suggestions-mobile-390.png`
+
+Commands run and results:
+
+-   `npm --prefix ui-next test -- QueueWorkbench.test.tsx -t "edits a queued action"`: failed first for missing
+    `list="queue-account-options"`, then passed after implementation.
+-   `npm --prefix ui-next test -- QueueWorkbench.test.tsx`: passed, 10 tests.
+-   `npm --prefix ui-next test`: passed, 32 files / 280 tests.
+-   `npm --prefix ui-next run build`: passed; existing Vite chunk-size warning remains.
+-   `bun run build`: passed.
+-   `bun run lint`: passed.
+
+Known limitations:
+
+-   Browser QA did not save an edited action in this slice; the existing edit-save test still covers the PATCH payload
+    and confirms no approve/run request is sent.

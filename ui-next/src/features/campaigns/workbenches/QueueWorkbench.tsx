@@ -730,6 +730,7 @@ export function QueueWorkbench({ initialFilters = {} }: QueueWorkbenchProps) {
                             <label>
                                 Edit action account
                                 <input
+                                    list="queue-account-options"
                                     value={editDraft.account_id}
                                     onChange={(event) =>
                                         setEditDraft((current) => ({ ...current, account_id: event.target.value }))

@@ -491,6 +491,7 @@ describe("QueueWorkbench", () => {
 
         expect(await screen.findByText("act_queued")).toBeInTheDocument();
         await user.click(screen.getByRole("button", { name: "Sửa action act_queued" }));
+        expect(screen.getByLabelText("Edit action account")).toHaveAttribute("list", "queue-account-options");
         fireEvent.change(screen.getByLabelText("Edit action account"), { target: { value: "acc_2" } });
         fireEvent.change(screen.getByLabelText("Edit action campaign"), { target: { value: "camp_reviewed" } });
         fireEvent.change(screen.getByLabelText("Edit action template"), { target: { value: "tmpl_reviewed" } });
