@@ -625,6 +625,7 @@ export type ContentReviewLibraryItem = {
     source_post_excerpt?: string;
     source_sheet_row_number?: number;
     review_note?: string;
+    review_status?: "pending_review" | "approved" | "needs_changes";
     saved_at?: string;
     updated_at?: string;
 };
@@ -639,6 +640,7 @@ export type ContentReviewLibraryUpdate = Partial<
         | "target_audience_note"
         | "generated_content"
         | "review_note"
+        | "review_status"
     >
 >;
 

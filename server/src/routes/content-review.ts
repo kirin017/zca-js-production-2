@@ -39,6 +39,7 @@ const LibraryPatchSchema = z.object({
     target_audience_note: z.string().trim().optional(),
     generated_content: z.string().trim().min(1).optional(),
     review_note: z.string().trim().optional(),
+    review_status: z.enum(["pending_review", "approved", "needs_changes"]).optional(),
 });
 
 type ContentReviewRouteDeps = {
@@ -184,6 +185,7 @@ export function createContentReviewRouter(deps: Partial<ContentReviewRouteDeps> 
             source_post_excerpt: existing.source_post_excerpt,
             source_sheet_row_number: existing.source_sheet_row_number,
             review_note: patchValue(body.data, "review_note", existing.review_note),
+            review_status: patchValue(body.data, "review_status", existing.review_status),
             saved_at: existing.saved_at,
         });
 

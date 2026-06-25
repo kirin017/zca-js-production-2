@@ -303,6 +303,7 @@ describe("PostWorkbench", () => {
                     target_audience_note: "Me bim sau gio lam",
                     generated_content: "Ban MKT da sua.",
                     review_note: "Da check lan 2",
+                    review_status: "pending_review",
                 });
                 return ok({
                     content_id: "content_review_1",
@@ -313,6 +314,7 @@ describe("PostWorkbench", () => {
                     target_audience_note: "Me bim sau gio lam",
                     generated_content: "Ban MKT da sua.",
                     review_note: "Da check lan 2",
+                    review_status: "pending_review",
                     saved_at: "2026-06-23T07:00:00.000Z",
                     updated_at: "2026-06-24T08:00:00.000Z",
                 });
@@ -342,6 +344,74 @@ describe("PostWorkbench", () => {
         expect(screen.getAllByText("Da check lan 2").length).toBeGreaterThan(0);
     });
 
+    it("requires MKT approval before applying saved content to the post queue", async () => {
+        const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+            const url = String(input);
+            if (url === "/phase1/invite-source-groups") {
+                return ok([
+                    {
+                        source_group_id: "src_approved",
+                        source_group_name: "Nhom Da Duyet",
+                        source_group_link: "https://zalo.me/g/approved",
+                        source_account: "bot_1",
+                    },
+                ]);
+            }
+            if (url === "/content-review/library" && (!init || init.method === "GET")) {
+                return ok([
+                    {
+                        content_id: "content_review_1",
+                        post_date: "2026-06-25",
+                        post_time: "15:30",
+                        target_group_name: "Nhom Da Duyet",
+                        target_group_link: "https://zalo.me/g/approved",
+                        generated_content: "Noi dung cho MKT duyet.",
+                        review_status: "pending_review",
+                        saved_at: "2026-06-23T07:00:00.000Z",
+                    },
+                ]);
+            }
+            if (url === "/content-review/library/content_review_1" && init?.method === "PATCH") {
+                expect(JSON.parse(String(init.body))).toEqual({ review_status: "approved" });
+                return ok({
+                    content_id: "content_review_1",
+                    post_date: "2026-06-25",
+                    post_time: "15:30",
+                    target_group_name: "Nhom Da Duyet",
+                    target_group_link: "https://zalo.me/g/approved",
+                    generated_content: "Noi dung cho MKT duyet.",
+                    review_status: "approved",
+                    saved_at: "2026-06-23T07:00:00.000Z",
+                    updated_at: "2026-06-24T08:00:00.000Z",
+                });
+            }
+            if (url === "/phase1/action-queue") {
+                throw new Error("Post queue should not be created by applying saved content.");
+            }
+            return ok({ rows: [], counts: { generated: 0, saved: 0, skipped: 0, errors: 0 }, updates: [] });
+        });
+        vi.stubGlobal("fetch", fetchMock);
+
+        const user = userEvent.setup();
+        render(<PostWorkbench />);
+
+        await user.click(screen.getByRole("button", { name: /Load library/i }));
+        expect((await screen.findAllByText("Chờ MKT")).length).toBeGreaterThan(0);
+
+        await user.click(screen.getByRole("button", { name: "Dùng nội dung content_review_1" }));
+        expect(screen.getByText(/MKT phải duyệt content_review_1 trước khi đưa vào queue đăng\./)).toBeInTheDocument();
+        expect(screen.getByLabelText("Nội dung đăng nhóm")).toHaveValue("");
+
+        await user.click(screen.getByRole("button", { name: "Duyệt content_review_1" }));
+        expect((await screen.findAllByText("Đã duyệt")).length).toBeGreaterThan(0);
+        expect(await screen.findByText(/MKT review updated: content_review_1 -> approved\./)).toBeInTheDocument();
+
+        await user.click(screen.getByRole("button", { name: "Dùng nội dung content_review_1" }));
+        expect(screen.getByLabelText("Nội dung đăng nhóm")).toHaveValue("Noi dung cho MKT duyet.");
+        expect(screen.getByText(/Đã đưa content_review_1 vào nội dung đăng nhóm/i)).toBeInTheDocument();
+        expect(fetchMock.mock.calls.some(([url]) => String(url) === "/phase1/action-queue")).toBe(false);
+    });
+
     it("applies saved content to the group post queue composer", async () => {
         const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
             const url = String(input);
@@ -362,6 +432,7 @@ describe("PostWorkbench", () => {
                         post_time: "09:30",
                         target_group_name: "Nhom An Lanh",
                         generated_content: "Noi dung da duyet cho MKT.",
+                        review_status: "approved",
                         saved_at: "2026-06-23T07:00:00.000Z",
                     },
                 ]);
@@ -410,6 +481,7 @@ describe("PostWorkbench", () => {
                         target_group_name: "Nhom An Lanh",
                         target_group_link: "https://zalo.me/g/an-lanh",
                         generated_content: "Noi dung da duyet cho nhom an lanh.",
+                        review_status: "approved",
                         saved_at: "2026-06-23T07:00:00.000Z",
                     },
                 ]);

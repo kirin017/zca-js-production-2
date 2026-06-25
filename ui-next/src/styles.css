@@ -1809,12 +1809,12 @@ textarea {
 }
 
 .content-review-schedule-table {
-    min-width: 980px;
+    min-width: 1080px;
 }
 
 .content-review-schedule-table th:nth-child(3),
 .content-review-schedule-table td:nth-child(3) {
-    width: 38%;
+    width: 34%;
 }
 
 .invite-filter-grid,
@@ -2388,7 +2388,7 @@ textarea {
 
 .content-review-schedule-filters {
     display: grid;
-    grid-template-columns: minmax(140px, 0.6fr) minmax(220px, 1fr) auto;
+    grid-template-columns: minmax(140px, 0.55fr) minmax(160px, 0.55fr) minmax(220px, 1fr) auto;
     gap: 10px;
     align-items: end;
     margin-bottom: 10px;

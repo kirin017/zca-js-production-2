@@ -32,6 +32,14 @@ type PostWorkbenchProps = {
     onOpenQueueReview?: (filters: QueueWorkbenchFilters) => void;
 };
 
+type ContentReviewStatus = NonNullable<ContentReviewLibraryItem["review_status"]>;
+
+const contentReviewStatusOptions: Array<{ value: ContentReviewStatus; label: string }> = [
+    { value: "pending_review", label: "Chờ MKT" },
+    { value: "approved", label: "Đã duyệt" },
+    { value: "needs_changes", label: "Cần sửa" },
+];
+
 function errorMessage(error: unknown) {
     return error instanceof ApiError ? error.message : String(error);
 }
@@ -61,6 +69,20 @@ function formatSavedAt(value: string | undefined) {
     return value?.trim() || "-";
 }
 
+function contentReviewStatus(item: ContentReviewLibraryItem): ContentReviewStatus {
+    return item.review_status || "pending_review";
+}
+
+function contentReviewStatusLabel(status: ContentReviewStatus) {
+    return contentReviewStatusOptions.find((option) => option.value === status)?.label ?? status;
+}
+
+function contentReviewStatusTone(status: ContentReviewStatus) {
+    if (status === "approved") return "success";
+    if (status === "needs_changes") return "warning";
+    return "neutral";
+}
+
 function contentScheduleSearchText(item: ContentReviewLibraryItem) {
     return [
         item.content_id,
@@ -73,6 +95,8 @@ function contentScheduleSearchText(item: ContentReviewLibraryItem) {
         item.source_post_excerpt,
         item.source_sheet_row_number,
         item.review_note,
+        contentReviewStatusLabel(contentReviewStatus(item)),
+        contentReviewStatus(item),
         item.saved_at,
         item.updated_at,
     ].filter(Boolean).join(" ").toLowerCase();
@@ -364,6 +388,7 @@ export function PostWorkbench({ onOpenQueueReview }: PostWorkbenchProps) {
     const [spreadsheetId, setSpreadsheetId] = useState("");
     const [sheetName, setSheetName] = useState("Content Review");
     const [contentScheduleDate, setContentScheduleDate] = useState("");
+    const [contentScheduleStatus, setContentScheduleStatus] = useState("");
     const [contentScheduleSearch, setContentScheduleSearch] = useState("");
     const [contentReviewBusy, setContentReviewBusy] = useState<
         "generate" | "finalize" | "library" | "library-save" | undefined
@@ -383,13 +408,15 @@ export function PostWorkbench({ onOpenQueueReview }: PostWorkbenchProps) {
     );
     const filteredContentReviewSchedule = useMemo(() => {
         const date = contentScheduleDate.trim();
+        const status = contentScheduleStatus.trim();
         const search = contentScheduleSearch.trim().toLowerCase();
         return contentReviewSchedule.filter((item) => {
             if (date && item.post_date?.trim() !== date) return false;
+            if (status && contentReviewStatus(item) !== status) return false;
             if (search && !contentScheduleSearchText(item).includes(search)) return false;
             return true;
         });
-    }, [contentReviewSchedule, contentScheduleDate, contentScheduleSearch]);
+    }, [contentReviewSchedule, contentScheduleDate, contentScheduleSearch, contentScheduleStatus]);
     const editingContentItem = useMemo(
         () => contentReviewSchedule.find((item) => item.content_id === contentLibraryEditId),
         [contentLibraryEditId, contentReviewSchedule],
@@ -748,6 +775,7 @@ export function PostWorkbench({ onOpenQueueReview }: PostWorkbenchProps) {
             target_audience_note: item.target_audience_note ?? "",
             generated_content: item.generated_content ?? "",
             review_note: item.review_note ?? "",
+            review_status: contentReviewStatus(item),
         });
     }
 
@@ -768,6 +796,7 @@ export function PostWorkbench({ onOpenQueueReview }: PostWorkbenchProps) {
             target_audience_note: item.target_audience_note ?? "",
             generated_content: item.generated_content ?? "",
             review_note: item.review_note ?? "",
+            review_status: contentReviewStatus(item),
         });
     }
 
@@ -782,6 +811,7 @@ export function PostWorkbench({ onOpenQueueReview }: PostWorkbenchProps) {
             target_audience_note: contentLibraryEditDraft.target_audience_note?.trim() ?? "",
             generated_content: contentLibraryEditDraft.generated_content?.trim() ?? "",
             review_note: contentLibraryEditDraft.review_note?.trim() ?? "",
+            review_status: contentLibraryEditDraft.review_status ?? "pending_review",
         };
 
         if (!body.post_date || !body.post_time || !body.target_group_name || !body.generated_content) {
@@ -801,7 +831,25 @@ export function PostWorkbench({ onOpenQueueReview }: PostWorkbenchProps) {
         }
     }
 
+    async function updateContentReviewStatus(item: ContentReviewLibraryItem, reviewStatus: ContentReviewStatus) {
+        setContentReviewBusy("library-save");
+        try {
+            const saved = await campaignApi.updateContentReviewItem(item.content_id, { review_status: reviewStatus });
+            replaceContentLibraryItem(saved);
+            setContentReviewMessage(`MKT review updated: ${saved.content_id} -> ${reviewStatus}.`);
+        } catch (error) {
+            setContentReviewMessage(errorMessage(error));
+        } finally {
+            setContentReviewBusy(undefined);
+        }
+    }
+
     function applyContentToPostQueue(item: ContentReviewLibraryItem) {
+        if (contentReviewStatus(item) !== "approved") {
+            setPostQueueMessage(`MKT phải duyệt ${item.content_id} trước khi đưa vào queue đăng.`);
+            return;
+        }
+
         const content = item.generated_content?.trim();
         if (!content) {
             setPostQueueMessage("Nội dung đã lưu đang trống.");
@@ -1276,6 +1324,20 @@ export function PostWorkbench({ onOpenQueueReview }: PostWorkbenchProps) {
                                     />
                                 </label>
                                 <label>
+                                    Lọc trạng thái MKT
+                                    <select
+                                        value={contentScheduleStatus}
+                                        onChange={(event) => setContentScheduleStatus(event.target.value)}
+                                    >
+                                        <option value="">Tất cả trạng thái</option>
+                                        {contentReviewStatusOptions.map((option) => (
+                                            <option key={option.value} value={option.value}>
+                                                {option.label}
+                                            </option>
+                                        ))}
+                                    </select>
+                                </label>
+                                <label>
                                     Tìm lịch đăng
                                     <input
                                         value={contentScheduleSearch}
@@ -1287,9 +1349,10 @@ export function PostWorkbench({ onOpenQueueReview }: PostWorkbenchProps) {
                                     variant="ghost"
                                     onClick={() => {
                                         setContentScheduleDate("");
+                                        setContentScheduleStatus("");
                                         setContentScheduleSearch("");
                                     }}
-                                    disabled={!contentScheduleDate && !contentScheduleSearch}
+                                    disabled={!contentScheduleDate && !contentScheduleStatus && !contentScheduleSearch}
                                 >
                                     Xóa lọc
                                 </Button>
@@ -1378,6 +1441,24 @@ export function PostWorkbench({ onOpenQueueReview }: PostWorkbenchProps) {
                                             />
                                         </label>
                                         <label>
+                                            Saved review status
+                                            <select
+                                                value={contentLibraryEditDraft.review_status ?? "pending_review"}
+                                                onChange={(event) =>
+                                                    updateContentLibraryEditDraft(
+                                                        "review_status",
+                                                        event.target.value as ContentReviewStatus,
+                                                    )
+                                                }
+                                            >
+                                                {contentReviewStatusOptions.map((option) => (
+                                                    <option key={option.value} value={option.value}>
+                                                        {option.label}
+                                                    </option>
+                                                ))}
+                                            </select>
+                                        </label>
+                                        <label>
                                             Saved target group
                                             <input
                                                 value={contentLibraryEditDraft.target_group_name ?? ""}
@@ -1445,6 +1526,7 @@ export function PostWorkbench({ onOpenQueueReview }: PostWorkbenchProps) {
                                                 <th>Schedule</th>
                                                 <th>Group</th>
                                                 <th>Content</th>
+                                                <th>Review</th>
                                                 <th>Saved</th>
                                                 <th>Queue</th>
                                             </tr>
@@ -1479,6 +1561,36 @@ export function PostWorkbench({ onOpenQueueReview }: PostWorkbenchProps) {
                                                                 ))}
                                                             </dl>
                                                         ) : null}
+                                                    </td>
+                                                    <td>
+                                                        <div className="table-action-row">
+                                                            <Badge tone={contentReviewStatusTone(contentReviewStatus(item))}>
+                                                                {contentReviewStatusLabel(contentReviewStatus(item))}
+                                                            </Badge>
+                                                            <Button
+                                                                icon={<ListChecks size={16} />}
+                                                                onClick={() => void updateContentReviewStatus(item, "approved")}
+                                                                disabled={
+                                                                    contentReviewBusy === "library-save" ||
+                                                                    contentReviewStatus(item) === "approved"
+                                                                }
+                                                                aria-label={`Duyệt ${item.content_id}`}
+                                                            >
+                                                                Duyệt
+                                                            </Button>
+                                                            <Button
+                                                                variant="ghost"
+                                                                icon={<X size={16} />}
+                                                                onClick={() => void updateContentReviewStatus(item, "needs_changes")}
+                                                                disabled={
+                                                                    contentReviewBusy === "library-save" ||
+                                                                    contentReviewStatus(item) === "needs_changes"
+                                                                }
+                                                                aria-label={`Cần sửa ${item.content_id}`}
+                                                            >
+                                                                Cần sửa
+                                                            </Button>
+                                                        </div>
                                                     </td>
                                                     <td>{formatSavedAt(item.saved_at)}</td>
                                                     <td>

@@ -407,6 +407,7 @@ describe("campaignApi", () => {
                     post_time: "15:30",
                     generated_content: "Ban MKT da sua.",
                     review_note: "Da check lan 2",
+                    review_status: "approved",
                 });
                 return new Response(
                     JSON.stringify({
@@ -418,6 +419,7 @@ describe("campaignApi", () => {
                             target_group_name: "Nhom A",
                             generated_content: "Ban MKT da sua.",
                             review_note: "Da check lan 2",
+                            review_status: "approved",
                             saved_at: "2026-06-23T07:00:00.000Z",
                             updated_at: "2026-06-24T08:00:00.000Z",
                         },
@@ -434,10 +436,12 @@ describe("campaignApi", () => {
             post_time: "15:30",
             generated_content: "Ban MKT da sua.",
             review_note: "Da check lan 2",
+            review_status: "approved",
         });
 
         expect(saved.updated_at).toBe("2026-06-24T08:00:00.000Z");
         expect(saved.generated_content).toBe("Ban MKT da sua.");
+        expect(saved.review_status).toBe("approved");
     });
 
     it("dry-runs a message campaign without enqueueing actions", async () => {

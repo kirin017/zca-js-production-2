@@ -9767,3 +9767,62 @@ Known limitations:
 
 -   Backend route behavior was verified by build and UI request assertions; no credentialed Zalo send was executed.
 -   Legacy callers that omit `auto_approve` still get approved actions by design.
+
+
+## UI-Next MKT Saved Content Review Status
+
+Date: 2026-06-25
+
+Summary of changes:
+
+-   Added persisted `review_status` for saved MKT content with `pending_review`, `approved`, and `needs_changes`.
+-   Defaulted existing library rows to `pending_review` and saved finalized MKT-approved rows as `approved`.
+-   Added review badges, status filter, edit support, and inline `Duyệt` / `Cần sửa` actions in the posting schedule
+    review.
+-   Blocked `Dùng nội dung` until the saved draft is approved by MKT.
+
+Files changed:
+
+-   `server/src/store.ts`
+-   `server/src/routes/content-review.ts`
+-   `server/src/content-review/rewrite-service.ts`
+-   `ui-next/src/features/campaigns/campaignTypes.ts`
+-   `ui-next/src/features/campaigns/campaignApi.test.ts`
+-   `ui-next/src/features/campaigns/workbenches/PostWorkbench.tsx`
+-   `ui-next/src/features/campaigns/workbenches/PostWorkbench.test.tsx`
+-   `ui-next/src/styles.css`
+-   `docs/FRONTEND_AUDIT.md`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+
+Routes and states checked:
+
+-   `GET http://localhost:3324/ui-next`: 200.
+-   `GET http://localhost:3324/content-review/library`: restored to 0 QA items after browser validation.
+-   Active server after cleanup: port `3324`, PID `20412`.
+
+Browser QA status:
+
+-   Created one temporary local content-library item, patched it to `pending_review`, verified the UI blocked
+    `Dùng nội dung`, approved it with `Duyệt`, then verified the post composer was filled after approval.
+-   Restored `server/data/store.json` from backup and restarted the server after QA; the temporary QA item is no longer
+    present.
+-   Console errors: 0.
+-   Screenshots:
+    -   `docs/frontend-qa/ui-next-mkt-review-status-desktop-1440.png`
+    -   `docs/frontend-qa/ui-next-mkt-review-status-tablet-768.png`
+    -   `docs/frontend-qa/ui-next-mkt-review-status-mobile-390.png`
+
+Commands run and results:
+
+-   `npm --prefix ui-next test -- PostWorkbench.test.tsx campaignApi.test.ts`: failed first for the expected missing
+    MKT status UI, then passed after implementation.
+-   `npm --prefix ui-next test`: passed, 31 files / 274 tests.
+-   `npm --prefix ui-next run build`: passed; existing Vite chunk-size warning remains.
+-   `bun run build`: passed.
+-   `bun run lint`: passed.
+
+Known limitations:
+
+-   Browser QA did not create a real Zalo post queue action. The checked flow intentionally stops at filling the post
+    composer; creating the real action still requires the existing explicit queue button.
+-   Mobile uses the existing horizontally scrollable schedule table for dense review data.

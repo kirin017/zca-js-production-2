@@ -665,6 +665,7 @@ export type StoredContentReviewItem = {
     source_post_excerpt: string;
     source_sheet_row_number: number;
     review_note?: string;
+    review_status?: "pending_review" | "approved" | "needs_changes";
     saved_at: string;
     updated_at: string;
 };
@@ -778,6 +779,12 @@ function isStoredContentReviewItem(value: unknown): value is StoredContentReview
         && typeof item.updated_at === "string"
     );
 }
+
+function contentReviewStatus(value: unknown): StoredContentReviewItem["review_status"] {
+    if (value === "approved" || value === "needs_changes" || value === "pending_review") return value;
+    return "pending_review";
+}
+
 function normalizeStoreData(raw: unknown): StoreData {
     if (!raw || typeof raw !== "object") return emptyStoreData();
     const data = raw as Partial<StoreData>;
@@ -809,7 +816,9 @@ function normalizeStoreData(raw: unknown): StoreData {
         inviteCandidates: Array.isArray(data.inviteCandidates) ? data.inviteCandidates : [],
         inviteEvents: Array.isArray(data.inviteEvents) ? data.inviteEvents : [],
         contentReviewItems: Array.isArray(data.contentReviewItems)
-            ? data.contentReviewItems.filter(isStoredContentReviewItem)
+            ? data.contentReviewItems
+                .filter(isStoredContentReviewItem)
+                .map((item) => ({ ...item, review_status: contentReviewStatus(item.review_status) }))
             : [],
     };
 }
@@ -1712,6 +1721,7 @@ export function saveContentReviewItem(input: SaveContentReviewItemInput): Stored
         source_post_excerpt: input.source_post_excerpt.trim(),
         source_sheet_row_number: input.source_sheet_row_number,
         review_note: cleanOptionalText(input.review_note),
+        review_status: contentReviewStatus(input.review_status),
         saved_at: input.saved_at ?? now,
         updated_at: now,
     };

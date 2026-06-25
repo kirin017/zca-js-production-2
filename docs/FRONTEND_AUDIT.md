@@ -2965,3 +2965,37 @@ Proposed fix:
 2. Make `ui-next` send `auto_approve:false` for non-dry-run safe batch creation.
 3. Keep created actions in `queued`, show queued copy, and open Queue review filtered to `queued`.
 4. Keep all execution behind existing Queue approval/run controls.
+
+
+## UI-Next MKT Saved Content Review Addendum
+
+Date: 2026-06-25
+
+Requested scope: continue the saved-content scheduling tool so the MKT team can check generated posts before the real
+posting queue is created.
+
+Files inspected:
+
+-   `ui-next/src/features/campaigns/workbenches/PostWorkbench.tsx`
+-   `ui-next/src/features/campaigns/campaignTypes.ts`
+-   `server/src/routes/content-review.ts`
+-   `server/src/content-review/rewrite-service.ts`
+-   `server/src/store.ts`
+
+Current UI problem:
+
+1. Saved generated posts had date/time and content, but no explicit MKT review state.
+   Severity: high. Operators could apply a saved draft into the post queue composer before MKT had marked it approved.
+
+2. Existing saved rows needed a safe default state.
+   Severity: medium. Old library rows must not silently become publishable when the review-status field is introduced.
+
+Proposed fix:
+
+1. Persist `review_status` with values `pending_review`, `approved`, and `needs_changes`.
+2. Default older saved content items to `pending_review` during store normalization.
+3. Mark rows saved through final MKT approval as `approved`.
+4. Add review badges, status filter, edit-field support, and inline `Duyệt` / `Cần sửa` actions to the saved-content
+   schedule review table.
+5. Block `Dùng nội dung` until the saved content is `approved`, while still allowing operators to inspect and edit the
+   draft first.

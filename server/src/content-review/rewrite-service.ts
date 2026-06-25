@@ -169,6 +169,7 @@ export async function saveApprovedContentReviewRows(input: {
                 source_post_excerpt: sourceExcerpt(row.sourcePostText),
                 source_sheet_row_number: row.rowNumber,
                 review_note: row.reviewNote,
+                review_status: "approved",
             });
             results.push({
                 rowNumber: row.rowNumber,
