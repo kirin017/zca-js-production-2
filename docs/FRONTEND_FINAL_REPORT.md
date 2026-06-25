@@ -11672,3 +11672,57 @@ Known limitations:
 
 -   Auto-load only reads the current saved-content library. Generating drafts, finalizing rows, approving content, and
     queueing group posts remain explicit operator actions.
+
+## UI-Next Group Members Shared Dataset Publish
+
+Date: 2026-06-25
+
+Summary of changes:
+
+-   Added an explicit `Lưu dataset thành viên` action in `Chiến dịch -> Nhóm` after scanned members are loaded.
+-   Published only the currently visible/filtered group-member rows to `/ui/tools/datasets` for team review in Tools.
+-   Used stable review columns: `group_id`, `zalo_uid`, `name`, `gender`, `source_id`, `stage`, `tags`, `created_at`, and
+    `updated_at`.
+-   Kept the action isolated from Zalo execution: publishing does not scan groups, join groups, enqueue actions, send
+    messages, invite users, or run queue work.
+
+Files changed:
+
+-   `ui-next/src/features/campaigns/workbenches/GroupsWorkbench.tsx`
+-   `ui-next/src/features/campaigns/workbenches/GroupsWorkbench.test.tsx`
+-   `docs/FRONTEND_AUDIT.md`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+
+Routes and states checked:
+
+-   `GET http://localhost:3324/ui-next`: loaded the Campaign workspace.
+-   Route-mocked `Chiến dịch -> Nhóm` with one scanned group and two scanned members.
+-   Loaded group members, filtered the member list to `Lan`, and published a shared review dataset.
+-   Verified the dataset POST body contained one filtered row and did not include the hidden `uid_minh` row.
+
+Browser QA status:
+
+-   Desktop 1440x900: one `POST /ui/tools/datasets`, no Phase 1 scan/queue/send writes, no console errors, no horizontal
+    overflow.
+-   Tablet 768x1024: same workflow and request audit, no console errors, no horizontal overflow.
+-   Mobile 390x844: same workflow and request audit, no console errors, no horizontal overflow.
+-   Screenshots:
+    -   `docs/frontend-qa/ui-next-group-members-dataset-desktop-1440.png`
+    -   `docs/frontend-qa/ui-next-group-members-dataset-tablet-768.png`
+    -   `docs/frontend-qa/ui-next-group-members-dataset-mobile-390.png`
+
+Commands run and results:
+
+-   `npm --prefix ui-next test -- --run src/features/campaigns/workbenches/GroupsWorkbench.test.tsx -t "publishes the filtered scanned members"`:
+    failed first because the publish button did not exist, then passed after implementation.
+-   `npm --prefix ui-next test -- --run src/features/campaigns/workbenches/GroupsWorkbench.test.tsx`: passed, 6 tests.
+-   `npm --prefix ui-next test`: passed, 36 files / 325 tests.
+-   `npm --prefix ui-next run build`: passed; existing Vite chunk-size warning remains.
+-   `bun run lint`: passed.
+-   `bun run build`: passed.
+-   `git diff --check`: passed; Git reported existing CRLF normalization warnings only.
+
+Known limitations:
+
+-   The button publishes the currently loaded client-side member rows. Operators still need to load members first, and
+    large server saves are subject to the existing `/ui/tools/datasets` row limit.

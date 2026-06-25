@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import {
+    Database,
     Download,
     ListChecks,
     MessageCircle,
@@ -9,7 +10,7 @@ import {
     UploadCloud,
     UserPlus,
 } from "lucide-react";
-import { ApiError } from "../../../shared/api/client";
+import { ApiError, apiRequest } from "../../../shared/api/client";
 import { Badge, Button, Panel, TableWrap } from "../../../shared/ui";
 import { campaignApi } from "../campaignApi";
 import type {
@@ -30,6 +31,10 @@ type GroupsWorkbenchProps = {
     onOpenMessage?: (groupId: string) => void;
     onOpenMessageUid?: (uid: string) => void;
     onOpenQueueReview?: (filters: QueueWorkbenchFilters) => void;
+};
+
+type SharedGroupMemberDataset = {
+    title: string;
 };
 
 function errorMessage(error: unknown) {
@@ -124,6 +129,24 @@ type GroupCandidateInspectResultShape = {
 
 function accountOptionLabel(account: Phase1Account) {
     return [account.display_name, account.account_id, account.role, account.status].filter(Boolean).join(" - ");
+}
+
+function groupMemberDatasetTitle(groupId: string) {
+    return `Thành viên nhóm chiến dịch${groupId ? ` · ${groupId}` : ""}`;
+}
+
+function groupMemberDatasetRows(members: GroupMember[]) {
+    return members.map((member) => ({
+        group_id: member.group_id || "",
+        zalo_uid: member.zalo_uid || "",
+        name: member.name || "",
+        gender: member.gender || "unknown",
+        source_id: member.source_id || "",
+        stage: member.stage || "",
+        tags: Array.isArray(member.tags) ? member.tags.join("|") : "",
+        created_at: member.created_at || "",
+        updated_at: member.updated_at || "",
+    }));
 }
 
 export function GroupsWorkbench({
@@ -457,6 +480,45 @@ export function GroupsWorkbench({
             setMemberMessage(`Đã tải ${metric(nextMembers.length)} thành viên.`);
         } catch (error) {
             setStageMessage(errorMessage(error));
+        } finally {
+            setBusy(false);
+        }
+    }
+
+    async function publishVisibleMembersDataset() {
+        if (!visibleMembers.length) {
+            setMemberMessage("Không có thành viên đang hiển thị để lưu dataset.");
+            return;
+        }
+
+        setBusy(true);
+        try {
+            const title = groupMemberDatasetTitle(memberGroupId.trim());
+            const saved = await apiRequest<SharedGroupMemberDataset>("/ui/tools/datasets", {
+                method: "POST",
+                body: {
+                    accountId: accountId.trim(),
+                    accountLabel: accountId.trim() || "Phase 1",
+                    method: "phase1_group_members",
+                    title,
+                    createdAt: new Date().toISOString(),
+                    columns: [
+                        "group_id",
+                        "zalo_uid",
+                        "name",
+                        "gender",
+                        "source_id",
+                        "stage",
+                        "tags",
+                        "created_at",
+                        "updated_at",
+                    ],
+                    rows: groupMemberDatasetRows(visibleMembers),
+                },
+            });
+            setMemberMessage(`Đã lưu dataset review: ${saved.title || title}.`);
+        } catch (error) {
+            setMemberMessage(`Lưu dataset lỗi: ${errorMessage(error)}`);
         } finally {
             setBusy(false);
         }
@@ -831,6 +893,13 @@ export function GroupsWorkbench({
                             </span>
                             <span>Tải CSV thành viên</span>
                         </a>
+                        <Button
+                            icon={<Database size={16} />}
+                            onClick={() => void publishVisibleMembersDataset()}
+                            disabled={busy || !visibleMembers.length}
+                        >
+                            Lưu dataset thành viên
+                        </Button>
                         <Badge tone="neutral">{memberMessage}</Badge>
                         <Badge tone={visibleMembers.length ? "info" : "neutral"}>
                             Hiển thị {visibleMembers.length} thành viên

@@ -174,6 +174,120 @@ describe("GroupsWorkbench", () => {
         expect(csv).toContain("https://zalo.me/g/abc,group_abc,Nhóm A,480,8,inspected,source_group");
     });
 
+    it("publishes the filtered scanned members as a shared review dataset without running group actions", async () => {
+        const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+            const url = String(input);
+            if (url === "/phase1/group-candidates") {
+                return ok([
+                    {
+                        group_link: "https://zalo.me/g/abc",
+                        group_id: "group_abc",
+                        name: "Nhóm A",
+                        member_count: 480,
+                        status: "inspected",
+                    },
+                ]);
+            }
+            if (url === "/phase1/group-candidates/progress") return ok({ total_groups: 1, member_rows: 2 });
+            if (url === "/phase1/group-members?group_id=group_abc") {
+                return ok([
+                    {
+                        group_id: "group_abc",
+                        zalo_uid: "uid_lan",
+                        name: "Lan",
+                        gender: "female",
+                        source_id: "source_group",
+                        stage: "engaged",
+                        tags: ["mom", "priority"],
+                        created_at: "2026-06-24T01:00:00.000Z",
+                        updated_at: "2026-06-25T01:00:00.000Z",
+                    },
+                    {
+                        group_id: "group_abc",
+                        zalo_uid: "uid_minh",
+                        name: "Minh",
+                        gender: "male",
+                        source_id: "source_group",
+                        stage: "new_lead",
+                    },
+                ]);
+            }
+            if (url === "/ui/tools/datasets" && init?.method === "POST") {
+                const body = JSON.parse(String(init.body));
+                expect(body).toMatchObject({
+                    accountId: "",
+                    accountLabel: "Phase 1",
+                    method: "phase1_group_members",
+                    title: "Thành viên nhóm chiến dịch · group_abc",
+                    columns: [
+                        "group_id",
+                        "zalo_uid",
+                        "name",
+                        "gender",
+                        "source_id",
+                        "stage",
+                        "tags",
+                        "created_at",
+                        "updated_at",
+                    ],
+                });
+                expect(body.rows).toEqual([
+                    {
+                        group_id: "group_abc",
+                        zalo_uid: "uid_lan",
+                        name: "Lan",
+                        gender: "female",
+                        source_id: "source_group",
+                        stage: "engaged",
+                        tags: "mom|priority",
+                        created_at: "2026-06-24T01:00:00.000Z",
+                        updated_at: "2026-06-25T01:00:00.000Z",
+                    },
+                ]);
+                return ok({
+                    ...body,
+                    id: "shared_dataset_1",
+                    publishedAt: "2026-06-25T02:00:00.000Z",
+                });
+            }
+            if (
+                url.includes("/scan-members") ||
+                url.includes("/action-queue") ||
+                url.includes("/messages/batch") ||
+                url.includes("/group-invites/batch") ||
+                url.includes("/friend-requests/batch")
+            ) {
+                throw new Error(`Publishing members must not run group actions: ${url}`);
+            }
+            if (init?.method && init.method !== "GET") {
+                throw new Error(`Unexpected mutation while publishing members: ${url}`);
+            }
+            return ok([]);
+        });
+        vi.stubGlobal("fetch", fetchMock);
+
+        render(<GroupsWorkbench />);
+
+        await waitFor(() => {
+            expect(screen.getByLabelText("Nhóm đã quét")).toHaveValue("group_abc");
+        });
+        fireEvent.click(screen.getByRole("button", { name: "Tải thành viên" }));
+        expect(await screen.findByText("uid_lan")).toBeInTheDocument();
+        expect(await screen.findByText("uid_minh")).toBeInTheDocument();
+
+        fireEvent.change(screen.getByLabelText("Tìm thành viên"), { target: { value: "Lan" } });
+        fireEvent.click(screen.getByRole("button", { name: "Lưu dataset thành viên" }));
+
+        expect(await screen.findByText("Đã lưu dataset review: Thành viên nhóm chiến dịch · group_abc.")).toBeInTheDocument();
+        expect(
+            fetchMock.mock.calls.some(
+                ([url, init]) => String(url) === "/ui/tools/datasets" && init?.method === "POST",
+            ),
+        ).toBe(true);
+        expect(fetchMock.mock.calls.some(([url]) => String(url).includes("/scan-members"))).toBe(false);
+        expect(fetchMock.mock.calls.some(([url]) => String(url).includes("/action-queue"))).toBe(false);
+    });
+
     it("prefills and submits a customer stage update from a scanned group member row", async () => {
         const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
             const url = String(input);

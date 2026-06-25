@@ -3,6 +3,26 @@
 This file satisfies the local frontend audit skill requirement. Current guidance is kept in this file and
 `docs/DESIGN_SYSTEM_NOTES.md`; superseded frontend reports were moved to `docs/archive/legacy-reports/`.
 
+## UI Next Group Members Shared Dataset Addendum
+
+Date: 2026-06-25
+
+Requested scope: continue integrating legacy Phase 1 group operations into `/ui-next` by replacing the old `Lưu CSV` group-member action with a shared review dataset publish action.
+
+Current state:
+
+-   Legacy `/ui` could save scanned group members from the Nhóm workbench into the Data tab for review after loading or filtering members.
+-   `/ui-next` can download the backend `/phase1/group-members.csv` export and Tools already has shared review datasets backed by `/ui/tools/datasets`.
+-   Operators still have to switch to Tools and reload CSV manually if they want the currently reviewed scanned-member list available for team review.
+-   Publishing must not scan groups, join groups, enqueue actions, send messages, or run action queue work.
+
+Implementation direction:
+
+-   Add an explicit `Lưu dataset thành viên` button in `GroupsWorkbench` beside the scanned-member CSV controls.
+-   Publish only the currently loaded and filtered member rows to `/ui/tools/datasets` with stable columns for group, UID, name, gender, source, stage, tags, and timestamps.
+-   Disable publish when no member rows are loaded and show the shared dataset title after success.
+-   Verify tests and browser QA fail on accidental scan/enqueue/run/send requests during dataset publish.
+
 
 ## UI Next Message Campaign Run-Next Addendum
 
