@@ -1,5 +1,13 @@
 import { ApiError, apiRequest } from "../../shared/api/client";
-import type { McpConnectResponse, McpStatusMap, McpTool, MethodStatusMap, OpenApiSpec } from "./toolsTypes";
+import type {
+    McpConnectResponse,
+    McpStatusMap,
+    McpTool,
+    MethodStatusMap,
+    OpenApiSpec,
+    PayosMcpConnectResponse,
+    PayosMcpStatus,
+} from "./toolsTypes";
 
 const WRITE_PREFIXES = [
     "send",
@@ -117,6 +125,16 @@ export const toolsApi = {
         }),
     disconnectMcp: (accountId: string) =>
         apiRequest<void>(`/ui/mcp/disconnect/${encodeURIComponent(accountId)}`, {
+            method: "DELETE",
+        }),
+    payosMcpStatus: () => apiRequest<PayosMcpStatus>("/ui/mcp/payos/status"),
+    payosMcpTools: () => rawJson<McpTool[]>("/ui/mcp/payos/tools"),
+    connectPayosMcp: () =>
+        apiRequest<PayosMcpConnectResponse>("/ui/mcp/payos/connect", {
+            method: "POST",
+        }),
+    disconnectPayosMcp: () =>
+        apiRequest<void>("/ui/mcp/payos/disconnect", {
             method: "DELETE",
         }),
     callMethod: (accountId: string, method: string, args: unknown[]) =>

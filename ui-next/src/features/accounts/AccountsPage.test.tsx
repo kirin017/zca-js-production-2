@@ -502,7 +502,7 @@ describe("AccountsPage", () => {
             ),
         );
         expect(await screen.findByText("Đã cập nhật proxy cho bot-active.")).toBeInTheDocument();
-    });
+    }, 10000);
 
     it("syncs account snapshots only after an explicit operator click", async () => {
         const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {

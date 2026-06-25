@@ -11,6 +11,11 @@ export type MethodStatusMap = Record<string, MethodStatus>;
 
 export type McpStatusMap = Record<string, { connected?: boolean; toolCount?: number }>;
 
+export type PayosMcpStatus = {
+    connected?: boolean;
+    toolCount?: number;
+};
+
 export type McpTool = {
     type: "function";
     function: {
@@ -22,6 +27,10 @@ export type McpTool = {
 
 export type McpConnectResponse = {
     accountId: string;
+    toolCount: number;
+};
+
+export type PayosMcpConnectResponse = {
     toolCount: number;
 };
 

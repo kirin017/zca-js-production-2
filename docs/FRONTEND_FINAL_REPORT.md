@@ -11065,3 +11065,71 @@ Known limitations:
 
 -   Browser QA mocked the CRM write calls to avoid mutating local campaign data or external CRM state. Live external
     ZaloCRM sync still depends on the server environment variables documented by `/phase1/zalo-crm/config`.
+
+
+## UI-Next PayOS MCP Tools
+
+Date: 2026-06-25
+
+Summary of changes:
+
+-   Added PayOS MCP status, tools, connect, and disconnect API helpers to the UI-next Tools module.
+-   Added a global PayOS MCP control card to the API/Tools screen beside the account-scoped Zalo MCP controls.
+-   Kept PayOS side-effect safe: opening the page only reads PayOS status/tools; connect and disconnect happen only after
+    explicit operator clicks.
+-   Kept Zalo MCP and PayOS MCP actions isolated so PayOS clicks do not call account-scoped Zalo MCP endpoints.
+
+Files changed:
+
+-   `ui-next/src/features/tools/toolsTypes.ts`
+-   `ui-next/src/features/tools/toolsApi.ts`
+-   `ui-next/src/features/tools/toolsApi.test.ts`
+-   `ui-next/src/features/tools/ToolsPage.tsx`
+-   `ui-next/src/features/tools/ToolsPage.test.tsx`
+-   `ui-next/src/features/accounts/AccountsPage.test.tsx`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+-   `docs/frontend-qa/ui-next-payos-mcp-desktop-1440.png`
+-   `docs/frontend-qa/ui-next-payos-mcp-tablet-768.png`
+-   `docs/frontend-qa/ui-next-payos-mcp-mobile-390.png`
+
+Routes and states checked:
+
+-   `GET http://localhost:3324/ui-next`: 200.
+-   Active server after QA: port `3324`, PID `20468`.
+-   Browser QA route-mocked `/accounts`, `/openapi.json`, `/method-status`, `/ui/mcp/status`,
+    `/ui/mcp/tools?accountId=bot1`, `/ui/mcp/payos/status`, `/ui/mcp/payos/tools`,
+    `/ui/mcp/payos/connect`, and `/ui/mcp/payos/disconnect`.
+
+Browser QA status:
+
+-   Playwright MCP was unavailable with `Transport closed`; Chrome DevTools Protocol fallback was used.
+-   Desktop 1440x900, tablet 768x1024, and mobile 390x844 rendered the API/Tools screen without console errors or
+    page-level horizontal overflow.
+-   Verified initial PayOS page load made 0 POST/DELETE side effects and only read PayOS status.
+-   Verified clicking `Connect PayOS MCP` showed `payos_create_payment_link`.
+-   Verified clicking `Disconnect PayOS MCP` returned the PayOS card to the disconnected state.
+-   Verified exactly 2 PayOS side effects after the explicit connect/disconnect clicks.
+-   Screenshots:
+    -   `docs/frontend-qa/ui-next-payos-mcp-desktop-1440.png`
+    -   `docs/frontend-qa/ui-next-payos-mcp-tablet-768.png`
+    -   `docs/frontend-qa/ui-next-payos-mcp-mobile-390.png`
+
+Commands run and results:
+
+-   `npm --prefix ui-next test -- --run src/features/tools/toolsApi.test.ts -t "PayOS MCP"`: failed first because
+    `toolsApi.payosMcpStatus` did not exist, then passed after implementation.
+-   `npm --prefix ui-next test -- --run src/features/tools/ToolsPage.test.tsx -t "PayOS MCP"`: failed first because
+    `PayOS MCP` was not rendered, then passed after implementation.
+-   `npm --prefix ui-next test -- --run src/features/tools/toolsApi.test.ts src/features/tools/ToolsPage.test.tsx`:
+    passed, 27 tests.
+-   `node .codex-run/qa-ui-next-payos-mcp.mjs`: passed, saved 3 screenshots.
+-   `npm --prefix ui-next run build`: passed; existing Vite chunk-size warning remains.
+-   `bun run build`: passed.
+-   `npm --prefix ui-next test`: initially exposed an unrelated full-suite timeout in
+    `AccountsPage.test.tsx`; after increasing only that test timeout, passed, 36 files / 306 tests.
+-   `bun run lint`: passed.
+
+Known limitations:
+
+-   Browser QA route-mocked PayOS MCP responses and did not connect to a real PayOS MCP server.
+-   PayOS tools are listed and connectable from Tools, but this slice does not add a PayOS tool invocation form.

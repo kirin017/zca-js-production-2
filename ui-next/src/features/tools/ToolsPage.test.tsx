@@ -756,4 +756,68 @@ describe("ToolsPage", () => {
         expect(await screen.findByText(/MCP tools unavailable/i)).toBeInTheDocument();
         expect(fetchMock.mock.calls.some(([url]) => String(url) === "/ui/mcp/disconnect/bot1")).toBe(true);
     });
+
+    it("connects and disconnects PayOS MCP globally without touching Zalo MCP", async () => {
+        let payosConnected = false;
+        const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+            const url = String(input);
+            if (url === "/accounts") return ok([account]);
+            if (url === "/openapi.json") return raw(openApi);
+            if (url === "/method-status") return ok({ getOwnId: { status: "ok" } });
+            if (url === "/ui/mcp/status") return ok({ bot1: { connected: false, toolCount: 0 } });
+            if (url === "/ui/mcp/tools?accountId=bot1") {
+                return raw({ ok: false, error: "No tools available" }, { status: 404 });
+            }
+            if (url === "/ui/mcp/payos/status") {
+                return ok({ connected: payosConnected, toolCount: payosConnected ? 1 : 0 });
+            }
+            if (url === "/ui/mcp/payos/tools") {
+                if (!payosConnected) {
+                    return raw({ ok: false, error: "PayOS MCP not connected" }, { status: 404 });
+                }
+                return raw([
+                    {
+                        type: "function",
+                        function: {
+                            name: "payos_create_payment_link",
+                            description: "Create a PayOS payment link",
+                            parameters: { type: "object" },
+                        },
+                    },
+                ]);
+            }
+            if (url === "/ui/mcp/payos/connect" && init?.method === "POST") {
+                payosConnected = true;
+                return ok({ toolCount: 1 });
+            }
+            if (url === "/ui/mcp/payos/disconnect" && init?.method === "DELETE") {
+                payosConnected = false;
+                return ok({});
+            }
+            return ok([]);
+        });
+        vi.stubGlobal("fetch", fetchMock);
+
+        const user = userEvent.setup();
+        render(<App />);
+
+        await user.click(screen.getByRole("button", { name: "API/Công cụ" }));
+
+        expect(await screen.findByText("PayOS MCP")).toBeInTheDocument();
+        expect((await screen.findAllByText(/PayOS MCP is not connected/i)).length).toBeGreaterThan(0);
+        expect(fetchMock.mock.calls.some(([url]) => String(url) === "/ui/mcp/payos/connect")).toBe(false);
+        expect(fetchMock.mock.calls.some(([url]) => String(url) === "/ui/mcp/payos/disconnect")).toBe(false);
+
+        await user.click(await screen.findByRole("button", { name: "Connect PayOS MCP" }));
+
+        expect(await screen.findByText("payos_create_payment_link")).toBeInTheDocument();
+        expect(fetchMock.mock.calls.some(([url]) => String(url) === "/ui/mcp/payos/connect")).toBe(true);
+        expect(fetchMock.mock.calls.some(([url]) => String(url) === "/ui/mcp/connect")).toBe(false);
+
+        await user.click(await screen.findByRole("button", { name: "Disconnect PayOS MCP" }));
+
+        expect((await screen.findAllByText(/PayOS MCP is not connected/i)).length).toBeGreaterThan(0);
+        expect(fetchMock.mock.calls.some(([url]) => String(url) === "/ui/mcp/payos/disconnect")).toBe(true);
+        expect(fetchMock.mock.calls.some(([url]) => String(url) === "/ui/mcp/disconnect/bot1")).toBe(false);
+    });
 });

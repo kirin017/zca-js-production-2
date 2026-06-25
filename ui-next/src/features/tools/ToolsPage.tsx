@@ -22,7 +22,7 @@ import { Badge, Button, Panel } from "../../shared/ui";
 import { useAccountContext } from "../accounts/AccountContext";
 import { extractApiMethods, isReadOnlyMethod, toolsApi } from "./toolsApi";
 import type { SharedToolDataset } from "./toolsApi";
-import type { McpStatusMap, McpTool, MethodStatusMap, ToolProbeHistoryEntry } from "./toolsTypes";
+import type { McpStatusMap, McpTool, MethodStatusMap, PayosMcpStatus, ToolProbeHistoryEntry } from "./toolsTypes";
 
 const TOOLS_HISTORY_KEY = "zca_ui_next_tools_history_v1";
 const TOOLS_HISTORY_LIMIT = 50;
@@ -118,6 +118,14 @@ function safeJson(value: unknown) {
 
 function isRecord(value: unknown): value is Record<string, unknown> {
     return Boolean(value) && typeof value === "object" && !Array.isArray(value);
+}
+
+function normalizePayosMcpStatus(value: unknown): PayosMcpStatus {
+    if (!isRecord(value)) return {};
+    return {
+        connected: typeof value.connected === "boolean" ? value.connected : undefined,
+        toolCount: typeof value.toolCount === "number" ? value.toolCount : undefined,
+    };
 }
 
 function normalizeDatasetCell(value: unknown): ToolDatasetCell {
@@ -431,8 +439,11 @@ export function ToolsPage() {
     const [methods, setMethods] = useState<string[]>([]);
     const [methodStatus, setMethodStatus] = useState<MethodStatusMap>({});
     const [mcpStatus, setMcpStatus] = useState<McpStatusMap>({});
+    const [payosMcpStatus, setPayosMcpStatus] = useState<PayosMcpStatus>({});
     const [mcpTools, setMcpTools] = useState<McpTool[]>([]);
     const [mcpToolsError, setMcpToolsError] = useState<string | undefined>();
+    const [payosMcpTools, setPayosMcpTools] = useState<McpTool[]>([]);
+    const [payosMcpToolsError, setPayosMcpToolsError] = useState<string | undefined>();
     const [selectedMethod, setSelectedMethod] = useState("getOwnId");
     const [methodSearch, setMethodSearch] = useState("");
     const [toolSearch, setToolSearch] = useState("");
@@ -445,6 +456,8 @@ export function ToolsPage() {
         | "run"
         | "mcp-connect"
         | "mcp-disconnect"
+        | "payos-mcp-connect"
+        | "payos-mcp-disconnect"
         | "publish-dataset"
         | "shared-datasets"
         | "delete-shared-dataset"
@@ -465,11 +478,14 @@ export function ToolsPage() {
 
     const selectedMcpStatus = selectedAccount ? mcpStatus[selectedAccount.accountId] : undefined;
     const selectedMcpConnected = Boolean(selectedMcpStatus?.connected);
+    const payosMcpConnected = Boolean(payosMcpStatus.connected);
     const selectedMethodStatus = methodStatus[selectedMethod];
     const statusCounts = useMemo(() => countStatuses(methods, methodStatus), [methodStatus, methods]);
     const methodIsReadOnly = isReadOnlyMethod(selectedMethod);
     const writeConfirmationValid = writeConfirmation === WRITE_CONFIRMATION_PHRASE;
-    const mcpToolCount = selectedMcpStatus?.toolCount ?? mcpTools.length;
+    const selectedMcpToolCount = selectedMcpStatus?.toolCount ?? mcpTools.length;
+    const payosMcpToolCount = payosMcpStatus.toolCount ?? payosMcpTools.length;
+    const mcpToolCount = selectedMcpToolCount + payosMcpToolCount;
     const probeDatasetPreview = useMemo(
         () => (lastProbeResult ? buildDatasetRows(lastProbeResult.response) : undefined),
         [lastProbeResult],
@@ -500,23 +516,38 @@ export function ToolsPage() {
         });
     }, [mcpTools, toolSearch]);
 
+    const filteredPayosTools = useMemo(() => {
+        const query = toolSearch.trim().toLowerCase();
+        if (!query) return payosMcpTools;
+        return payosMcpTools.filter((tool) => {
+            const name = tool.function.name.toLowerCase();
+            const description = tool.function.description?.toLowerCase() ?? "";
+            return name.includes(query) || description.includes(query);
+        });
+    }, [payosMcpTools, toolSearch]);
+
     async function loadToolsState() {
         setBusy("load");
         setMcpToolsError(undefined);
+        setPayosMcpToolsError(undefined);
         try {
-            const [spec, nextStatus, nextMcpStatus] = await Promise.all([
+            const [spec, nextStatus, nextMcpStatus, nextPayosMcpStatusRaw] = await Promise.all([
                 toolsApi.openApi(),
                 toolsApi.methodStatus(),
                 toolsApi.mcpStatus(),
+                toolsApi.payosMcpStatus(),
             ]);
+            const nextPayosMcpStatus = normalizePayosMcpStatus(nextPayosMcpStatusRaw);
             const nextMethods = extractApiMethods(spec);
             setMethods(nextMethods);
             setMethodStatus(nextStatus);
             setMcpStatus(nextMcpStatus);
+            setPayosMcpStatus(nextPayosMcpStatus);
             setSelectedMethod((current) => (current && nextMethods.includes(current) ? current : nextMethods[0] ?? ""));
 
             const accountMcpStatus = selectedAccount ? nextMcpStatus[selectedAccount.accountId] : undefined;
             const shouldLoadTools = Boolean(accountMcpStatus?.connected || (accountMcpStatus?.toolCount ?? 0) > 0);
+            const shouldLoadPayosTools = Boolean(nextPayosMcpStatus.connected || (nextPayosMcpStatus.toolCount ?? 0) > 0);
 
             if (selectedAccount && shouldLoadTools) {
                 try {
@@ -528,6 +559,18 @@ export function ToolsPage() {
             } else {
                 setMcpTools([]);
                 setMcpToolsError(selectedAccount ? "MCP is not connected for this account." : undefined);
+            }
+
+            if (shouldLoadPayosTools) {
+                try {
+                    setPayosMcpTools(await toolsApi.payosMcpTools());
+                } catch (error) {
+                    setPayosMcpTools([]);
+                    setPayosMcpToolsError(errorMessage(error));
+                }
+            } else {
+                setPayosMcpTools([]);
+                setPayosMcpToolsError("PayOS MCP is not connected.");
             }
 
             setMessage("API metadata loaded.");
@@ -662,6 +705,30 @@ export function ToolsPage() {
             await toolsApi.disconnectMcp(selectedAccount.accountId);
             await loadToolsState();
             setMessage(`Disconnected MCP for ${selectedAccount.accountId}.`);
+        } catch (error) {
+            setMessage(errorMessage(error));
+            setBusy(undefined);
+        }
+    }
+
+    async function connectPayosMcp() {
+        setBusy("payos-mcp-connect");
+        try {
+            const result = await toolsApi.connectPayosMcp();
+            await loadToolsState();
+            setMessage(`Connected PayOS MCP with ${result.toolCount} tool${result.toolCount === 1 ? "" : "s"}.`);
+        } catch (error) {
+            setMessage(errorMessage(error));
+            setBusy(undefined);
+        }
+    }
+
+    async function disconnectPayosMcp() {
+        setBusy("payos-mcp-disconnect");
+        try {
+            await toolsApi.disconnectPayosMcp();
+            await loadToolsState();
+            setMessage("Disconnected PayOS MCP.");
         } catch (error) {
             setMessage(errorMessage(error));
             setBusy(undefined);
@@ -971,6 +1038,13 @@ export function ToolsPage() {
         setMessage(`Dataset ${deletedMethod} deleted.`);
     }
 
+    const mcpPanelErrorText = [
+        mcpToolsError ? `Zalo: ${mcpToolsError}` : "",
+        payosMcpToolsError ? `PayOS: ${payosMcpToolsError}` : "",
+    ]
+        .filter(Boolean)
+        .join(" · ");
+
     return (
         <div className="tools-page">
             <header className="campaign-hero tools-hero">
@@ -990,8 +1064,8 @@ export function ToolsPage() {
                 <div className="metric-card">
                     <span>MCP readiness</span>
                     <strong>{mcpToolCount} tools</strong>
-                    <Badge tone={selectedMcpStatus?.connected ? "success" : "neutral"}>
-                        {selectedMcpStatus?.connected ? "Connected" : "Not connected"}
+                    <Badge tone={selectedMcpConnected || payosMcpConnected ? "success" : "neutral"}>
+                        {selectedMcpConnected || payosMcpConnected ? "Connected" : "Not connected"}
                     </Badge>
                 </div>
                 <div className="metric-card">
@@ -1385,32 +1459,57 @@ export function ToolsPage() {
                 <Panel
                     title="MCP tools"
                     description={
-                        mcpToolsError
-                            ? `MCP tools unavailable: ${mcpToolsError}`
-                            : `${filteredTools.length} visible tool${filteredTools.length === 1 ? "" : "s"}.`
+                        mcpPanelErrorText
+                            ? `MCP tools unavailable: ${mcpPanelErrorText}`
+                            : `${filteredTools.length + filteredPayosTools.length} visible tool${
+                                  filteredTools.length + filteredPayosTools.length === 1 ? "" : "s"
+                              }.`
                     }
                     actions={
-                        selectedMcpConnected ? (
-                            <Button
-                                variant="danger"
-                                icon={<Unplug size={16} />}
-                                onClick={disconnectSelectedMcp}
-                                disabled={!selectedAccount || busy === "mcp-disconnect" || busy === "load"}
-                                aria-label={`Disconnect MCP ${selectedAccount?.accountId ?? ""}`.trim()}
-                            >
-                                {busy === "mcp-disconnect" ? "Disconnecting MCP" : "Disconnect MCP"}
-                            </Button>
-                        ) : (
-                            <Button
-                                variant="primary"
-                                icon={<PlugZap size={16} />}
-                                onClick={connectSelectedMcp}
-                                disabled={!selectedAccount || busy === "mcp-connect" || busy === "load"}
-                                aria-label={`Connect MCP ${selectedAccount?.accountId ?? ""}`.trim()}
-                            >
-                                {busy === "mcp-connect" ? "Connecting MCP" : "Connect MCP"}
-                            </Button>
-                        )
+                        <div className="button-row tools-actions">
+                            {selectedMcpConnected ? (
+                                <Button
+                                    variant="danger"
+                                    icon={<Unplug size={16} />}
+                                    onClick={disconnectSelectedMcp}
+                                    disabled={!selectedAccount || busy === "mcp-disconnect" || busy === "load"}
+                                    aria-label={`Disconnect MCP ${selectedAccount?.accountId ?? ""}`.trim()}
+                                >
+                                    {busy === "mcp-disconnect" ? "Disconnecting MCP" : "Disconnect MCP"}
+                                </Button>
+                            ) : (
+                                <Button
+                                    variant="primary"
+                                    icon={<PlugZap size={16} />}
+                                    onClick={connectSelectedMcp}
+                                    disabled={!selectedAccount || busy === "mcp-connect" || busy === "load"}
+                                    aria-label={`Connect MCP ${selectedAccount?.accountId ?? ""}`.trim()}
+                                >
+                                    {busy === "mcp-connect" ? "Connecting MCP" : "Connect MCP"}
+                                </Button>
+                            )}
+                            {payosMcpConnected ? (
+                                <Button
+                                    variant="danger"
+                                    icon={<Unplug size={16} />}
+                                    onClick={disconnectPayosMcp}
+                                    disabled={busy === "payos-mcp-disconnect" || busy === "load"}
+                                    aria-label="Disconnect PayOS MCP"
+                                >
+                                    {busy === "payos-mcp-disconnect" ? "Disconnecting PayOS" : "Disconnect PayOS"}
+                                </Button>
+                            ) : (
+                                <Button
+                                    variant="primary"
+                                    icon={<PlugZap size={16} />}
+                                    onClick={connectPayosMcp}
+                                    disabled={busy === "payos-mcp-connect" || busy === "load"}
+                                    aria-label="Connect PayOS MCP"
+                                >
+                                    {busy === "payos-mcp-connect" ? "Connecting PayOS" : "Connect PayOS"}
+                                </Button>
+                            )}
+                        </div>
                     }
                 >
                     <div className="form-stack">
@@ -1422,6 +1521,20 @@ export function ToolsPage() {
                             </div>
                             <Badge tone={selectedMcpConnected ? "success" : "neutral"}>
                                 {selectedMcpConnected ? "Connected" : "Not connected"}
+                            </Badge>
+                        </div>
+                        <div className="tools-mcp-control-card">
+                            <div>
+                                <span>PayOS MCP</span>
+                                <strong>{payosMcpConnected ? `${payosMcpToolCount} tools` : "Not connected"}</strong>
+                                <small>
+                                    {payosMcpConnected
+                                        ? "Global payment tool connector is ready."
+                                        : (payosMcpToolsError ?? "PayOS MCP is not connected.")}
+                                </small>
+                            </div>
+                            <Badge tone={payosMcpConnected ? "success" : "neutral"}>
+                                {payosMcpConnected ? "Connected" : "Not connected"}
                             </Badge>
                         </div>
                         <label>
@@ -1447,6 +1560,27 @@ export function ToolsPage() {
                                 <div className="events-empty-state">
                                     <Wrench size={18} aria-hidden="true" />
                                     <span>{mcpToolsError ? "No MCP tools loaded." : "No MCP tools match the search."}</span>
+                                </div>
+                            )}
+                        </div>
+                        <div className="tools-mcp-list" aria-label="PayOS MCP tools">
+                            {filteredPayosTools.length ? (
+                                filteredPayosTools.map((tool) => (
+                                    <article key={tool.function.name} className="tools-mcp-card">
+                                        <header>
+                                            <Wrench size={15} aria-hidden="true" />
+                                            <strong>{tool.function.name}</strong>
+                                        </header>
+                                        <p>{tool.function.description || "No description provided."}</p>
+                                        <pre>{safeJson(tool.function.parameters ?? {})}</pre>
+                                    </article>
+                                ))
+                            ) : (
+                                <div className="events-empty-state">
+                                    <Wrench size={18} aria-hidden="true" />
+                                    <span>
+                                        {payosMcpToolsError ? "No PayOS MCP tools loaded." : "No PayOS MCP tools match the search."}
+                                    </span>
                                 </div>
                             )}
                         </div>

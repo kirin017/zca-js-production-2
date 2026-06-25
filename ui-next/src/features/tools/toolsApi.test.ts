@@ -79,6 +79,47 @@ describe("toolsApi", () => {
         );
     });
 
+    it("connects and disconnects PayOS MCP globally", async () => {
+        const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+            const url = String(input);
+            if (url === "/ui/mcp/payos/status") return ok({ connected: false, toolCount: 0 });
+            if (url === "/ui/mcp/payos/tools") {
+                return new Response(
+                    JSON.stringify([
+                        {
+                            type: "function",
+                            function: {
+                                name: "payos_create_payment_link",
+                                description: "Create a PayOS payment link",
+                                parameters: { type: "object" },
+                            },
+                        },
+                    ]),
+                );
+            }
+            if (url === "/ui/mcp/payos/connect") {
+                expect(init).toMatchObject({ method: "POST" });
+                return ok({ toolCount: 1 });
+            }
+            if (url === "/ui/mcp/payos/disconnect") {
+                expect(init).toMatchObject({ method: "DELETE" });
+                return new Response(JSON.stringify({ ok: true }));
+            }
+            return ok({});
+        });
+        vi.stubGlobal("fetch", fetchMock);
+
+        await expect(toolsApi.payosMcpStatus()).resolves.toEqual({ connected: false, toolCount: 0 });
+        await expect(toolsApi.payosMcpTools()).resolves.toMatchObject([
+            { function: { name: "payos_create_payment_link" } },
+        ]);
+        await expect(toolsApi.connectPayosMcp()).resolves.toEqual({ toolCount: 1 });
+        await expect(toolsApi.disconnectPayosMcp()).resolves.toBeUndefined();
+
+        expect(fetchMock).toHaveBeenCalledWith("/ui/mcp/payos/connect", expect.objectContaining({ method: "POST" }));
+        expect(fetchMock).toHaveBeenCalledWith("/ui/mcp/payos/disconnect", expect.objectContaining({ method: "DELETE" }));
+    });
+
     it("publishes a selected dataset to the shared server workspace", async () => {
         const dataset = {
             accountId: "phase1",
