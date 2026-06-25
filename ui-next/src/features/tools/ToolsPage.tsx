@@ -299,6 +299,80 @@ function buildDatasetCsv(dataset: ToolDataset) {
     return [header, ...rows].join("\r\n");
 }
 
+function parseCsvRows(text: string) {
+    const rows: string[][] = [];
+    let row: string[] = [];
+    let cell = "";
+    let inQuotes = false;
+
+    for (let index = 0; index < text.length; index += 1) {
+        const char = text[index];
+
+        if (inQuotes) {
+            if (char === '"') {
+                if (text[index + 1] === '"') {
+                    cell += '"';
+                    index += 1;
+                } else {
+                    inQuotes = false;
+                }
+            } else {
+                cell += char;
+            }
+            continue;
+        }
+
+        if (char === '"') {
+            inQuotes = true;
+            continue;
+        }
+        if (char === ",") {
+            row.push(cell);
+            cell = "";
+            continue;
+        }
+        if (char === "\n") {
+            row.push(cell);
+            if (row.some((value) => value.length)) rows.push(row);
+            row = [];
+            cell = "";
+            continue;
+        }
+        if (char === "\r") continue;
+
+        cell += char;
+    }
+
+    row.push(cell);
+    if (row.some((value) => value.length)) rows.push(row);
+    return rows;
+}
+
+function buildCsvDatasetRows(text: string): DatasetTableData | undefined {
+    const [header, ...bodyRows] = parseCsvRows(text);
+    if (!header?.length) return undefined;
+
+    const seenColumns = new Map<string, number>();
+    const columns = header.slice(0, TOOLS_DATASET_COLUMN_LIMIT).map((rawColumn, index) => {
+        const baseColumn = rawColumn.replace(/^\uFEFF/, "").trim() || `column_${index + 1}`;
+        const seen = seenColumns.get(baseColumn) ?? 0;
+        seenColumns.set(baseColumn, seen + 1);
+        return seen ? `${baseColumn}_${seen + 1}` : baseColumn;
+    });
+    const rows = bodyRows
+        .filter((row) => row.some((value) => value.trim()))
+        .slice(0, TOOLS_DATASET_ROW_LIMIT)
+        .map((sourceRow) =>
+            columns.reduce<ToolDatasetRow>((row, column, index) => {
+                row[column] = normalizeDatasetCell(sourceRow[index] ?? "");
+                return row;
+            }, {}),
+        );
+
+    if (!columns.length || !rows.length) return undefined;
+    return { columns, rows };
+}
+
 export function formatDatasetDownloadDate(createdAt: string, timeZone?: string) {
     const date = new Date(createdAt);
     if (Number.isNaN(date.getTime())) return createdAt.slice(0, 10) || "dataset";
@@ -505,6 +579,7 @@ export function ToolsPage() {
     const [sharedDatasetRowsDraft, setSharedDatasetRowsDraft] = useState<ToolDatasetRow[]>([]);
     const [lastProbeResult, setLastProbeResult] = useState<LastProbeResult | undefined>();
     const [loadingDatasetId, setLoadingDatasetId] = useState("");
+    const [groupMembersCsvGroupId, setGroupMembersCsvGroupId] = useState("");
 
     const selectedMcpStatus = selectedAccount ? mcpStatus[selectedAccount.accountId] : undefined;
     const selectedMcpConnected = Boolean(selectedMcpStatus?.connected);
@@ -894,6 +969,42 @@ export function ToolsPage() {
             });
             setActiveDatasetId(dataset.id);
             setMessage(`Dataset loaded from ${loader.label}.`);
+        } catch (error) {
+            setMessage(errorMessage(error));
+        } finally {
+            setLoadingDatasetId("");
+        }
+    }
+
+    async function loadGroupMembersCsvDataset() {
+        const groupId = groupMembersCsvGroupId.trim();
+        setLoadingDatasetId("groupMembersCsv");
+        try {
+            const result = await toolsApi.groupMembersCsv(groupId);
+            const table = buildCsvDatasetRows(result);
+            if (!table) {
+                setMessage("Thành viên nhóm CSV has no tabular rows.");
+                return;
+            }
+
+            const dataset: ToolDataset = {
+                id: makeDatasetId(),
+                accountId: "phase1",
+                accountLabel: "Phase 1",
+                method: "phase1_groupMembersCsv",
+                title: `Thành viên nhóm CSV${groupId ? ` · ${groupId}` : ""}`,
+                createdAt: new Date().toISOString(),
+                columns: table.columns,
+                rows: table.rows,
+            };
+
+            setDatasets((current) => {
+                const next = [dataset, ...current].slice(0, TOOLS_DATASET_LIMIT);
+                saveStoredDatasets(next);
+                return next;
+            });
+            setActiveDatasetId(dataset.id);
+            setMessage("CSV dataset loaded from Thành viên nhóm CSV.");
         } catch (error) {
             setMessage(errorMessage(error));
         } finally {
@@ -1331,6 +1442,25 @@ export function ToolsPage() {
                                             {loadingDatasetId === loader.id ? "Loading" : loader.label}
                                         </Button>
                                     ))}
+                                </div>
+                                <div className="tools-phase1-csv-loader">
+                                    <label>
+                                        CSV group ID
+                                        <input
+                                            aria-label="Group member CSV group ID"
+                                            value={groupMembersCsvGroupId}
+                                            onChange={(event) => setGroupMembersCsvGroupId(event.target.value)}
+                                            placeholder="group_id optional"
+                                        />
+                                    </label>
+                                    <Button
+                                        icon={<Download size={16} />}
+                                        onClick={() => void loadGroupMembersCsvDataset()}
+                                        disabled={loadingDatasetId === "groupMembersCsv"}
+                                        aria-label="Load group members CSV export"
+                                    >
+                                        {loadingDatasetId === "groupMembersCsv" ? "Loading CSV" : "Load CSV export"}
+                                    </Button>
                                 </div>
                             </div>
                             <div className="tools-dataset-list" aria-label="Local datasets">

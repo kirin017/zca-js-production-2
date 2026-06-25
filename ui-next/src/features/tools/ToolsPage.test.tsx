@@ -755,6 +755,44 @@ describe("ToolsPage", () => {
         expect(storedDatasets).toContain("evt_1");
     });
 
+    it("loads the server group-member CSV export as a local dataset only after an explicit click", async () => {
+        const csv = 'group_id,zalo_uid,name,tags\r\ngroup_1,uid_1,"Member, One",vip|mkt\r\n';
+        const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+            const url = String(input);
+            if (url === "/accounts") return ok([account]);
+            if (url === "/openapi.json") return raw(openApi);
+            if (url === "/method-status") return ok({ getAllGroups: { status: "ok" }, getOwnId: { status: "ok" } });
+            if (url === "/ui/mcp/status") return ok({ bot1: { connected: false, toolCount: 0 } });
+            if (url === "/phase1/group-members.csv?group_id=group_1") {
+                expect(init).toMatchObject({
+                    headers: expect.objectContaining({ Accept: "text/csv" }),
+                });
+                return new Response(csv, { headers: { "Content-Type": "text/csv; charset=utf-8" } });
+            }
+            return ok([]);
+        });
+        vi.stubGlobal("fetch", fetchMock);
+
+        const user = userEvent.setup();
+        render(<App />);
+
+        await user.click(screen.getByRole("button", { name: "API/Công cụ" }));
+        expect(fetchMock.mock.calls.some(([url]) => String(url).startsWith("/phase1/group-members.csv"))).toBe(false);
+
+        fireEvent.change(await screen.findByLabelText("Group member CSV group ID"), {
+            target: { value: "group_1" },
+        });
+        await user.click(await screen.findByRole("button", { name: "Load group members CSV export" }));
+
+        expect(await screen.findByText("CSV dataset loaded from Thành viên nhóm CSV.")).toBeInTheDocument();
+        const datasets = screen.getByLabelText("Local datasets");
+        expect(within(datasets).getByText("Thành viên nhóm CSV · group_1")).toBeInTheDocument();
+        expect(screen.getAllByText("zalo_uid").length).toBeGreaterThan(0);
+        expect(screen.getAllByText("uid_1").length).toBeGreaterThan(0);
+        expect(screen.getAllByText("Member, One").length).toBeGreaterThan(0);
+        expect(localStorage.getItem("zca_ui_next_tools_datasets_v1")).toContain("Member, One");
+    });
+
     it("connects and disconnects Zalo MCP for the selected account without auto-running on render", async () => {
         let connected = false;
         const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {

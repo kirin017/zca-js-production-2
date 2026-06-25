@@ -3824,6 +3824,30 @@ textarea {
     flex: 1 1 150px;
 }
 
+.tools-phase1-csv-loader {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 8px;
+    align-items: end;
+}
+
+.tools-phase1-csv-loader label {
+    display: grid;
+    gap: 5px;
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.tools-phase1-csv-loader input {
+    width: 100%;
+    min-width: 0;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--app-bg);
+    color: var(--text);
+    padding: 8px 10px;
+}
+
 .tools-dataset-row {
     display: flex;
     min-width: 0;
@@ -4420,6 +4444,10 @@ textarea {
     }
 
     .tools-dataset-edit-row {
+        grid-template-columns: 1fr;
+    }
+
+    .tools-phase1-csv-loader {
         grid-template-columns: 1fr;
     }
 

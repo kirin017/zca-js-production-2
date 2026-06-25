@@ -11196,3 +11196,66 @@ Known limitations:
 
 -   Bulk probing intentionally excludes methods that need arguments, even if they are read-only, until each method has a
     reviewed safe sample payload.
+
+## UI-Next Group Members CSV Dataset
+
+Date: 2026-06-25
+
+Summary of changes:
+
+-   Added a Tools API helper for the legacy `/phase1/group-members.csv` export route.
+-   Added a CSV group ID filter and explicit `Load CSV export` action to API/Tools > Local datasets.
+-   Parsed the CSV export into a local review dataset, including quoted CSV cells such as names containing commas.
+-   Kept page open read-only: the CSV route is not fetched until the operator clicks the export action.
+
+Files changed:
+
+-   `ui-next/src/features/tools/toolsApi.ts`
+-   `ui-next/src/features/tools/toolsApi.test.ts`
+-   `ui-next/src/features/tools/ToolsPage.tsx`
+-   `ui-next/src/features/tools/ToolsPage.test.tsx`
+-   `ui-next/src/styles.css`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+-   `docs/frontend-qa/ui-next-group-members-csv-desktop-1440.png`
+-   `docs/frontend-qa/ui-next-group-members-csv-tablet-768.png`
+-   `docs/frontend-qa/ui-next-group-members-csv-mobile-390.png`
+
+Routes and states checked:
+
+-   `GET http://localhost:3324/ui-next`: 200.
+-   Active server after QA: port `3324`, PID `20468`.
+-   Browser QA route-mocked `/accounts`, `/openapi.json`, `/method-status`, `/ui/mcp/status`,
+    `/ui/mcp/tools?accountId=bot1`, `/ui/mcp/payos/status`, `/ui/mcp/payos/tools`, `/ui/tools/datasets`, and
+    `/phase1/group-members.csv?group_id=group_1`.
+
+Browser QA status:
+
+-   Desktop 1440x900, tablet 768x1024, and mobile 390x844 rendered the API/Tools screen without page-level horizontal
+    overflow.
+-   Verified opening API/Tools made 0 calls to `/phase1/group-members.csv`.
+-   Verified clicking `Load CSV export` made exactly 1 GET to `/phase1/group-members.csv?group_id=group_1`.
+-   Verified the CSV row was parsed into the local dataset preview and preserved the quoted value `Member, One`.
+-   Verified 0 write requests during the flow.
+-   Screenshots:
+    -   `docs/frontend-qa/ui-next-group-members-csv-desktop-1440.png`
+    -   `docs/frontend-qa/ui-next-group-members-csv-tablet-768.png`
+    -   `docs/frontend-qa/ui-next-group-members-csv-mobile-390.png`
+
+Commands run and results:
+
+-   `npm --prefix ui-next test -- --run src/features/tools/toolsApi.test.ts -t "group-member CSV"`: failed first
+    because `toolsApi.groupMembersCsv` did not exist, then passed after implementation.
+-   `npm --prefix ui-next test -- --run src/features/tools/ToolsPage.test.tsx -t "server group-member CSV"`: failed
+    first because the CSV filter/action was not rendered, then passed after implementation.
+-   `npm --prefix ui-next test -- --run src/features/tools/toolsApi.test.ts src/features/tools/ToolsPage.test.tsx`:
+    passed, 31 tests.
+-   Playwright browser QA: passed, saved 3 screenshots.
+-   `npm --prefix ui-next test`: passed, 36 files / 310 tests.
+-   `npm --prefix ui-next run build`: passed; existing Vite chunk-size warning remains.
+-   `bun run build`: passed.
+-   `bun run lint`: passed.
+
+Known limitations:
+
+-   The imported local review dataset uses the existing Tools table limit of 500 rows to keep the UI responsive. Larger
+    exports should still be handled through the backend CSV route or a shared dataset workflow.

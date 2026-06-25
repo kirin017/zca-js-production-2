@@ -54,6 +54,17 @@ async function rawJson<T>(path: string): Promise<T> {
     return json as T;
 }
 
+async function rawText(path: string, accept = "text/plain"): Promise<string> {
+    const response = await fetch(path, { headers: { Accept: accept } });
+    const text = await response.text();
+
+    if (!response.ok) {
+        throw new ApiError(text || response.statusText || "Request failed", response.status, text);
+    }
+
+    return text;
+}
+
 function getRecord(value: unknown): Record<string, unknown> | undefined {
     return value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : undefined;
 }
@@ -148,6 +159,11 @@ export const toolsApi = {
             body: { args },
         }),
     phase1Dataset: (path: string) => apiRequest<unknown[]>(`/phase1/${path}`),
+    groupMembersCsv: (groupId?: string) => {
+        const trimmedGroupId = groupId?.trim();
+        const query = trimmedGroupId ? `?${new URLSearchParams({ group_id: trimmedGroupId })}` : "";
+        return rawText(`/phase1/group-members.csv${query}`, "text/csv");
+    },
     sharedDatasets: () => apiRequest<SharedToolDataset[]>("/ui/tools/datasets"),
     publishDataset: (dataset: SharedToolDatasetInput) =>
         apiRequest<SharedToolDataset>("/ui/tools/datasets", {

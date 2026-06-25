@@ -72,6 +72,29 @@ describe("toolsApi", () => {
         );
     });
 
+    it("loads the Phase 1 group-member CSV export with an optional group filter", async () => {
+        const csv = "group_id,zalo_uid,name\ngroup_1,uid_1,Member One\n";
+        const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+            const url = String(input);
+            if (url === "/phase1/group-members.csv?group_id=group_1") {
+                expect(init).toMatchObject({
+                    headers: expect.objectContaining({ Accept: "text/csv" }),
+                });
+                return new Response(csv, { headers: { "Content-Type": "text/csv; charset=utf-8" } });
+            }
+            return ok({});
+        });
+        vi.stubGlobal("fetch", fetchMock);
+
+        await expect(toolsApi.groupMembersCsv("group_1")).resolves.toBe(csv);
+        expect(fetchMock).toHaveBeenCalledWith(
+            "/phase1/group-members.csv?group_id=group_1",
+            expect.objectContaining({
+                headers: expect.objectContaining({ Accept: "text/csv" }),
+            }),
+        );
+    });
+
     it("connects and disconnects Zalo MCP for a selected account", async () => {
         const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
             const url = String(input);
