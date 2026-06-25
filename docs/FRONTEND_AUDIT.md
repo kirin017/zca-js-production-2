@@ -3,6 +3,25 @@
 This file satisfies the local frontend audit skill requirement. Current guidance is kept in this file and
 `docs/DESIGN_SYSTEM_NOTES.md`; superseded frontend reports were moved to `docs/archive/legacy-reports/`.
 
+## UI Next Queue Issue KPI Filter Addendum
+
+Date: 2026-06-25
+
+Requested scope: fix the Queue Workbench issue KPI so it filters failed and blocked actions together.
+
+Current state:
+
+-   The KPI label and count represent `failed + blocked`.
+-   Clicking the KPI previously set the status filter to `failed`, hiding blocked rows even though the card promises both.
+-   Operators need a reliable one-click issue view for retry/review decisions without mutating queue actions.
+
+Implementation direction:
+
+-   Add a synthetic `issues` status filter that matches both `failed` and `blocked`.
+-   Add a status select option labeled `failed + blocked` so the selected filter state is visible.
+-   Change the issue KPI to toggle `issues` instead of `failed`.
+-   Verify KPI filtering remains client-side/read-only and preserves both failed and blocked rows.
+
 ## UI Next Queue Skipped KPI Addendum
 
 Date: 2026-06-25

@@ -302,6 +302,42 @@ describe("QueueWorkbench", () => {
         expect(fetchMock.mock.calls.some(([, init]) => init?.method && init.method !== "GET")).toBe(false);
     });
 
+    it("keeps failed and blocked actions together when filtering from the issue KPI", async () => {
+        const issueItems = [
+            ...queueItems,
+            {
+                ...queueItems[2],
+                action_id: "act_blocked",
+                status: "blocked",
+                error: "Account temporarily blocked",
+            },
+        ] as const;
+        const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+            const url = String(input);
+            if (url === "/phase1/action-queue") return ok(issueItems);
+            if (init?.method && init.method !== "GET") {
+                throw new Error(`Issue KPI must stay read-only: ${url}`);
+            }
+            return ok({});
+        });
+        vi.stubGlobal("fetch", fetchMock);
+
+        const user = userEvent.setup();
+        render(<QueueWorkbench />);
+
+        expect(await screen.findByText("act_failed")).toBeInTheDocument();
+        expect(screen.getByText("act_blocked")).toBeInTheDocument();
+        expect(screen.getByText("1 lỗi + 1 chặn")).toBeInTheDocument();
+
+        await user.click(screen.getByRole("button", { name: /Lỗi \/ bị chặn/i }));
+
+        expect(screen.getByText("act_failed")).toBeInTheDocument();
+        expect(screen.getByText("act_blocked")).toBeInTheDocument();
+        expect(screen.queryByText("act_queued")).not.toBeInTheDocument();
+        expect(screen.getByLabelText(/Lọc trạng thái/i)).toHaveValue("issues");
+        expect(fetchMock.mock.calls.some(([, init]) => init?.method && init.method !== "GET")).toBe(false);
+    });
+
     it("filters queue items, bulk-approves selected queued actions, and opens JSON detail", async () => {
         const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
             const url = String(input);

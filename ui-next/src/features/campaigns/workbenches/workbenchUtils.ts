@@ -237,7 +237,11 @@ export function filterQueueItems(
     const campaign = filters.campaignId?.trim().toLowerCase();
     const search = filters.search?.trim().toLowerCase();
     return items.filter((item) => {
-        if (filters.status && item.status !== filters.status) return false;
+        if (filters.status === "issues") {
+            if (item.status !== "failed" && item.status !== "blocked") return false;
+        } else if (filters.status && item.status !== filters.status) {
+            return false;
+        }
         if (filters.accountId && item.account_id !== filters.accountId) return false;
         if (filters.type && item.type !== filters.type) return false;
         if (campaign && !String(item.campaign_id ?? "").toLowerCase().includes(campaign)) return false;

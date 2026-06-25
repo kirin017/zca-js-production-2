@@ -533,6 +533,7 @@ export function QueueWorkbench({ initialFilters = {} }: QueueWorkbenchProps) {
                             <option value="running">running</option>
                             <option value="failed">failed</option>
                             <option value="blocked">blocked</option>
+                            <option value="issues">failed + blocked</option>
                             <option value="skipped">skipped</option>
                         </select>
                     </label>
@@ -762,7 +763,7 @@ export function QueueWorkbench({ initialFilters = {} }: QueueWorkbenchProps) {
                             <strong>{doneCount}</strong>
                             <small>Đã hoàn tất</small>
                         </button>
-                        <button type="button" onClick={() => setStatus(status === "failed" ? "" : "failed")}>
+                        <button type="button" onClick={() => setStatus(status === "issues" ? "" : "issues")}>
                             <span>Lỗi / bị chặn</span>
                             <strong>{failedCount}</strong>
                             <small>{counts.failed ?? 0} lỗi + {counts.blocked ?? 0} chặn</small>
