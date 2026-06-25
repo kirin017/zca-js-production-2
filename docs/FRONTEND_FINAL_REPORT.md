@@ -4,6 +4,62 @@ Current source of truth: use the latest dated section first. Older sections are 
 browser evidence has been moved to `docs/archive/frontend-qa-legacy/` so `docs/frontend-qa/` can hold only current QA
 artifacts.
 
+## UI Next App Fallback No Old UI Link
+
+Date: 2026-06-25
+
+## Request Summary
+
+Continue removing `/ui-next` fallback paths that send operators back to the legacy `/ui` while the new console becomes
+the primary operations surface.
+
+## Implementation Summary
+
+-   Removed the legacy `/ui` link from the generic unmapped-route fallback in `App.tsx`.
+-   Updated fallback copy to keep operators inside UI Next and point them to completed tabs or Account Operations.
+-   Added a regression test that mocks a runtime route not handled by `renderRoute`, opens it from the app shell, and
+    verifies no old-UI link appears.
+
+## Files Changed
+
+-   `ui-next/src/app/App.tsx`
+-   `ui-next/src/app/AppFallback.test.tsx`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+-   `docs/frontend-qa/ui-next-app-fallback-no-old-ui-desktop-1440.png`
+-   `docs/frontend-qa/ui-next-app-fallback-no-old-ui-tablet-768.png`
+-   `docs/frontend-qa/ui-next-app-fallback-no-old-ui-mobile-390.png`
+
+## Validation Status
+
+-   TDD RED verified first: `npm --prefix ui-next test -- AppFallback.test.tsx` failed because the old fallback heading
+    and `/ui` link were still rendered.
+-   Targeted GREEN: the same test passed.
+-   Focused App regression: `npm --prefix ui-next test -- AppFallback.test.tsx App.test.tsx` passed with 7 tests.
+-   Full UI Next tests: `npm --prefix ui-next test` passed with 31 files and 257 tests.
+-   UI Next build/typecheck: `npm --prefix ui-next run build` passed.
+-   Repo build: `bun run build` passed.
+-   Repo lint: `bun run lint` passed.
+
+## Browser QA Evidence
+
+-   Route checked: `http://localhost:3324/ui-next`.
+-   Existing main server was already listening on port 3324; `GET /ui-next` returned 200.
+-   Playwright route-mocked `/accounts` and smoke-checked the built app shell.
+-   Desktop 1440x900, tablet 768x1024, and mobile 390x844 rendered without console errors, page errors, or horizontal
+    overflow.
+-   Browser QA observed zero visible `Mở trong UI cũ`, `UI cũ`, or `old UI` references in the normal app shell.
+-   Screenshot evidence:
+    -   `docs/frontend-qa/ui-next-app-fallback-no-old-ui-desktop-1440.png`
+    -   `docs/frontend-qa/ui-next-app-fallback-no-old-ui-tablet-768.png`
+    -   `docs/frontend-qa/ui-next-app-fallback-no-old-ui-mobile-390.png`
+
+## Known Limitations
+
+-   The fallback route itself is only reachable if a runtime route is registered without a matching `renderRoute`
+    implementation, so direct fallback rendering is covered by React Testing Library rather than the production browser
+    shell.
+-   This slice removes the fallback to legacy UI; it does not add any new operational module.
+
 ## UI Next Events Listener Error Guidance
 
 Date: 2026-06-25

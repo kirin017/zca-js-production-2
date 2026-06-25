@@ -37,11 +37,11 @@ function renderRoute(activeRoute: AppRouteId) {
     return (
         <section className="placeholder-module">
             <p className="eyebrow">{activeRoute}</p>
-            <h1>Module đang được chuẩn bị</h1>
-            <p>Module này sẽ được migrate trong plan riêng sau khi Campaign ổn định.</p>
-            <a className="legacy-link" href="/ui">
-                Mở trong UI cũ
-            </a>
+            <h1>Module chưa được bật</h1>
+            <p>
+                Module này chưa có màn hình trong UI Next. Dùng các tab đã hoàn thiện hoặc Account Operations để kiểm
+                tra phiên.
+            </p>
         </section>
     );
 }
