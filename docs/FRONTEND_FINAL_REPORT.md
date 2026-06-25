@@ -11384,3 +11384,66 @@ Known limitations:
 
 -   This slice refreshes PayOS payment status only. Cancel payment and webhook registration remain intentionally unexposed.
 -   Browser QA used mocked PayOS endpoints to avoid mutating real payment data.
+
+## UI-Next PayOS Webhook Registration
+
+Date: 2026-06-25
+
+Summary of changes:
+
+-   Added a guarded PayOS webhook registration control to Tools > PayOS payments.
+-   Added `toolsApi.registerPayosWebhook(webhookUrl)` for `POST /payos/webhook/register`.
+-   Prefilled the webhook URL input from PayOS config and updated the visible config after a successful register.
+-   Kept payment cancel out of this slice.
+
+Files changed:
+
+-   `ui-next/src/features/tools/toolsTypes.ts`
+-   `ui-next/src/features/tools/toolsApi.ts`
+-   `ui-next/src/features/tools/toolsApi.test.ts`
+-   `ui-next/src/features/tools/ToolsPage.tsx`
+-   `ui-next/src/features/tools/ToolsPage.test.tsx`
+-   `ui-next/src/styles.css`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+
+Routes and states checked:
+
+-   `GET http://localhost:3324/ui-next`: 200.
+-   Active server after QA: port `3324`, PID `20468`.
+-   Browser QA route-mocked `/accounts`, `/openapi.json`, `/method-status`, `/ui/mcp/*`, `/payos/config`,
+    `/payos/payments`, and `/payos/webhook/register`.
+
+Browser QA status:
+
+-   Opened API/Cong cu > PayOS payments with a mocked configured webhook URL.
+-   Verified opening the screen sent 0 PayOS POST requests.
+-   Changed the webhook input and clicked `Register PayOS webhook`; verified exactly 1 `POST /payos/webhook/register`.
+-   Verified the config display and status message switched to the newly registered URL.
+-   Verified no PayOS payment refresh/cancel POST was sent.
+-   Console errors: 0.
+-   Viewports checked with no horizontal overflow:
+    -   Desktop 1440x900.
+    -   Tablet 768x1024.
+    -   Mobile 390x844.
+-   Screenshots:
+    -   `docs/frontend-qa/ui-next-payos-webhook-desktop-1440.png`
+    -   `docs/frontend-qa/ui-next-payos-webhook-tablet-768.png`
+    -   `docs/frontend-qa/ui-next-payos-webhook-mobile-390.png`
+
+Commands run and results:
+
+-   `npm --prefix ui-next test -- --run src/features/tools/toolsApi.test.ts -t "registers a PayOS webhook"`:
+    failed first because `toolsApi.registerPayosWebhook` was missing, then passed after implementation.
+-   `npm --prefix ui-next test -- --run src/features/tools/ToolsPage.test.tsx -t "registers a PayOS webhook"`:
+    failed first because the webhook URL control was missing, then passed after implementation.
+-   `npm --prefix ui-next test -- --run src/features/tools/toolsApi.test.ts src/features/tools/ToolsPage.test.tsx`:
+    passed, 37 tests.
+-   `npm --prefix ui-next run build`: passed; existing Vite chunk-size warning remains.
+-   `npm --prefix ui-next test`: passed, 36 files / 316 tests.
+-   `bun run build`: passed.
+-   `bun run lint`: passed.
+
+Known limitations:
+
+-   Browser QA used mocked PayOS endpoints to avoid changing a real merchant webhook during validation.
+-   Payment cancel remains intentionally unexposed until it has a stricter confirmation UX.

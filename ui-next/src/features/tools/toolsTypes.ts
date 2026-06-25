@@ -71,6 +71,11 @@ export type PayosPaymentRefreshResponse = {
     response?: unknown;
 };
 
+export type PayosWebhookRegisterResponse = {
+    webhookUrl?: string;
+    response?: unknown;
+};
+
 export type ToolProbeHistoryEntry = {
     id: string;
     accountId: string;

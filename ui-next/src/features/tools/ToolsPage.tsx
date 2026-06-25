@@ -635,6 +635,7 @@ export function ToolsPage() {
         | "payos-mcp-connect"
         | "payos-mcp-disconnect"
         | "payos-payments"
+        | "payos-webhook-register"
         | "publish-dataset"
         | "shared-datasets"
         | "delete-shared-dataset"
@@ -654,6 +655,7 @@ export function ToolsPage() {
     const [loadingDatasetId, setLoadingDatasetId] = useState("");
     const [groupMembersCsvGroupId, setGroupMembersCsvGroupId] = useState("");
     const [refreshingPayosIdentifier, setRefreshingPayosIdentifier] = useState("");
+    const [payosWebhookDraft, setPayosWebhookDraft] = useState("");
 
     const selectedMcpStatus = selectedAccount ? mcpStatus[selectedAccount.accountId] : undefined;
     const selectedMcpConnected = Boolean(selectedMcpStatus?.connected);
@@ -717,6 +719,7 @@ export function ToolsPage() {
             setPayosConfig(nextConfig);
             setPayosPaymentsEnabled(nextPayments.enabled ?? nextConfig.enabled);
             setPayosPayments(nextItems);
+            setPayosWebhookDraft((current) => current || nextConfig.webhookUrl || nextConfig.localFallbackBaseUrl || "");
             setPayosPaymentsError(undefined);
             return { count: nextItems.length };
         } catch (error) {
@@ -763,6 +766,30 @@ export function ToolsPage() {
             setMessage(message);
         } finally {
             setRefreshingPayosIdentifier("");
+        }
+    }
+
+    async function registerPayosWebhook() {
+        const webhookUrl = payosWebhookDraft.trim();
+        if (!webhookUrl) {
+            setMessage("Enter a PayOS webhook URL before registering.");
+            return;
+        }
+
+        setBusy("payos-webhook-register");
+        try {
+            const result = await toolsApi.registerPayosWebhook(webhookUrl);
+            const registeredWebhookUrl = result.webhookUrl?.trim() || webhookUrl;
+            setPayosConfig((current) => ({ ...current, webhookUrl: registeredWebhookUrl }));
+            setPayosWebhookDraft(registeredWebhookUrl);
+            setPayosPaymentsError(undefined);
+            setMessage(`PayOS webhook registered: ${registeredWebhookUrl}.`);
+        } catch (error) {
+            const message = errorMessage(error);
+            setPayosPaymentsError(message);
+            setMessage(message);
+        } finally {
+            setBusy(undefined);
         }
     }
 
@@ -1961,6 +1988,27 @@ export function ToolsPage() {
                             <Badge tone={payosConfigured ? "success" : "neutral"}>
                                 {payosConfigured ? "Enabled" : "Disabled"}
                             </Badge>
+                        </div>
+                        <div className="tools-webhook-control">
+                            <label>
+                                PayOS webhook URL
+                                <input
+                                    value={payosWebhookDraft}
+                                    onChange={(event) => setPayosWebhookDraft(event.target.value)}
+                                    placeholder="https://example.com/payos/webhook"
+                                />
+                            </label>
+                            <Button
+                                icon={<Save size={16} />}
+                                onClick={() => void registerPayosWebhook()}
+                                disabled={
+                                    busy === "load" ||
+                                    busy === "payos-webhook-register" ||
+                                    !payosWebhookDraft.trim()
+                                }
+                            >
+                                {busy === "payos-webhook-register" ? "Registering PayOS webhook" : "Register PayOS webhook"}
+                            </Button>
                         </div>
                         {payosPaymentsError ? <div className="validation-danger">{payosPaymentsError}</div> : null}
                         <div className="tools-payment-list" aria-label="PayOS payments">

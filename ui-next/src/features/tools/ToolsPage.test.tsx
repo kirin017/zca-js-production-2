@@ -1036,4 +1036,57 @@ describe("ToolsPage", () => {
         expect(fetchMock.mock.calls.filter(([url]) => String(url) === "/payos/payments/123/refresh")).toHaveLength(1);
         expect(fetchMock.mock.calls.some(([url]) => String(url) === "/payos/webhook/register")).toBe(false);
     });
+
+    it("registers a PayOS webhook only after an explicit click", async () => {
+        const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+            const url = String(input);
+            if (url === "/accounts") return ok([account]);
+            if (url === "/openapi.json") return raw(openApi);
+            if (url === "/method-status") return ok({ getOwnId: { status: "ok" } });
+            if (url === "/ui/mcp/status") return ok({ bot1: { connected: false, toolCount: 0 } });
+            if (url === "/ui/mcp/tools?accountId=bot1") return raw({ ok: false, error: "No tools available" }, { status: 404 });
+            if (url === "/ui/mcp/payos/status") return ok({ connected: false, toolCount: 0 });
+            if (url === "/ui/mcp/payos/tools") return raw({ ok: false, error: "PayOS MCP not connected" }, { status: 404 });
+            if (url === "/payos/config") {
+                return ok({
+                    enabled: true,
+                    webhookUrl: "https://old.example.com/payos/webhook",
+                    localFallbackBaseUrl: "http://localhost:3324/payos",
+                });
+            }
+            if (url === "/payos/payments") return ok({ enabled: true, items: [] });
+            if (url === "/payos/webhook/register" && init?.method === "POST") {
+                expect(JSON.parse(String(init.body))).toEqual({
+                    webhookUrl: "https://new.example.com/payos/webhook",
+                });
+                return ok({
+                    webhookUrl: "https://new.example.com/payos/webhook",
+                    response: { confirmed: true },
+                });
+            }
+            if (url.startsWith("/payos/payments/") && init?.method === "POST") {
+                throw new Error(`Unexpected PayOS payment mutation: ${url}`);
+            }
+            return ok([]);
+        });
+        vi.stubGlobal("fetch", fetchMock);
+
+        const user = userEvent.setup();
+        render(<App />);
+
+        await user.click(screen.getByRole("button", { name: "API/Công cụ" }));
+
+        expect(await screen.findByLabelText("PayOS webhook URL")).toHaveValue("https://old.example.com/payos/webhook");
+        expect(fetchMock.mock.calls.filter(([url]) => String(url) === "/payos/webhook/register")).toHaveLength(0);
+
+        fireEvent.change(screen.getByLabelText("PayOS webhook URL"), {
+            target: { value: "https://new.example.com/payos/webhook" },
+        });
+        await user.click(await screen.findByRole("button", { name: "Register PayOS webhook" }));
+
+        expect(await screen.findByText("PayOS webhook registered: https://new.example.com/payos/webhook.")).toBeInTheDocument();
+        expect(screen.getByText("https://new.example.com/payos/webhook")).toBeInTheDocument();
+        expect(fetchMock.mock.calls.filter(([url]) => String(url) === "/payos/webhook/register")).toHaveLength(1);
+        expect(fetchMock.mock.calls.some(([url]) => String(url).endsWith("/cancel"))).toBe(false);
+    });
 });

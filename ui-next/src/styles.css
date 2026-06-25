@@ -4186,6 +4186,13 @@ textarea {
     gap: 8px;
 }
 
+.tools-webhook-control {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 10px;
+    align-items: end;
+}
+
 .validation-danger,
 .validation-success,
 .validation-warning {
@@ -4516,6 +4523,10 @@ textarea {
     }
 
     .tools-payment-meta {
+        grid-template-columns: 1fr;
+    }
+
+    .tools-webhook-control {
         grid-template-columns: 1fr;
     }
 

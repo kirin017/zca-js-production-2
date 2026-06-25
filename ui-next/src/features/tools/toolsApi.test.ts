@@ -244,6 +244,33 @@ describe("toolsApi", () => {
         );
     });
 
+    it("registers a PayOS webhook URL explicitly", async () => {
+        const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+            const url = String(input);
+            if (url === "/payos/webhook/register") {
+                expect(init).toMatchObject({ method: "POST" });
+                expect(JSON.parse(String(init?.body))).toEqual({ webhookUrl: "https://example.com/payos/webhook" });
+                return ok({
+                    webhookUrl: "https://example.com/payos/webhook",
+                    response: { confirmed: true },
+                });
+            }
+            return ok({});
+        });
+        vi.stubGlobal("fetch", fetchMock);
+
+        await expect(toolsApi.registerPayosWebhook("https://example.com/payos/webhook")).resolves.toMatchObject({
+            webhookUrl: "https://example.com/payos/webhook",
+        });
+        expect(fetchMock).toHaveBeenCalledWith(
+            "/payos/webhook/register",
+            expect.objectContaining({
+                method: "POST",
+                body: JSON.stringify({ webhookUrl: "https://example.com/payos/webhook" }),
+            }),
+        );
+    });
+
     it("publishes a selected dataset to the shared server workspace", async () => {
         const dataset = {
             accountId: "phase1",

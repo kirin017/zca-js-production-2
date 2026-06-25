@@ -10,6 +10,7 @@ import type {
     PayosMcpStatus,
     PayosPaymentRefreshResponse,
     PayosPaymentsResponse,
+    PayosWebhookRegisterResponse,
 } from "./toolsTypes";
 
 const WRITE_PREFIXES = [
@@ -161,6 +162,11 @@ export const toolsApi = {
     refreshPayosPayment: (identifier: string | number) =>
         apiRequest<PayosPaymentRefreshResponse>(`/payos/payments/${encodeURIComponent(String(identifier))}/refresh`, {
             method: "POST",
+        }),
+    registerPayosWebhook: (webhookUrl: string) =>
+        apiRequest<PayosWebhookRegisterResponse>("/payos/webhook/register", {
+            method: "POST",
+            body: { webhookUrl },
         }),
     callMethod: (accountId: string, method: string, args: unknown[]) =>
         apiRequest<unknown>(`/api/${encodeURIComponent(accountId)}/${encodeURIComponent(method)}`, {
