@@ -3,6 +3,26 @@
 This file satisfies the local frontend audit skill requirement. Current guidance is kept in this file and
 `docs/DESIGN_SYSTEM_NOTES.md`; superseded frontend reports were moved to `docs/archive/legacy-reports/`.
 
+## UI Next Post Daily Status Filter Addendum
+
+Date: 2026-06-26
+
+Requested scope: continue improving the MKT saved-content schedule review workflow by turning daily status counts into
+fast review filters.
+
+Current state:
+
+-   The daily board now shows per-day `Chờ MKT`, `Đã duyệt`, and `Cần sửa` counts.
+-   Reviewers still had to manually set both `Lọc ngày đăng` and `Lọc trạng thái MKT` to inspect a specific day/status
+    bucket.
+-   The shortcut must remain read-only and must not approve, mark needs-changes, queue, post, or send content.
+
+Implementation direction:
+
+-   Render status counts as accessible compact buttons that keep the existing badge visual treatment.
+-   Clicking a status count sets both the publishing date filter and MKT status filter.
+-   Preserve the existing detailed table, manual filters, and clear-filter behavior.
+
 ## UI Next Post Daily Status Counts Addendum
 
 Date: 2026-06-26

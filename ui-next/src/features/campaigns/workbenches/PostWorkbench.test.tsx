@@ -404,6 +404,62 @@ describe("PostWorkbench", () => {
         expect(within(dayRow as HTMLElement).getByText("1 Cần sửa")).toBeInTheDocument();
     });
 
+    it("filters the saved schedule by day and MKT status from the daily board", async () => {
+        const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+            const url = String(input);
+            if (url === "/content-review/library") {
+                expect(init?.method).toBe("GET");
+                return ok([
+                    {
+                        content_id: "content_pending",
+                        post_date: "2026-06-24",
+                        post_time: "09:30",
+                        target_group_name: "Nhom Sang",
+                        generated_content: "Bai cho MKT check.",
+                        review_status: "pending_review",
+                        saved_at: "2026-06-23T07:00:00.000Z",
+                    },
+                    {
+                        content_id: "content_needs_changes",
+                        post_date: "2026-06-24",
+                        post_time: "15:00",
+                        target_group_name: "Nhom Chieu",
+                        generated_content: "Bai can sua.",
+                        review_status: "needs_changes",
+                        saved_at: "2026-06-23T09:00:00.000Z",
+                    },
+                    {
+                        content_id: "content_other_day_changes",
+                        post_date: "2026-06-25",
+                        post_time: "08:00",
+                        target_group_name: "Nhom Khac",
+                        generated_content: "Bai can sua ngay khac.",
+                        review_status: "needs_changes",
+                        saved_at: "2026-06-23T10:00:00.000Z",
+                    },
+                ]);
+            }
+            if (init?.method && init.method !== "GET") {
+                throw new Error(`Daily board filter shortcut must stay read-only: ${url}`);
+            }
+            return ok([]);
+        });
+        vi.stubGlobal("fetch", fetchMock);
+
+        const user = userEvent.setup();
+        render(<PostWorkbench />);
+
+        await user.click(await screen.findByRole("button", { name: "Lọc Cần sửa ngày 2026-06-24" }));
+
+        expect(screen.getByLabelText("Lọc ngày đăng")).toHaveValue("2026-06-24");
+        expect(screen.getByLabelText("Lọc trạng thái MKT")).toHaveValue("needs_changes");
+        expect(screen.getByText("1/3 saved posts")).toBeInTheDocument();
+        expect(screen.getByText("content_needs_changes")).toBeInTheDocument();
+        expect(screen.queryByText("content_pending")).not.toBeInTheDocument();
+        expect(screen.queryByText("content_other_day_changes")).not.toBeInTheDocument();
+        expect(fetchMock.mock.calls.some(([, init]) => init?.method && init.method !== "GET")).toBe(false);
+    });
+
     it("shows review notes in the saved posting schedule and searches them", async () => {
         const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
             if (String(input) === "/content-review/library") {

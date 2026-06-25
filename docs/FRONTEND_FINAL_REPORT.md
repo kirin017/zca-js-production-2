@@ -4,6 +4,68 @@ Current source of truth: use the latest dated section first. Older sections are 
 browser evidence has been moved to `docs/archive/frontend-qa-legacy/` so `docs/frontend-qa/` can hold only current QA
 artifacts.
 
+## UI Next Post Daily Status Filter
+
+Date: 2026-06-26
+
+## Request Summary
+
+Make the saved-post daily board faster for MKT review by letting reviewers jump from a day/status count directly to the
+matching saved-post rows.
+
+## Implementation Summary
+
+-   Converted per-day MKT status counts into compact accessible filter buttons.
+-   Clicking a status count sets both `Lọc ngày đăng` and `Lọc trạng thái MKT`.
+-   The shortcut keeps the existing badge visual treatment and reuses the existing client-side filtering.
+-   The flow remains read-only: it does not approve, mark needs-changes, queue, post, or send content.
+
+## Files Changed
+
+-   `ui-next/src/features/campaigns/workbenches/PostWorkbench.tsx`
+-   `ui-next/src/features/campaigns/workbenches/PostWorkbench.test.tsx`
+-   `docs/FRONTEND_AUDIT.md`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+-   `docs/frontend-qa/ui-next-post-daily-status-filter-desktop-1440.png`
+-   `docs/frontend-qa/ui-next-post-daily-status-filter-tablet-768.png`
+-   `docs/frontend-qa/ui-next-post-daily-status-filter-mobile-390.png`
+
+## Validation Status
+
+-   TDD RED verified first:
+    `npm --prefix ui-next test -- --run src/features/campaigns/workbenches/PostWorkbench.test.tsx -t "filters the saved schedule by day and MKT status"`
+    failed because no `Lọc Cần sửa ngày 2026-06-24` button existed.
+-   Targeted GREEN: the same focused command passed.
+-   Post workbench suite:
+    `npm --prefix ui-next test -- --run src/features/campaigns/workbenches/PostWorkbench.test.tsx` passed with 24 tests.
+-   Full UI Next tests: `npm --prefix ui-next test -- --run` passed with 36 files and 335 tests.
+-   UI Next build/typecheck: `npm --prefix ui-next run build` passed. Vite reported the existing large chunk warning.
+-   Repo lint: `bun run lint` passed.
+-   Repo typecheck: `bun run build:esm` passed.
+-   Repo build: `bun run build` passed.
+
+## Browser QA Evidence
+
+-   Route checked: `http://localhost:3324/ui-next`.
+-   Existing main server remained on port 3324 as PID 20468; `/ui-next` returned 200.
+-   Browser QA used cached Playwright with mocked `/accounts`, `/phase1/dashboard`, `/phase1/accounts`,
+    `/phase1/invite-source-groups`, `/phase1/invite-target-groups`, and `/content-review/library`.
+-   The QA script opened `Chiến dịch`, selected `Đăng bài`, clicked `Lọc Cần sửa ngày 2026-06-24`, verified the date
+    filter became `2026-06-24`, verified the MKT status filter became `needs_changes`, and confirmed only the matching
+    saved post stayed visible.
+-   Browser QA failed on any unexpected API write call under `/phase1/*` or `/content-review/*`.
+-   Desktop 1440x900, tablet 768x1024, and mobile 390x844 rendered without horizontal overflow.
+-   Console errors and page errors were empty during Playwright QA.
+-   Screenshot evidence:
+    -   `docs/frontend-qa/ui-next-post-daily-status-filter-desktop-1440.png`
+    -   `docs/frontend-qa/ui-next-post-daily-status-filter-tablet-768.png`
+    -   `docs/frontend-qa/ui-next-post-daily-status-filter-mobile-390.png`
+
+## Known Limitations
+
+-   This slice adds filtering shortcuts only; it does not add bulk approval, bulk editing, or exporting filtered day
+    buckets.
+
 ## UI Next Post Daily Status Counts
 
 Date: 2026-06-26

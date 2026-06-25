@@ -1454,9 +1454,22 @@ export function PostWorkbench({ onOpenQueueReview }: PostWorkbenchProps) {
                                             <div className="content-review-day-badges">
                                                 {contentReviewStatusOptions.map((option) =>
                                                     summary.statusCounts[option.value] ? (
-                                                        <Badge key={option.value} tone={contentReviewStatusTone(option.value)}>
-                                                            {summary.statusCounts[option.value]} {option.label}
-                                                        </Badge>
+                                                        <Button
+                                                            key={option.value}
+                                                            type="button"
+                                                            variant="ghost"
+                                                            className="compact-button content-review-status-filter"
+                                                            disabled={!summary.date}
+                                                            aria-label={`Lọc ${option.label} ngày ${summary.date || "chưa có ngày"}`}
+                                                            onClick={() => {
+                                                                setContentScheduleDate(summary.date);
+                                                                setContentScheduleStatus(option.value);
+                                                            }}
+                                                        >
+                                                            <Badge tone={contentReviewStatusTone(option.value)}>
+                                                                {summary.statusCounts[option.value]} {option.label}
+                                                            </Badge>
+                                                        </Button>
                                                     ) : null,
                                                 )}
                                                 {summary.missingTime ? (
