@@ -4,6 +4,65 @@ Current source of truth: use the latest dated section first. Older sections are 
 browser evidence has been moved to `docs/archive/frontend-qa-legacy/` so `docs/frontend-qa/` can hold only current QA
 artifacts.
 
+## UI Next Post Copy Saved Content
+
+Date: 2026-06-26
+
+## Request Summary
+
+Add a safe MKT handoff action so saved generated posts can be copied from the schedule review table without queueing,
+posting, or sending anything.
+
+## Implementation Summary
+
+-   Added a `Copy nội dung` action for each saved content row in `Posting schedule review`.
+-   The action copies trimmed `generated_content` to the browser clipboard and is disabled when content is empty.
+-   Copy success, clipboard-unavailable, and error states are reported through the existing content-review status text.
+-   The copy path stays read-only and does not call action queue, review patch, post, or send APIs.
+
+## Files Changed
+
+-   `ui-next/src/features/campaigns/workbenches/PostWorkbench.tsx`
+-   `ui-next/src/features/campaigns/workbenches/PostWorkbench.test.tsx`
+-   `docs/FRONTEND_AUDIT.md`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+-   `docs/frontend-qa/ui-next-post-copy-content-desktop-1440.png`
+-   `docs/frontend-qa/ui-next-post-copy-content-tablet-768.png`
+-   `docs/frontend-qa/ui-next-post-copy-content-mobile-390.png`
+
+## Validation Status
+
+-   TDD RED verified first:
+    `npm --prefix ui-next test -- --run src/features/campaigns/workbenches/PostWorkbench.test.tsx -t "copies saved content"`
+    failed because no `Copy nội dung content_review_1` button existed.
+-   Targeted GREEN: the same focused command passed after implementation.
+-   Post workbench suite:
+    `npm --prefix ui-next test -- --run src/features/campaigns/workbenches/PostWorkbench.test.tsx` passed with 25 tests.
+-   Full UI Next tests: `npm --prefix ui-next test -- --run` passed with 36 files and 336 tests.
+-   UI Next build/typecheck: `npm --prefix ui-next run build` passed. Vite reported the existing large chunk warning.
+-   Repo lint: `bun run lint` passed.
+-   Repo typecheck: `bun run build:esm` passed.
+-   Repo build: `bun run build` passed.
+
+## Browser QA Evidence
+
+-   Route checked: `http://localhost:3324/ui-next`.
+-   Existing main server remained on port 3324 as PID 20468; `/ui-next` returned 200.
+-   Browser QA used cached Playwright with mocked `/accounts`, `/phase1/dashboard`, `/phase1/accounts`,
+    `/phase1/invite-source-groups`, `/phase1/invite-target-groups`, and `/content-review/library`.
+-   The QA script opened `Chiến dịch`, selected `Đăng bài`, clicked `Copy nội dung content_review_1`, verified clipboard
+    text was `Noi dung can copy cho MKT.`, and verified no non-GET API write occurred.
+-   Desktop 1440x900, tablet 768x1024, and mobile 390x844 rendered without horizontal overflow.
+-   Console errors and page errors were empty during Playwright QA.
+-   Screenshot evidence:
+    -   `docs/frontend-qa/ui-next-post-copy-content-desktop-1440.png`
+    -   `docs/frontend-qa/ui-next-post-copy-content-tablet-768.png`
+    -   `docs/frontend-qa/ui-next-post-copy-content-mobile-390.png`
+
+## Known Limitations
+
+-   This slice only copies one saved post at a time; it does not add bulk export, bulk copy, or scheduled auto-posting.
+
 ## UI Next Post Daily Status Filter
 
 Date: 2026-06-26

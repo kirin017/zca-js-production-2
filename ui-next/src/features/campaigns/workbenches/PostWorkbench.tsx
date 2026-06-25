@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { CalendarClock, Library, ListChecks, ListPlus, Pencil, RefreshCcw, Save, WandSparkles, X } from "lucide-react";
+import { CalendarClock, Copy, Library, ListChecks, ListPlus, Pencil, RefreshCcw, Save, WandSparkles, X } from "lucide-react";
 import { ApiError } from "../../../shared/api/client";
 import { Badge, Button, Panel } from "../../../shared/ui";
 import { campaignApi } from "../campaignApi";
@@ -900,6 +900,25 @@ export function PostWorkbench({ onOpenQueueReview }: PostWorkbenchProps) {
         }
     }
 
+    async function copyContentReviewItem(item: ContentReviewLibraryItem) {
+        const content = item.generated_content?.trim();
+        if (!content) {
+            setContentReviewMessage(`Nội dung ${item.content_id} đang trống.`);
+            return;
+        }
+        if (!globalThis.navigator.clipboard?.writeText) {
+            setContentReviewMessage("Clipboard không khả dụng trong trình duyệt hiện tại.");
+            return;
+        }
+
+        try {
+            await globalThis.navigator.clipboard.writeText(content);
+            setContentReviewMessage(`Đã copy nội dung ${item.content_id}.`);
+        } catch (error) {
+            setContentReviewMessage(`Copy nội dung lỗi: ${errorMessage(error)}`);
+        }
+    }
+
     function applyContentToPostQueue(item: ContentReviewLibraryItem) {
         if (contentReviewStatus(item) !== "approved") {
             setPostQueueMessage(`MKT phải duyệt ${item.content_id} trước khi đưa vào queue đăng.`);
@@ -1682,6 +1701,15 @@ export function PostWorkbench({ onOpenQueueReview }: PostWorkbenchProps) {
                                                     <td>{formatSavedAt(item.saved_at)}</td>
                                                     <td>
                                                         <div className="table-action-row">
+                                                            <Button
+                                                                variant="ghost"
+                                                                icon={<Copy size={16} />}
+                                                                onClick={() => void copyContentReviewItem(item)}
+                                                                disabled={!item.generated_content?.trim()}
+                                                                aria-label={`Copy nội dung ${item.content_id}`}
+                                                            >
+                                                                Copy nội dung
+                                                            </Button>
                                                             <Button
                                                                 icon={<Pencil size={16} />}
                                                                 onClick={() => startEditingContentItem(item)}

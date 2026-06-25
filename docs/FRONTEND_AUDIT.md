@@ -3,6 +3,27 @@
 This file satisfies the local frontend audit skill requirement. Current guidance is kept in this file and
 `docs/DESIGN_SYSTEM_NOTES.md`; superseded frontend reports were moved to `docs/archive/legacy-reports/`.
 
+## UI Next Post Copy Saved Content Addendum
+
+Date: 2026-06-26
+
+Requested scope: continue integrating the old MKT content workflow into `/ui-next` by letting reviewers copy a saved
+generated post directly from the posting schedule before the real Zalo posting step.
+
+Current state:
+
+-   `/ui-next` already loads saved generated posts into `Posting schedule review`.
+-   Reviewers could edit, approve, mark needs-changes, or apply approved content into the post queue composer.
+-   The MKT handoff workflow still lacked a read-only copy action for posts that need to be reviewed or pasted by a
+    teammate outside the queue flow.
+
+Implementation direction:
+
+-   Add a per-row `Copy nội dung` action beside existing saved-content actions.
+-   Copy only `generated_content` to the browser clipboard and keep the workflow read-only.
+-   Disable the copy action when the saved generated content is empty.
+-   Show copy success/failure through the existing content-review status message so the UI does not duplicate alerts.
+
 ## UI Next Post Daily Status Filter Addendum
 
 Date: 2026-06-26

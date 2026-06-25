@@ -683,6 +683,53 @@ describe("PostWorkbench", () => {
         expect(screen.getByText(/Đã đưa content_review_1 vào nội dung đăng nhóm/i)).toBeInTheDocument();
     });
 
+    it("copies saved content from the schedule without queueing", async () => {
+        const user = userEvent.setup();
+        if (!globalThis.navigator.clipboard) {
+            Object.defineProperty(globalThis.navigator, "clipboard", {
+                configurable: true,
+                value: { writeText: async () => undefined },
+            });
+        }
+        const writeText = vi.spyOn(globalThis.navigator.clipboard, "writeText").mockResolvedValue(undefined);
+        const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+            const url = String(input);
+            if (url === "/content-review/library") {
+                expect(init?.method).toBe("GET");
+                return ok([
+                    {
+                        content_id: "content_review_1",
+                        post_date: "2026-06-24",
+                        post_time: "09:30",
+                        target_group_name: "Nhom An Lanh",
+                        generated_content: "Noi dung can copy cho MKT.",
+                        review_status: "pending_review",
+                        saved_at: "2026-06-23T07:00:00.000Z",
+                    },
+                ]);
+            }
+            if (url === "/phase1/action-queue") {
+                throw new Error("Copying saved content must not create queue actions.");
+            }
+            if (init?.method && init.method !== "GET") {
+                throw new Error(`Copying saved content must stay read-only: ${url}`);
+            }
+            return ok([]);
+        });
+        vi.stubGlobal("fetch", fetchMock);
+
+        render(<PostWorkbench />);
+
+        const copyButton = await screen.findByRole("button", { name: "Copy nội dung content_review_1" });
+        expect(copyButton).not.toBeDisabled();
+        await user.click(copyButton);
+
+        await waitFor(() => expect(writeText).toHaveBeenCalledWith("Noi dung can copy cho MKT."));
+        expect(screen.getByText(/Đã copy nội dung content_review_1\./)).toBeInTheDocument();
+        expect(fetchMock.mock.calls.some(([url]) => String(url) === "/phase1/action-queue")).toBe(false);
+        expect(fetchMock.mock.calls.some(([, init]) => init?.method && init.method !== "GET")).toBe(false);
+    });
+
     it("selects the matching source group from a saved content link before queueing", async () => {
         const createdBodies: unknown[] = [];
         const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
