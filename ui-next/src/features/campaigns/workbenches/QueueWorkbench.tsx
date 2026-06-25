@@ -59,6 +59,7 @@ const emptyActionEditDraft: ActionEditDraft = {
     target_id: "",
     payloadText: "{}",
 };
+const QUEUE_AUTO_REFRESH_MS = 15000;
 
 function isSamePendingRun(current: PendingRun | undefined, next: PendingRun) {
     if (!current || current.mode !== next.mode) return false;
@@ -108,12 +109,13 @@ export function QueueWorkbench({ initialFilters = {} }: QueueWorkbenchProps) {
     const [savingEdit, setSavingEdit] = useState(false);
     const [pendingRun, setPendingRun] = useState<PendingRun>();
     const [message, setMessage] = useState("Tải hàng đợi để kiểm lỗi và chạy từng account.");
+    const [autoRefresh, setAutoRefresh] = useState(false);
 
-    async function loadQueue(successMessage?: string) {
+    async function loadQueue(successMessage?: string, options: { preservePendingRun?: boolean } = {}) {
         try {
             const data = await campaignApi.actionQueue();
             setItems(data);
-            setPendingRun(undefined);
+            if (!options.preservePendingRun) setPendingRun(undefined);
             setSelectedIds((current) => new Set([...current].filter((id) => data.some((item) => item.action_id === id))));
             setEditingId((current) => (current && data.some((item) => item.action_id === current) ? current : ""));
             setMessage(successMessage ?? `Đã tải ${data.length} action.`);
@@ -136,6 +138,18 @@ export function QueueWorkbench({ initialFilters = {} }: QueueWorkbenchProps) {
         void loadQueue();
         void loadQueueStats();
     }, []);
+
+    useEffect(() => {
+        if (!autoRefresh) return undefined;
+
+        const intervalId = window.setInterval(() => {
+            if (typeof document !== "undefined" && document.hidden) return;
+            void loadQueue(undefined, { preservePendingRun: true });
+            void loadQueueStats();
+        }, QUEUE_AUTO_REFRESH_MS);
+
+        return () => window.clearInterval(intervalId);
+    }, [autoRefresh]);
 
     async function runNext() {
         const trimmedAccountId = accountId.trim();
@@ -402,6 +416,14 @@ export function QueueWorkbench({ initialFilters = {} }: QueueWorkbenchProps) {
                         >
                             {pendingAccountRun ? "Xác nhận run next" : "Run next"}
                         </Button>
+                        <label className="inline-checkbox queue-auto-refresh-toggle">
+                            <input
+                                type="checkbox"
+                                checked={autoRefresh}
+                                onChange={(event) => setAutoRefresh(event.target.checked)}
+                            />
+                            <span>Tự làm mới hàng đợi</span>
+                        </label>
                     </div>
                     <div className="queue-bulk-panel">
                         <Badge tone={selectedCount ? "info" : "neutral"}>{selectedCount} đã chọn</Badge>

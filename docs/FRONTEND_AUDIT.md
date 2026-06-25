@@ -4,6 +4,28 @@ This file satisfies the local frontend audit skill requirement. Current guidance
 `docs/DESIGN_SYSTEM_NOTES.md`; superseded frontend reports were moved to `docs/archive/legacy-reports/`.
 
 
+## UI Next Queue Auto Refresh Addendum
+
+Date: 2026-06-25
+
+Requested scope: continue migrating old Phase 1 queue monitoring behavior into `/ui-next` by adding auto-refresh to the
+Queue Workbench.
+
+Current state:
+
+-   Legacy `/ui` queue monitoring can refresh while operators watch running/queued actions.
+-   `/ui-next` Queue Workbench supports manual refresh, queue stats, filters, bulk approval, edit, and explicit run
+    confirmation, but it does not refresh itself while a campaign run is being monitored.
+-   Auto-refresh must stay read-only and must not approve, run, edit, or create actions.
+
+Implementation direction:
+
+-   Add an explicit `Tự làm mới hàng đợi` toggle near the manual queue controls.
+-   Poll `GET /phase1/action-queue` and `GET /phase1/action-queue/stats` every 15 seconds while enabled.
+-   Skip polling when the page is hidden.
+-   Preserve any pending run confirmation while refreshing so an operator does not lose the safety confirmation state.
+
+
 ## UI Next Saved Event CRM Sync Addendum
 
 Date: 2026-06-25

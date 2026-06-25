@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { QueueWorkbench } from "./QueueWorkbench";
@@ -49,6 +49,7 @@ const queueItems = [
 ] as const;
 
 afterEach(() => {
+    vi.useRealTimers();
     vi.restoreAllMocks();
 });
 
@@ -82,6 +83,43 @@ describe("QueueWorkbench", () => {
         );
     });
 
+    it("auto-refreshes queue and stats with read-only requests when enabled", async () => {
+        const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+            const url = String(input);
+            if (url === "/phase1/action-queue") return ok(queueItems);
+            if (url === "/phase1/action-queue/stats") {
+                return ok({
+                    total: 3,
+                    by_status: { queued: 1, approved: 1, failed: 1 },
+                    by_type: { send_message: 1, post_group: 1, invite_group: 1 },
+                });
+            }
+            if (init?.method === "POST" || init?.method === "PATCH") {
+                throw new Error(`Auto-refresh must stay read-only: ${url}`);
+            }
+            return ok({});
+        });
+        vi.stubGlobal("fetch", fetchMock);
+
+        render(<QueueWorkbench />);
+
+        expect(await screen.findByText("act_queued")).toBeInTheDocument();
+        expect(fetchMock.mock.calls.filter(([input]) => String(input) === "/phase1/action-queue")).toHaveLength(1);
+        expect(fetchMock.mock.calls.filter(([input]) => String(input) === "/phase1/action-queue/stats")).toHaveLength(1);
+
+        vi.useFakeTimers();
+        fireEvent.click(screen.getByLabelText("Tự làm mới hàng đợi"));
+
+        await act(async () => {
+            vi.advanceTimersByTime(15000);
+        });
+
+        expect(fetchMock.mock.calls.filter(([input]) => String(input) === "/phase1/action-queue")).toHaveLength(2);
+        expect(fetchMock.mock.calls.filter(([input]) => String(input) === "/phase1/action-queue/stats")).toHaveLength(2);
+        expect(fetchMock.mock.calls.some(([input]) => String(input) === "/phase1/action-queue/run-next")).toBe(false);
+        expect(fetchMock.mock.calls.some(([input]) => String(input).includes("/approve"))).toBe(false);
+    });
+
     it("summarizes filtered queue results separately from global queue totals", async () => {
         const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
             const url = String(input);
@@ -96,6 +134,7 @@ describe("QueueWorkbench", () => {
             />,
         );
 
+        expect(await screen.findByText("act_queued")).toBeInTheDocument();
         const summary = await screen.findByLabelText("Tóm tắt kết quả lọc");
         expect(within(summary).getByText("Kết quả lọc 1/3 action")).toBeInTheDocument();
         expect(within(summary).getByText("1 queued trong lọc")).toBeInTheDocument();

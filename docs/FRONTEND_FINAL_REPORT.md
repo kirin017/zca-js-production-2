@@ -5,6 +5,65 @@ browser evidence has been moved to `docs/archive/frontend-qa-legacy/` so `docs/f
 artifacts.
 
 
+## UI Next Queue Auto Refresh
+
+Date: 2026-06-25
+
+## Request Summary
+
+Continue integrating legacy queue-monitoring behavior into `/ui-next` by adding an explicit auto-refresh toggle to the
+Phase 1 Queue Workbench.
+
+## Implementation Summary
+
+-   Added `Tự làm mới hàng đợi` to the Queue Workbench controls.
+-   When enabled, the UI polls `GET /phase1/action-queue` and `GET /phase1/action-queue/stats` every 15 seconds.
+-   Auto-refresh skips polling while the document is hidden.
+-   Auto-refresh preserves pending run confirmation state and does not approve, run, edit, or create queue actions.
+
+## Files Changed
+
+-   `ui-next/src/features/campaigns/workbenches/QueueWorkbench.tsx`
+-   `ui-next/src/features/campaigns/workbenches/QueueWorkbench.test.tsx`
+-   `ui-next/src/styles.css`
+-   `docs/FRONTEND_AUDIT.md`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+-   `docs/frontend-qa/ui-next-queue-auto-refresh-desktop-1440.png`
+-   `docs/frontend-qa/ui-next-queue-auto-refresh-tablet-768.png`
+-   `docs/frontend-qa/ui-next-queue-auto-refresh-mobile-390.png`
+
+## Validation Status
+
+-   TDD RED verified first: `npm --prefix ui-next test -- src/features/campaigns/workbenches/QueueWorkbench.test.tsx -t "auto-refreshes queue"` failed because the auto-refresh control did not exist.
+-   Targeted GREEN: same focused command passed after implementation.
+-   Queue regression: `npm --prefix ui-next test -- src/features/campaigns/workbenches/QueueWorkbench.test.tsx` passed with 7 tests.
+-   Focused ESLint: `npm exec eslint -- src/features/campaigns/workbenches/QueueWorkbench.tsx src/features/campaigns/workbenches/QueueWorkbench.test.tsx` passed from `ui-next/`.
+-   Full UI Next tests: `npm --prefix ui-next test` passed with 31 files and 267 tests after fixing an existing race in the QueueWorkbench filtered-summary test.
+-   UI Next build/typecheck: `npm --prefix ui-next run build` passed. Vite reported the existing >500 kB chunk warning.
+-   Repo build: `bun run build` passed.
+-   Repo lint: `bun run lint` passed.
+
+## Browser QA Evidence
+
+-   Route checked: `http://localhost:3324/ui-next`.
+-   Existing main server remained on port 3324 as PID 5160.
+-   Browser QA used Playwright installed temporarily under `.codex-run/playwright`.
+-   API calls were route-mocked for `/accounts`, `/phase1/dashboard`, `/phase1/invite-source-groups`,
+    `/phase1/invite-target-groups`, `/phase1/action-queue`, and `/phase1/action-queue/stats`.
+-   The QA script selected Campaign > Queue, enabled `Tự làm mới hàng đợi`, verified the initial queue/stats load
+    happened once, verified auto-refresh made additional GET calls, and failed on any unexpected Phase 1 mutation.
+-   Desktop 1440x900, tablet 768x1024, and mobile 390x844 rendered without horizontal overflow.
+-   Console errors and page errors were empty during Playwright QA.
+-   Screenshot evidence:
+    -   `docs/frontend-qa/ui-next-queue-auto-refresh-desktop-1440.png`
+    -   `docs/frontend-qa/ui-next-queue-auto-refresh-tablet-768.png`
+    -   `docs/frontend-qa/ui-next-queue-auto-refresh-mobile-390.png`
+
+## Known Limitations
+
+-   The interval is fixed at 15 seconds and does not yet expose a user-selectable polling cadence.
+
+
 ## UI Next Saved Event CRM Sync
 
 Date: 2026-06-25

@@ -1976,6 +1976,19 @@ textarea {
     gap: 8px;
 }
 
+.queue-auto-refresh-toggle {
+    display: flex;
+    min-height: 38px;
+    width: fit-content;
+    align-items: center;
+    gap: 8px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.03);
+    padding: 0 10px;
+    color: var(--text);
+}
+
 .queue-backend-stats {
     display: flex;
     flex-wrap: wrap;
