@@ -20,7 +20,7 @@ import type {
     Phase1Account,
     QueueWorkbenchFilters,
 } from "../campaignTypes";
-import { csvDataHref } from "./workbenchUtils";
+import { CUSTOMER_STAGE_OPTIONS, csvDataHref } from "./workbenchUtils";
 
 type GroupsWorkbenchProps = {
     onOpenFriendRequest?: (groupId: string) => void;
@@ -159,6 +159,12 @@ export function GroupsWorkbench({
     const [memberMessage, setMemberMessage] = useState("Tải thành viên sau khi action quét đã chạy xong.");
     const [genderLimit, setGenderLimit] = useState("200");
     const [genderMessage, setGenderMessage] = useState("Dò thử giới tính trước khi cập nhật.");
+    const [stageCustomerId, setStageCustomerId] = useState("");
+    const [stageValue, setStageValue] = useState("engaged");
+    const [stageReason, setStageReason] = useState("");
+    const [stageOperator, setStageOperator] = useState("");
+    const [stageStrict, setStageStrict] = useState(false);
+    const [stageMessage, setStageMessage] = useState("Chọn UID thành viên để cập nhật stage CRM.");
     const [groups, setGroups] = useState<GroupCandidate[]>([]);
     const [progress, setProgress] = useState<GroupScanProgress>();
     const [message, setMessage] = useState("Nhập link nhóm trước, sau đó queue kiểm tra.");
@@ -417,6 +423,40 @@ export function GroupsWorkbench({
             }
         } catch (error) {
             setGenderMessage(errorMessage(error));
+        } finally {
+            setBusy(false);
+        }
+    }
+
+    function prefillStageFromMember(member: GroupMember) {
+        setStageCustomerId(member.zalo_uid);
+        setStageValue(member.stage || "engaged");
+        setStageMessage(`Đã chọn UID ${member.zalo_uid} để cập nhật giai đoạn.`);
+    }
+
+    async function updateCustomerStage() {
+        const customerId = stageCustomerId.trim();
+        if (!customerId) {
+            setStageMessage("Nhập UID hoặc SĐT cần cập nhật giai đoạn trước.");
+            return;
+        }
+        setBusy(true);
+        try {
+            const result = await campaignApi.updateCustomerStage(customerId, {
+                stage: stageValue,
+                reason: stageReason.trim() || undefined,
+                operator: stageOperator.trim() || undefined,
+                strict: stageStrict,
+            });
+            const phoneLeadCount = result.updated.phone_lead ? 1 : 0;
+            setStageMessage(
+                `Đã cập nhật giai đoạn: khách SĐT=${phoneLeadCount}, thành viên nhóm=${metric(result.updated.group_members)}.`,
+            );
+            const nextMembers = await campaignApi.groupMembers(memberGroupId.trim() || undefined);
+            setMembers(Array.isArray(nextMembers) ? nextMembers : []);
+            setMemberMessage(`Đã tải ${metric(nextMembers.length)} thành viên.`);
+        } catch (error) {
+            setStageMessage(errorMessage(error));
         } finally {
             setBusy(false);
         }
@@ -824,6 +864,62 @@ export function GroupsWorkbench({
                         </Button>
                         <Badge tone="info">{genderMessage}</Badge>
                     </div>
+                    <div className="form-stack customer-stage-controls">
+                        <div className="invite-enqueue-grid">
+                            <label>
+                                UID/SĐT cần cập nhật giai đoạn
+                                <input
+                                    value={stageCustomerId}
+                                    onChange={(event) => setStageCustomerId(event.target.value)}
+                                    placeholder="uid hoặc số điện thoại"
+                                />
+                            </label>
+                            <label>
+                                Giai đoạn mới
+                                <select value={stageValue} onChange={(event) => setStageValue(event.target.value)}>
+                                    {CUSTOMER_STAGE_OPTIONS.map((stage) => (
+                                        <option key={stage} value={stage}>
+                                            {stage}
+                                        </option>
+                                    ))}
+                                </select>
+                            </label>
+                            <label>
+                                Lý do cập nhật
+                                <input
+                                    value={stageReason}
+                                    onChange={(event) => setStageReason(event.target.value)}
+                                    placeholder="đã phản hồi, đã mua..."
+                                />
+                            </label>
+                            <label>
+                                Người cập nhật
+                                <input
+                                    value={stageOperator}
+                                    onChange={(event) => setStageOperator(event.target.value)}
+                                    placeholder="mkt_lead"
+                                />
+                            </label>
+                            <label className="inline-checkbox">
+                                <input
+                                    type="checkbox"
+                                    checked={stageStrict}
+                                    onChange={(event) => setStageStrict(event.target.checked)}
+                                />
+                                Strict match
+                            </label>
+                        </div>
+                        <div className="button-row">
+                            <Button
+                                icon={<ListChecks size={16} />}
+                                onClick={() => void updateCustomerStage()}
+                                disabled={busy}
+                            >
+                                Lưu giai đoạn
+                            </Button>
+                            <Badge tone="info">{stageMessage}</Badge>
+                        </div>
+                    </div>
                     <TableWrap>
                         <table className="data-table group-member-table">
                             <thead>
@@ -875,6 +971,15 @@ export function GroupsWorkbench({
                                                         aria-label={`Mời nhóm UID ${member.zalo_uid}`}
                                                     >
                                                         Mời nhóm
+                                                    </Button>
+                                                ) : null}
+                                                {member.zalo_uid ? (
+                                                    <Button
+                                                        icon={<ListChecks size={16} aria-hidden="true" />}
+                                                        onClick={() => prefillStageFromMember(member)}
+                                                        aria-label={`Cập nhật giai đoạn UID ${member.zalo_uid}`}
+                                                    >
+                                                        Stage
                                                     </Button>
                                                 ) : null}
                                             </div>

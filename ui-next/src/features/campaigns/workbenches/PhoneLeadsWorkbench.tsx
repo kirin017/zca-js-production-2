@@ -4,7 +4,7 @@ import { ApiError } from "../../../shared/api/client";
 import { Badge, Button, Panel, TableWrap } from "../../../shared/ui";
 import { campaignApi } from "../campaignApi";
 import type { Phase1Account, PhoneLead, QueueWorkbenchFilters } from "../campaignTypes";
-import { csvDataHref } from "./workbenchUtils";
+import { CUSTOMER_STAGE_OPTIONS, csvDataHref } from "./workbenchUtils";
 
 type PhoneLeadsWorkbenchProps = {
     onOpenQueueReview?: (filters: QueueWorkbenchFilters) => void;
@@ -71,6 +71,12 @@ export function PhoneLeadsWorkbench({ onOpenQueueReview }: PhoneLeadsWorkbenchPr
     const [busy, setBusy] = useState(false);
     const [detailBusyPhone, setDetailBusyPhone] = useState("");
     const [selectedPhone, setSelectedPhone] = useState("");
+    const [stageCustomerId, setStageCustomerId] = useState("");
+    const [stageValue, setStageValue] = useState("engaged");
+    const [stageReason, setStageReason] = useState("");
+    const [stageOperator, setStageOperator] = useState("");
+    const [stageStrict, setStageStrict] = useState(false);
+    const [stageMessage, setStageMessage] = useState("Chọn khách trong bảng để cập nhật stage CRM.");
     const [message, setMessage] = useState("Nhập SĐT trước, sau đó lưu hoặc xếp hàng dò Zalo.");
 
     async function loadLeads(successMessage?: string) {
@@ -223,6 +229,39 @@ export function PhoneLeadsWorkbench({ onOpenQueueReview }: PhoneLeadsWorkbenchPr
         }
     }
 
+    function prefillStageFromLead(lead: PhoneLead) {
+        const customerId = lead.zalo_uid || lead.phone;
+        setStageCustomerId(customerId);
+        setStageValue(lead.stage || "engaged");
+        setStageMessage(`Đã chọn ${customerId} để cập nhật giai đoạn.`);
+    }
+
+    async function updateCustomerStage() {
+        const customerId = stageCustomerId.trim();
+        if (!customerId) {
+            setStageMessage("Nhập UID hoặc SĐT cần cập nhật giai đoạn trước.");
+            return;
+        }
+        setBusy(true);
+        try {
+            const result = await campaignApi.updateCustomerStage(customerId, {
+                stage: stageValue,
+                reason: stageReason.trim() || undefined,
+                operator: stageOperator.trim() || undefined,
+                strict: stageStrict,
+            });
+            const phoneLeadCount = result.updated.phone_lead ? 1 : 0;
+            setStageMessage(
+                `Đã cập nhật giai đoạn: khách SĐT=${phoneLeadCount}, thành viên nhóm=${metric(result.updated.group_members)}.`,
+            );
+            await loadLeads();
+        } catch (error) {
+            setStageMessage(errorMessage(error));
+        } finally {
+            setBusy(false);
+        }
+    }
+
     const visibleLeads = leads
         .filter((lead) => {
             if (resolvedFilter === "resolved" && !lead.zalo_uid) return false;
@@ -371,6 +410,58 @@ export function PhoneLeadsWorkbench({ onOpenQueueReview }: PhoneLeadsWorkbenchPr
                         </select>
                     </label>
                 </div>
+                <div className="form-stack customer-stage-controls">
+                    <div className="invite-enqueue-grid">
+                        <label>
+                            UID/SĐT cần cập nhật giai đoạn
+                            <input
+                                value={stageCustomerId}
+                                onChange={(event) => setStageCustomerId(event.target.value)}
+                                placeholder="uid hoặc số điện thoại"
+                            />
+                        </label>
+                        <label>
+                            Giai đoạn mới
+                            <select value={stageValue} onChange={(event) => setStageValue(event.target.value)}>
+                                {CUSTOMER_STAGE_OPTIONS.map((stage) => (
+                                    <option key={stage} value={stage}>
+                                        {stage}
+                                    </option>
+                                ))}
+                            </select>
+                        </label>
+                        <label>
+                            Lý do cập nhật
+                            <input
+                                value={stageReason}
+                                onChange={(event) => setStageReason(event.target.value)}
+                                placeholder="đã phản hồi, đã mua..."
+                            />
+                        </label>
+                        <label>
+                            Người cập nhật
+                            <input
+                                value={stageOperator}
+                                onChange={(event) => setStageOperator(event.target.value)}
+                                placeholder="mkt_lead"
+                            />
+                        </label>
+                        <label className="inline-checkbox">
+                            <input
+                                type="checkbox"
+                                checked={stageStrict}
+                                onChange={(event) => setStageStrict(event.target.checked)}
+                            />
+                            Strict match
+                        </label>
+                    </div>
+                    <div className="button-row">
+                        <Button icon={<ListChecks size={16} />} onClick={() => void updateCustomerStage()} disabled={busy}>
+                            Lưu giai đoạn
+                        </Button>
+                        <Badge tone="info">{stageMessage}</Badge>
+                    </div>
+                </div>
                 <div className="button-row">
                     <a
                         className="ui-button ui-button-secondary phone-lead-export-link"
@@ -415,15 +506,25 @@ export function PhoneLeadsWorkbench({ onOpenQueueReview }: PhoneLeadsWorkbenchPr
                                     <td>{lead.source_id || "-"}</td>
                                     <td>{formatDateTime(lead.updated_at)}</td>
                                     <td>
-                                        <Button
-                                            className="compact-button"
-                                            icon={<Eye size={14} aria-hidden="true" />}
-                                            onClick={() => void openLeadDetail(lead.phone)}
-                                            disabled={detailBusyPhone === lead.phone}
-                                            aria-label={`Mở detail SĐT ${lead.phone}`}
-                                        >
-                                            Detail
-                                        </Button>
+                                        <div className="button-row">
+                                            <Button
+                                                className="compact-button"
+                                                icon={<Eye size={14} aria-hidden="true" />}
+                                                onClick={() => void openLeadDetail(lead.phone)}
+                                                disabled={detailBusyPhone === lead.phone}
+                                                aria-label={`Mở detail SĐT ${lead.phone}`}
+                                            >
+                                                Detail
+                                            </Button>
+                                            <Button
+                                                className="compact-button"
+                                                icon={<ListChecks size={14} aria-hidden="true" />}
+                                                onClick={() => prefillStageFromLead(lead)}
+                                                aria-label={`Cập nhật giai đoạn SĐT ${lead.phone}`}
+                                            >
+                                                Stage
+                                            </Button>
+                                        </div>
                                     </td>
                                 </tr>
                             ))}

@@ -173,4 +173,79 @@ describe("GroupsWorkbench", () => {
         expect(csv).toContain("group_link,group_id,name,member_count,score,status,source_id");
         expect(csv).toContain("https://zalo.me/g/abc,group_abc,Nhóm A,480,8,inspected,source_group");
     });
+
+    it("prefills and submits a customer stage update from a scanned group member row", async () => {
+        const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+            const url = String(input);
+            if (url === "/phase1/group-candidates") {
+                return ok([
+                    {
+                        group_link: "https://zalo.me/g/abc",
+                        group_id: "group_abc",
+                        name: "Nhóm A",
+                        member_count: 480,
+                        status: "inspected",
+                    },
+                ]);
+            }
+            if (url === "/phase1/group-candidates/progress") return ok({ total_groups: 1, member_rows: 1 });
+            if (url === "/phase1/group-members?group_id=group_abc") {
+                return ok([
+                    {
+                        group_id: "group_abc",
+                        zalo_uid: "uid_1",
+                        name: "Lan",
+                        stage: "new_lead",
+                        source_id: "source_group",
+                    },
+                ]);
+            }
+            if (url === "/phase1/customers/uid_1/stage" && init?.method === "PATCH") {
+                return ok({
+                    history: { history_id: "stage_1", customer_id: "uid_1", new_stage: "engaged" },
+                    updated: { phone_lead: false, group_members: 1 },
+                });
+            }
+            if (init?.method && init.method !== "GET") {
+                throw new Error(`Unexpected group member stage mutation: ${url}`);
+            }
+            return ok([]);
+        });
+        vi.stubGlobal("fetch", fetchMock);
+
+        render(<GroupsWorkbench />);
+
+        await waitFor(() => {
+            expect(screen.getByLabelText("Nhóm đã quét")).toHaveValue("group_abc");
+        });
+        fireEvent.click(screen.getByRole("button", { name: "Tải thành viên" }));
+        expect(await screen.findByText("uid_1")).toBeInTheDocument();
+
+        fireEvent.click(screen.getByRole("button", { name: "Cập nhật giai đoạn UID uid_1" }));
+
+        expect(screen.getByLabelText("UID/SĐT cần cập nhật giai đoạn")).toHaveValue("uid_1");
+        expect(screen.getByLabelText("Giai đoạn mới")).toHaveValue("new_lead");
+        expect(fetchMock).not.toHaveBeenCalledWith(
+            "/phase1/customers/uid_1/stage",
+            expect.objectContaining({ method: "PATCH" }),
+        );
+
+        fireEvent.change(screen.getByLabelText("Giai đoạn mới"), { target: { value: "engaged" } });
+        fireEvent.click(screen.getByRole("button", { name: "Lưu giai đoạn" }));
+
+        await waitFor(() => {
+            expect(fetchMock).toHaveBeenCalledWith(
+                "/phase1/customers/uid_1/stage",
+                expect.objectContaining({ method: "PATCH" }),
+            );
+        });
+        const patchCall = fetchMock.mock.calls.find(([url, init]) => {
+            return String(url) === "/phase1/customers/uid_1/stage" && init?.method === "PATCH";
+        });
+        expect(JSON.parse(String(patchCall?.[1]?.body))).toMatchObject({
+            stage: "engaged",
+            strict: false,
+        });
+        expect(await screen.findByText(/Đã cập nhật giai đoạn/)).toBeInTheDocument();
+    });
 });

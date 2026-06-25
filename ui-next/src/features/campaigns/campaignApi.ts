@@ -14,6 +14,8 @@ import type {
     ContentReviewLibraryItem,
     ContentReviewLibraryUpdate,
     ContentReviewRowsRequest,
+    CustomerStageUpdateRequest,
+    CustomerStageUpdateResult,
     FriendRequestBatchRequest,
     FriendRequestBatchResult,
     FriendRequestStats,
@@ -211,6 +213,17 @@ export const campaignApi = {
             method: "POST",
             body,
         }),
+
+    updateCustomerStage: (customerId: string, body: CustomerStageUpdateRequest) => {
+        const query = body.strict ? "?strict=true" : "";
+        return apiRequest<CustomerStageUpdateResult>(
+            `/phase1/customers/${encodeURIComponent(customerId)}/stage${query}`,
+            {
+                method: "PATCH",
+                body,
+            },
+        );
+    },
 
     groupCandidates: () => apiRequest<GroupCandidate[]>("/phase1/group-candidates"),
 

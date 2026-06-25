@@ -10875,3 +10875,64 @@ Known limitations:
 
 -   These exports use the rows currently loaded in UI-next. The scanned group-member CSV still uses the existing
     `/phase1/group-members.csv` server export route.
+
+## UI-Next CRM Stage Handoffs
+
+Date: 2026-06-25
+
+Summary of changes:
+
+-   Added UI-next API types and wrapper for `PATCH /phase1/customers/:customerId/stage`.
+-   Added stage update controls to Campaign > `Khách SĐT`.
+-   Added stage update controls to Campaign > `Nhóm` scanned-member review.
+-   Added row actions that prefill UID/SĐT and current stage before an operator explicitly clicks `Lưu giai đoạn`.
+
+Files changed:
+
+-   `ui-next/src/features/campaigns/campaignApi.ts`
+-   `ui-next/src/features/campaigns/campaignTypes.ts`
+-   `ui-next/src/features/campaigns/workbenches/PhoneLeadsWorkbench.test.tsx`
+-   `ui-next/src/features/campaigns/workbenches/GroupsWorkbench.test.tsx`
+-   `ui-next/src/features/campaigns/workbenches/PhoneLeadsWorkbench.tsx`
+-   `ui-next/src/features/campaigns/workbenches/GroupsWorkbench.tsx`
+-   `ui-next/src/features/campaigns/workbenches/workbenchUtils.ts`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+
+Routes and states checked:
+
+-   `GET http://localhost:3324/ui-next`: 200.
+-   Active server during QA: port `3324`, PID `20468`.
+-   Checked Campaign > `Khách SĐT` stage prefill for UID `3317745067671906609`.
+-   Checked Campaign > `Nhóm` scanned member stage prefill for group `2698441238118406729`, UID
+    `6739510659866761148`.
+
+Browser QA status:
+
+-   Verified phone lead row `Stage` prefills `UID/SĐT cần cập nhật giai đoạn` and `Giai đoạn mới`.
+-   Verified scanned group member row `Stage` prefills `UID/SĐT cần cập nhật giai đoạn` and `Giai đoạn mới`.
+-   Verified prefill clicks sent 0 write requests because `Lưu giai đoạn` was not clicked in live QA.
+-   Console errors: 0.
+-   Viewport overflow checks:
+    -   Desktop 1440x900: document scroll width `1425`, client width `1425`.
+    -   Tablet 768x1024: document scroll width `753`, client width `753`.
+    -   Mobile 390x844: document scroll width `375`, client width `375`.
+-   Screenshots:
+    -   `docs/frontend-qa/ui-next-crm-stage-handoff-desktop-1440.png`
+    -   `docs/frontend-qa/ui-next-crm-stage-handoff-tablet-768.png`
+    -   `docs/frontend-qa/ui-next-crm-stage-handoff-mobile-390.png`
+
+Commands run and results:
+
+-   `npm --prefix ui-next test -- PhoneLeadsWorkbench.test.tsx -t "prefills and submits a customer stage update from a phone lead row"`:
+    failed first for missing row stage action, then passed after implementation.
+-   `npm --prefix ui-next test -- GroupsWorkbench.test.tsx -t "prefills and submits a customer stage update from a scanned group member row"`:
+    failed first for missing member stage action, then passed after implementation.
+-   `npm --prefix ui-next test`: passed, 36 files / 300 tests.
+-   `npm --prefix ui-next run build`: passed; existing Vite chunk-size warning remains.
+-   `bun run build`: passed.
+-   `bun run lint`: passed.
+
+Known limitations:
+
+-   Browser QA intentionally did not click `Lưu giai đoạn` to avoid mutating live CRM data. Submit/PATCH behavior is
+    covered by component tests with mocked backend responses.

@@ -1,5 +1,17 @@
 import type { ActionQueueItem, InviteSourceGroup } from "../campaignTypes";
 
+export const CUSTOMER_STAGE_OPTIONS = [
+    "new_lead",
+    "engaged",
+    "sales_ready",
+    "ordered",
+    "paid",
+    "cskh",
+    "repeat",
+    "lost",
+    "opt_out",
+];
+
 function csvEscape(value: unknown) {
     const text = value === null || value === undefined
         ? ""

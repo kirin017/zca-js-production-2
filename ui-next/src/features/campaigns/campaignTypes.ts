@@ -391,6 +391,29 @@ export type PhoneLeadConvertResult = {
     phone_leads: PhoneLead[];
 };
 
+export type CustomerStageUpdateRequest = {
+    stage: string;
+    reason?: string;
+    operator?: string;
+    strict?: boolean;
+};
+
+export type CustomerStageUpdateResult = {
+    history?: {
+        history_id?: string;
+        customer_id?: string;
+        old_stage?: string;
+        new_stage?: string;
+        reason?: string;
+        operator?: string;
+        created_at?: string;
+    };
+    updated: {
+        phone_lead?: boolean;
+        group_members?: number;
+    };
+};
+
 export type GroupCandidate = {
     group_link: string;
     group_id?: string;
