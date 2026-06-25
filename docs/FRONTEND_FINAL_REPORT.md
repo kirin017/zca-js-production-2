@@ -10633,3 +10633,65 @@ Known limitations:
 -   This slice restores the `Kết bạn` group handoff only; `Nguồn mời` and `Nhắn tin` group handoffs remain follow-up
     legacy shortcuts.
 -   Browser QA used live read-only GET responses and avoided all write/batch buttons.
+
+## UI-Next Group Candidate Invite/Message Handoffs
+
+Date: 2026-06-25
+
+Summary of changes:
+
+-   Added Campaign > `Nhóm` row shortcuts for `Nguồn mời` and `Nhắn tin`.
+-   `Nguồn mời` opens Campaign > `Mời nhóm` and prefills `Source group đã quét`.
+-   `Nhắn tin` opens Campaign > `Nhắn tin` and prefills `Quick batch group ID`.
+-   Both shortcuts are read-only handoffs; they do not create queue items or send batch requests.
+
+Files changed:
+
+-   `ui-next/src/features/campaigns/CampaignPage.test.tsx`
+-   `ui-next/src/features/campaigns/CampaignPage.tsx`
+-   `ui-next/src/features/campaigns/workbenches/GroupsWorkbench.tsx`
+-   `ui-next/src/features/campaigns/workbenches/GroupInviteWorkbench.tsx`
+-   `ui-next/src/features/campaigns/workbenches/MessageWorkbench.tsx`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+
+Routes and states checked:
+
+-   `GET http://localhost:3324/ui-next`: 200.
+-   Active server during QA: port `3324`, PID `20468`.
+-   Live data used `GET /phase1/group-candidates`, first group ID `2698441238118406729`.
+-   Checked Campaign > `Nhóm` -> row `Nguồn mời` -> `Mời nhóm`.
+-   Checked Campaign > `Nhóm` -> row `Nhắn tin` -> `Nhắn tin`.
+
+Browser QA status:
+
+-   Verified `Source group đã quét` prefilled `2698441238118406729`.
+-   Verified `Quick batch group ID` prefilled `2698441238118406729`.
+-   Verified no request matched `/phase1/group-invites/batch`, `/phase1/messages/batch`, or `/phase1/message-campaigns`.
+-   Console errors: 0.
+-   Viewport overflow checks:
+    -   Desktop 1440x900: no horizontal overflow.
+    -   Tablet 768x1024: no horizontal overflow.
+    -   Mobile 390x844: no horizontal overflow.
+-   Screenshots:
+    -   `docs/frontend-qa/ui-next-group-to-invite-handoff-desktop-1440.png`
+    -   `docs/frontend-qa/ui-next-group-to-invite-handoff-tablet-768.png`
+    -   `docs/frontend-qa/ui-next-group-to-invite-handoff-mobile-390.png`
+    -   `docs/frontend-qa/ui-next-group-to-message-handoff-desktop-1440.png`
+    -   `docs/frontend-qa/ui-next-group-to-message-handoff-tablet-768.png`
+    -   `docs/frontend-qa/ui-next-group-to-message-handoff-mobile-390.png`
+
+Commands run and results:
+
+-   `npm --prefix ui-next test -- CampaignPage.test.tsx -t "opens group invite setup from a scanned group candidate without queueing"`:
+    failed first for missing shortcut button, then passed after implementation.
+-   `npm --prefix ui-next test -- CampaignPage.test.tsx -t "opens message quick batch setup from a scanned group candidate without queueing"`:
+    failed first for missing shortcut button, then passed after implementation.
+-   `npm --prefix ui-next test -- CampaignPage.test.tsx`: passed, 24 tests.
+-   `npm --prefix ui-next test`: passed, 35 files / 291 tests.
+-   `npm --prefix ui-next run build`: passed; existing Vite chunk-size warning remains.
+-   `bun run build`: passed.
+-   `bun run lint`: passed.
+
+Known limitations:
+
+-   The shortcuts only prefill the setup forms. Operators still need to review and manually run dry-run/queue actions.

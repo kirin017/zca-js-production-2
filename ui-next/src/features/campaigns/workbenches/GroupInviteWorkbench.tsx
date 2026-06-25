@@ -13,6 +13,7 @@ import type {
 } from "../campaignTypes";
 
 type GroupInviteWorkbenchProps = {
+    initialSourceGroupId?: string;
     onOpenQueueReview?: (filters: QueueWorkbenchFilters) => void;
 };
 
@@ -75,7 +76,10 @@ function sourceGroupOptionLabel(group: InviteSourceGroup) {
     return [group.source_group_name, group.source_group_id, group.canonical_cluster, group.status].filter(Boolean).join(" - ");
 }
 
-export function GroupInviteWorkbench({ onOpenQueueReview }: GroupInviteWorkbenchProps) {
+export function GroupInviteWorkbench({
+    initialSourceGroupId = "",
+    onOpenQueueReview,
+}: GroupInviteWorkbenchProps) {
     const [accountId, setAccountId] = useState("");
     const [accountSuggestions, setAccountSuggestions] = useState<Phase1Account[]>([]);
     const [accountListMessage, setAccountListMessage] = useState("Đang tải account...");
@@ -83,7 +87,7 @@ export function GroupInviteWorkbench({ onOpenQueueReview }: GroupInviteWorkbench
     const [sourceGroupSuggestions, setSourceGroupSuggestions] = useState<InviteSourceGroup[]>([]);
     const [groupListMessage, setGroupListMessage] = useState("Đang tải nhóm...");
     const [targetGroupId, setTargetGroupId] = useState("");
-    const [sourceGroupId, setSourceGroupId] = useState("");
+    const [sourceGroupId, setSourceGroupId] = useState(initialSourceGroupId);
     const [uidsText, setUidsText] = useState("");
     const [limit, setLimit] = useState("5");
     const [delayMs, setDelayMs] = useState("60000");

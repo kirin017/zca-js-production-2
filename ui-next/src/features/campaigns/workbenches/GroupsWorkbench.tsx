@@ -1,5 +1,14 @@
 import { useEffect, useState } from "react";
-import { Download, ListChecks, RefreshCcw, SearchCheck, UploadCloud, UserPlus } from "lucide-react";
+import {
+    Download,
+    ListChecks,
+    MessageCircle,
+    RefreshCcw,
+    SearchCheck,
+    Send,
+    UploadCloud,
+    UserPlus,
+} from "lucide-react";
 import { ApiError } from "../../../shared/api/client";
 import { Badge, Button, Panel, TableWrap } from "../../../shared/ui";
 import { campaignApi } from "../campaignApi";
@@ -14,6 +23,8 @@ import type {
 
 type GroupsWorkbenchProps = {
     onOpenFriendRequest?: (groupId: string) => void;
+    onOpenGroupInvite?: (groupId: string) => void;
+    onOpenMessage?: (groupId: string) => void;
     onOpenQueueReview?: (filters: QueueWorkbenchFilters) => void;
 };
 
@@ -111,7 +122,12 @@ function accountOptionLabel(account: Phase1Account) {
     return [account.display_name, account.account_id, account.role, account.status].filter(Boolean).join(" - ");
 }
 
-export function GroupsWorkbench({ onOpenFriendRequest, onOpenQueueReview }: GroupsWorkbenchProps) {
+export function GroupsWorkbench({
+    onOpenFriendRequest,
+    onOpenGroupInvite,
+    onOpenMessage,
+    onOpenQueueReview,
+}: GroupsWorkbenchProps) {
     const [linksText, setLinksText] = useState("");
     const [accountId, setAccountId] = useState("");
     const [accountSuggestions, setAccountSuggestions] = useState<Phase1Account[]>([]);
@@ -667,6 +683,24 @@ export function GroupsWorkbench({ onOpenFriendRequest, onOpenQueueReview }: Grou
                                                     aria-label={`Kết bạn từ nhóm ${group.group_id}`}
                                                 >
                                                     Kết bạn
+                                                </Button>
+                                            ) : null}
+                                            {group.group_id && onOpenGroupInvite ? (
+                                                <Button
+                                                    icon={<Send size={16} aria-hidden="true" />}
+                                                    onClick={() => onOpenGroupInvite(group.group_id || "")}
+                                                    aria-label={`Nguồn mời từ nhóm ${group.group_id}`}
+                                                >
+                                                    Nguồn mời
+                                                </Button>
+                                            ) : null}
+                                            {group.group_id && onOpenMessage ? (
+                                                <Button
+                                                    icon={<MessageCircle size={16} aria-hidden="true" />}
+                                                    onClick={() => onOpenMessage(group.group_id || "")}
+                                                    aria-label={`Nhắn tin từ nhóm ${group.group_id}`}
+                                                >
+                                                    Nhắn tin
                                                 </Button>
                                             ) : null}
                                         </div>

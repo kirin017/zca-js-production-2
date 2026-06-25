@@ -1323,6 +1323,137 @@ describe("CampaignPage", () => {
         );
     });
 
+    it("opens group invite setup from a scanned group candidate without queueing", async () => {
+        const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+            const url = String(input);
+            if (url === "/phase1/dashboard") return ok({});
+            if (url === "/phase1/invite-source-groups" || url === "/phase1/invite-target-groups") return ok([]);
+            if (url === "/phase1/group-candidates") {
+                return ok([
+                    {
+                        group_link: "https://zalo.me/g/abc",
+                        group_id: "group_abc",
+                        name: "Nhóm A",
+                        member_count: 480,
+                        score: 8,
+                        status: "inspected",
+                        recommended_action: "scan_members",
+                    },
+                ]);
+            }
+            if (url === "/phase1/group-candidates/progress") {
+                return ok({
+                    total_groups: 1,
+                    inspected_groups: 1,
+                    joined_groups: 0,
+                    member_rows: 480,
+                    queued_actions: 0,
+                    running_actions: 0,
+                    inspect_percent: 100,
+                });
+            }
+            if (url === "/phase1/accounts") {
+                return ok([
+                    {
+                        account_id: "bot_invite",
+                        display_name: "Lan Invite",
+                        role: "invite",
+                        status: "active",
+                    },
+                ]);
+            }
+            if (url === "/phase1/group-invites/stats?limit=100") return ok({});
+            if (init?.method && init.method !== "GET") {
+                throw new Error(`Group-to-invite handoff must stay read-only: ${url}`);
+            }
+            return ok([]);
+        });
+        vi.stubGlobal("fetch", fetchMock);
+
+        const user = userEvent.setup();
+        render(<CampaignPage />);
+
+        await user.click(screen.getByRole("button", { name: /Nhóm.*Nhập link/i }));
+        expect(await screen.findByRole("heading", { name: "Nhóm" })).toBeInTheDocument();
+        expect(await screen.findByText("group_abc")).toBeInTheDocument();
+
+        await user.click(screen.getByRole("button", { name: "Nguồn mời từ nhóm group_abc" }));
+
+        expect(await screen.findByRole("heading", { name: "Mời nhóm" })).toBeInTheDocument();
+        expect(screen.getByLabelText("Source group đã quét")).toHaveValue("group_abc");
+        expect(fetchMock).not.toHaveBeenCalledWith(
+            "/phase1/group-invites/batch",
+            expect.objectContaining({ method: "POST" }),
+        );
+    });
+
+    it("opens message quick batch setup from a scanned group candidate without queueing", async () => {
+        const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+            const url = String(input);
+            if (url === "/phase1/dashboard") return ok({});
+            if (url === "/phase1/invite-source-groups" || url === "/phase1/invite-target-groups") return ok([]);
+            if (url === "/phase1/group-candidates") {
+                return ok([
+                    {
+                        group_link: "https://zalo.me/g/abc",
+                        group_id: "group_abc",
+                        name: "Nhóm A",
+                        member_count: 480,
+                        score: 8,
+                        status: "inspected",
+                        recommended_action: "scan_members",
+                    },
+                ]);
+            }
+            if (url === "/phase1/group-candidates/progress") {
+                return ok({
+                    total_groups: 1,
+                    inspected_groups: 1,
+                    joined_groups: 0,
+                    member_rows: 480,
+                    queued_actions: 0,
+                    running_actions: 0,
+                    inspect_percent: 100,
+                });
+            }
+            if (url === "/phase1/accounts") {
+                return ok([
+                    {
+                        account_id: "bot_message",
+                        display_name: "Lan Message",
+                        role: "message",
+                        status: "active",
+                    },
+                ]);
+            }
+            if (init?.method && init.method !== "GET") {
+                throw new Error(`Group-to-message handoff must stay read-only: ${url}`);
+            }
+            return ok([]);
+        });
+        vi.stubGlobal("fetch", fetchMock);
+
+        const user = userEvent.setup();
+        render(<CampaignPage />);
+
+        await user.click(screen.getByRole("button", { name: /Nhóm.*Nhập link/i }));
+        expect(await screen.findByRole("heading", { name: "Nhóm" })).toBeInTheDocument();
+        expect(await screen.findByText("group_abc")).toBeInTheDocument();
+
+        await user.click(screen.getByRole("button", { name: "Nhắn tin từ nhóm group_abc" }));
+
+        expect(await screen.findByRole("heading", { name: "Nhắn tin" })).toBeInTheDocument();
+        expect(screen.getByLabelText("Quick batch group ID")).toHaveValue("group_abc");
+        expect(fetchMock).not.toHaveBeenCalledWith(
+            "/phase1/messages/batch",
+            expect.objectContaining({ method: "POST" }),
+        );
+        expect(fetchMock).not.toHaveBeenCalledWith(
+            "/phase1/message-campaigns",
+            expect.objectContaining({ method: "POST" }),
+        );
+    });
+
     it("updates group candidate scores without running actions", async () => {
         const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
             const url = String(input);

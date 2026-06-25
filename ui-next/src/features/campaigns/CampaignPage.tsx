@@ -19,7 +19,11 @@ import { SourceGroupsWorkbench } from "./workbenches/SourceGroupsWorkbench";
 
 type CampaignWorkbenchOptions = {
     friendRequestGroupId: string;
+    groupInviteSourceGroupId: string;
+    messageQuickGroupId: string;
     openFriendRequestFromGroup: (groupId: string) => void;
+    openGroupInviteFromGroup: (groupId: string) => void;
+    openMessageFromGroup: (groupId: string) => void;
     queueFilters: QueueWorkbenchFilters;
     openQueueReview: (filters: QueueWorkbenchFilters) => void;
 };
@@ -177,6 +181,8 @@ function renderWorkbench(goal: CampaignGoalId, options: CampaignWorkbenchOptions
         return (
             <GroupsWorkbench
                 onOpenFriendRequest={options.openFriendRequestFromGroup}
+                onOpenGroupInvite={options.openGroupInviteFromGroup}
+                onOpenMessage={options.openMessageFromGroup}
                 onOpenQueueReview={options.openQueueReview}
             />
         );
@@ -184,7 +190,14 @@ function renderWorkbench(goal: CampaignGoalId, options: CampaignWorkbenchOptions
     if (goal === "source-groups") return <SourceGroupsWorkbench />;
     if (goal === "phone-leads") return <PhoneLeadsWorkbench onOpenQueueReview={options.openQueueReview} />;
     if (goal === "invites") return <InviteWorkbench onOpenQueueReview={options.openQueueReview} />;
-    if (goal === "group-invites") return <GroupInviteWorkbench onOpenQueueReview={options.openQueueReview} />;
+    if (goal === "group-invites") {
+        return (
+            <GroupInviteWorkbench
+                initialSourceGroupId={options.groupInviteSourceGroupId}
+                onOpenQueueReview={options.openQueueReview}
+            />
+        );
+    }
     if (goal === "friend-requests") {
         return (
             <FriendRequestWorkbench
@@ -194,7 +207,14 @@ function renderWorkbench(goal: CampaignGoalId, options: CampaignWorkbenchOptions
         );
     }
     if (goal === "post") return <PostWorkbench onOpenQueueReview={options.openQueueReview} />;
-    if (goal === "messages") return <MessageWorkbench onOpenQueueReview={options.openQueueReview} />;
+    if (goal === "messages") {
+        return (
+            <MessageWorkbench
+                initialQuickGroupId={options.messageQuickGroupId}
+                onOpenQueueReview={options.openQueueReview}
+            />
+        );
+    }
     if (goal === "accounts") return <ProfileSetsWorkbench onOpenQueueReview={options.openQueueReview} />;
     if (goal === "agent-jobs") return <AgentJobsWorkbench />;
     return <QueueWorkbench initialFilters={options.queueFilters} />;
@@ -203,17 +223,31 @@ function renderWorkbench(goal: CampaignGoalId, options: CampaignWorkbenchOptions
 export function CampaignPage() {
     const [activeGoal, setActiveGoal] = useState<CampaignGoalId>("source-groups");
     const [friendRequestGroupId, setFriendRequestGroupId] = useState("");
+    const [groupInviteSourceGroupId, setGroupInviteSourceGroupId] = useState("");
+    const [messageQuickGroupId, setMessageQuickGroupId] = useState("");
     const [queueFilters, setQueueFilters] = useState<QueueWorkbenchFilters>({});
 
     function selectGoal(goal: CampaignGoalId) {
         if (goal === "queue") setQueueFilters({});
         if (goal === "friend-requests") setFriendRequestGroupId("");
+        if (goal === "group-invites") setGroupInviteSourceGroupId("");
+        if (goal === "messages") setMessageQuickGroupId("");
         setActiveGoal(goal);
     }
 
     function openFriendRequestFromGroup(groupId: string) {
         setFriendRequestGroupId(groupId);
         setActiveGoal("friend-requests");
+    }
+
+    function openGroupInviteFromGroup(groupId: string) {
+        setGroupInviteSourceGroupId(groupId);
+        setActiveGoal("group-invites");
+    }
+
+    function openMessageFromGroup(groupId: string) {
+        setMessageQuickGroupId(groupId);
+        setActiveGoal("messages");
     }
 
     function openQueueReview(filters: QueueWorkbenchFilters) {
@@ -230,7 +264,16 @@ export function CampaignPage() {
             </header>
             <CampaignDashboard />
             <GoalCards activeGoal={activeGoal} onSelect={selectGoal} />
-            {renderWorkbench(activeGoal, { friendRequestGroupId, openFriendRequestFromGroup, queueFilters, openQueueReview })}
+            {renderWorkbench(activeGoal, {
+                friendRequestGroupId,
+                groupInviteSourceGroupId,
+                messageQuickGroupId,
+                openFriendRequestFromGroup,
+                openGroupInviteFromGroup,
+                openMessageFromGroup,
+                queueFilters,
+                openQueueReview,
+            })}
         </div>
     );
 }
