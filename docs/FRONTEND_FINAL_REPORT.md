@@ -10403,3 +10403,57 @@ Known limitations:
 
 -   Native `datalist` option rendering varies by browser, but the field remains labelled and accepts manual account IDs.
 -   Multi-account candidate generation remains textarea-based in this slice.
+
+## UI-Next Agent Jobs Account Suggestions
+
+Date: 2026-06-25
+
+Summary of changes:
+
+-   Added Phase 1 account suggestions to Campaign > `Agent jobs`.
+-   `Agent job account` now uses the shared `campaign-account-options` datalist.
+-   Added a visible account availability badge in the create-job form.
+-   Opening the screen still only loads jobs/accounts and does not claim, complete, block, requeue, or create jobs.
+
+Files changed:
+
+-   `ui-next/src/features/campaigns/workbenches/AgentJobsWorkbench.tsx`
+-   `ui-next/src/features/campaigns/workbenches/AgentJobsWorkbench.test.tsx`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+
+Routes and states checked:
+
+-   `GET http://localhost:3324/ui-next`: 200.
+-   Active server after QA: port `3324`, PID `20468`.
+-   Browser QA used live read-only `GET` data for `/phase1/accounts` and `/phase1/agent-jobs`; no lifecycle action buttons were clicked.
+-   Opened Campaign > `Agent jobs` and waited for account suggestions in the create-job form.
+
+Browser QA status:
+
+-   Verified `Agent job account` references `campaign-account-options`.
+-   Verified the datalist contained 8 real account options with display name, account ID, role, and status labels.
+-   Verified the account availability badge showed `8 account sẵn sàng chọn`.
+-   Console warnings/errors: 0.
+-   Viewport overflow checks:
+    -   Desktop 1440x900: document scroll width `1425`, viewport width `1440`; no clipped form controls.
+    -   Tablet 768x1024: document scroll width `753`, viewport width `768`; no clipped form controls.
+    -   Mobile 390x844: document scroll width `375`, viewport width `390`; the job table remains wider inside its intended table scroller.
+-   Screenshots:
+    -   `docs/frontend-qa/ui-next-agent-jobs-account-suggestions-desktop-1440.png`
+    -   `docs/frontend-qa/ui-next-agent-jobs-account-suggestions-tablet-768.png`
+    -   `docs/frontend-qa/ui-next-agent-jobs-account-suggestions-mobile-390.png`
+
+Commands run and results:
+
+-   `npm --prefix ui-next test -- AgentJobsWorkbench.test.tsx -t "loads account suggestions for creating agent jobs without running lifecycle actions"`: failed first for missing account loading/datalist, then passed after implementation.
+-   `npm --prefix ui-next test -- AgentJobsWorkbench.test.tsx`: passed, 1 test.
+-   `npm --prefix ui-next test -- CampaignPage.test.tsx`: passed, 21 tests.
+-   `npm --prefix ui-next test`: passed, 33 files / 286 tests.
+-   `npm --prefix ui-next run build`: passed; existing Vite chunk-size warning remains.
+-   `bun run build`: passed.
+-   `bun run lint`: passed.
+
+Known limitations:
+
+-   Browser MCP did not expose request route mocking, so visual QA used live read-only GET responses and avoided all write/lifecycle buttons.
+-   Native `datalist` option rendering varies by browser, but the field remains labelled and accepts manual account IDs.

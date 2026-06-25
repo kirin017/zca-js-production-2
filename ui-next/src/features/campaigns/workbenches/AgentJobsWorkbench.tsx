@@ -3,7 +3,7 @@ import { Ban, CheckCircle2, ClipboardCheck, Code2, Eye, Plus, RefreshCw, RotateC
 import { ApiError } from "../../../shared/api/client";
 import { Badge, Button, Panel, TableWrap } from "../../../shared/ui";
 import { campaignApi } from "../campaignApi";
-import type { AgentJob, AgentJobCreateRequest, AgentJobStatus, AgentJobType } from "../campaignTypes";
+import type { AgentJob, AgentJobCreateRequest, AgentJobStatus, AgentJobType, Phase1Account } from "../campaignTypes";
 
 const JOB_TYPES: AgentJobType[] = [
     "discover_sources",
@@ -73,10 +73,16 @@ function upsertJob(current: AgentJob[], updated: AgentJob) {
         : [updated, ...current];
 }
 
+function accountOptionLabel(account: Phase1Account) {
+    return [account.display_name, account.account_id, account.role, account.status].filter(Boolean).join(" - ");
+}
+
 export function AgentJobsWorkbench() {
     const [jobs, setJobs] = useState<AgentJob[]>([]);
     const [message, setMessage] = useState("Tải agent jobs để điều phối job AI/ops theo chiến dịch.");
     const [busy, setBusy] = useState<BusyState>();
+    const [accountSuggestions, setAccountSuggestions] = useState<Phase1Account[]>([]);
+    const [accountListMessage, setAccountListMessage] = useState("Đang tải account...");
     const [statusFilter, setStatusFilter] = useState<AgentJobStatus | "">("");
     const [typeFilter, setTypeFilter] = useState<AgentJobType | "">("");
     const [campaignFilter, setCampaignFilter] = useState("");
@@ -138,8 +144,23 @@ export function AgentJobsWorkbench() {
         }
     }
 
+    async function loadAccounts() {
+        try {
+            const nextAccounts = await campaignApi.phase1Accounts();
+            const safeAccounts = Array.isArray(nextAccounts) ? nextAccounts : [];
+            setAccountSuggestions(safeAccounts);
+            setAccountListMessage(
+                safeAccounts.length ? `${safeAccounts.length} account sẵn sàng chọn` : "Chưa có account để gợi ý",
+            );
+        } catch (error) {
+            setAccountSuggestions([]);
+            setAccountListMessage(`Không tải được account: ${errorMessage(error)}`);
+        }
+    }
+
     useEffect(() => {
         void loadJobs();
+        void loadAccounts();
     }, []);
 
     function updateJob(updated: AgentJob, successMessage: string) {
@@ -277,6 +298,15 @@ export function AgentJobsWorkbench() {
         <section className="workbench-grid agent-job-workbench">
             <Panel title="Agent jobs" description="Điều phối job AI/ops có kiểm soát; không tự claim hay complete khi mở màn hình.">
                 <div className="form-stack">
+                    <datalist id="campaign-account-options">
+                        {accountSuggestions.map((account) => (
+                            <option
+                                key={account.account_id}
+                                value={account.account_id}
+                                label={accountOptionLabel(account)}
+                            />
+                        ))}
+                    </datalist>
                     <div className="agent-job-kpi-grid" aria-label="Tóm tắt agent jobs">
                         <button type="button" onClick={() => setStatusFilter(statusFilter === "queued" ? "" : "queued")}>
                             <span>Queued</span>
@@ -377,7 +407,11 @@ export function AgentJobsWorkbench() {
                             </label>
                             <label>
                                 Agent job account
-                                <input value={createAccountId} onChange={(event) => setCreateAccountId(event.target.value)} />
+                                <input
+                                    list="campaign-account-options"
+                                    value={createAccountId}
+                                    onChange={(event) => setCreateAccountId(event.target.value)}
+                                />
                             </label>
                             <label>
                                 Agent job assigned agent
@@ -391,6 +425,7 @@ export function AgentJobsWorkbench() {
                                 <input value={createRequestedBy} onChange={(event) => setCreateRequestedBy(event.target.value)} />
                             </label>
                         </div>
+                        <Badge tone={accountSuggestions.length ? "success" : "neutral"}>{accountListMessage}</Badge>
                         <label>
                             Agent job input JSON
                             <textarea value={createInputText} onChange={(event) => setCreateInputText(event.target.value)} />
