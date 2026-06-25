@@ -1375,6 +1375,13 @@ textarea {
     overflow-wrap: anywhere;
 }
 
+.message-event strong {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
 .message-event p {
     margin: 0;
     color: var(--text);
@@ -1384,6 +1391,11 @@ textarea {
 .message-event time {
     color: var(--muted);
     font-size: 12px;
+}
+
+.message-event-actions {
+    display: flex;
+    justify-content: flex-end;
 }
 
 .message-attachment-list {

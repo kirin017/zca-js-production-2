@@ -3,6 +3,28 @@
 This file satisfies the local frontend audit skill requirement. Current guidance is kept in this file and
 `docs/DESIGN_SYSTEM_NOTES.md`; superseded frontend reports were moved to `docs/archive/legacy-reports/`.
 
+## UI Next Message Timeline Hide Addendum
+
+Date: 2026-06-26
+
+Requested scope: continue moving legacy stored-message review operations into `/ui-next` by exposing the existing
+message hide route in the main conversation timeline.
+
+Current state:
+
+-   Backend exposes `DELETE /messages/:accountId/:messageId`, and `/ui-next` already uses it from Diagnostics raw
+    message review.
+-   The main Messages timeline is where operators review the selected conversation, but it could not hide one noisy or
+    sensitive stored message without jumping to Diagnostics.
+-   Hiding must remain explicit and must not send a reply, start sync, or mutate thread handled state.
+
+Implementation direction:
+
+-   Add a per-message `Ẩn tin` action in the selected conversation timeline.
+-   Require a first-click confirmation before calling `DELETE /messages/:accountId/:messageId`.
+-   Replace the hidden message in local timeline state and show a compact `Đã ẩn` badge.
+-   Preserve existing draft/send, CRM save, diagnostics, and responsive timeline behavior.
+
 ## UI Next Post Schedule Show More Addendum
 
 Date: 2026-06-26

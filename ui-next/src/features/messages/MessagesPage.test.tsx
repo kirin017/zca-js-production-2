@@ -402,6 +402,40 @@ describe("MessagesPage", () => {
         expect(fetchMock.mock.calls.some(([url]) => String(url).includes("/send"))).toBe(false);
     });
 
+    it("hides a selected timeline message only after explicit confirmation", async () => {
+        const hiddenMessage = { ...latestMessage, hidden: true, updated_at: "2026-06-22T09:06:00.000Z" };
+        const fetchMock = createFetchMock({
+            "/messages/bot1/m2": (init?: RequestInit) => {
+                expect(init?.method).toBe("DELETE");
+                return ok(hiddenMessage);
+            },
+        });
+        vi.stubGlobal("fetch", fetchMock);
+        const user = userEvent.setup();
+
+        renderMessagesPage();
+
+        await user.click(await screen.findByRole("button", { name: /Khach A/i }));
+        await screen.findByText("Can tu van them");
+
+        await user.click(screen.getByRole("button", { name: "Ẩn tin m2" }));
+        expect(screen.getByText("Xác nhận ẩn tin m2.")).toBeInTheDocument();
+        expect(fetchMock.mock.calls.some(([url]) => String(url) === "/messages/bot1/m2")).toBe(false);
+
+        await user.click(screen.getByRole("button", { name: "Xác nhận ẩn tin m2" }));
+
+        await waitFor(() =>
+            expect(fetchMock).toHaveBeenCalledWith(
+                "/messages/bot1/m2",
+                expect.objectContaining({ method: "DELETE" }),
+            ),
+        );
+        const latestRow = screen.getByText("Can tu van them").closest(".message-event");
+        expect(within(latestRow as HTMLElement).getByText("Đã ẩn")).toBeInTheDocument();
+        expect(screen.getByText("Đã ẩn tin m2.")).toBeInTheDocument();
+        expect(fetchMock.mock.calls.some(([url]) => String(url).includes("/send"))).toBe(false);
+    });
+
     it("loads a server draft when selecting a conversation", async () => {
         const fetchMock = createFetchMock({
             "/messages/drafts/bot1/user/u1": () =>

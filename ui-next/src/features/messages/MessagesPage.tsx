@@ -301,7 +301,17 @@ function MessageAttachmentList({ message }: { message: SyncedMessage }) {
     );
 }
 
-function MessageTimelineEvent({ message }: { message: SyncedMessage }) {
+function MessageTimelineEvent({
+    message,
+    isHidePending = false,
+    hideBusy = false,
+    onHide,
+}: {
+    message: SyncedMessage;
+    isHidePending?: boolean;
+    hideBusy?: boolean;
+    onHide?: (message: SyncedMessage) => void;
+}) {
     const text = message.message_text?.trim();
     const hasAttachments = messageAttachmentItems(message).length > 0;
 
@@ -309,12 +319,29 @@ function MessageTimelineEvent({ message }: { message: SyncedMessage }) {
         <article className="message-event">
             <strong>
                 {senderLabel(message)} · {directionLabel(message.direction)}
+                {message.hidden ? <Badge tone="neutral">Đã ẩn</Badge> : null}
             </strong>
             {text ? <p>{text}</p> : hasAttachments ? null : <p>{messageText(message)}</p>}
             <MessageAttachmentList message={message} />
             <time dateTime={message.sent_at ?? message.synced_at}>
                 {formatTime(message.sent_at ?? message.synced_at)}
             </time>
+            {onHide ? (
+                <div className="message-event-actions">
+                    <Button
+                        type="button"
+                        variant={isHidePending ? "danger" : "ghost"}
+                        icon={<EyeOff size={16} aria-hidden="true" />}
+                        disabled={Boolean(message.hidden) || hideBusy}
+                        onClick={() => onHide(message)}
+                        aria-label={
+                            isHidePending ? `Xác nhận ẩn tin ${message.message_id}` : `Ẩn tin ${message.message_id}`
+                        }
+                    >
+                        {isHidePending ? "Xác nhận ẩn" : "Ẩn tin"}
+                    </Button>
+                </div>
+            ) : null}
         </article>
     );
 }
@@ -410,6 +437,10 @@ export function MessagesPage() {
     const [draftError, setDraftError] = useState<string | undefined>();
     const [stateStatus, setStateStatus] = useState<LoadStatus>("idle");
     const [stateMessage, setStateMessage] = useState<string | undefined>();
+    const [timelineActionStatus, setTimelineActionStatus] = useState<LoadStatus>("idle");
+    const [timelineActionMessage, setTimelineActionMessage] = useState<string | undefined>();
+    const [pendingTimelineHideMessageId, setPendingTimelineHideMessageId] = useState<string | undefined>();
+    const [hidingTimelineMessageId, setHidingTimelineMessageId] = useState<string | undefined>();
     const [crmStatus, setCrmStatus] = useState<LoadStatus>("idle");
     const [crmMessage, setCrmMessage] = useState<string | undefined>();
     const [syncStatus, setSyncStatus] = useState<LoadStatus>("idle");
@@ -457,6 +488,10 @@ export function MessagesPage() {
         setThreadError(undefined);
         setStateStatus("idle");
         setStateMessage(undefined);
+        setTimelineActionStatus("idle");
+        setTimelineActionMessage(undefined);
+        setPendingTimelineHideMessageId(undefined);
+        setHidingTimelineMessageId(undefined);
         setCrmStatus("idle");
         setCrmMessage(undefined);
         draftRequestId.current += 1;
@@ -613,6 +648,10 @@ export function MessagesPage() {
         setThreadStatus("loading");
         setThreadError(undefined);
         setStateMessage(undefined);
+        setTimelineActionStatus("idle");
+        setTimelineActionMessage(undefined);
+        setPendingTimelineHideMessageId(undefined);
+        setHidingTimelineMessageId(undefined);
         setCrmStatus("idle");
         setCrmMessage(undefined);
 
@@ -696,6 +735,59 @@ export function MessagesPage() {
             ),
         );
     }, []);
+
+    const replaceThreadMessage = useCallback((updated: SyncedMessage) => {
+        setThreadResponse((current) =>
+            current
+                ? {
+                      ...current,
+                      items: current.items.map((message) =>
+                          message.message_id === updated.message_id ? updated : message,
+                      ),
+                  }
+                : current,
+        );
+        setActiveConversation((current) =>
+            current?.latest_message?.message_id === updated.message_id
+                ? { ...current, latest_message: updated }
+                : current,
+        );
+        setConversations((current) =>
+            current.map((conversation) =>
+                conversation.latest_message?.message_id === updated.message_id
+                    ? { ...conversation, latest_message: updated }
+                    : conversation,
+            ),
+        );
+    }, []);
+
+    async function hideTimelineMessage(message: SyncedMessage) {
+        if (message.hidden) return;
+
+        if (pendingTimelineHideMessageId !== message.message_id) {
+            setPendingTimelineHideMessageId(message.message_id);
+            setTimelineActionStatus("idle");
+            setTimelineActionMessage(`Xác nhận ẩn tin ${message.message_id}.`);
+            return;
+        }
+
+        setTimelineActionStatus("loading");
+        setTimelineActionMessage(undefined);
+        setHidingTimelineMessageId(message.message_id);
+
+        try {
+            const updated = await hideMessage(message.account_id, message.message_id);
+            replaceThreadMessage(updated);
+            setPendingTimelineHideMessageId(undefined);
+            setTimelineActionStatus("success");
+            setTimelineActionMessage(`Đã ẩn tin ${message.message_id}.`);
+        } catch (error) {
+            setTimelineActionStatus("error");
+            setTimelineActionMessage(`Ẩn tin lỗi: ${errorMessage(error)}`);
+        } finally {
+            setHidingTimelineMessageId(undefined);
+        }
+    }
 
     async function updateHandledState(handled: boolean) {
         if (!activeConversation) return;
@@ -1183,6 +1275,15 @@ export function MessagesPage() {
                                         {stateMessage}
                                     </div>
                                 ) : null}
+                                {timelineActionMessage ? (
+                                    <div
+                                        className={
+                                            timelineActionStatus === "error" ? "validation-danger" : "validation-success"
+                                        }
+                                    >
+                                        {timelineActionMessage}
+                                    </div>
+                                ) : null}
                                 {crmMessage ? (
                                     <div className={crmStatus === "error" ? "validation-danger" : "validation-success"}>
                                         {crmMessage}
@@ -1203,7 +1304,12 @@ export function MessagesPage() {
                                     <ol className="message-timeline" aria-label="Dòng thời gian tin nhắn">
                                         {threadResponse.items.map((message) => (
                                             <li key={message.message_id}>
-                                                <MessageTimelineEvent message={message} />
+                                                <MessageTimelineEvent
+                                                    message={message}
+                                                    isHidePending={pendingTimelineHideMessageId === message.message_id}
+                                                    hideBusy={hidingTimelineMessageId === message.message_id}
+                                                    onHide={(item) => void hideTimelineMessage(item)}
+                                                />
                                             </li>
                                         ))}
                                     </ol>

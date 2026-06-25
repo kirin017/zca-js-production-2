@@ -4,6 +4,69 @@ Current source of truth: use the latest dated section first. Older sections are 
 browser evidence has been moved to `docs/archive/frontend-qa-legacy/` so `docs/frontend-qa/` can hold only current QA
 artifacts.
 
+## UI Next Message Timeline Hide
+
+Date: 2026-06-26
+
+## Request Summary
+
+Expose the existing stored-message hide operation directly in the main Messages conversation timeline.
+
+## Implementation Summary
+
+-   Added a per-message `Ẩn tin` action to selected conversation timeline messages.
+-   Added a two-step confirmation flow: first click shows `Xác nhận ẩn tin ...`; second click calls
+    `DELETE /messages/:accountId/:messageId`.
+-   Replaced the hidden message in local timeline/conversation state and rendered a `Đã ẩn` badge.
+-   Kept the action separate from draft send, sync, CRM save, and diagnostics flows.
+-   Reused existing `Button`, `Badge`, and `EyeOff` icon patterns with responsive wrapping.
+
+## Files Changed
+
+-   `ui-next/src/features/messages/MessagesPage.tsx`
+-   `ui-next/src/features/messages/MessagesPage.test.tsx`
+-   `ui-next/src/styles.css`
+-   `docs/FRONTEND_AUDIT.md`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+-   `docs/frontend-qa/ui-next-message-timeline-hide-desktop-1440.png`
+-   `docs/frontend-qa/ui-next-message-timeline-hide-tablet-768.png`
+-   `docs/frontend-qa/ui-next-message-timeline-hide-mobile-390.png`
+
+## Validation Status
+
+-   TDD RED verified first:
+    `npm --prefix ui-next test -- --run src/features/messages/MessagesPage.test.tsx -t "hides a selected timeline"`
+    failed because the timeline did not render `Ẩn tin m2`.
+-   Targeted GREEN: the same focused command passed.
+-   Messages suite:
+    `npm --prefix ui-next test -- --run src/features/messages/MessagesPage.test.tsx` passed with 26 tests.
+-   Full UI Next tests: `npm --prefix ui-next test -- --run` passed with 36 files and 333 tests.
+-   UI Next build/typecheck: `npm --prefix ui-next run build` passed. Vite reported the existing large chunk warning.
+-   Repo lint: `bun run lint` passed.
+-   Repo typecheck: `bun run build:esm` passed.
+-   Repo build: `bun run build` passed.
+
+## Browser QA Evidence
+
+-   Route checked: `http://localhost:3324/ui-next`.
+-   Existing main server remained on port 3324 as PID 20468; `/ui-next` returned 200.
+-   Browser QA used cached Playwright with mocked `/accounts`, conversation list, selected thread, draft load, and
+    message hide routes.
+-   The QA script selected `Tin nhắn`, opened `Khach A`, clicked `Ẩn tin m2`, verified no DELETE happened, clicked
+    `Xác nhận ẩn tin m2`, verified exactly one DELETE, and checked the `Đã ẩn` badge.
+-   Browser QA failed on any unexpected write call such as send, sync, or Phase 1 mutation.
+-   Desktop 1440x900, tablet 768x1024, and mobile 390x844 rendered without page-level horizontal overflow.
+-   Console errors and page errors were empty during Playwright QA.
+-   Screenshot evidence:
+    -   `docs/frontend-qa/ui-next-message-timeline-hide-desktop-1440.png`
+    -   `docs/frontend-qa/ui-next-message-timeline-hide-tablet-768.png`
+    -   `docs/frontend-qa/ui-next-message-timeline-hide-mobile-390.png`
+
+## Known Limitations
+
+-   This slice hides one stored timeline message at a time; it does not add bulk hide, undo, or a hidden-message filter
+    to the main conversation timeline.
+
 ## UI Next Post Schedule Show More
 
 Date: 2026-06-26
