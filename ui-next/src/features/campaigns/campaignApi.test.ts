@@ -1,6 +1,10 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { campaignApi } from "./campaignApi";
 
+function ok(data: unknown) {
+    return new Response(JSON.stringify({ ok: true, data }));
+}
+
 afterEach(() => {
     vi.restoreAllMocks();
 });
@@ -1042,6 +1046,78 @@ describe("campaignApi", () => {
 
         expect(action.account_id).toBe("bot_2");
         expect(action.payload?.message).toBe("Noi dung da sua");
+    });
+
+    it("loads, creates, and applies Phase 1 profile sets through queued update_profile actions", async () => {
+        const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+            const url = String(input);
+            if (url === "/phase1/accounts" && (!init || init.method === "GET")) {
+                return ok([{ account_id: "acc_1", display_name: "Mai Linh", role: "group_care", status: "active" }]);
+            }
+            if (url === "/phase1/profile-sets" && (!init || init.method === "GET")) {
+                return ok([{ profile_set_id: "profile_old", campaign_id: "camp_old", display_name: "Old Profile" }]);
+            }
+            if (url === "/phase1/profile-sets" && init?.method === "POST") {
+                expect(JSON.parse(String(init.body))).toEqual({
+                    profile_set_id: "profile_mkt",
+                    campaign_id: "camp_mkt",
+                    display_name: "MKT Bot",
+                    avatar_path: "D:/assets/avatar.png",
+                    bio: "Tu van deal tot",
+                    target_segment: "me bim",
+                    opening_script_id: "script_welcome",
+                });
+                return ok({
+                    profile_set_id: "profile_mkt",
+                    campaign_id: "camp_mkt",
+                    display_name: "MKT Bot",
+                    avatar_path: "D:/assets/avatar.png",
+                    bio: "Tu van deal tot",
+                    target_segment: "me bim",
+                    opening_script_id: "script_welcome",
+                    created_at: "2026-06-25T09:00:00.000Z",
+                    updated_at: "2026-06-25T09:00:00.000Z",
+                });
+            }
+            if (url === "/phase1/accounts/acc_1/apply-profile-set" && init?.method === "POST") {
+                expect(JSON.parse(String(init.body))).toEqual({ profile_set_id: "profile_mkt" });
+                return ok({
+                    account: { account_id: "acc_1", display_name: "Mai Linh", profile_set_id: "profile_mkt" },
+                    action: {
+                        action_id: "act_profile_1",
+                        type: "update_profile",
+                        status: "queued",
+                        account_id: "acc_1",
+                        target_type: "user",
+                        target_id: "acc_1",
+                        campaign_id: "camp_mkt",
+                    },
+                });
+            }
+            if (url.includes("/run-next") || url.includes("/approve")) {
+                throw new Error(`Profile set API must not execute queue actions: ${url}`);
+            }
+            return ok([]);
+        });
+        vi.stubGlobal("fetch", fetchMock);
+
+        await expect(campaignApi.phase1Accounts()).resolves.toHaveLength(1);
+        await expect(campaignApi.profileSets()).resolves.toHaveLength(1);
+        await expect(
+            campaignApi.createProfileSet({
+                profile_set_id: "profile_mkt",
+                campaign_id: "camp_mkt",
+                display_name: "MKT Bot",
+                avatar_path: "D:/assets/avatar.png",
+                bio: "Tu van deal tot",
+                target_segment: "me bim",
+                opening_script_id: "script_welcome",
+            }),
+        ).resolves.toMatchObject({ profile_set_id: "profile_mkt" });
+        await expect(campaignApi.applyProfileSet("acc_1", "profile_mkt")).resolves.toMatchObject({
+            action: { action_id: "act_profile_1", type: "update_profile", status: "queued" },
+        });
+        expect(fetchMock.mock.calls.some(([url]) => String(url).includes("/run-next"))).toBe(false);
     });
 
     it("creates queued post group actions through the action queue route", async () => {

@@ -7,6 +7,7 @@ export type CampaignGoalId =
     | "friend-requests"
     | "post"
     | "messages"
+    | "accounts"
     | "agent-jobs"
     | "queue";
 
@@ -193,6 +194,51 @@ export type ActionQueueCreateRequest = {
 export type ActionQueueUpdateRequest = Partial<
     Pick<ActionQueueItem, "account_id" | "target_type" | "target_id" | "campaign_id" | "template_id" | "payload">
 >;
+
+export type Phase1Account = {
+    account_id: string;
+    phone?: string;
+    kind?: string;
+    role?: "scan" | "friend" | "invite" | "group_care" | "inbox_sale" | "cskh";
+    status?: "warming" | "active" | "limited" | "reported" | "locked";
+    owner?: string;
+    campaign_id?: string;
+    profile_set_id?: string;
+    risk_flags?: string[];
+    own_id?: string;
+    display_name?: string;
+    updated_at?: string;
+};
+
+export type ProfileSet = {
+    profile_set_id: string;
+    campaign_id?: string;
+    avatar_path?: string;
+    display_name?: string;
+    bio?: string;
+    target_segment?: string;
+    opening_script_id?: string;
+    created_at?: string;
+    updated_at?: string;
+};
+
+export type ProfileSetCreateRequest = Partial<
+    Pick<
+        ProfileSet,
+        | "profile_set_id"
+        | "campaign_id"
+        | "avatar_path"
+        | "display_name"
+        | "bio"
+        | "target_segment"
+        | "opening_script_id"
+    >
+>;
+
+export type ProfileSetApplyResult = {
+    account: Phase1Account;
+    action: ActionQueueItem;
+};
 
 export type AgentJobType =
     | "discover_sources"

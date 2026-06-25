@@ -1,4 +1,15 @@
-import { ClipboardList, Database, MessageSquareText, Newspaper, Phone, Send, ShieldAlert, UserPlus, Users } from "lucide-react";
+import {
+    ClipboardList,
+    Database,
+    MessageSquareText,
+    Newspaper,
+    Phone,
+    Send,
+    ShieldAlert,
+    UserCog,
+    UserPlus,
+    Users,
+} from "lucide-react";
 import type { CampaignGoalId } from "./campaignTypes";
 
 export const CAMPAIGN_GOALS: Array<{
@@ -63,6 +74,13 @@ export const CAMPAIGN_GOALS: Array<{
         description: "Audience, template, dry-run, duyệt và chạy campaign tin nhắn.",
         accent: "neutral",
         Icon: MessageSquareText,
+    },
+    {
+        id: "accounts",
+        label: "Tài khoản",
+        description: "Bộ hồ sơ MKT và queue update_profile chờ duyệt.",
+        accent: "neutral",
+        Icon: UserCog,
     },
     {
         id: "agent-jobs",

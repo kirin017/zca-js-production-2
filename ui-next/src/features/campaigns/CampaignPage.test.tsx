@@ -17,7 +17,7 @@ describe("CampaignPage", () => {
         render(<CampaignPage />);
         const goalGrid = screen.getByLabelText("Mục tiêu chiến dịch");
         const cards = within(goalGrid).getAllByRole("button", {
-            name: /Nhóm|Nguồn nhóm|Khách SĐT|Kéo thành viên|Mời nhóm|Kết bạn|Đăng bài|Nhắn tin|Agent jobs|Hàng đợi/i,
+            name: /Nhóm|Nguồn nhóm|Khách SĐT|Kéo thành viên|Mời nhóm|Kết bạn|Đăng bài|Nhắn tin|Tài khoản|Agent jobs|Hàng đợi/i,
         });
 
         expect(cards.map((card) => card.textContent)).toEqual([
@@ -29,6 +29,7 @@ describe("CampaignPage", () => {
             expect.stringContaining("Kết bạn"),
             expect.stringContaining("Đăng bài"),
             expect.stringContaining("Nhắn tin"),
+            expect.stringContaining("Tài khoản"),
             expect.stringContaining("Agent jobs"),
             expect.stringContaining("Hàng đợi"),
         ]);

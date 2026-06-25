@@ -9826,3 +9826,64 @@ Known limitations:
 -   Browser QA did not create a real Zalo post queue action. The checked flow intentionally stops at filling the post
     composer; creating the real action still requires the existing explicit queue button.
 -   Mobile uses the existing horizontally scrollable schedule table for dense review data.
+
+## UI-Next Campaign Profile Sets
+
+Date: 2026-06-25
+
+Summary of changes:
+
+-   Added Campaign goal `Tài khoản` for Phase 1 account profile preparation.
+-   Added API wrappers for `/phase1/accounts`, `/phase1/profile-sets`, profile-set creation, and profile-set apply.
+-   Added `ProfileSetsWorkbench` to create profile sets and queue `update_profile` actions for review.
+-   Kept profile application review-first: the workbench queues actions only and does not approve or run them.
+
+Files changed:
+
+-   `ui-next/src/features/campaigns/CampaignPage.tsx`
+-   `ui-next/src/features/campaigns/CampaignPage.test.tsx`
+-   `ui-next/src/features/campaigns/GoalCards.tsx`
+-   `ui-next/src/features/campaigns/campaignApi.ts`
+-   `ui-next/src/features/campaigns/campaignApi.test.ts`
+-   `ui-next/src/features/campaigns/campaignTypes.ts`
+-   `ui-next/src/features/campaigns/workbenches/ProfileSetsWorkbench.tsx`
+-   `ui-next/src/features/campaigns/workbenches/ProfileSetsWorkbench.test.tsx`
+-   `ui-next/src/styles.css`
+-   `docs/FRONTEND_AUDIT.md`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+
+Routes and states checked:
+
+-   `GET http://localhost:3324/`: 200.
+-   `GET http://localhost:3324/ui-next`: 200.
+-   `GET http://localhost:3324/accounts`: 200.
+-   Active server after cleanup: port `3324`, PID `14960`.
+
+Browser QA status:
+
+-   Opened `ui-next`, navigated to Campaign > `Tài khoản`, created temporary profile set
+    `profile_qa_1782384030806`, and queued one `update_profile` action.
+-   Verified the created action stayed `queued` and no approve/run endpoint was used by the workbench.
+-   Restored `server/data/store.json` from `.codex-run/store-before-profile-set-qa.json` and restarted the server; no
+    `profile_qa_*` profile set or update-profile QA action remains.
+-   Console errors: 0.
+-   Screenshots:
+    -   `docs/frontend-qa/ui-next-profile-sets-desktop-1440.png`
+    -   `docs/frontend-qa/ui-next-profile-sets-tablet-768.png`
+    -   `docs/frontend-qa/ui-next-profile-sets-mobile-390.png`
+
+Commands run and results:
+
+-   `npm --prefix ui-next test -- ProfileSetsWorkbench.test.tsx campaignApi.test.ts CampaignPage.test.tsx`: failed
+    first for the expected missing API/workbench/goal, then passed after implementation.
+-   `npm --prefix ui-next test`: passed, 32 files / 276 tests.
+-   `npm --prefix ui-next run build`: passed; existing Vite chunk-size warning remains.
+-   `bun run build`: passed.
+-   `bun run lint`: passed.
+
+Known limitations:
+
+-   Browser QA did not execute a real Zalo profile update. The checked flow intentionally stops at creating a queued
+    review action.
+-   The backend apply route currently stores `campaign_id` on the selected profile set and account, while the queued
+    action payload is keyed by `profile_set_id`.

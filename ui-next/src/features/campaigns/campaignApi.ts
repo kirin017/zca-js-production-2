@@ -52,6 +52,7 @@ import type {
     MessageCampaignRunRequest,
     MessageCampaignRunResult,
     MessageCampaignStatsResponse,
+    Phase1Account,
     Phase1Dashboard,
     PhoneLead,
     PhoneLeadConvertRequest,
@@ -60,6 +61,9 @@ import type {
     PhoneLeadImportResult,
     PhoneLeadResolveRequest,
     PhoneLeadResolveResult,
+    ProfileSet,
+    ProfileSetApplyResult,
+    ProfileSetCreateRequest,
     TemplateSheetRowsRequest,
     TemplateSheetRowsResult,
     TemplateWorkbookPlan,
@@ -67,6 +71,22 @@ import type {
 
 export const campaignApi = {
     dashboard: () => apiRequest<Phase1Dashboard>("/phase1/dashboard"),
+
+    phase1Accounts: () => apiRequest<Phase1Account[]>("/phase1/accounts"),
+
+    profileSets: () => apiRequest<ProfileSet[]>("/phase1/profile-sets"),
+
+    createProfileSet: (body: ProfileSetCreateRequest) =>
+        apiRequest<ProfileSet>("/phase1/profile-sets", {
+            method: "POST",
+            body,
+        }),
+
+    applyProfileSet: (accountId: string, profileSetId: string) =>
+        apiRequest<ProfileSetApplyResult>(`/phase1/accounts/${encodeURIComponent(accountId)}/apply-profile-set`, {
+            method: "POST",
+            body: { profile_set_id: profileSetId },
+        }),
 
     agentJobs: (query: AgentJobQuery = {}) => {
         const params = new URLSearchParams();

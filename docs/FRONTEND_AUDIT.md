@@ -2999,3 +2999,36 @@ Proposed fix:
    schedule review table.
 5. Block `Dùng nội dung` until the saved content is `approved`, while still allowing operators to inspect and edit the
    draft first.
+
+## UI-Next Campaign Profile Sets Addendum
+
+Date: 2026-06-25
+
+Requested scope: continue integrating remaining legacy Phase 1 operations into `ui-next`, specifically the account
+profile-set workflow used before marketing outreach.
+
+Files inspected:
+
+-   `server/src/routes/zalo-phase1.ts`
+-   `ui-next/src/features/campaigns/CampaignPage.tsx`
+-   `ui-next/src/features/campaigns/GoalCards.tsx`
+-   `ui-next/src/features/campaigns/campaignApi.ts`
+-   `ui-next/src/features/campaigns/workbenches/*Workbench.tsx`
+
+Current UI problem:
+
+1. Legacy `/ui` exposed account/profile-set operations, but `ui-next` did not provide a campaign workbench for creating
+   profile sets or queueing `update_profile` actions.
+   Severity: medium-high. Operators had to leave the new campaign console to prepare MKT account profiles.
+
+2. Profile updates need the same safe review-first behavior as other campaign actions.
+   Severity: high. The new UI must create `queued` actions only and leave approval/execution to Queue review.
+
+Proposed fix:
+
+1. Add a new Campaign goal named `Tài khoản` for account profile preparation.
+2. Add `campaignApi` wrappers for Phase 1 accounts, profile sets, profile-set creation, and profile-set application.
+3. Build a `ProfileSetsWorkbench` that loads accounts/profile sets, creates a reusable profile set, and queues
+   `update_profile` for a selected account/profile set.
+4. Do not call approve or run endpoints from the workbench.
+5. Provide a direct handoff to Queue review filtered to `update_profile` and `queued`.
