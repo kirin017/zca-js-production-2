@@ -246,7 +246,7 @@ export function buildAccountExportUrl(accountId: string, target: AccountExportTa
 export const accountOperationsApi = {
     listOverview: () => apiRequest<ManagedAccountOverviewResponse>("/ui/accounts/manage"),
     listProxies: () => apiRequest<ProxyEntry[]>("/proxies"),
-    listProfileSets: () => apiRequest<ProfileSet[]>("/profile-sets"),
+    listProfileSets: () => apiRequest<ProfileSet[]>("/phase1/profile-sets"),
     loginWithCookie: (input: CookieLoginInput) =>
         apiRequest<CookieLoginResponse>("/accounts/login", {
             method: "POST",
@@ -260,25 +260,28 @@ export const accountOperationsApi = {
             },
         }),
     updateRole: (accountId: string, role: Phase1AccountRole) =>
-        apiRequest<AccountRoleUpdateResponse>(`/accounts/${encodeURIComponent(accountId)}/role`, {
+        apiRequest<AccountRoleUpdateResponse>(`/phase1/accounts/${encodeURIComponent(accountId)}/role`, {
             method: "PATCH",
             body: { role },
         }),
     updateStatus: (accountId: string, input: AccountStatusUpdateInput) =>
-        apiRequest<AccountStatusUpdateResponse>(`/accounts/${encodeURIComponent(accountId)}/status`, {
+        apiRequest<AccountStatusUpdateResponse>(`/phase1/accounts/${encodeURIComponent(accountId)}/status`, {
             method: "PATCH",
             body: input,
         }),
     createProfileSet: (input: ProfileSetCreateInput) =>
-        apiRequest<ProfileSet>("/profile-sets", {
+        apiRequest<ProfileSet>("/phase1/profile-sets", {
             method: "POST",
             body: input,
         }),
     applyProfileSet: (accountId: string, profileSetId: string) =>
-        apiRequest<ApplyProfileSetResponse>(`/accounts/${encodeURIComponent(accountId)}/apply-profile-set`, {
-            method: "POST",
-            body: { profile_set_id: profileSetId },
-        }),
+        apiRequest<ApplyProfileSetResponse>(
+            `/phase1/accounts/${encodeURIComponent(accountId)}/apply-profile-set`,
+            {
+                method: "POST",
+                body: { profile_set_id: profileSetId },
+            },
+        ),
     addProxy: (input: AddProxyInput) =>
         apiRequest<ProxyEntry>("/proxies", {
             method: "POST",

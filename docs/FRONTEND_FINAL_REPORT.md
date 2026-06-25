@@ -5,6 +5,73 @@ browser evidence has been moved to `docs/archive/frontend-qa-legacy/` so `docs/f
 artifacts.
 
 
+## UI Next Phase 1 Account Paths
+
+Date: 2026-06-25
+
+## Request Summary
+
+Continue making `/ui-next` usable by fixing Phase 1 account profile/status calls so they target the backend routes
+mounted under `/phase1`.
+
+## Implementation Summary
+
+-   Updated Phase 1 account role/status/profile-set/apply-profile-set helpers to call `/phase1/...` routes.
+-   Left root account-manager routes unchanged for QR login, cookie login, proxies, exports, account delete, bot runtime,
+    and snapshots.
+-   Updated API and Accounts UI tests so they fail if the frontend regresses to the old root paths.
+
+## Files Changed
+
+-   `ui-next/src/features/accounts/accountOperationsApi.ts`
+-   `ui-next/src/features/accounts/accountOperationsApi.test.ts`
+-   `ui-next/src/features/accounts/AccountsPage.test.tsx`
+-   `docs/FRONTEND_AUDIT.md`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+-   `docs/frontend-qa/ui-next-accounts-phase1-paths-desktop-1440.png`
+-   `docs/frontend-qa/ui-next-accounts-phase1-paths-tablet-768.png`
+-   `docs/frontend-qa/ui-next-accounts-phase1-paths-mobile-390.png`
+
+## Validation Status
+
+-   TDD RED verified first: focused account API and Accounts UI tests failed because helpers still called root
+    `/profile-sets` and `/accounts/:accountId/...` paths.
+-   Targeted GREEN:
+    `npm --prefix ui-next test -- src/features/accounts/accountOperationsApi.test.ts -t "Phase 1 account roles|account status"` passed with 2 tests.
+-   Targeted GREEN:
+    `npm --prefix ui-next test -- src/features/accounts/AccountsPage.test.tsx -t "account role|account status"` passed with 2 tests.
+-   Accounts regression: `npm --prefix ui-next test -- src/features/accounts/accountOperationsApi.test.ts src/features/accounts/AccountsPage.test.tsx` passed with 25 tests.
+-   Focused ESLint: `npm exec eslint -- src/features/accounts/accountOperationsApi.ts src/features/accounts/accountOperationsApi.test.ts src/features/accounts/AccountsPage.test.tsx` passed from `ui-next/`.
+-   Real server route check: `http://localhost:3324/phase1/profile-sets` returned 200 and `http://localhost:3324/profile-sets` returned 404.
+-   Full UI Next tests: `npm --prefix ui-next test` passed with 31 files and 267 tests.
+-   UI Next build/typecheck: `npm --prefix ui-next run build` passed. Vite reported the existing >500 kB chunk warning.
+-   Repo build: `bun run build` passed.
+-   Repo lint: `bun run lint` passed.
+
+## Browser QA Evidence
+
+-   Route checked: `http://localhost:3324/ui-next`.
+-   Existing main server remained on port 3324 as PID 5160.
+-   Browser QA used Playwright installed temporarily under `.codex-run/playwright`.
+-   API calls were route-mocked for `/accounts`, `/proxies`, `/ui/accounts/manage`,
+    `/phase1/profile-sets`, `/phase1/accounts/bot-active/role`,
+    `/phase1/accounts/bot-active/apply-profile-set`, and `/phase1/accounts/bot-active/status`.
+-   The QA script failed on forbidden root calls to `/profile-sets` and root
+    `/accounts/:accountId/(role|status|apply-profile-set)`.
+-   The workflow updated role, created a profile set, applied it, and updated Phase 1 status using only `/phase1/...`
+    routes.
+-   Desktop 1440x900, tablet 768x1024, and mobile 390x844 rendered without horizontal overflow.
+-   Console errors and page errors were empty during Playwright QA.
+-   Screenshot evidence:
+    -   `docs/frontend-qa/ui-next-accounts-phase1-paths-desktop-1440.png`
+    -   `docs/frontend-qa/ui-next-accounts-phase1-paths-tablet-768.png`
+    -   `docs/frontend-qa/ui-next-accounts-phase1-paths-mobile-390.png`
+
+## Known Limitations
+
+-   This slice fixes route integration only; it does not redesign the Account profile panel.
+
+
 ## UI Next Queue Auto Refresh
 
 Date: 2026-06-25

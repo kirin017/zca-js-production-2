@@ -144,7 +144,7 @@ describe("accountOperationsApi", () => {
     it("manages Phase 1 account roles and profile sets through existing routes", async () => {
         const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
             const url = String(input);
-            if (url === "/profile-sets" && (!init || init.method === "GET")) {
+            if (url === "/phase1/profile-sets" && (!init || init.method === "GET")) {
                 return new Response(
                     JSON.stringify({
                         ok: true,
@@ -152,7 +152,7 @@ describe("accountOperationsApi", () => {
                     }),
                 );
             }
-            if (url === "/accounts/bot%2F1/role" && init?.method === "PATCH") {
+            if (url === "/phase1/accounts/bot%2F1/role" && init?.method === "PATCH") {
                 expect(JSON.parse(String(init.body))).toEqual({ role: "friend" });
                 return new Response(
                     JSON.stringify({
@@ -161,7 +161,7 @@ describe("accountOperationsApi", () => {
                     }),
                 );
             }
-            if (url === "/profile-sets" && init?.method === "POST") {
+            if (url === "/phase1/profile-sets" && init?.method === "POST") {
                 expect(JSON.parse(String(init.body))).toEqual({
                     campaign_id: "camp_june",
                     display_name: "BYT Seller 2",
@@ -180,7 +180,7 @@ describe("accountOperationsApi", () => {
                     }),
                 );
             }
-            if (url === "/accounts/bot%2F1/apply-profile-set" && init?.method === "POST") {
+            if (url === "/phase1/accounts/bot%2F1/apply-profile-set" && init?.method === "POST") {
                 expect(JSON.parse(String(init.body))).toEqual({ profile_set_id: "profile_2" });
                 return new Response(
                     JSON.stringify({
@@ -214,12 +214,12 @@ describe("accountOperationsApi", () => {
         });
 
         expect(fetchMock).toHaveBeenCalledWith(
-            "/accounts/bot%2F1/role",
+            "/phase1/accounts/bot%2F1/role",
             expect.objectContaining({ method: "PATCH" }),
         );
-        expect(fetchMock).toHaveBeenCalledWith("/profile-sets", expect.objectContaining({ method: "POST" }));
+        expect(fetchMock).toHaveBeenCalledWith("/phase1/profile-sets", expect.objectContaining({ method: "POST" }));
         expect(fetchMock).toHaveBeenCalledWith(
-            "/accounts/bot%2F1/apply-profile-set",
+            "/phase1/accounts/bot%2F1/apply-profile-set",
             expect.objectContaining({ method: "POST" }),
         );
     });
@@ -227,7 +227,7 @@ describe("accountOperationsApi", () => {
     it("updates Phase 1 account status and risk flags through the existing status route", async () => {
         const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
             const url = String(input);
-            if (url === "/accounts/bot%2F1/status" && init?.method === "PATCH") {
+            if (url === "/phase1/accounts/bot%2F1/status" && init?.method === "PATCH") {
                 expect(JSON.parse(String(init.body))).toEqual({
                     status: "limited",
                     risk_flags: ["daily_limit", "manual_review"],
@@ -255,7 +255,7 @@ describe("accountOperationsApi", () => {
         ).resolves.toMatchObject({ status: "limited", risk_flags: ["daily_limit", "manual_review"] });
 
         expect(fetchMock).toHaveBeenCalledWith(
-            "/accounts/bot%2F1/status",
+            "/phase1/accounts/bot%2F1/status",
             expect.objectContaining({
                 method: "PATCH",
                 body: JSON.stringify({ status: "limited", risk_flags: ["daily_limit", "manual_review"] }),

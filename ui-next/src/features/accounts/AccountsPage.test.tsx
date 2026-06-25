@@ -160,14 +160,14 @@ describe("AccountsPage", () => {
             if (url === "/accounts") return ok([{ ...accounts[0], role: "scan", profile_set_id: "" }, accounts[1]]);
             if (url === "/proxies") return ok([]);
             if (url === "/ui/accounts/manage") return ok({ accounts: [], proxies: [] });
-            if (url === "/profile-sets" && (!init || init.method === "GET")) {
+            if (url === "/phase1/profile-sets" && (!init || init.method === "GET")) {
                 return ok([{ profile_set_id: "profile_1", display_name: "BYT Seller", campaign_id: "camp_june" }]);
             }
-            if (url === "/accounts/bot-active/role" && init?.method === "PATCH") {
+            if (url === "/phase1/accounts/bot-active/role" && init?.method === "PATCH") {
                 expect(JSON.parse(String(init.body))).toEqual({ role: "friend" });
                 return ok({ account_id: "bot-active", role: "friend" });
             }
-            if (url === "/profile-sets" && init?.method === "POST") {
+            if (url === "/phase1/profile-sets" && init?.method === "POST") {
                 expect(JSON.parse(String(init.body))).toEqual({
                     campaign_id: "camp_june",
                     display_name: "BYT Seller 2",
@@ -184,7 +184,7 @@ describe("AccountsPage", () => {
                     opening_script_id: "script_1",
                 });
             }
-            if (url === "/accounts/bot-active/apply-profile-set" && init?.method === "POST") {
+            if (url === "/phase1/accounts/bot-active/apply-profile-set" && init?.method === "POST") {
                 expect(JSON.parse(String(init.body))).toEqual({ profile_set_id: "profile_2" });
                 return ok({
                     account: { account_id: "bot-active", profile_set_id: "profile_2" },
@@ -231,9 +231,9 @@ describe("AccountsPage", () => {
                 return ok([{ ...accounts[0], role: "scan", status: "active", risk_flags: [] }, accounts[1]]);
             }
             if (url === "/proxies") return ok([]);
-            if (url === "/profile-sets") return ok([]);
+            if (url === "/phase1/profile-sets") return ok([]);
             if (url === "/ui/accounts/manage") return ok({ accounts: [], proxies: [] });
-            if (url === "/accounts/bot-active/status" && init?.method === "PATCH") {
+            if (url === "/phase1/accounts/bot-active/status" && init?.method === "PATCH") {
                 expect(JSON.parse(String(init.body))).toEqual({
                     status: "limited",
                     risk_flags: ["daily_limit", "manual_review"],
@@ -359,7 +359,7 @@ describe("AccountsPage", () => {
             if (url === "/proxies") {
                 return ok([{ id: "proxy-main", label: "Proxy Main", url: "http://proxy.main:8080" }]);
             }
-            if (url === "/profile-sets") return ok([]);
+            if (url === "/phase1/profile-sets") return ok([]);
             if (url === "/ui/accounts/manage") return ok({ accounts: [], proxies: [] });
             if (url === "/accounts/login" && init?.method === "POST") {
                 expect(JSON.parse(String(init.body))).toEqual({

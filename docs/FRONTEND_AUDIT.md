@@ -4,6 +4,29 @@ This file satisfies the local frontend audit skill requirement. Current guidance
 `docs/DESIGN_SYSTEM_NOTES.md`; superseded frontend reports were moved to `docs/archive/legacy-reports/`.
 
 
+## UI Next Phase 1 Account Paths Addendum
+
+Date: 2026-06-25
+
+Requested scope: continue making `/ui-next` usable as the replacement for legacy account operations by ensuring Phase 1
+account profile/status actions hit the backend routes that actually exist.
+
+Current state:
+
+-   Backend mounts Phase 1 account role, status, profile-set, and apply-profile-set routes under `/phase1`.
+-   `/ui-next` Accounts had UI for role, risk status, profile set creation, and profile apply, but the API helper called
+    root paths such as `/profile-sets` and `/accounts/:accountId/role`.
+-   Existing UI tests mocked the root paths, so the integration bug could pass tests while failing against the real
+    server.
+
+Implementation direction:
+
+-   Move only Phase 1 account-operation helpers to `/phase1/...` paths.
+-   Keep root account-manager operations such as QR login, cookie login, proxies, delete account, exports, and snapshots
+    unchanged.
+-   Update API and Accounts UI tests so mocks prove the new frontend calls the real Phase 1 mounted routes.
+
+
 ## UI Next Queue Auto Refresh Addendum
 
 Date: 2026-06-25
