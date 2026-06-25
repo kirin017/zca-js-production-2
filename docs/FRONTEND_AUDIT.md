@@ -2907,3 +2907,34 @@ Implementation order:
 5. Run browser visual QA at 390x844, 768x1024, and 1440x900.
 6. Run lint/type/build checks that are available without credentialed Zalo integration tests.
 7. Update `docs/FRONTEND_FINAL_REPORT.md` with changed files, validation commands, screenshots, and limitations.
+
+## UI-Next Queue Manual Action Addendum
+
+Date: 2026-06-25
+
+Requested scope: continue integrating legacy Phase 1 workflows into `ui-next` until the new UI is usable without
+falling back to the old console.
+
+Files inspected:
+
+-   `server/src/ui.ts`
+-   `server/src/routes/zalo-phase1.ts`
+-   `ui-next/src/features/campaigns/campaignApi.ts`
+-   `ui-next/src/features/campaigns/workbenches/QueueWorkbench.tsx`
+-   `ui-next/src/features/campaigns/workbenches/*Workbench.tsx`
+
+Current UI problem:
+
+1. `ui-next` can review, edit, approve, and run existing action-queue rows, but the Queue screen cannot create a
+   one-off action through the generic `/phase1/action-queue` route.
+   Severity: medium-high. Operators still need a safe replacement for legacy ad hoc action creation when generators
+   are not the right entry point.
+
+Proposed fix:
+
+1. Add a compact manual action composer inside Queue using the existing `createAction` API.
+2. Require `type`, `account_id`, `target_type`, `target_id`, and object-shaped payload JSON before submit.
+3. Create only queued actions. Do not approve or run the action automatically.
+4. After creation, prepend the action to the visible queue and open its JSON detail for review.
+5. Reuse the existing Queue editor grid, badge, button, and JSON textarea patterns so the responsive layout remains
+   consistent.

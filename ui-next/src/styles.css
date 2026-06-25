@@ -2133,16 +2133,21 @@ textarea {
     overflow-wrap: anywhere;
 }
 
+.queue-create-panel,
 .queue-edit-panel {
     display: grid;
     gap: 12px;
-    margin-bottom: 14px;
     border: 1px solid var(--border);
     border-radius: 8px;
     background: rgba(255, 255, 255, 0.03);
     padding: 12px;
 }
 
+.queue-edit-panel {
+    margin-bottom: 14px;
+}
+
+.queue-create-panel header,
 .queue-edit-panel header,
 .queue-edit-actions {
     display: flex;
@@ -2152,6 +2157,7 @@ textarea {
     gap: 10px;
 }
 
+.queue-create-panel h3,
 .queue-edit-panel h3 {
     margin: 2px 0 0;
     font-size: 16px;

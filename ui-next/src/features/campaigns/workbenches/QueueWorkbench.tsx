@@ -1,9 +1,15 @@
 import { useEffect, useState } from "react";
-import { CheckCircle2, Code2, Pencil, Play, RefreshCw, Save, X } from "lucide-react";
+import { CheckCircle2, Code2, Pencil, Play, PlusCircle, RefreshCw, Save, X } from "lucide-react";
 import { ApiError } from "../../../shared/api/client";
 import { Badge, Button, Panel, TableWrap } from "../../../shared/ui";
 import { campaignApi } from "../campaignApi";
-import type { ActionQueueItem, ActionQueueStats, ActionQueueUpdateRequest, QueueWorkbenchFilters } from "../campaignTypes";
+import type {
+    ActionQueueCreateRequest,
+    ActionQueueItem,
+    ActionQueueStats,
+    ActionQueueUpdateRequest,
+    QueueWorkbenchFilters,
+} from "../campaignTypes";
 import { filterQueueItems } from "./workbenchUtils";
 
 function errorMessage(error: unknown) {
@@ -51,6 +57,10 @@ type ActionEditDraft = {
     payloadText: string;
 };
 
+type ActionCreateDraft = ActionEditDraft & {
+    type: string;
+};
+
 const emptyActionEditDraft: ActionEditDraft = {
     account_id: "",
     campaign_id: "",
@@ -58,6 +68,10 @@ const emptyActionEditDraft: ActionEditDraft = {
     target_type: "user",
     target_id: "",
     payloadText: "{}",
+};
+const emptyActionCreateDraft: ActionCreateDraft = {
+    type: "send_message",
+    ...emptyActionEditDraft,
 };
 const QUEUE_AUTO_REFRESH_MS = 15000;
 
@@ -104,6 +118,8 @@ export function QueueWorkbench({ initialFilters = {} }: QueueWorkbenchProps) {
     const [search, setSearch] = useState(initialFilters.search ?? "");
     const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
     const [detailId, setDetailId] = useState("");
+    const [createDraft, setCreateDraft] = useState<ActionCreateDraft>(emptyActionCreateDraft);
+    const [creatingAction, setCreatingAction] = useState(false);
     const [editingId, setEditingId] = useState("");
     const [editDraft, setEditDraft] = useState<ActionEditDraft>(emptyActionEditDraft);
     const [savingEdit, setSavingEdit] = useState(false);
@@ -211,6 +227,49 @@ export function QueueWorkbench({ initialFilters = {} }: QueueWorkbenchProps) {
         setEditingId("");
         setEditDraft(emptyActionEditDraft);
         setSavingEdit(false);
+    }
+
+    async function createManualAction() {
+        let payload: unknown;
+        try {
+            payload = JSON.parse(createDraft.payloadText.trim() || "{}");
+        } catch (error) {
+            setMessage(`Payload JSON không hợp lệ: ${errorMessage(error)}`);
+            return;
+        }
+
+        if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
+            setMessage("Payload JSON phải là object.");
+            return;
+        }
+
+        const body: ActionQueueCreateRequest = {
+            type: createDraft.type.trim(),
+            account_id: createDraft.account_id.trim(),
+            campaign_id: createDraft.campaign_id.trim() || undefined,
+            template_id: createDraft.template_id.trim() || undefined,
+            target_type: createDraft.target_type.trim(),
+            target_id: createDraft.target_id.trim(),
+            payload: payload as Record<string, unknown>,
+        };
+
+        if (!body.type || !body.account_id || !body.target_type || !body.target_id) {
+            setMessage("Type, account, target type và target id là bắt buộc trước khi tạo action.");
+            return;
+        }
+
+        try {
+            setCreatingAction(true);
+            const created = await campaignApi.createAction(body);
+            setItems((current) => [created, ...current.filter((item) => item.action_id !== created.action_id)]);
+            setDetailId(created.action_id);
+            setCreateDraft(emptyActionCreateDraft);
+            setMessage(`Đã tạo action ${created.action_id} chờ duyệt.`);
+        } catch (error) {
+            setMessage(errorMessage(error));
+        } finally {
+            setCreatingAction(false);
+        }
     }
 
     async function saveActionEdit() {
@@ -424,6 +483,107 @@ export function QueueWorkbench({ initialFilters = {} }: QueueWorkbenchProps) {
                             />
                             <span>Tự làm mới hàng đợi</span>
                         </label>
+                    </div>
+                    <div className="queue-create-panel" aria-label="Tạo action queued thủ công">
+                        <header>
+                            <div>
+                                <p className="eyebrow">Manual queued action</p>
+                                <h3>Tạo action chờ duyệt</h3>
+                            </div>
+                            <Badge tone="warning">queued only</Badge>
+                        </header>
+                        <div className="queue-edit-grid">
+                            <label>
+                                New action type
+                                <select
+                                    value={createDraft.type}
+                                    onChange={(event) =>
+                                        setCreateDraft((current) => ({ ...current, type: event.target.value }))
+                                    }
+                                >
+                                    <option value="send_message">send_message</option>
+                                    <option value="post_group">post_group</option>
+                                    <option value="invite_group">invite_group</option>
+                                    <option value="send_friend_request">send_friend_request</option>
+                                    <option value="inspect_group">inspect_group</option>
+                                    <option value="resolve_phone">resolve_phone</option>
+                                </select>
+                            </label>
+                            <label>
+                                New action account
+                                <input
+                                    value={createDraft.account_id}
+                                    onChange={(event) =>
+                                        setCreateDraft((current) => ({ ...current, account_id: event.target.value }))
+                                    }
+                                    placeholder="bot_1"
+                                />
+                            </label>
+                            <label>
+                                New action campaign
+                                <input
+                                    value={createDraft.campaign_id}
+                                    onChange={(event) =>
+                                        setCreateDraft((current) => ({ ...current, campaign_id: event.target.value }))
+                                    }
+                                    placeholder="camp_manual"
+                                />
+                            </label>
+                            <label>
+                                New action template
+                                <input
+                                    value={createDraft.template_id}
+                                    onChange={(event) =>
+                                        setCreateDraft((current) => ({ ...current, template_id: event.target.value }))
+                                    }
+                                    placeholder="tmpl_optional"
+                                />
+                            </label>
+                            <label>
+                                New action target type
+                                <select
+                                    value={createDraft.target_type}
+                                    onChange={(event) =>
+                                        setCreateDraft((current) => ({ ...current, target_type: event.target.value }))
+                                    }
+                                >
+                                    <option value="user">user</option>
+                                    <option value="group">group</option>
+                                    <option value="phone">phone</option>
+                                    <option value="group_link">group_link</option>
+                                </select>
+                            </label>
+                            <label>
+                                New action target id
+                                <input
+                                    value={createDraft.target_id}
+                                    onChange={(event) =>
+                                        setCreateDraft((current) => ({ ...current, target_id: event.target.value }))
+                                    }
+                                    placeholder="uid hoặc group id"
+                                />
+                            </label>
+                        </div>
+                        <label className="queue-edit-payload">
+                            New action payload JSON
+                            <textarea
+                                value={createDraft.payloadText}
+                                onChange={(event) =>
+                                    setCreateDraft((current) => ({ ...current, payloadText: event.target.value }))
+                                }
+                            />
+                        </label>
+                        <div className="queue-edit-actions">
+                            <Button
+                                variant="primary"
+                                icon={<PlusCircle size={16} aria-hidden="true" />}
+                                onClick={() => void createManualAction()}
+                                disabled={creatingAction}
+                            >
+                                Create queued action
+                            </Button>
+                            <Badge tone="neutral">review before approval</Badge>
+                        </div>
                     </div>
                     <div className="queue-bulk-panel">
                         <Badge tone={selectedCount ? "info" : "neutral"}>{selectedCount} đã chọn</Badge>

@@ -9643,3 +9643,66 @@ Known limitations:
   not exercised.
 - `server/src/ui.ts` is still a large inline HTML/CSS/JS file; future maintainability work should split static assets
   or component templates.
+
+## UI-Next Queue Manual Action Composer
+
+Date: 2026-06-25
+
+Summary of changes:
+
+-   Added a queued-only manual action composer to `ui-next` Campaign > Hàng đợi/Kiểm lỗi.
+-   The composer posts to `/phase1/action-queue`, validates object-shaped payload JSON, prepends the created action to
+    the table, and opens its JSON detail.
+-   It does not approve or run created actions. Review and execution remain in the existing Queue controls.
+
+Files changed:
+
+-   `ui-next/src/features/campaigns/workbenches/QueueWorkbench.tsx`
+-   `ui-next/src/features/campaigns/workbenches/QueueWorkbench.test.tsx`
+-   `ui-next/src/styles.css`
+-   `docs/FRONTEND_AUDIT.md`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+
+Routes and states checked:
+
+-   `GET http://localhost:3324/ui-next`: 200.
+-   Active server: port `3324`, PID `5160`.
+-   Campaign route: goal `Hàng đợi/Kiểm lỗi`, manual action composer visible and usable.
+-   QA mocked only `POST /phase1/action-queue` so no real action was written during browser verification.
+
+Viewport coverage:
+
+-   Desktop: 1440x900, no horizontal overflow, composer visible.
+-   Tablet: 768x1024, no horizontal overflow, composer visible.
+-   Mobile: 390x844, no horizontal overflow, composer visible.
+
+Browser QA status:
+
+-   Manual composer workflow created one mocked queued action `qa_manual_action`.
+-   Browser call audit showed one `POST /phase1/action-queue` and no `/approve` or `/run-next` calls.
+-   Console errors: 0.
+-   Screenshots:
+    -   `docs/frontend-qa/ui-next-queue-manual-action-desktop-1440.png`
+    -   `docs/frontend-qa/ui-next-queue-manual-action-tablet-768.png`
+    -   `docs/frontend-qa/ui-next-queue-manual-action-mobile-390.png`
+
+Commands run and results:
+
+-   `npm --prefix ui-next test -- QueueWorkbench.test.tsx`: failed first for the expected missing label `New action type`,
+    then passed after implementation.
+-   `npm --prefix ui-next test`: passed, 31 files / 273 tests.
+-   `npm --prefix ui-next run build`: passed; existing Vite chunk-size warning remains.
+-   `bun run build`: passed.
+-   `bun run lint`: passed.
+
+Accessibility and production checks:
+
+-   New controls use semantic labels, select/input/textarea controls, shared buttons, badges, and existing focus styles.
+-   JSON validation and required-field validation are surfaced through the existing Queue validation message.
+-   Empty/loading/error behavior for Queue data remains unchanged.
+
+Known limitations:
+
+-   Manual action creation is an ops power tool. Operators still need to know the payload shape required by each action
+    type before approval.
+-   Browser QA did not execute a real Zalo action; execution remains intentionally behind Queue approval/run controls.

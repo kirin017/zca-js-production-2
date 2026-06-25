@@ -310,6 +310,66 @@ describe("QueueWorkbench", () => {
         );
     });
 
+    it("creates a manual queued action without approving or running it", async () => {
+        const createdAction = {
+            action_id: "act_manual",
+            type: "send_message",
+            status: "queued",
+            account_id: "acc_3",
+            campaign_id: "camp_manual",
+            template_id: "tmpl_manual",
+            target_type: "user",
+            target_id: "uid_3",
+            payload: { message: "Xin chao Binh", attachments: ["D:/assets/dm.png"] },
+            created_at: "2026-06-24T10:00:00.000Z",
+            updated_at: "2026-06-24T10:00:00.000Z",
+        };
+        const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+            const url = String(input);
+            if (url === "/phase1/action-queue" && init?.method === "POST") {
+                expect(JSON.parse(String(init.body))).toEqual({
+                    type: "send_message",
+                    account_id: "acc_3",
+                    campaign_id: "camp_manual",
+                    template_id: "tmpl_manual",
+                    target_type: "user",
+                    target_id: "uid_3",
+                    payload: { message: "Xin chao Binh", attachments: ["D:/assets/dm.png"] },
+                });
+                return ok(createdAction);
+            }
+            if (url === "/phase1/action-queue") return ok(queueItems);
+            if (url === "/phase1/action-queue/stats") return ok({});
+            if (url.includes("/approve") || url.includes("/run-next")) {
+                throw new Error(`Manual create must not approve or run actions: ${url}`);
+            }
+            return ok({});
+        });
+        vi.stubGlobal("fetch", fetchMock);
+
+        const user = userEvent.setup();
+        render(<QueueWorkbench />);
+
+        expect(await screen.findByText("act_queued")).toBeInTheDocument();
+        fireEvent.change(screen.getByLabelText("New action type"), { target: { value: "send_message" } });
+        fireEvent.change(screen.getByLabelText("New action account"), { target: { value: "acc_3" } });
+        fireEvent.change(screen.getByLabelText("New action campaign"), { target: { value: "camp_manual" } });
+        fireEvent.change(screen.getByLabelText("New action template"), { target: { value: "tmpl_manual" } });
+        fireEvent.change(screen.getByLabelText("New action target id"), { target: { value: "uid_3" } });
+        fireEvent.change(screen.getByLabelText("New action payload JSON"), {
+            target: { value: JSON.stringify({ message: "Xin chao Binh", attachments: ["D:/assets/dm.png"] }, null, 2) },
+        });
+
+        await user.click(screen.getByRole("button", { name: "Create queued action" }));
+
+        expect(await screen.findByText("Đã tạo action act_manual chờ duyệt.")).toBeInTheDocument();
+        expect(screen.getByText("act_manual")).toBeInTheDocument();
+        expect(fetchMock).not.toHaveBeenCalledWith(
+            "/phase1/action-queue/run-next",
+            expect.objectContaining({ method: "POST" }),
+        );
+    });
+
     it("edits a queued action payload before approval or run", async () => {
         const updatedAction = {
             ...queueItems[0],
