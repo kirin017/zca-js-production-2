@@ -77,7 +77,21 @@ const emptyActionCreateDraft: ActionCreateDraft = {
     type: "send_message",
     ...emptyActionEditDraft,
 };
-const QUEUE_AUTO_REFRESH_MS = 15000;
+const DEFAULT_QUEUE_AUTO_REFRESH_MS = 15000;
+const QUEUE_AUTO_REFRESH_OPTIONS = [
+    { value: "5000", label: "5 giây" },
+    { value: "10000", label: "10 giây" },
+    { value: "15000", label: "15 giây" },
+    { value: "30000", label: "30 giây" },
+    { value: "60000", label: "60 giây" },
+] as const;
+
+function parseAutoRefreshIntervalMs(value: string) {
+    const parsed = Number(value);
+    return QUEUE_AUTO_REFRESH_OPTIONS.some((option) => Number(option.value) === parsed)
+        ? parsed
+        : DEFAULT_QUEUE_AUTO_REFRESH_MS;
+}
 
 function isSamePendingRun(current: PendingRun | undefined, next: PendingRun) {
     if (!current || current.mode !== next.mode) return false;
@@ -137,6 +151,7 @@ export function QueueWorkbench({ initialFilters = {} }: QueueWorkbenchProps) {
     const [pendingRun, setPendingRun] = useState<PendingRun>();
     const [message, setMessage] = useState("Tải hàng đợi để kiểm lỗi và chạy từng account.");
     const [autoRefresh, setAutoRefresh] = useState(false);
+    const [autoRefreshInterval, setAutoRefreshInterval] = useState(String(DEFAULT_QUEUE_AUTO_REFRESH_MS));
 
     async function loadQueue(successMessage?: string, options: { preservePendingRun?: boolean } = {}) {
         try {
@@ -184,14 +199,15 @@ export function QueueWorkbench({ initialFilters = {} }: QueueWorkbenchProps) {
     useEffect(() => {
         if (!autoRefresh) return undefined;
 
+        const intervalMs = parseAutoRefreshIntervalMs(autoRefreshInterval);
         const intervalId = window.setInterval(() => {
             if (typeof document !== "undefined" && document.hidden) return;
             void loadQueue(undefined, { preservePendingRun: true });
             void loadQueueStats();
-        }, QUEUE_AUTO_REFRESH_MS);
+        }, intervalMs);
 
         return () => window.clearInterval(intervalId);
-    }, [autoRefresh]);
+    }, [autoRefresh, autoRefreshInterval]);
 
     async function runNextGlobal() {
         const nextRun: PendingRun = { mode: "global" };
@@ -543,6 +559,19 @@ export function QueueWorkbench({ initialFilters = {} }: QueueWorkbenchProps) {
                                 onChange={(event) => setAutoRefresh(event.target.checked)}
                             />
                             <span>Tự làm mới hàng đợi</span>
+                        </label>
+                        <label className="queue-auto-refresh-interval">
+                            Chu kỳ tự làm mới
+                            <select
+                                value={autoRefreshInterval}
+                                onChange={(event) => setAutoRefreshInterval(event.target.value)}
+                            >
+                                {QUEUE_AUTO_REFRESH_OPTIONS.map((option) => (
+                                    <option key={option.value} value={option.value}>
+                                        {option.label}
+                                    </option>
+                                ))}
+                            </select>
                         </label>
                     </div>
                     <div className="queue-create-panel" aria-label="Tạo action queued thủ công">

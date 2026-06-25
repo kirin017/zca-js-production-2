@@ -5,6 +5,68 @@ browser evidence has been moved to `docs/archive/frontend-qa-legacy/` so `docs/f
 artifacts.
 
 
+## UI Next Queue Auto-Refresh Cadence
+
+Date: 2026-06-25
+
+## Request Summary
+
+Continue integrating legacy queue monitoring into `/ui-next` by making Queue Workbench auto-refresh cadence selectable.
+
+## Implementation Summary
+
+-   Added a compact `Chu kỳ tự làm mới` select beside the existing `Tự làm mới hàng đợi` toggle.
+-   Kept the default cadence at 15 seconds and added 5s, 10s, 30s, and 60s options.
+-   Reused the existing read-only refresh flow for queue items and backend stats.
+-   Preserved hidden-page skip behavior and pending run confirmation state during refresh.
+
+## Files Changed
+
+-   `ui-next/src/features/campaigns/workbenches/QueueWorkbench.tsx`
+-   `ui-next/src/features/campaigns/workbenches/QueueWorkbench.test.tsx`
+-   `ui-next/src/styles.css`
+-   `docs/FRONTEND_AUDIT.md`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+-   `docs/frontend-qa/ui-next-queue-refresh-cadence-desktop-1440.png`
+-   `docs/frontend-qa/ui-next-queue-refresh-cadence-tablet-768.png`
+-   `docs/frontend-qa/ui-next-queue-refresh-cadence-mobile-390.png`
+
+## Validation Status
+
+-   TDD RED verified first:
+    `npm --prefix ui-next test -- --run src/features/campaigns/workbenches/QueueWorkbench.test.tsx -t "selected auto-refresh interval"`
+    failed because `Chu kỳ tự làm mới` did not exist.
+-   Targeted GREEN: the same focused command passed.
+-   Queue Workbench suite: `npm --prefix ui-next test -- --run src/features/campaigns/workbenches/QueueWorkbench.test.tsx`
+    passed with 11 tests.
+-   Full UI Next tests: `npm --prefix ui-next test` passed with 36 files and 327 tests.
+-   UI Next build/typecheck: `npm --prefix ui-next run build` passed. Vite reported the existing >500 kB chunk warning.
+-   Repo lint: `bun run lint` passed.
+-   Repo typecheck: `bun run build:esm` passed.
+-   Repo build: `bun run build` passed.
+-   Whitespace check: `git diff --check -- ui-next/src/features/campaigns/workbenches/QueueWorkbench.tsx ui-next/src/features/campaigns/workbenches/QueueWorkbench.test.tsx ui-next/src/styles.css`
+    passed.
+
+## Browser QA Evidence
+
+-   Route checked: `http://localhost:3324/ui-next`.
+-   Existing main server remained on port 3324 as PID 20468; `/ui-next` returned 200.
+-   Browser QA used MCP Playwright with mocked Phase 1 reads for `/phase1/dashboard`, `/phase1/action-queue`,
+    `/phase1/action-queue/stats`, and `/phase1/accounts`.
+-   The QA script selected Campaign > `Hàng đợi/Kiểm lỗi`, changed cadence to 5 seconds, enabled auto-refresh, and
+    verified queue/stats reads changed from 1/1 to 2/2 after one 5-second interval.
+-   Browser QA failed on any POST, PUT, PATCH, or DELETE to `/phase1/action-queue`.
+-   Desktop 1440x900, tablet 768x1024, and mobile 390x844 rendered without page-level horizontal overflow.
+-   Console errors and page errors were empty during the clean Playwright QA run.
+-   Screenshot evidence:
+    -   `docs/frontend-qa/ui-next-queue-refresh-cadence-desktop-1440.png`
+    -   `docs/frontend-qa/ui-next-queue-refresh-cadence-tablet-768.png`
+    -   `docs/frontend-qa/ui-next-queue-refresh-cadence-mobile-390.png`
+
+## Known Limitations
+
+-   This slice only makes the polling interval selectable; it does not add background notifications or queue SLA alerts.
+
 ## UI Next Message Campaign Run-Next
 
 Date: 2026-06-25

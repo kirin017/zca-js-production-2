@@ -170,6 +170,43 @@ describe("QueueWorkbench", () => {
         expect(fetchMock.mock.calls.some(([input]) => String(input).includes("/approve"))).toBe(false);
     });
 
+    it("uses the selected auto-refresh interval without mutating queue actions", async () => {
+        const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+            const url = String(input);
+            if (url === "/phase1/action-queue") return ok(queueItems);
+            if (url === "/phase1/action-queue/stats") return ok({});
+            if (init?.method === "POST" || init?.method === "PATCH") {
+                throw new Error(`Selected auto-refresh interval must stay read-only: ${url}`);
+            }
+            return ok({});
+        });
+        vi.stubGlobal("fetch", fetchMock);
+
+        render(<QueueWorkbench />);
+
+        expect(await screen.findByText("act_queued")).toBeInTheDocument();
+        vi.useFakeTimers();
+
+        fireEvent.change(screen.getByLabelText("Chu kỳ tự làm mới"), { target: { value: "5000" } });
+        fireEvent.click(screen.getByLabelText("Tự làm mới hàng đợi"));
+
+        await act(async () => {
+            vi.advanceTimersByTime(4999);
+        });
+
+        expect(fetchMock.mock.calls.filter(([input]) => String(input) === "/phase1/action-queue")).toHaveLength(1);
+        expect(fetchMock.mock.calls.filter(([input]) => String(input) === "/phase1/action-queue/stats")).toHaveLength(1);
+
+        await act(async () => {
+            vi.advanceTimersByTime(1);
+        });
+
+        expect(fetchMock.mock.calls.filter(([input]) => String(input) === "/phase1/action-queue")).toHaveLength(2);
+        expect(fetchMock.mock.calls.filter(([input]) => String(input) === "/phase1/action-queue/stats")).toHaveLength(2);
+        expect(fetchMock.mock.calls.some(([input]) => String(input).includes("/approve"))).toBe(false);
+        expect(fetchMock.mock.calls.some(([input]) => String(input) === "/phase1/action-queue/run-next")).toBe(false);
+    });
+
     it("summarizes filtered queue results separately from global queue totals", async () => {
         const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
             const url = String(input);

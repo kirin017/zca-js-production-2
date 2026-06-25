@@ -2005,6 +2005,26 @@ textarea {
     color: var(--text);
 }
 
+.queue-auto-refresh-interval {
+    display: flex;
+    min-height: 38px;
+    width: fit-content;
+    align-items: center;
+    gap: 8px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.03);
+    padding: 0 10px;
+    color: var(--text);
+    white-space: nowrap;
+}
+
+.queue-auto-refresh-interval select {
+    min-height: 28px;
+    min-width: 88px;
+    padding: 4px 8px;
+}
+
 .queue-backend-stats {
     display: flex;
     flex-wrap: wrap;

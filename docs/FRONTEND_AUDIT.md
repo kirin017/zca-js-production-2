@@ -3,6 +3,28 @@
 This file satisfies the local frontend audit skill requirement. Current guidance is kept in this file and
 `docs/DESIGN_SYSTEM_NOTES.md`; superseded frontend reports were moved to `docs/archive/legacy-reports/`.
 
+## UI Next Queue Auto-Refresh Cadence Addendum
+
+Date: 2026-06-25
+
+Requested scope: continue integrating legacy queue monitoring behavior into `/ui-next` by letting operators choose the
+auto-refresh cadence instead of using one fixed polling interval.
+
+Current state:
+
+-   `/ui-next` Queue Workbench can safely auto-refresh queue items and backend stats with read-only requests.
+-   The interval is fixed at 15 seconds, so operators cannot temporarily tighten monitoring during live queue review or
+    slow it down during calmer checks.
+-   The control must remain monitoring-only and must not approve, run, create, patch, or delete queue actions.
+
+Implementation direction:
+
+-   Add a compact selectable cadence control beside `Tự làm mới hàng đợi` with 5s, 10s, 15s, 30s, and 60s options.
+-   Keep the default cadence at 15 seconds.
+-   Wire the existing interval effect to the selected cadence while preserving hidden-page skipping and pending run
+    confirmation state.
+-   Verify tests and browser QA fail on any queue mutation during auto-refresh.
+
 ## UI Next Shared Dataset Auto-Load Addendum
 
 Date: 2026-06-25
