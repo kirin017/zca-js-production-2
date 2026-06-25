@@ -1190,6 +1190,20 @@ describe("campaignApi", () => {
         );
     });
 
+    it("runs the next approved action globally through the legacy run-next route", async () => {
+        const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+            expect(String(input)).toBe("/phase1/action-queue/run-next");
+            expect(init).toMatchObject({
+                method: "POST",
+                body: JSON.stringify({}),
+            });
+            return ok({ action_id: "act_global", status: "success" });
+        });
+        vi.stubGlobal("fetch", fetchMock);
+
+        await expect(campaignApi.runNextAnyAction()).resolves.toMatchObject({ action_id: "act_global" });
+    });
+
     it("previews and queues group invite batches through the existing legacy route", async () => {
         const fetchMock = vi.fn(
             async () =>

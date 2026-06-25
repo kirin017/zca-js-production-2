@@ -264,6 +264,41 @@ describe("QueueWorkbench", () => {
         ]);
     });
 
+    it("requires confirmation before running the global next action without an account filter", async () => {
+        const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+            const url = String(input);
+            if (url === "/phase1/action-queue") return ok(queueItems);
+            if (url === "/phase1/action-queue/stats") return ok({});
+            if (url === "/phase1/action-queue/run-next") {
+                expect(JSON.parse(String(init?.body))).toEqual({});
+                return ok({ action_id: "act_global", status: "success" });
+            }
+            return ok({});
+        });
+        vi.stubGlobal("fetch", fetchMock);
+
+        const user = userEvent.setup();
+        render(<QueueWorkbench />);
+
+        expect(await screen.findByText("act_queued")).toBeInTheDocument();
+        const runNextCalls = () =>
+            fetchMock.mock.calls.filter(([input]) => String(input) === "/phase1/action-queue/run-next");
+
+        await user.click(screen.getByRole("button", { name: /^Run next global$/i }));
+        expect(runNextCalls()).toHaveLength(0);
+        expect(screen.getByText(/Xác nhận chạy action tiếp theo toàn hệ thống/i)).toBeInTheDocument();
+
+        await user.click(screen.getByRole("button", { name: /^Xác nhận run next global$/i }));
+        await waitFor(() => expect(runNextCalls()).toHaveLength(1));
+        expect(runNextCalls()[0]).toEqual([
+            "/phase1/action-queue/run-next",
+            expect.objectContaining({
+                method: "POST",
+                body: JSON.stringify({}),
+            }),
+        ]);
+    });
+
     it("selects only filtered queue actions before bulk approval", async () => {
         const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
             const url = String(input);

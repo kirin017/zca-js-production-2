@@ -327,6 +327,12 @@ export const campaignApi = {
             body: { action_id: actionId },
         }),
 
+    runNextAnyAction: () =>
+        apiRequest<Record<string, unknown>>("/phase1/action-queue/run-next", {
+            method: "POST",
+            body: {},
+        }),
+
     runNextAction: (accountId: string) =>
         apiRequest<Record<string, unknown>>("/phase1/action-queue/run-next", {
             method: "POST",

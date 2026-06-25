@@ -3065,3 +3065,33 @@ Proposed fix:
 2. Add role, status, and risk-flag controls to `ProfileSetsWorkbench` bound to the selected account.
 3. Update the account table immediately after save so operators can verify readiness metadata.
 4. Keep queue execution unchanged; no approve/run endpoint should be called by role/status edits.
+
+## UI-Next Queue Global Run-Next Addendum
+
+Date: 2026-06-25
+
+Requested scope: continue restoring legacy Queue operations in `ui-next` while keeping explicit operator confirmation.
+
+Files inspected:
+
+-   `server/src/ui.ts`
+-   `server/src/routes/zalo-phase1.ts`
+-   `ui-next/src/features/campaigns/workbenches/QueueWorkbench.tsx`
+-   `ui-next/src/features/campaigns/campaignApi.ts`
+
+Current UI problem:
+
+1. Legacy `/ui` Queue had `Chạy tiếp`, which calls `POST /phase1/action-queue/run-next` without an account filter.
+   `ui-next` only supported run-next by explicit action ID or by account ID.
+   Severity: medium-high. Operators could not run the next globally approved action from the new Queue screen.
+
+2. Global run-next is operationally sensitive.
+   Severity: high. Restoring it should not make accidental execution easier.
+
+Proposed fix:
+
+1. Add a dedicated `runNextAnyAction()` API wrapper that posts `{}` to `/phase1/action-queue/run-next`.
+2. Add a separate `Run next global` button in Queue.
+3. Require a two-step confirmation before the global run request is sent.
+4. Preserve the returned run result message after refreshing the queue.
+5. Browser-test the workflow with route mocks so no real backend run-next is executed during QA.

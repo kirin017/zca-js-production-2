@@ -9943,3 +9943,58 @@ Known limitations:
 -   Browser QA did not call real Zalo account update APIs; these role/status routes update Phase 1 metadata only.
 -   Campaign role/status controls intentionally reuse the selected account in the profile-set workbench rather than
     adding a separate account-management page.
+
+## UI-Next Queue Global Run-Next
+
+Date: 2026-06-25
+
+Summary of changes:
+
+-   Restored the legacy Queue `Chạy tiếp` capability in `ui-next` as a separate `Run next global` action.
+-   Added `campaignApi.runNextAnyAction()` for `POST /phase1/action-queue/run-next` with an empty body.
+-   Required two clicks before sending the global run-next request.
+-   Preserved the global run result message after queue reload.
+
+Files changed:
+
+-   `ui-next/src/features/campaigns/campaignApi.ts`
+-   `ui-next/src/features/campaigns/campaignApi.test.ts`
+-   `ui-next/src/features/campaigns/workbenches/QueueWorkbench.tsx`
+-   `ui-next/src/features/campaigns/workbenches/QueueWorkbench.test.tsx`
+-   `docs/FRONTEND_AUDIT.md`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+
+Routes and states checked:
+
+-   `GET http://localhost:3324/ui-next`: 200.
+-   Active server after QA: port `3324`, PID `20468`.
+-   Browser QA route-mocked `/phase1/action-queue`, `/phase1/action-queue/stats`, and
+    `/phase1/action-queue/run-next`.
+
+Browser QA status:
+
+-   Opened `ui-next`, navigated to Campaign > `Hàng đợi/Kiểm lỗi`, clicked `Run next global`, verified no request was
+    sent before confirmation, then clicked `Xác nhận run next global`.
+-   Verified exactly one mocked `POST /phase1/action-queue/run-next` request with body `{}`.
+-   Verified `Global run-next result` stayed visible after queue reload.
+-   No real backend run-next was executed during QA.
+-   Console errors: 0.
+-   Mobile overflow check: document scroll width `375`, viewport `390`.
+-   Screenshots:
+    -   `docs/frontend-qa/ui-next-queue-global-run-next-desktop-1440.png`
+    -   `docs/frontend-qa/ui-next-queue-global-run-next-tablet-768.png`
+    -   `docs/frontend-qa/ui-next-queue-global-run-next-mobile-390.png`
+
+Commands run and results:
+
+-   `npm --prefix ui-next test -- QueueWorkbench.test.tsx campaignApi.test.ts`: failed first for missing helper/button,
+    then passed after implementation.
+-   `npm --prefix ui-next test`: passed, 32 files / 279 tests.
+-   `npm --prefix ui-next run build`: passed; existing Vite chunk-size warning remains.
+-   `bun run build`: passed.
+-   `bun run lint`: passed.
+
+Known limitations:
+
+-   Browser QA route-mocked run-next by design. Executing a real global action still requires an operator to use the
+    live Queue screen and confirm the action.

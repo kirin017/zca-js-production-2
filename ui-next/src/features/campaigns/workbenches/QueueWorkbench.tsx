@@ -40,6 +40,9 @@ type QueueWorkbenchProps = {
 
 type PendingRun =
     | {
+          mode: "global";
+      }
+    | {
           mode: "action";
           actionId: string;
       }
@@ -77,6 +80,7 @@ const QUEUE_AUTO_REFRESH_MS = 15000;
 
 function isSamePendingRun(current: PendingRun | undefined, next: PendingRun) {
     if (!current || current.mode !== next.mode) return false;
+    if (current.mode === "global" && next.mode === "global") return true;
     if (current.mode === "action" && next.mode === "action") return current.actionId === next.actionId;
     if (current.mode === "account" && next.mode === "account") return current.accountId === next.accountId;
     return false;
@@ -167,6 +171,23 @@ export function QueueWorkbench({ initialFilters = {} }: QueueWorkbenchProps) {
         return () => window.clearInterval(intervalId);
     }, [autoRefresh]);
 
+    async function runNextGlobal() {
+        const nextRun: PendingRun = { mode: "global" };
+        if (!isSamePendingRun(pendingRun, nextRun)) {
+            setPendingRun(nextRun);
+            setMessage("Xác nhận chạy action tiếp theo toàn hệ thống. Bấm Xác nhận run next global để chạy thật.");
+            return;
+        }
+        try {
+            const result = await campaignApi.runNextAnyAction();
+            setPendingRun(undefined);
+            await loadQueue(`Global run-next result: ${JSON.stringify(result).slice(0, 240)}`);
+        } catch (error) {
+            setPendingRun(undefined);
+            setMessage(errorMessage(error));
+        }
+    }
+
     async function runNext() {
         const trimmedAccountId = accountId.trim();
         if (!trimmedAccountId) {
@@ -183,8 +204,7 @@ export function QueueWorkbench({ initialFilters = {} }: QueueWorkbenchProps) {
         try {
             const result = await campaignApi.runNextAction(trimmedAccountId);
             setPendingRun(undefined);
-            setMessage(`Run-next result: ${JSON.stringify(result).slice(0, 240)}`);
-            await loadQueue();
+            await loadQueue(`Run-next result: ${JSON.stringify(result).slice(0, 240)}`);
         } catch (error) {
             setPendingRun(undefined);
             setMessage(errorMessage(error));
@@ -380,6 +400,7 @@ export function QueueWorkbench({ initialFilters = {} }: QueueWorkbenchProps) {
     const backendQueuedCount = statCount(queueStats, "queued");
     const backendIssueCount = statCount(queueStats, "failed") + statCount(queueStats, "blocked");
     const backendTopType = topQueueType(queueStats);
+    const pendingGlobalRun = pendingRun?.mode === "global";
 
     function toggleSelected(actionId: string, checked: boolean) {
         setSelectedIds((current) => {
@@ -474,6 +495,13 @@ export function QueueWorkbench({ initialFilters = {} }: QueueWorkbenchProps) {
                             onClick={runNext}
                         >
                             {pendingAccountRun ? "Xác nhận run next" : "Run next"}
+                        </Button>
+                        <Button
+                            variant={pendingGlobalRun ? "danger" : "secondary"}
+                            icon={<Play size={16} aria-hidden="true" />}
+                            onClick={() => void runNextGlobal()}
+                        >
+                            {pendingGlobalRun ? "Xác nhận run next global" : "Run next global"}
                         </Button>
                         <label className="inline-checkbox queue-auto-refresh-toggle">
                             <input
