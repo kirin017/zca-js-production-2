@@ -3,6 +3,30 @@
 This file satisfies the local frontend audit skill requirement. Current guidance is kept in this file and
 `docs/DESIGN_SYSTEM_NOTES.md`; superseded frontend reports were moved to `docs/archive/legacy-reports/`.
 
+## UI Next Zalo Message Box Addendum
+
+Date: 2026-06-27
+
+Requested scope: redesign `/ui-next` -> `Tin nhắn` into a Zalo-like message box for direct conversation handling.
+
+Current state:
+
+-   The backend already supports stored conversation summaries, thread loading, realtime listener SSE, text/file send,
+    AI reply suggestion, CRM save, handled state, drafts, sync, and raw diagnostics.
+-   The current `MessagesPage.tsx` presents these capabilities as a three-column operations dashboard with cards,
+    timeline event blocks, and a separate draft panel.
+-   That layout is useful for diagnostics, but it does not feel like Zalo's message box because the composer is not
+    integrated with the thread, bubbles are not left/right chat bubbles, and operational controls dominate the main
+    screen.
+
+Implementation direction:
+
+-   Replace the primary screen with a two-pane chat app: conversation list and active chat thread.
+-   Open listener SSE connections for every active account when `Tin nhắn` is mounted.
+-   Send from the sticky composer immediately through the selected conversation's exact account/thread identity.
+-   Move AI, CRM, handled state, sync, note/tag, and diagnostics into a secondary tools drawer.
+-   Preserve all advanced operations but keep the default visual surface focused on reading and replying.
+
 ## UI Next Post Copy Saved Content Addendum
 
 Date: 2026-06-26
