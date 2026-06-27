@@ -4,6 +4,126 @@ Current source of truth: use the latest dated section first. Older sections are 
 browser evidence has been moved to `docs/archive/frontend-qa-legacy/` so `docs/frontend-qa/` can hold only current QA
 artifacts.
 
+## UI Next Zalo Message Box
+
+Date: 2026-06-28 (Asia/Saigon)
+
+## Request Summary
+
+Build the main UI Next message module as a Zalo-like message box: conversation list, selected thread, immediate send
+composer, realtime refresh for online accounts, and a conversation tools drawer.
+
+## Implementation Summary
+
+-   Added message-box model helpers, Zalo-style conversation rows, chat bubbles, immediate-send composer, thread pane,
+    tools drawer, and multi-account EventSource listener hook.
+-   Replaced the old Messages dashboard surface with a focused message-box orchestration that loads all conversations
+    with `status=all`, listens for all active accounts, reloads matching active threads on realtime events, and supports
+    handled state, AI suggestion, CRM save, and recent sync actions.
+-   Hardened async races: switching conversations clears stale threads immediately, late AI responses are scoped to the
+    request conversation, sent messages are deduped by `message_id`, and CRM save chooses the latest message by
+    timestamp.
+-   Added responsive CSS for desktop/tablet/mobile, visible focus outlines for key controls, internal scroll regions for
+    long histories, and mobile drawer sizing that avoids viewport overflow.
+-   Added an EventSource-unavailable fallback for non-browser test environments.
+
+## Files Changed
+
+-   `ui-next/src/features/messages/messageBoxModel.ts`
+-   `ui-next/src/features/messages/ChatBubble.tsx`
+-   `ui-next/src/features/messages/ChatComposer.tsx`
+-   `ui-next/src/features/messages/useMessageListeners.ts`
+-   `ui-next/src/features/messages/ConversationList.tsx`
+-   `ui-next/src/features/messages/ChatToolsDrawer.tsx`
+-   `ui-next/src/features/messages/ChatThreadPane.tsx`
+-   `ui-next/src/features/messages/MessagesPage.tsx`
+-   `ui-next/src/app/App.test.tsx`
+-   `ui-next/src/features/messages/*.test.tsx`
+-   `ui-next/src/styles.css`
+-   `docs/FRONTEND_AUDIT.md`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+-   `docs/frontend-qa/ui-next-zalo-message-box-desktop-1440.png`
+-   `docs/frontend-qa/ui-next-zalo-message-box-tablet-768.png`
+-   `docs/frontend-qa/ui-next-zalo-message-box-mobile-390.png`
+
+## Validation Status
+
+-   Full UI Next tests: `npm run test` from `ui-next/` passed with 43 files and 365 tests.
+-   Repo lint: `bun run lint` passed.
+-   Repo typecheck: `bun run build:esm` passed.
+-   UI Next production build: `npm run build` from `ui-next/` passed. Vite reported the existing >500 kB chunk warning.
+-   Repo full build: `bun run build` passed.
+-   Review pass: final subagent review approved the race-condition fixes and confirmed no remaining findings.
+
+## Browser QA Evidence
+
+-   Route checked: `http://127.0.0.1:5174/ui-next/` with Vite proxying to the already-running main server on
+    `localhost:3324`.
+-   Workflow checked: opened `Tin nhắn`, loaded realtime status for active accounts, selected the first live
+    conversation, verified saved chat bubbles, opened and closed the tools drawer with Escape, and verified the composer
+    remained empty without sending a real message.
+-   Viewports checked with Playwright:
+    -   Desktop 1440x900: 50 conversation rows, 31 chat bubbles, no horizontal overflow.
+    -   Tablet 768x1024: stacked message-box layout, internal thread scrolling, no horizontal overflow.
+    -   Mobile 390x844: one-column composer controls, full-width drawer without viewport overflow.
+-   Console status: no React/hydration/runtime errors were observed. The browser logged external Zalo CDN image 404s
+    from live attachment/avatar URLs; these are data-source failures, not app runtime errors.
+-   Screenshot evidence:
+    -   `docs/frontend-qa/ui-next-zalo-message-box-desktop-1440.png`
+    -   `docs/frontend-qa/ui-next-zalo-message-box-tablet-768.png`
+    -   `docs/frontend-qa/ui-next-zalo-message-box-mobile-390.png`
+
+## Known Limitations
+
+-   Browser QA intentionally did not send a real Zalo message or mutate live CRM/sync state.
+-   Credentialed Zalo integration tests were not run.
+-   Vite still reports the existing large JavaScript chunk warning.
+-   Some live Zalo-hosted images may return 404 depending on external CDN availability.
+
+## UI Next Chat Thread Pane
+
+Date: 2026-06-28
+
+## Request Summary
+
+Add the isolated `ChatThreadPane` component for the Zalo message box thread view.
+
+## Implementation Summary
+
+-   Added the empty conversation state for the thread pane.
+-   Added a selected conversation header with back/tools actions, thread metadata, and handled status badge.
+-   Added timeline rendering for loading, error, empty-success, and saved message states.
+-   Wired `ChatComposer` to the selected conversation label, suggested text, and `onSend` callback.
+
+## Files Changed
+
+-   `ui-next/src/features/messages/ChatThreadPane.tsx`
+-   `ui-next/src/features/messages/ChatThreadPane.test.tsx`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+
+## Validation Status
+
+-   TDD RED verified first: `npm run test -- ChatThreadPane.test.tsx` from `ui-next/` failed because
+    `./ChatThreadPane` did not exist.
+-   Targeted GREEN: `npm run test -- ChatThreadPane.test.tsx` from `ui-next/` passed with 3 tests.
+-   File-scoped lint:
+    `bunx eslint ui-next/src/features/messages/ChatThreadPane.tsx ui-next/src/features/messages/ChatThreadPane.test.tsx`
+    passed.
+-   UI Next typecheck: `npm run typecheck` from `ui-next/` passed.
+-   UI Next build: `npm run build` from `ui-next/` passed. Vite reported the existing >500 kB chunk-size warning.
+
+## Browser QA Evidence
+
+-   No route-level Playwright QA was run for this task because the assignment added an isolated component that is not
+    wired into a route in this slice.
+-   Responsive and accessibility review was limited to code and unit coverage: semantic `section` labels, real buttons,
+    labelled timeline, composer form label, and existing shared focus/button styles.
+
+## Known Limitations
+
+-   This task only adds the pane component and tests. Route integration and browser screenshots should happen in the
+    task that mounts it in the message box page.
+
 ## UI Next Post Copy Saved Content
 
 Date: 2026-06-26
