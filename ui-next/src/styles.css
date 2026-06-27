@@ -1567,6 +1567,8 @@ textarea {
 
 .zalo-search:focus-within {
     border-color: var(--primary);
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
 }
 
 .zalo-search input {
@@ -1622,6 +1624,11 @@ textarea {
     border-color: rgba(56, 189, 248, 0.42);
     background: rgba(56, 189, 248, 0.1);
     outline: 0;
+}
+
+.zalo-conversation-row:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
 }
 
 .zalo-avatar {
@@ -1865,6 +1872,11 @@ textarea {
 
 .chat-composer textarea:focus {
     border-color: var(--primary);
+}
+
+.chat-composer textarea:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
 }
 
 .chat-composer-attachments {
@@ -4912,11 +4924,12 @@ textarea {
     }
 
     .zalo-thread-pane {
+        height: min(720px, calc(100vh - 96px));
         min-height: 560px;
     }
 
     .zalo-thread-timeline {
-        min-height: 360px;
+        min-height: 0;
     }
 
     .zalo-thread-header {
@@ -4979,7 +4992,10 @@ textarea {
     }
 
     .chat-tools-drawer {
-        width: 100vw;
+        left: 0;
+        right: 0;
+        width: auto;
+        max-width: none;
         padding: 12px;
     }
 

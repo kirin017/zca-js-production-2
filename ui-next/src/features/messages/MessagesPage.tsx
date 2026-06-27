@@ -4,7 +4,7 @@ import { useAccountContext } from "../accounts/AccountContext";
 import { ChatThreadPane } from "./ChatThreadPane";
 import { ChatToolsDrawer } from "./ChatToolsDrawer";
 import { ConversationList } from "./ConversationList";
-import { conversationTitle } from "./messageBoxModel";
+import { conversationTitle, messageTimeMs } from "./messageBoxModel";
 import {
     enqueueRecentMessagesSync,
     getMessageConversations,
@@ -44,7 +44,10 @@ function sameConversation(left: MessageConversationSummary, right: MessageConver
 
 function latestThreadMessage(threadResponse?: MessageThreadResponse) {
     const items = threadResponse?.items ?? [];
-    return items.length ? items[items.length - 1] : undefined;
+    return items.reduce<MessageThreadResponse["items"][number] | undefined>((latest, message) => {
+        if (!latest) return message;
+        return messageTimeMs(message) >= messageTimeMs(latest) ? message : latest;
+    }, undefined);
 }
 
 export function MessagesPage() {
@@ -163,8 +166,12 @@ export function MessagesPage() {
     });
 
     function handleSelect(conversation: MessageConversationSummary) {
+        activeConversationRef.current = conversation;
         setActiveConversation(conversation);
         setActiveKey(conversationKey(conversation));
+        setThreadResponse(undefined);
+        setThreadStatus("loading");
+        setThreadError(undefined);
         setSuggestedText(undefined);
         setToolsMessage(undefined);
         setToolsOpen(false);
@@ -204,7 +211,16 @@ export function MessagesPage() {
             const sentMessage = response.message;
             if (current && sameConversation(current, target) && sentMessage) {
                 setThreadResponse((thread) => {
-                    if (!thread) return thread;
+                    if (!thread) {
+                        return {
+                            items: [sentMessage],
+                            total: 1,
+                            limit: DEFAULT_LIMIT,
+                            offset: DEFAULT_OFFSET,
+                        };
+                    }
+
+                    if (thread.items.some((message) => message.message_id === sentMessage.message_id)) return thread;
 
                     return {
                         ...thread,
@@ -214,12 +230,18 @@ export function MessagesPage() {
                 });
             }
 
-            setSuggestedText(undefined);
+            if (current && sameConversation(current, target)) {
+                setSuggestedText(undefined);
+            }
             await loadConversations();
-            setSendStatus("success");
+            setSendStatus(current && sameConversation(current, target) ? "success" : "idle");
         } catch (sendError) {
-            setSendStatus("error");
-            throw sendError;
+            const current = activeConversationRef.current;
+            if (current && sameConversation(current, target)) {
+                setSendStatus("error");
+                throw sendError;
+            }
+            setSendStatus("idle");
         }
     }
 
@@ -268,6 +290,11 @@ export function MessagesPage() {
                 threadId: target.thread_id,
                 instruction: DEFAULT_AI_REPLY_INSTRUCTION,
             });
+            const current = activeConversationRef.current;
+            if (!current || !sameConversation(current, target)) {
+                setActionStatus("idle");
+                return;
+            }
             setSuggestedText(response.text);
             setToolsOpen(false);
             setActionStatus("success");

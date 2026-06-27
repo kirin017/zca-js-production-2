@@ -100,6 +100,7 @@ const secondConversation: MessageConversationSummary = {
 };
 
 const threadMessages: SyncedMessage[] = [
+    latestMessage,
     {
         message_id: "m1",
         account_id: "bot1",
@@ -114,7 +115,6 @@ const threadMessages: SyncedMessage[] = [
         synced_at: "2026-06-22T08:58:01.000Z",
         updated_at: "2026-06-22T08:58:01.000Z",
     },
-    latestMessage,
 ];
 
 const sentMessage: SyncedMessage = {
@@ -179,6 +179,21 @@ function createFetchMock(overrides: Record<string, (init?: RequestInit) => Respo
         }
         if (url === "/messages/bot1/thread/user/u1?limit=50&offset=0") {
             return ok(threadResponse());
+        }
+        if (url === "/messages/bot2/thread/group/g2?limit=50&offset=0") {
+            return ok({
+                items: [secondConversation.latest_message!],
+                total: 1,
+                state: {
+                    account_id: "bot2",
+                    thread_id: "g2",
+                    thread_type: "group",
+                    handled: true,
+                    updated_at: "2026-06-22T08:56:00.000Z",
+                },
+                limit: 50,
+                offset: 0,
+            });
         }
         if (url === "/messages/bot1/thread/user/u1/send") {
             expect(init?.method).toBe("POST");
@@ -312,6 +327,39 @@ describe("MessagesPage", () => {
         expect(await screen.findByText("Dạ em hỗ trợ ngay")).toBeInTheDocument();
     });
 
+    it("clears the previous thread immediately when switching conversations", async () => {
+        let resolveSecondThread: ((response: Response) => void) | undefined;
+        const secondThreadRequest = new Promise<Response>((resolve) => {
+            resolveSecondThread = resolve;
+        });
+        const fetchMock = createFetchMock({
+            "/messages/bot2/thread/group/g2?limit=50&offset=0": () => secondThreadRequest,
+        });
+        vi.stubGlobal("fetch", fetchMock);
+        const user = userEvent.setup();
+
+        renderMessagesPage();
+
+        await selectConversation(user);
+        expect(screen.getByText("Xin chao")).toBeInTheDocument();
+
+        await user.click(await screen.findByRole("button", { name: "Nhom B bot2" }));
+
+        expect(await screen.findByRole("heading", { name: "Nhom B" })).toBeInTheDocument();
+        await waitFor(() => expect(screen.queryByText("Xin chao")).not.toBeInTheDocument());
+        expect(screen.getByText("Đang tải tin nhắn...")).toBeInTheDocument();
+
+        resolveSecondThread?.(
+            ok({
+                items: [secondConversation.latest_message!],
+                total: 1,
+                limit: 50,
+                offset: 0,
+            }),
+        );
+        expect(await screen.findByText("Co hang moi khong?")).toBeInTheDocument();
+    });
+
     it("disables the composer while an immediate send is pending", async () => {
         let resolveSend: ((response: Response) => void) | undefined;
         const sendRequest = new Promise<Response>((resolve) => {
@@ -335,6 +383,81 @@ describe("MessagesPage", () => {
         resolveSend?.(ok({ response: { ok: true }, message: sentMessage }));
 
         expect(await screen.findByText("Dạ em hỗ trợ ngay")).toBeInTheDocument();
+    });
+
+    it("does not duplicate an echoed sent message that realtime already loaded", async () => {
+        const fetchMock = createFetchMock({
+            "/messages/bot1/thread/user/u1?limit=50&offset=0": () => ok(threadResponse([sentMessage, ...threadMessages])),
+        });
+        vi.stubGlobal("fetch", fetchMock);
+        const user = userEvent.setup();
+
+        renderMessagesPage();
+
+        await selectConversation(user);
+        await user.type(screen.getByRole("textbox", { name: "Nhập tin nhắn" }), "Dạ em hỗ trợ ngay");
+        await user.click(screen.getByRole("button", { name: "Gửi" }));
+
+        const log = screen.getByRole("log", { name: "Dòng tin nhắn" });
+        await waitFor(() => expect(within(log).getAllByText("Dạ em hỗ trợ ngay")).toHaveLength(1));
+    });
+
+    it("does not apply a late AI suggestion after switching conversations", async () => {
+        let resolveSuggestion: ((response: Response) => void) | undefined;
+        const suggestionRequest = new Promise<Response>((resolve) => {
+            resolveSuggestion = resolve;
+        });
+        const fetchMock = createFetchMock({
+            "/messages/bot1/thread/user/u1/ai-suggest": () => suggestionRequest,
+        });
+        vi.stubGlobal("fetch", fetchMock);
+        const user = userEvent.setup();
+
+        renderMessagesPage();
+
+        await selectConversation(user);
+        await user.click(screen.getByRole("button", { name: "Mở công cụ hội thoại" }));
+        await user.click(await screen.findByRole("button", { name: "Gợi ý AI" }));
+        await user.click(await screen.findByRole("button", { name: "Nhom B bot2" }));
+
+        expect(await screen.findByRole("form", { name: "Gửi tin nhắn đến Nhom B qua bot2" })).toBeInTheDocument();
+
+        resolveSuggestion?.(ok({ text: "Gợi ý của hội thoại cũ" }));
+
+        await waitFor(() =>
+            expect(screen.getByRole("textbox", { name: "Nhập tin nhắn" })).not.toHaveValue(
+                "Gợi ý của hội thoại cũ",
+            ),
+        );
+    });
+
+    it("updates the active conversation ref synchronously before a pending AI suggestion resolves", async () => {
+        let resolveSuggestion: ((response: Response) => void) | undefined;
+        const suggestionRequest = new Promise<Response>((resolve) => {
+            resolveSuggestion = resolve;
+        });
+        const fetchMock = createFetchMock({
+            "/messages/bot1/thread/user/u1/ai-suggest": () => suggestionRequest,
+        });
+        vi.stubGlobal("fetch", fetchMock);
+        const user = userEvent.setup();
+
+        renderMessagesPage();
+
+        await selectConversation(user);
+        await user.click(screen.getByRole("button", { name: "Mở công cụ hội thoại" }));
+        await user.click(await screen.findByRole("button", { name: "Gợi ý AI" }));
+
+        const switchPromise = user.click(await screen.findByRole("button", { name: "Nhom B bot2" }));
+        resolveSuggestion?.(ok({ text: "Gợi ý vừa trễ vừa sát thời điểm đổi hội thoại" }));
+        await switchPromise;
+
+        expect(await screen.findByRole("form", { name: "Gửi tin nhắn đến Nhom B qua bot2" })).toBeInTheDocument();
+        await waitFor(() =>
+            expect(screen.getByRole("textbox", { name: "Nhập tin nhắn" })).not.toHaveValue(
+                "Gợi ý vừa trễ vừa sát thời điểm đổi hội thoại",
+            ),
+        );
     });
 
     it("refreshes the current thread and conversation list from realtime events", async () => {
