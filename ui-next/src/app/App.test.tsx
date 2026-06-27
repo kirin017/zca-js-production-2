@@ -111,10 +111,10 @@ describe("App account shell", () => {
 
         await user.click(screen.getByRole("button", { name: "Tin nhắn" }));
 
-        expect(await screen.findByRole("heading", { name: "Tin nhắn" })).toBeInTheDocument();
+        expect(await screen.findByRole("heading", { name: "Hộp thoại" })).toBeInTheDocument();
         await waitFor(() =>
             expect(fetchMock).toHaveBeenCalledWith(
-                "/messages/inbox/conversations?accountId=bot1&status=unhandled&limit=50&offset=0",
+                "/messages/inbox/conversations?status=all&limit=50&offset=0",
                 expect.objectContaining({ method: "GET" }),
             ),
         );

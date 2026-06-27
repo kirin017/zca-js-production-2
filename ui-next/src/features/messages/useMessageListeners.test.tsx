@@ -99,4 +99,13 @@ describe("useMessageListeners", () => {
         });
         expect(result.current.statuses.bot1).toBe("error");
     });
+
+    it("does not crash when EventSource is unavailable", () => {
+        vi.stubGlobal("EventSource", undefined);
+
+        const { result } = renderHook(() => useMessageListeners({ accountIds: ["bot1"], onRefresh: vi.fn() }));
+
+        expect(result.current.statuses.bot1).toBe("closed");
+        expect(MockEventSource.instances).toHaveLength(0);
+    });
 });

@@ -83,6 +83,10 @@ export function useMessageListeners(params: UseMessageListenersParams): { status
 
         for (const accountId of activeAccountIds) {
             if (sourcesRef.current.has(accountId)) continue;
+            if (typeof EventSource === "undefined") {
+                setAccountStatus(accountId, "closed");
+                continue;
+            }
 
             const source = new EventSource(`/api/${encodeURIComponent(accountId)}/listen`);
             sourcesRef.current.set(accountId, source);
