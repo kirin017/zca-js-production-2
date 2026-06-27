@@ -13,3 +13,15 @@ tsconfig.json
 .vscode
 
 scripts
+
+# Local dependencies and generated artifacts
+node_modules
+**/node_modules
+tmp
+.husky/_
+server/build
+ui-next/dist
+
+# Browser QA evidence is kept in git docs, but should not ship in the npm package.
+docs/frontend-qa
+docs/archive/frontend-qa-legacy
