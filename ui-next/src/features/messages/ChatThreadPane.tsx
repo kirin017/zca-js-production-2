@@ -35,8 +35,8 @@ export function ChatThreadPane({
     onOpenTools,
     onSend,
 }: ChatThreadPaneProps) {
-    const previousConversationKeyRef = useRef<string | undefined>();
-    const previousSuggestedTextRef = useRef<string | undefined>();
+    const previousConversationKeyRef = useRef<string | undefined>(undefined);
+    const previousSuggestedTextRef = useRef<string | undefined>(undefined);
     const conversationKey = conversation?.thread_key;
 
     useEffect(() => {

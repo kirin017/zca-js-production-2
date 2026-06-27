@@ -65,6 +65,7 @@ export function MessagesPage() {
     const [toolsMessage, setToolsMessage] = useState<string | undefined>();
     const [suggestedText, setSuggestedText] = useState<string | undefined>();
     const [activeKey, setActiveKey] = useState<string | undefined>();
+    const [sendStatus, setSendStatus] = useState<LoadStatus>("idle");
     const [actionStatus, setActionStatus] = useState<LoadStatus>("idle");
 
     const activeConversationRef = useRef<MessageConversationSummary | undefined>(undefined);
@@ -167,6 +168,7 @@ export function MessagesPage() {
         setSuggestedText(undefined);
         setToolsMessage(undefined);
         setToolsOpen(false);
+        setSendStatus("idle");
         void loadThread(conversation);
     }
 
@@ -179,6 +181,7 @@ export function MessagesPage() {
         setThreadStatus("idle");
         setThreadError(undefined);
         setSuggestedText(undefined);
+        setSendStatus("idle");
         setToolsOpen(false);
         setToolsMessage(undefined);
     }
@@ -187,30 +190,37 @@ export function MessagesPage() {
         const target = activeConversationRef.current;
         if (!target) return;
 
-        const response = await sendThreadMessage({
-            accountId: target.account_id,
-            threadType: target.thread_type,
-            threadId: target.thread_id,
-            text,
-            attachments,
-        });
-
-        const current = activeConversationRef.current;
-        const sentMessage = response.message;
-        if (current && sameConversation(current, target) && sentMessage) {
-            setThreadResponse((thread) => {
-                if (!thread) return thread;
-
-                return {
-                    ...thread,
-                    items: [...thread.items, sentMessage],
-                    total: thread.total + 1,
-                };
+        setSendStatus("loading");
+        try {
+            const response = await sendThreadMessage({
+                accountId: target.account_id,
+                threadType: target.thread_type,
+                threadId: target.thread_id,
+                text,
+                attachments,
             });
-        }
 
-        setSuggestedText(undefined);
-        await loadConversations();
+            const current = activeConversationRef.current;
+            const sentMessage = response.message;
+            if (current && sameConversation(current, target) && sentMessage) {
+                setThreadResponse((thread) => {
+                    if (!thread) return thread;
+
+                    return {
+                        ...thread,
+                        items: [...thread.items, sentMessage],
+                        total: thread.total + 1,
+                    };
+                });
+            }
+
+            setSuggestedText(undefined);
+            await loadConversations();
+            setSendStatus("success");
+        } catch (sendError) {
+            setSendStatus("error");
+            throw sendError;
+        }
     }
 
     async function handleSetHandled(handled: boolean) {
@@ -343,6 +353,7 @@ export function MessagesPage() {
             <ChatThreadPane
                 conversation={activeConversation}
                 error={threadError}
+                sendStatus={sendStatus}
                 status={threadStatus}
                 suggestedText={suggestedText}
                 thread={threadResponse}

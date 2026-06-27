@@ -312,6 +312,31 @@ describe("MessagesPage", () => {
         expect(await screen.findByText("Dạ em hỗ trợ ngay")).toBeInTheDocument();
     });
 
+    it("disables the composer while an immediate send is pending", async () => {
+        let resolveSend: ((response: Response) => void) | undefined;
+        const sendRequest = new Promise<Response>((resolve) => {
+            resolveSend = resolve;
+        });
+        const fetchMock = createFetchMock({
+            "/messages/bot1/thread/user/u1/send": () => sendRequest,
+        });
+        vi.stubGlobal("fetch", fetchMock);
+        const user = userEvent.setup();
+
+        renderMessagesPage();
+
+        await selectConversation(user);
+        await user.type(screen.getByRole("textbox", { name: "Nhập tin nhắn" }), "Dạ em hỗ trợ ngay");
+        await user.click(screen.getByRole("button", { name: "Gửi" }));
+
+        expect(screen.getByRole("textbox", { name: "Nhập tin nhắn" })).toBeDisabled();
+        expect(screen.getByRole("button", { name: "Đang gửi" })).toBeDisabled();
+
+        resolveSend?.(ok({ response: { ok: true }, message: sentMessage }));
+
+        expect(await screen.findByText("Dạ em hỗ trợ ngay")).toBeInTheDocument();
+    });
+
     it("refreshes the current thread and conversation list from realtime events", async () => {
         const fetchMock = createFetchMock();
         vi.stubGlobal("fetch", fetchMock);
