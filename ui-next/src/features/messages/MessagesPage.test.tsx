@@ -259,6 +259,74 @@ describe("MessagesPage", () => {
         );
     });
 
+    it("refreshes opaque UID conversation labels without sending messages", async () => {
+        let conversationCalls = 0;
+        const unresolvedConversation = {
+            ...conversation,
+            thread_id: "123456789012345678",
+            thread_key: "bot1:user:123456789012345678",
+            thread_label: "123456789012345678",
+            latest_message: {
+                ...latestMessage,
+                thread_id: "123456789012345678",
+                sender_name: undefined,
+            },
+        };
+        const resolvedConversation = {
+            ...unresolvedConversation,
+            thread_label: "Khach Da Resolve",
+        };
+        const fetchMock = createFetchMock({
+            "/messages/inbox/conversations?accountId=bot1&status=unhandled&limit=50&offset=0": () => {
+                conversationCalls += 1;
+                return ok({
+                    items: [conversationCalls > 1 ? resolvedConversation : unresolvedConversation],
+                    total: 1,
+                    limit: 50,
+                    offset: 0,
+                });
+            },
+            "/messages/bot1/thread-identities/resolve": (init?: RequestInit) => {
+                expect(init?.method).toBe("POST");
+                expect(JSON.parse(String(init?.body))).toEqual({
+                    threads: [{ threadId: "123456789012345678", threadType: "user" }],
+                });
+                return ok({
+                    requested: 1,
+                    resolved: [
+                        {
+                            account_id: "bot1",
+                            thread_id: "123456789012345678",
+                            thread_type: "user",
+                            label: "Khach Da Resolve",
+                            source: "api",
+                            resolved_at: "2026-06-28T01:00:00.000Z",
+                        },
+                    ],
+                    failed: [],
+                });
+            },
+        });
+        vi.stubGlobal("fetch", fetchMock);
+        const user = userEvent.setup();
+
+        renderMessagesPage();
+
+        expect(await screen.findByText("Chưa rõ tên · UID 123456789012345678")).toBeInTheDocument();
+
+        await user.click(screen.getByRole("button", { name: "Cập nhật tên hội thoại" }));
+
+        await waitFor(() =>
+            expect(fetchMock).toHaveBeenCalledWith(
+                "/messages/bot1/thread-identities/resolve",
+                expect.objectContaining({ method: "POST" }),
+            ),
+        );
+        expect(await screen.findByText("Khach Da Resolve")).toBeInTheDocument();
+        expect(screen.getByText("Đã cập nhật 1 tên hội thoại.")).toBeInTheDocument();
+        expect(fetchMock.mock.calls.some(([url]) => String(url).includes("/send"))).toBe(false);
+    });
+
     it("shows realtime and bot status in Messages without starting listeners", async () => {
         const fetchMock = createFetchMock({
             "/accounts": () =>

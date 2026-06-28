@@ -22,6 +22,7 @@ import {
     syncConversationToCrm,
     updateMessage,
     updateMessageThreadState,
+    resolveMessageThreadIdentities,
 } from "./messagesApi";
 import type {
     MessageConversationFilters,
@@ -32,6 +33,7 @@ import type {
     MessageSyncMode,
     MessageSyncRun,
     RecentSyncQueueSnapshot,
+    ResolveMessageThreadIdentityTarget,
     MessageThreadResponse,
     MessageThreadState,
     MessageThreadType,
@@ -366,8 +368,20 @@ function latestConversationMessage(
     return latestThreadMessage ?? conversation.latest_message;
 }
 
+function isOpaqueNumericId(value?: string) {
+    return /^\d{8,}$/.test(value?.trim() ?? "");
+}
+
+function humanThreadLabel(value: string | undefined, threadId: string) {
+    const label = value?.trim();
+    if (!label || label === threadId || isOpaqueNumericId(label)) return undefined;
+    return label;
+}
+
 function conversationTitle(conversation: MessageConversationSummary) {
-    return conversation.thread_label || conversation.latest_message?.sender_name || conversation.thread_id;
+    return humanThreadLabel(conversation.thread_label, conversation.thread_id)
+        || humanThreadLabel(conversation.latest_message?.sender_name, conversation.thread_id)
+        || (isOpaqueNumericId(conversation.thread_id) ? `Chưa rõ tên · UID ${conversation.thread_id}` : conversation.thread_id);
 }
 
 function syncQueueText(queue: RecentSyncQueueSnapshot) {
@@ -920,6 +934,46 @@ export function MessagesPage() {
         }
     }
 
+    async function handleResolveThreadIdentities() {
+        const threadsByAccount = new Map<string, ResolveMessageThreadIdentityTarget[]>();
+        for (const conversation of conversations) {
+            const threads = threadsByAccount.get(conversation.account_id) ?? [];
+            threads.push({ threadId: conversation.thread_id, threadType: conversation.thread_type });
+            threadsByAccount.set(conversation.account_id, threads);
+        }
+
+        if (!threadsByAccount.size) {
+            setSyncStatus("idle");
+            setSyncMessage("Không có hội thoại trong bộ lọc hiện tại để cập nhật tên.");
+            return;
+        }
+
+        setSyncStatus("loading");
+        setSyncMessage("Đang cập nhật tên hội thoại từ Zalo...");
+
+        try {
+            let resolved = 0;
+            let failed = 0;
+
+            for (const [accountId, threads] of threadsByAccount) {
+                const result = await resolveMessageThreadIdentities({ accountId, threads });
+                resolved += result.resolved.length;
+                failed += result.failed.length;
+            }
+
+            await loadConversations();
+            setSyncStatus(failed && !resolved ? "error" : "success");
+            setSyncMessage(
+                failed
+                    ? `Đã cập nhật ${resolved} tên hội thoại; ${failed} hội thoại chưa resolve được.`
+                    : `Đã cập nhật ${resolved} tên hội thoại.`,
+            );
+        } catch (error) {
+            setSyncStatus("error");
+            setSyncMessage(errorMessage(error));
+        }
+    }
+
     async function loadDiagnostics(options: { threadId?: string } = {}) {
         if (!selectedAccountId) {
             setDiagnosticsStatus("idle");
@@ -1443,6 +1497,18 @@ export function MessagesPage() {
                                     onClick={() => void loadConversations()}
                                 >
                                     Tải lại danh sách
+                                </Button>
+                                <Button
+                                    type="button"
+                                    icon={<RefreshCcw size={16} aria-hidden="true" />}
+                                    disabled={
+                                        conversationStatus === "loading"
+                                        || conversations.length === 0
+                                        || syncStatus === "loading"
+                                    }
+                                    onClick={() => void handleResolveThreadIdentities()}
+                                >
+                                    Cập nhật tên hội thoại
                                 </Button>
                                 <Button
                                     type="button"

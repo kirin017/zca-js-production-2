@@ -16,6 +16,7 @@ import {
     syncRecentMessages,
     updateMessage,
     updateMessageThreadState,
+    resolveMessageThreadIdentities,
 } from "./messagesApi";
 import type {
     ConversationStatusFilter,
@@ -675,6 +676,55 @@ describe("messagesApi", () => {
         expect(fetchMock).toHaveBeenCalledWith(
             "/messages/sync/recent/queue?accountId=acc%2F1",
             expect.objectContaining({ method: "GET" }),
+        );
+    });
+
+    it("requests thread identity resolution for selected conversations", async () => {
+        const fetchMock = vi.fn(
+            async () =>
+                new Response(
+                    JSON.stringify({
+                        ok: true,
+                        data: {
+                            requested: 2,
+                            resolved: [
+                                {
+                                    account_id: "acc/1",
+                                    thread_id: "u1",
+                                    thread_type: "user",
+                                    label: "Khach A",
+                                    source: "api",
+                                    resolved_at: "2026-06-28T01:00:00.000Z",
+                                },
+                            ],
+                            failed: [],
+                        },
+                    }),
+                ),
+        );
+        vi.stubGlobal("fetch", fetchMock);
+
+        await expect(
+            resolveMessageThreadIdentities({
+                accountId: "acc/1",
+                threads: [
+                    { threadId: "u1", threadType: "user" },
+                    { threadId: "g1", threadType: "group" },
+                ],
+            }),
+        ).resolves.toMatchObject({ requested: 2, resolved: [{ label: "Khach A" }], failed: [] });
+
+        expect(fetchMock).toHaveBeenCalledWith(
+            "/messages/acc%2F1/thread-identities/resolve",
+            expect.objectContaining({
+                method: "POST",
+                body: JSON.stringify({
+                    threads: [
+                        { threadId: "u1", threadType: "user" },
+                        { threadId: "g1", threadType: "group" },
+                    ],
+                }),
+            }),
         );
     });
 

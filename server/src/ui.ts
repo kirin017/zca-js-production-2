@@ -334,6 +334,7 @@ export const UI_HTML = /* html */ `<!DOCTYPE html>
   .chat-workspace { display:flex; flex-direction:column; background:radial-gradient(ellipse at top left, rgba(47,125,246,.055), transparent 34rem), var(--app-bg-soft); }
   .chat-rail-head, .chat-list-head, .chat-workspace-head { display:flex; align-items:center; justify-content:space-between; gap:10px; }
   .chat-list-head { padding:14px; border-bottom:1px solid var(--border-soft); }
+  .chat-list-actions { display:flex; align-items:center; justify-content:flex-end; gap:8px; flex-wrap:wrap; }
   .chat-rail-title, .chat-list-title { font-size:14px; font-weight:700; color:var(--text-strong); }
   .chat-rail-subtitle { margin-top:2px; font-size:12px; color:var(--text-muted); }
   .chat-field { width:100%; border:1px solid var(--border-soft); background:rgba(255,255,255,.045); border-radius:10px; padding:9px 10px; color:var(--text); font-size:13px; }
@@ -454,6 +455,19 @@ export const UI_HTML = /* html */ `<!DOCTYPE html>
     --shadow-card: 0 16px 50px rgba(0,0,0,.22);
     --shadow-panel: 0 24px 90px rgba(0,0,0,.44);
     --focus-ring: 0 0 0 3px rgba(59,130,246,.25);
+
+    /* Unified status system (redesign): xanh=ổn/online/xong · xanh dương=đang chạy ·
+       vàng=cảnh báo/gần giới hạn · đỏ=lỗi/offline · xám=chờ/không hoạt động */
+    --status-ok: #22c55e;
+    --status-running: #38bdf8;
+    --status-warn: #f59e0b;
+    --status-error: #f43f5e;
+    --status-idle: #8b95a5;
+    --status-ok-soft: rgba(34,197,94,.14);
+    --status-running-soft: rgba(56,189,248,.16);
+    --status-warn-soft: rgba(245,158,11,.15);
+    --status-error-soft: rgba(244,63,94,.15);
+    --status-idle-soft: rgba(139,149,165,.14);
   }
 
   * { scrollbar-color: rgba(148,163,184,.35) transparent; }
@@ -2798,6 +2812,298 @@ export const UI_HTML = /* html */ `<!DOCTYPE html>
       min-width: 180px;
     }
   }
+
+  /* ===== Redesign step 1: unified status components + account context bar ===== */
+  .zc-dot {
+    --c: var(--status-idle);
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    border-radius: 999px;
+    background: var(--c);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--c) 22%, transparent);
+    flex-shrink: 0;
+  }
+  .zc-dot--ok { --c: var(--status-ok); }
+  .zc-dot--running { --c: var(--status-running); animation: zcPulse 1.4s ease-in-out infinite; }
+  .zc-dot--warn { --c: var(--status-warn); }
+  .zc-dot--error { --c: var(--status-error); }
+  .zc-dot--idle { --c: var(--status-idle); }
+  @keyframes zcPulse { 0%,100% { box-shadow: 0 0 0 2px color-mix(in srgb, var(--c) 36%, transparent); } 50% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--c) 0%, transparent); } }
+
+  .zc-badge {
+    --c: var(--status-idle);
+    --bg: var(--status-idle-soft);
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 2px 9px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    font-weight: 600;
+    line-height: 1.4;
+    color: var(--c);
+    background: var(--bg);
+    border: 1px solid color-mix(in srgb, var(--c) 32%, transparent);
+    white-space: nowrap;
+  }
+  .zc-badge::before { content: ""; width: 6px; height: 6px; border-radius: 999px; background: var(--c); flex-shrink: 0; }
+  .zc-badge--ok { --c: var(--status-ok); --bg: var(--status-ok-soft); }
+  .zc-badge--running { --c: var(--status-running); --bg: var(--status-running-soft); }
+  .zc-badge--warn { --c: var(--status-warn); --bg: var(--status-warn-soft); }
+  .zc-badge--error { --c: var(--status-error); --bg: var(--status-error-soft); }
+  .zc-badge--idle { --c: var(--status-idle); --bg: var(--status-idle-soft); }
+
+  .zc-fill--ok { background: var(--status-ok) !important; }
+  .zc-fill--running { background: var(--status-running) !important; }
+  .zc-fill--warn { background: var(--status-warn) !important; }
+  .zc-fill--error { background: var(--status-error) !important; }
+
+  /* Account context bar (header) */
+  .header-tools { display: flex; align-items: center; gap: 10px; }
+  .acct-menu { position: relative; }
+  .acct-menu > summary { list-style: none; cursor: pointer; }
+  .acct-menu > summary::-webkit-details-marker { display: none; }
+  .acct-chip {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 210px;
+    max-width: 320px;
+    padding: 5px 10px 5px 6px;
+    border: 1px solid var(--border-strong);
+    border-radius: 999px;
+    background: rgba(255,255,255,.045);
+    transition: border-color .15s, background .15s;
+  }
+  .acct-chip:hover { border-color: var(--primary-hover); background: rgba(255,255,255,.07); }
+  .acct-menu[open] > .acct-chip { border-color: var(--primary-hover); box-shadow: var(--focus-ring); }
+  .acct-chip--empty { color: var(--text-muted); }
+  .acct-chip__avatar {
+    position: relative;
+    width: 30px;
+    height: 30px;
+    border-radius: 9px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    font-weight: 700;
+    color: #fff;
+    background: linear-gradient(135deg, var(--primary), var(--accent));
+    flex-shrink: 0;
+  }
+  .acct-chip__avatar--sm { width: 26px; height: 26px; border-radius: 8px; font-size: 11px; }
+  .acct-chip__avatar--none { background: var(--surface-elevated); color: var(--text-muted); }
+  .acct-chip__dot {
+    position: absolute;
+    right: -2px;
+    bottom: -2px;
+    box-shadow: 0 0 0 2px var(--surface);
+  }
+  .acct-chip__body { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
+  .acct-chip__name { font-size: 13px; font-weight: 650; color: var(--text-strong); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .acct-chip__meta { font-size: 11px; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .acct-chip__caret { margin-left: auto; color: var(--text-subtle); font-size: 10px; flex-shrink: 0; }
+  .acct-quota { display: flex; flex-direction: column; gap: 3px; align-items: flex-end; flex-shrink: 0; }
+  .acct-quota__bar { width: 54px; height: 5px; border-radius: 999px; background: rgba(255,255,255,.12); overflow: hidden; }
+  .acct-quota__fill { display: block; height: 100%; border-radius: 999px; transition: width .3s; }
+  .acct-quota__txt { font-size: 10px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+  @media (max-width: 520px) {
+    html, body { max-width: 100%; overflow-x: hidden; }
+    .app-header { min-width: 0; }
+    .header-tools { min-width: 0; max-width: calc(100vw - 118px); gap: 6px; overflow: hidden; }
+    .header-tools .acct-menu { display: none; }
+    #serverStatus { min-width: 0; max-width: 100%; overflow: hidden; white-space: nowrap; }
+    .app-sidebar { overflow-x: hidden; }
+    .post-group-item__name { white-space: normal; overflow-wrap: anywhere; }
+    .post-group-item__meta { min-width: 0; flex-wrap: wrap; }
+  }
+
+  .acct-menu__panel {
+    position: absolute;
+    top: calc(100% + 8px);
+    right: 0;
+    z-index: 60;
+    width: 320px;
+    max-height: 70vh;
+    overflow-y: auto;
+    padding: 6px;
+    background: var(--surface-raised);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-panel);
+  }
+  .acct-menu__head { padding: 6px 10px 8px; font-size: 10.5px; text-transform: uppercase; letter-spacing: .08em; color: var(--text-subtle); }
+  .acct-menu__empty { padding: 16px 12px; font-size: 12.5px; color: var(--text-muted); text-align: center; }
+  .acct-menu__item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    padding: 8px 10px;
+    border-radius: var(--radius-sm);
+    text-align: left;
+    background: transparent;
+  }
+  .acct-menu__item:hover { background: var(--surface-elevated); }
+  .acct-menu__item.is-selected { background: var(--primary-soft); }
+  .acct-menu__item-body { display: flex; flex-direction: column; min-width: 0; line-height: 1.3; }
+  .acct-menu__item-name { font-size: 13px; font-weight: 600; color: var(--text-strong); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .acct-menu__item-meta { font-size: 11px; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .acct-menu__check { margin-left: auto; color: var(--primary-hover); font-weight: 700; }
+
+  /* Status legend */
+  .status-legend-wrap { position: relative; }
+  .status-legend-wrap > summary { list-style: none; cursor: pointer; }
+  .status-legend-wrap > summary::-webkit-details-marker { display: none; }
+  .status-legend__btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    height: 34px;
+    padding: 0 12px;
+    border: 1px solid var(--border-soft);
+    border-radius: 999px;
+    background: rgba(255,255,255,.035);
+    color: var(--text-muted);
+    font-size: 12px;
+  }
+  .status-legend__btn:hover { border-color: var(--border-strong); color: var(--text); }
+  .status-legend-wrap[open] > .status-legend__btn { border-color: var(--primary-hover); }
+  .status-legend__label { margin-left: 2px; }
+  .status-legend__panel {
+    position: absolute;
+    top: calc(100% + 8px);
+    right: 0;
+    z-index: 60;
+    width: 250px;
+    padding: 10px;
+    background: var(--surface-raised);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-panel);
+  }
+  .status-legend__title { padding: 2px 4px 8px; font-size: 10.5px; text-transform: uppercase; letter-spacing: .08em; color: var(--text-subtle); }
+  .status-legend__item { display: flex; align-items: center; gap: 9px; padding: 5px 4px; font-size: 12.5px; color: var(--text); }
+  .status-legend__item b { color: var(--text-strong); font-weight: 600; }
+  .status-legend__item span.sl-desc { color: var(--text-muted); font-size: 11.5px; }
+
+  /* Job monitor KPI strip */
+  .job-kpi-strip { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; padding: 4px 0 2px; }
+  .job-kpi {
+    --c: var(--status-idle);
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 12px 14px;
+    text-align: left;
+    border: 1px solid var(--border-soft);
+    border-left: 3px solid var(--c);
+    border-radius: var(--radius-md);
+    background: var(--surface-raised);
+    transition: border-color .15s, background .15s, transform .12s;
+    cursor: pointer;
+  }
+  .job-kpi:hover { background: var(--surface-elevated); border-color: color-mix(in srgb, var(--c) 45%, var(--border-soft)); }
+  .job-kpi.is-active { box-shadow: var(--focus-ring); border-color: var(--c); }
+  .job-kpi--ok { --c: var(--status-ok); }
+  .job-kpi--running { --c: var(--status-running); }
+  .job-kpi--warn { --c: var(--status-warn); }
+  .job-kpi--error { --c: var(--status-error); }
+  .job-kpi--idle { --c: var(--status-idle); }
+  .job-kpi__label { display: flex; align-items: center; gap: 7px; font-size: 11.5px; color: var(--text-muted); }
+  .job-kpi__value { font-size: 26px; font-weight: 750; color: var(--text-strong); line-height: 1.1; font-variant-numeric: tabular-nums; }
+  .job-kpi__value.is-zero { color: var(--text-subtle); }
+  .job-kpi__meta { font-size: 11px; color: var(--text-subtle); }
+  .job-autorefresh { display: inline-flex; align-items: center; gap: 7px; font-size: 12px; color: var(--text-muted); cursor: pointer; }
+  .job-autorefresh input { width: 14px; height: 14px; }
+
+  /* Account identity tags + assignment board (Nhóm & Phân công) */
+  .acct-tag {
+    --ac: var(--status-idle);
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    max-width: 180px;
+    padding: 2px 9px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    font-weight: 600;
+    line-height: 1.4;
+    color: var(--ac);
+    background: color-mix(in srgb, var(--ac) 15%, transparent);
+    border: 1px solid color-mix(in srgb, var(--ac) 38%, transparent);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .acct-tag::before { content: ""; width: 7px; height: 7px; border-radius: 2px; background: var(--ac); flex-shrink: 0; }
+  .acct-tag--none { --ac: var(--status-warn); }
+  .gm-owner-cell { border-left: 3px solid var(--ac, transparent); padding-left: 9px; }
+
+  .assign-board { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; }
+  .assign-tile {
+    --ac: var(--status-idle);
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 11px 13px;
+    text-align: left;
+    border: 1px solid var(--border-soft);
+    border-top: 3px solid var(--ac);
+    border-radius: var(--radius-md);
+    background: var(--surface-raised);
+    cursor: pointer;
+    transition: background .15s, border-color .15s;
+  }
+  .assign-tile:hover { background: var(--surface-elevated); }
+  .assign-tile.is-active { box-shadow: var(--focus-ring); border-color: var(--ac); }
+  .assign-tile--warn { --ac: var(--status-warn); }
+  .assign-tile__name { display: flex; align-items: center; gap: 7px; font-size: 12.5px; font-weight: 650; color: var(--text-strong); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .assign-tile__name::before { content: ""; width: 9px; height: 9px; border-radius: 3px; background: var(--ac); flex-shrink: 0; }
+  .assign-tile__count { font-size: 22px; font-weight: 750; color: var(--text-strong); line-height: 1.1; font-variant-numeric: tabular-nums; }
+  .assign-tile__meta { font-size: 11px; color: var(--text-subtle); }
+
+  /* Đăng bài: group picker */
+  .post-group-picker { max-height: 300px; overflow-y: auto; border: 1px solid var(--border-soft); border-radius: var(--radius-md); padding: 6px; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 4px; background: var(--app-bg-soft); }
+  .post-group-item { display: flex; align-items: center; gap: 9px; padding: 7px 9px; border-radius: var(--radius-sm); cursor: pointer; }
+  .post-group-item:hover { background: var(--surface-elevated); }
+  .post-group-item.is-selected { background: var(--primary-soft); }
+  .post-group-item input { width: 15px; height: 15px; flex-shrink: 0; accent-color: var(--primary); }
+  .post-group-item__body { min-width: 0; flex: 1; }
+  .post-group-item__name { font-size: 12.5px; color: var(--text-strong); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .post-group-item__meta { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--text-subtle); margin-top: 2px; }
+  .post-empty { padding: 22px; text-align: center; color: var(--text-muted); font-size: 12.5px; grid-column: 1 / -1; }
+  .post-template-panel { display: grid; gap: 10px; padding: 12px; border: 1px solid var(--border-soft); border-radius: var(--radius-md); background: rgba(255,255,255,.024); }
+  .post-workbook-block { display: grid; gap: 10px; padding-bottom: 12px; border-bottom: 1px solid var(--border-soft); }
+  .post-workbook-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+  .post-workbook-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+  .post-workbook-meta { display: grid; gap: 6px; color: var(--text-muted); font-size: 12px; line-height: 1.45; }
+  .post-workbook-warning { color: #fbbf24; }
+  .post-workbook-match { color: #86efac; }
+  .post-workbook-unmatched { color: #fca5a5; }
+  .post-template-toolbar { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 8px; align-items: center; }
+  .post-template-preview { white-space: pre-wrap; max-height: 260px; overflow: auto; }
+  .template-token-list { display: flex; flex-wrap: wrap; gap: 6px; }
+  .template-token { display: inline-flex; align-items: center; max-width: 100%; border: 1px solid var(--border-soft); border-radius: 999px; padding: 3px 8px; font-size: 11px; color: var(--text-muted); background: rgba(255,255,255,.035); }
+  @media (max-width: 720px) {
+    .post-workbook-head { display: grid; }
+    .post-template-toolbar { grid-template-columns: minmax(0, 1fr); }
+  }
+
+  /* Quota progress bar with early-warning tone */
+  .quota-bar { width: 100%; height: 7px; border-radius: 999px; background: rgba(255,255,255,.10); overflow: hidden; }
+  .quota-bar__fill { display: block; height: 100%; border-radius: 999px; transition: width .3s; }
+  .quota-card { border: 1px solid var(--border-soft); border-radius: var(--radius-md); background: var(--surface-raised); padding: 12px; }
+  .quota-card.is-warn { border-color: color-mix(in srgb, var(--status-warn) 40%, var(--border-soft)); }
+  .quota-card.is-error { border-color: color-mix(in srgb, var(--status-error) 45%, var(--border-soft)); }
+
+  @media (max-width: 1100px) { .job-kpi-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 900px) {
+    .acct-chip { min-width: 150px; }
+    .acct-chip__meta, .acct-quota, .status-legend__label { display: none; }
+  }
 </style>
 </head>
 <body class="app-body bg-gray-950 text-gray-100 min-h-screen">
@@ -2811,8 +3117,36 @@ export const UI_HTML = /* html */ `<!DOCTYPE html>
       <div class="brand-subtitle">Quản lý tài khoản, AI và quy trình CRM</div>
     </div>
   </div>
-  <div id="serverStatus" class="flex items-center gap-2 text-sm text-gray-400">
-    <span class="w-2 h-2 rounded-full bg-yellow-400 inline-block"></span> Đang kết nối...
+  <div class="header-tools">
+    <!-- Account context bar: account đang chọn luôn hiển thị + chuyển nhanh -->
+    <details id="acctSwitcher" class="acct-menu">
+      <summary class="acct-chip acct-chip--empty" id="acctChip" aria-haspopup="listbox" title="Tài khoản đang thao tác">
+        <span class="acct-chip__avatar acct-chip__avatar--none">?</span>
+        <span class="acct-chip__body"><span class="acct-chip__name">Đang tải...</span></span>
+      </summary>
+      <div class="acct-menu__panel">
+        <div class="acct-menu__head">Chuyển tài khoản thao tác</div>
+        <div id="acctMenuList" class="acct-menu__list"></div>
+      </div>
+    </details>
+    <!-- Chú thích màu trạng thái dùng chung toàn hệ -->
+    <details class="status-legend-wrap">
+      <summary class="status-legend__btn" title="Chú thích màu trạng thái">
+        <span class="zc-dot zc-dot--ok"></span><span class="zc-dot zc-dot--running"></span><span class="zc-dot zc-dot--warn"></span><span class="zc-dot zc-dot--error"></span><span class="zc-dot zc-dot--idle"></span>
+        <span class="status-legend__label">Chú thích</span>
+      </summary>
+      <div class="status-legend__panel">
+        <div class="status-legend__title">Ý nghĩa màu trạng thái</div>
+        <div class="status-legend__item"><span class="zc-dot zc-dot--ok"></span><b>Xanh lá</b><span class="sl-desc">ổn / online / xong</span></div>
+        <div class="status-legend__item"><span class="zc-dot zc-dot--running"></span><b>Xanh dương</b><span class="sl-desc">đang chạy</span></div>
+        <div class="status-legend__item"><span class="zc-dot zc-dot--warn"></span><b>Vàng</b><span class="sl-desc">cảnh báo / gần giới hạn</span></div>
+        <div class="status-legend__item"><span class="zc-dot zc-dot--error"></span><b>Đỏ</b><span class="sl-desc">lỗi / offline</span></div>
+        <div class="status-legend__item"><span class="zc-dot zc-dot--idle"></span><b>Xám</b><span class="sl-desc">chờ / không hoạt động</span></div>
+      </div>
+    </details>
+    <div id="serverStatus" class="flex items-center gap-2 text-sm text-gray-400">
+      <span class="w-2 h-2 rounded-full bg-yellow-400 inline-block"></span> Đang kết nối...
+    </div>
   </div>
 </header>
 
@@ -3252,7 +3586,10 @@ export const UI_HTML = /* html */ `<!DOCTYPE html>
         <section class="chat-conversation-list">
           <div class="chat-list-head">
             <div class="chat-list-title">Hội thoại</div>
-            <button onclick="syncRecentForSelectedChatAccount()" class="utility-action text-xs px-3 py-1.5">Đồng bộ hội thoại</button>
+            <div class="chat-list-actions">
+              <button onclick="resolveChatThreadIdentities()" id="chatResolveThreadNamesBtn" class="utility-action text-xs px-3 py-1.5">Cập nhật tên hội thoại</button>
+              <button onclick="syncRecentForSelectedChatAccount()" class="utility-action text-xs px-3 py-1.5">Đồng bộ hội thoại</button>
+            </div>
           </div>
           <div id="chatConversationList" class="chat-conversation-items"></div>
         </section>
@@ -3290,7 +3627,9 @@ export const UI_HTML = /* html */ `<!DOCTYPE html>
           <button id="phase1-sub-dashboard" onclick="switchPhase1View('dashboard')" class="phase1-subtab active">Tổng quan</button>
           <button id="phase1-sub-leads" onclick="switchPhase1View('leads')" class="phase1-subtab">Khách tiềm năng</button>
           <button id="phase1-sub-groups" onclick="switchPhase1View('groups')" class="phase1-subtab">Nhóm</button>
+          <button id="phase1-sub-source-groups" onclick="switchPhase1View('source-groups')" class="phase1-subtab">QL nhóm nguồn</button>
           <button id="phase1-sub-invites" onclick="switchPhase1View('invites')" class="phase1-subtab">Kéo nhóm</button>
+          <button id="phase1-sub-post" onclick="switchPhase1View('post')" class="phase1-subtab">Đăng bài</button>
           <button id="phase1-sub-queue" onclick="switchPhase1View('queue')" class="phase1-subtab">Hàng đợi</button>
           <button id="phase1-sub-accounts" onclick="switchPhase1View('accounts')" class="phase1-subtab phase1-advanced-subtab hidden">Tài khoản</button>
           <button id="phase1-sub-crm" onclick="switchPhase1View('crm')" class="phase1-subtab phase1-advanced-subtab hidden">Đồng bộ CRM</button>
@@ -3319,6 +3658,10 @@ export const UI_HTML = /* html */ `<!DOCTYPE html>
             </button>
             <button onclick="switchPhase1View('groups')" class="campaign-action-tile">
               <span><span class="campaign-action-title">Tìm nhóm</span><span class="campaign-action-meta">Link nhóm, chấm điểm và quét thành viên</span></span>
+              <span class="campaign-action-arrow">→</span>
+            </button>
+            <button onclick="switchPhase1View('source-groups')" class="campaign-action-tile">
+              <span><span class="campaign-action-title">QL nhóm nguồn</span><span class="campaign-action-meta">Trạng thái, tag quan trọng và mapping nhóm đích</span></span>
               <span class="campaign-action-arrow">→</span>
             </button>
             <button onclick="switchPhase1View('invites')" class="campaign-action-tile">
@@ -3945,6 +4288,131 @@ export const UI_HTML = /* html */ `<!DOCTYPE html>
           </div>
         </section>
 
+        <section id="phase1-view-source-groups" class="campaign-view phase1-view hidden space-y-4">
+          <div class="phase1-card">
+            <div class="phase1-card-hd flex-wrap">
+              <div>
+                <h3 class="text-sm font-semibold text-white">Quản lý nhóm nguồn</h3>
+                <p class="campaign-card-subtitle">Danh sách nhóm để quét thành viên, phân loại mức quan trọng và mapping sang nhóm đích.</p>
+              </div>
+              <button onclick="refreshPhase1GroupManager()" class="phase1-btn secondary ml-auto">Làm mới</button>
+            </div>
+            <div id="phase1GroupManagerStats" class="phase1-card-bd grid gap-3 md:grid-cols-2 xl:grid-cols-4"></div>
+          </div>
+
+          <div class="phase1-card">
+            <div class="phase1-card-hd flex-wrap">
+              <div>
+                <h3 class="text-sm font-semibold text-white">Thêm / sửa nhóm</h3>
+                <p class="campaign-card-subtitle">Link Zalo, trạng thái vận hành, tag quan trọng và nhóm đích tương ứng.</p>
+              </div>
+              <button onclick="resetPhase1GroupManagerForm()" class="phase1-btn secondary ml-auto">Tạo mới</button>
+            </div>
+            <div class="phase1-card-bd space-y-3">
+              <input id="phase1GroupManagerSourceId" type="hidden" />
+              <div class="campaign-form-grid">
+                <div>
+                  <label class="phase1-label">Link nhóm nguồn</label>
+                  <input id="phase1GroupManagerLink" type="url" class="phase1-field mono" placeholder="https://zalo.me/g/xxxxxx" />
+                </div>
+                <div>
+                  <label class="phase1-label">Tên nhóm</label>
+                  <input id="phase1GroupManagerName" class="phase1-field" placeholder="Tên nhóm nguồn" />
+                </div>
+                <div>
+                  <label class="phase1-label">Mapping nhóm đích</label>
+                  <select id="phase1GroupManagerTarget" class="phase1-field"></select>
+                </div>
+                <div>
+                  <label class="phase1-label">Cụm</label>
+                  <select id="phase1GroupManagerCluster" class="phase1-field"></select>
+                </div>
+                <div>
+                  <label class="phase1-label">Mức quan trọng</label>
+                  <select id="phase1GroupManagerPriority" class="phase1-field"></select>
+                </div>
+                <div>
+                  <label class="phase1-label">Trạng thái nhóm</label>
+                  <select id="phase1GroupManagerStatus" class="phase1-field"></select>
+                </div>
+                <div>
+                  <label class="phase1-label">Tag nhóm</label>
+                  <input id="phase1GroupManagerTags" class="phase1-field" placeholder="healthy, sale, chủ shop" />
+                </div>
+                <div>
+                  <label class="phase1-label">Tài khoản / nguồn</label>
+                  <input id="phase1GroupManagerAccount" class="phase1-field mono" placeholder="account_id hoặc nguồn quét" />
+                </div>
+                <div>
+                  <label class="phase1-label">Thành viên</label>
+                  <input id="phase1GroupManagerMemberCount" type="number" min="0" class="phase1-field" placeholder="0" />
+                </div>
+                <div>
+                  <label class="phase1-label">Điểm chuyển đổi</label>
+                  <input id="phase1GroupManagerScore" type="number" min="0" step="0.1" class="phase1-field" placeholder="0" />
+                </div>
+              </div>
+              <div class="campaign-button-row">
+                <button onclick="savePhase1SourceGroup()" class="phase1-btn">Lưu nhóm</button>
+                <button onclick="resetPhase1GroupManagerForm()" class="phase1-btn secondary">Xóa form</button>
+                <span id="phase1GroupManagerResult" class="text-xs text-gray-500"></span>
+              </div>
+            </div>
+          </div>
+
+          <div class="phase1-card">
+            <div class="phase1-card-hd flex-wrap">
+              <div>
+                <h3 class="text-sm font-semibold text-white">Phân công theo tài khoản</h3>
+                <p class="campaign-card-subtitle">Mỗi tài khoản phụ trách những nhóm nào — tránh hai tài khoản đụng cùng một nhóm. Bấm để lọc theo tài khoản.</p>
+              </div>
+            </div>
+            <div id="phase1GroupAssignmentBoard" class="assign-board"></div>
+          </div>
+
+          <div class="phase1-card">
+            <div class="phase1-card-hd flex-wrap">
+              <div>
+                <h3 class="text-sm font-semibold text-white">Danh sách nhóm nguồn</h3>
+                <p id="phase1GroupManagerMeta" class="campaign-card-subtitle">Chưa tải dữ liệu.</p>
+              </div>
+              <div class="campaign-filter-bar">
+                <input id="phase1GroupManagerSearch" oninput="renderPhase1GroupManager()" class="phase1-field campaign-search py-1.5" placeholder="Tìm tên, link, tag, ID..." />
+                <select id="phase1GroupManagerAccountFilter" onchange="renderPhase1GroupManager()" class="phase1-field w-auto py-1.5">
+                  <option value="all">Phụ trách: tất cả</option>
+                  <option value="__unassigned__">Chưa phân công</option>
+                </select>
+                <select id="phase1GroupManagerStatusFilter" onchange="renderPhase1GroupManager()" class="phase1-field w-auto py-1.5"></select>
+                <select id="phase1GroupManagerPriorityFilter" onchange="renderPhase1GroupManager()" class="phase1-field w-auto py-1.5"></select>
+                <select id="phase1GroupManagerClusterFilter" onchange="renderPhase1GroupManager()" class="phase1-field w-auto py-1.5"></select>
+                <select id="phase1GroupManagerTargetFilter" onchange="renderPhase1GroupManager()" class="phase1-field w-auto py-1.5">
+                  <option value="all">Mapping: tất cả</option>
+                  <option value="mapped">Đã map</option>
+                  <option value="unmapped">Chưa map</option>
+                </select>
+              </div>
+            </div>
+            <div class="campaign-table-wrap max-h-[38rem]">
+              <table class="phase1-table">
+                <thead>
+                  <tr>
+                    <th>Nhóm nguồn</th>
+                    <th>Phụ trách</th>
+                    <th>Ưu tiên / tag</th>
+                    <th>Trạng thái</th>
+                    <th>Mapping nhóm đích</th>
+                    <th>Thành viên / điểm</th>
+                    <th>Link</th>
+                    <th>Cập nhật</th>
+                    <th>Thao tác</th>
+                  </tr>
+                </thead>
+                <tbody id="phase1GroupManagerTbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
         <section id="phase1-view-invites" class="campaign-view phase1-view hidden space-y-4">
           <div class="phase1-card">
             <div class="phase1-card-hd flex-wrap">
@@ -3966,10 +4434,36 @@ export const UI_HTML = /* html */ `<!DOCTYPE html>
                 </div>
               </div>
               <div class="phase1-card-bd space-y-3">
-                <textarea id="phase1InviteTargetRowsJson" rows="9" class="phase1-field resize-y mono" placeholder='{"rows":[{"target_group_id":"tg_healthy","target_group_name":"Ăn lành mỗi ngày","target_link":"https://zalo.me/g/xxxx","canonical_cluster":"GR ĂN LÀNH - SỐNG KHỎE","is_link_enabled":true}]}'></textarea>
-                <div class="campaign-button-row">
-                  <button onclick="importPhase1InviteTargetGroups()" class="phase1-btn">Import nhóm đích</button>
+                <div class="campaign-form-grid">
+                  <div>
+                    <label class="phase1-label">ID nhóm đích</label>
+                    <input id="phase1InviteTargetFormId" class="phase1-field mono" placeholder="tg_healthy" />
+                  </div>
+                  <div>
+                    <label class="phase1-label">Tên nhóm đích</label>
+                    <input id="phase1InviteTargetFormName" class="phase1-field" placeholder="Ăn lành mỗi ngày" />
+                  </div>
+                  <div>
+                    <label class="phase1-label">Cụm</label>
+                    <select id="phase1InviteTargetFormCluster" class="phase1-field"></select>
+                  </div>
+                  <div>
+                    <label class="phase1-label">Link nhóm (tùy chọn)</label>
+                    <input id="phase1InviteTargetFormLink" class="phase1-field mono" placeholder="https://zalo.me/g/xxxx" />
+                  </div>
                 </div>
+                <label class="text-xs text-gray-400 flex items-center gap-2">
+                  <input id="phase1InviteTargetFormLinkEnabled" type="checkbox" class="accent-indigo-500" checked /> Cho phép dùng link mời
+                </label>
+                <div class="campaign-button-row items-center">
+                  <button onclick="phase1InviteAppendTargetRow()" class="phase1-btn secondary">+ Thêm vào danh sách</button>
+                  <button onclick="importPhase1InviteTargetGroups()" class="phase1-btn">Import nhóm đích</button>
+                  <span id="phase1InviteTargetFormCount" class="text-xs text-gray-500">0 dòng chờ import</span>
+                </div>
+                <details class="supporting-disclosure">
+                  <summary>JSON nâng cao (nhập hàng loạt)</summary>
+                  <textarea id="phase1InviteTargetRowsJson" rows="7" class="phase1-field resize-y mono mt-2" placeholder='{"rows":[{"target_group_id":"tg_healthy","target_group_name":"Ăn lành mỗi ngày","target_link":"https://zalo.me/g/xxxx","canonical_cluster":"GR ĂN LÀNH - SỐNG KHỎE","is_link_enabled":true}]}'></textarea>
+                </details>
               </div>
             </div>
 
@@ -3981,10 +4475,37 @@ export const UI_HTML = /* html */ `<!DOCTYPE html>
                 </div>
               </div>
               <div class="phase1-card-bd space-y-3">
-                <textarea id="phase1InviteSourceRowsJson" rows="9" class="phase1-field resize-y mono" placeholder='[{"source_group_id":"4213078906177653637","source_group_name":"Healthy moms","canonical_cluster":"GR ĂN LÀNH - SỐNG KHỎE","matched_target_group_id":"tg_healthy","status":"active"}]'></textarea>
-                <div class="campaign-button-row">
-                  <button onclick="importPhase1InviteSourceGroups()" class="phase1-btn">Import nhóm nguồn</button>
+                <div class="campaign-form-grid">
+                  <div>
+                    <label class="phase1-label">ID nhóm nguồn</label>
+                    <input id="phase1InviteSourceFormId" class="phase1-field mono" placeholder="4213078906177653637" />
+                  </div>
+                  <div>
+                    <label class="phase1-label">Tên nhóm nguồn</label>
+                    <input id="phase1InviteSourceFormName" class="phase1-field" placeholder="Healthy moms" />
+                  </div>
+                  <div>
+                    <label class="phase1-label">Cụm</label>
+                    <select id="phase1InviteSourceFormCluster" class="phase1-field"></select>
+                  </div>
+                  <div>
+                    <label class="phase1-label">Map nhóm đích (tùy chọn)</label>
+                    <input id="phase1InviteSourceFormTarget" class="phase1-field mono" placeholder="tg_healthy" />
+                  </div>
+                  <div>
+                    <label class="phase1-label">Trạng thái</label>
+                    <select id="phase1InviteSourceFormStatus" class="phase1-field"></select>
+                  </div>
                 </div>
+                <div class="campaign-button-row items-center">
+                  <button onclick="phase1InviteAppendSourceRow()" class="phase1-btn secondary">+ Thêm vào danh sách</button>
+                  <button onclick="importPhase1InviteSourceGroups()" class="phase1-btn">Import nhóm nguồn</button>
+                  <span id="phase1InviteSourceFormCount" class="text-xs text-gray-500">0 dòng chờ import</span>
+                </div>
+                <details class="supporting-disclosure">
+                  <summary>JSON nâng cao (nhập hàng loạt)</summary>
+                  <textarea id="phase1InviteSourceRowsJson" rows="7" class="phase1-field resize-y mono mt-2" placeholder='[{"source_group_id":"4213078906177653637","source_group_name":"Healthy moms","canonical_cluster":"GR ĂN LÀNH - SỐNG KHỎE","matched_target_group_id":"tg_healthy","status":"active"}]'></textarea>
+                </details>
               </div>
             </div>
           </div>
@@ -4093,7 +4614,131 @@ export const UI_HTML = /* html */ `<!DOCTYPE html>
           </div>
         </section>
 
+        <section id="phase1-view-post" class="campaign-view phase1-view hidden space-y-4">
+          <div class="phase1-card">
+            <div class="phase1-card-hd flex-wrap">
+              <div>
+                <h3 class="text-sm font-semibold text-white">Đăng bài vào nhóm</h3>
+                <p class="campaign-card-subtitle">Soạn nội dung + ảnh (tùy chọn), chọn nhóm đích và tài khoản đăng, rồi xếp vào hàng đợi chạy ngay. Hệ thống tự chặn đăng trùng nhóm.</p>
+              </div>
+              <button onclick="refreshPhase1PostComposer()" class="phase1-btn secondary ml-auto">Làm mới danh sách nhóm</button>
+            </div>
+            <div class="phase1-card-bd space-y-3">
+              <div class="campaign-form-grid">
+                <div>
+                  <label class="phase1-label">Tài khoản đăng</label>
+                  <select id="phase1PostAccount" class="phase1-field"></select>
+                  <p class="text-xs text-gray-500 mt-1">Mặc định gợi ý tài khoản phụ trách nhóm đã chọn.</p>
+                </div>
+                <div>
+                  <label class="phase1-label">Mã chiến dịch (tùy chọn)</label>
+                  <input id="phase1PostCampaignId" class="phase1-field" placeholder="post_health_june" />
+                </div>
+                <div>
+                  <label class="phase1-label">Lọc nhóm</label>
+                  <input id="phase1PostGroupSearch" oninput="renderPhase1PostGroupPicker()" class="phase1-field" placeholder="Tìm tên nhóm / ID..." />
+                </div>
+              </div>
+              <div>
+                <div class="flex items-center justify-between mb-2">
+                  <label class="phase1-label" style="margin:0">Chọn nhóm đích</label>
+                  <div class="text-xs text-gray-500">
+                    <button onclick="selectAllPhase1PostGroups(true)" class="phase1-btn secondary py-1">Chọn tất cả (đang lọc)</button>
+                    <button onclick="selectAllPhase1PostGroups(false)" class="phase1-btn secondary py-1">Bỏ chọn</button>
+                    <span id="phase1PostGroupCount" class="ml-2">0 nhóm được chọn</span>
+                  </div>
+                </div>
+                <div id="phase1PostGroupPicker" class="post-group-picker"></div>
+              </div>
+              <div>
+                <label class="phase1-label">Nội dung bài đăng</label>
+                <textarea id="phase1PostMessage" rows="5" oninput="renderPhase1PostTemplateTokens()" class="phase1-field resize-y" placeholder="Nội dung muốn đăng vào nhóm..."></textarea>
+              </div>
+              <div class="post-template-panel">
+                <div class="post-workbook-block">
+                  <div class="post-workbook-head">
+                    <div>
+                      <label class="phase1-label" style="margin:0">Workbook Zalo</label>
+                      <p class="campaign-card-subtitle">Nạp tab Tổng quan GR ZALO, map nhóm sang tab Lich_* và chọn dòng template phù hợp trước khi xếp hàng đăng.</p>
+                    </div>
+                    <button onclick="loadPhase1PostWorkbook()" class="phase1-btn secondary">Nạp workbook</button>
+                  </div>
+                  <div class="campaign-form-grid">
+                    <div class="span-2">
+                      <label class="phase1-label">Link workbook kế hoạch</label>
+                      <input id="phase1PostWorkbookUrl" class="phase1-field mono" value="https://docs.google.com/spreadsheets/d/1yyGp3G2qy5IQZly3UxPpgsXixn3VXsbgkb8vrnYMx3s/edit?gid=0#gid=0" />
+                    </div>
+                    <div>
+                      <label class="phase1-label">Nhóm trong Tổng quan</label>
+                      <select id="phase1PostWorkbookGroup" onchange="renderPhase1PostWorkbookSchedules()" class="phase1-field"></select>
+                    </div>
+                    <div>
+                      <label class="phase1-label">Dòng lịch/template</label>
+                      <select id="phase1PostWorkbookSchedule" onchange="previewPhase1PostWorkbook()" class="phase1-field"></select>
+                    </div>
+                  </div>
+                  <div class="post-workbook-actions">
+                    <button onclick="applyPhase1PostWorkbookTemplate()" class="phase1-btn secondary">Áp template vào bài đăng</button>
+                    <button onclick="selectPhase1PostWorkbookMatchedGroups()" class="phase1-btn secondary">Chọn group app đã map</button>
+                    <button onclick="previewPhase1PostWorkbook()" class="phase1-btn secondary">Preview workbook</button>
+                  </div>
+                  <div id="phase1PostWorkbookMeta" class="post-workbook-meta">Chưa nạp workbook.</div>
+                </div>
+                <div class="campaign-form-grid">
+                  <div class="span-2">
+                    <label class="phase1-label">Link Google Sheet / CSV public</label>
+                    <input id="phase1PostSheetUrl" class="phase1-field mono" placeholder="https://docs.google.com/spreadsheets/d/.../edit?gid=..." />
+                  </div>
+                  <div>
+                    <label class="phase1-label">Cột khớp nhóm</label>
+                    <input id="phase1PostTemplateMatchColumn" class="phase1-field" value="Nhóm Zalo final" />
+                  </div>
+                  <div>
+                    <label class="phase1-label">Dòng tối đa</label>
+                    <input id="phase1PostTemplateRowLimit" type="number" min="1" max="5000" value="1000" class="phase1-field" />
+                  </div>
+                </div>
+                <div class="post-template-toolbar">
+                  <div id="phase1PostTemplateMeta" class="text-xs text-gray-500">Chưa nạp dữ liệu placeholder.</div>
+                  <button onclick="loadPhase1PostTemplateSheet()" class="phase1-btn secondary">Nạp sheet</button>
+                  <button onclick="previewPhase1PostTemplate()" class="phase1-btn secondary">Xem preview</button>
+                </div>
+                <div id="phase1PostTemplateTokens" class="template-token-list"></div>
+                <div>
+                  <label class="phase1-label">Dữ liệu placeholder CSV/TSV/JSON</label>
+                  <textarea id="phase1PostTemplateRows" rows="5" oninput="handlePhase1PostTemplateRowsInput()" class="phase1-field resize-y mono" placeholder="Nhóm Zalo final,Nhánh vận hành,CTA/chuyển đổi&#10;[N06] - LIÊN MINH...,Liên minh tiêu dùng thông minh,ĐẶT"></textarea>
+                </div>
+                <div id="phase1PostTemplatePreview" class="campaign-result-panel post-template-preview"></div>
+              </div>
+              <div>
+                <label class="phase1-label">Ảnh đính kèm (đường dẫn trên máy chủ, mỗi dòng 1 file — tùy chọn)</label>
+                <textarea id="phase1PostAttachments" rows="3" class="phase1-field resize-y mono" placeholder="E:\\Huy\\images\\bai-dang.jpg&#10;./test/a.png"></textarea>
+              </div>
+              <div class="campaign-button-row items-center">
+                <button onclick="enqueuePhase1GroupPost(false)" class="phase1-btn">Xếp hàng đăng ngay</button>
+                <button onclick="enqueuePhase1GroupPost(true)" class="phase1-btn secondary">Chỉ tạo hàng đợi (chờ duyệt)</button>
+                <span id="phase1PostResult" class="text-xs text-gray-500"></span>
+              </div>
+            </div>
+          </div>
+        </section>
+
         <section id="phase1-view-queue" class="campaign-view phase1-view hidden space-y-4">
+          <div class="phase1-card">
+            <div class="phase1-card-hd flex-wrap">
+              <div>
+                <h3 class="text-sm font-semibold text-white">Job monitor — hàng đợi thao tác</h3>
+                <p class="campaign-card-subtitle">Tổng quan trạng thái job theo thời gian thực. Bấm một ô để lọc nhanh.</p>
+              </div>
+              <label class="job-autorefresh ml-auto">
+                <input id="phase1QueueAutoRefresh" type="checkbox" class="accent-indigo-500" onchange="togglePhase1QueueAutoRefresh()" />
+                <span>Tự cập nhật (5s)</span>
+                <span id="phase1QueueAutoRefreshDot" class="zc-dot zc-dot--idle"></span>
+              </label>
+            </div>
+            <div id="phase1QueueKpiStrip" class="job-kpi-strip"></div>
+          </div>
+
           <div class="phase1-card">
             <div class="phase1-card-hd">
               <div>
@@ -4161,7 +4806,11 @@ export const UI_HTML = /* html */ `<!DOCTYPE html>
               <div class="span-full">
                     <label class="phase1-label">Nội dung tin nhắn</label>
                 <textarea id="phase1CampaignMessage" rows="4" class="phase1-field resize-y" placeholder="Xin chào {{salutation}} {{first_name}}, mình gửi {{salutation}} thông tin sản phẩm."></textarea>
-                <div class="mt-1 text-xs text-gray-500 mono">{{salutation}} {{gender}} {{gender_code}} {{name}} {{first_name}} {{zalo_uid}}</div>
+                <div class="mt-1 text-xs text-gray-500 mono">{{salutation}} {{gender}} {{gender_code}} {{name}} {{first_name}} {{zalo_uid}} {{cột_sheet}}</div>
+              </div>
+              <div>
+                    <label class="phase1-label">Dữ liệu placeholder theo UID (CSV/TSV/JSON — tùy chọn)</label>
+                <textarea id="phase1CampaignTemplateRows" rows="3" class="phase1-field resize-y mono" placeholder="zalo_uid,Tên nhóm,Ghi chú&#10;1234567890,STARLAKE,Ưu tiên deal sáng"></textarea>
               </div>
               <div>
                     <label class="phase1-label">Ảnh đính kèm (đường dẫn trên máy chủ, mỗi dòng 1 file)</label>
@@ -4611,6 +5260,8 @@ let messageData = { items: [], total: 0, limit: 100, offset: 0 };
 let messageStats = null;
 let messageRuns = [];
 let messageRefreshTimer = null;
+let messageRecentSyncPollTimer = null;
+const MESSAGE_RECENT_SYNC_BATCHES = 5;
 const CHAT_HISTORY_KEY = 'zca_chat_histories_v1';
 const CHAT_SESSION_STORE_KEY = 'zca_chat_session_store_v1';
 const CHAT_DATASET_KEY = 'zca_chat_datasets_v1';
@@ -4911,6 +5562,7 @@ let chatInboxFilter = { accountId: '', status: 'all', threadType: '', q: '' };
 let chatInboxConversations = [];
 let chatInboxSelected = null;
 let chatInboxMessages = [];
+let chatResolvingThreadIdentities = false;
 let chatInboxRefreshTimer = null;
 const chatInboxListenerSources = {};
 const chatInboxListenerStatus = {};
@@ -4955,6 +5607,8 @@ const PHASE1_TARGET_TYPES = ['phone','user','group','group_link','thread'];
 const PHASE1_QUEUE_STATUSES = ['queued','approved','running','success','failed','blocked','skipped'];
 const PHASE1_INVITE_CLUSTERS = ['GR SĂN SALE','GR KIẾM TIỀN','GR ĂN LÀNH - SỐNG KHỎE','GR LIÊN MINH / ĐIỂM BÁN / CHỦ SHOP'];
 const PHASE1_INVITE_STATUSES = ['pending','approved','skipped','queued','sent','failed','paused'];
+const PHASE1_SOURCE_GROUP_STATUSES = ['active','needs_review','paused','rejected'];
+const PHASE1_SOURCE_GROUP_PRIORITIES = ['High','Medium','Side pool','Exclude'];
 const PHASE1_UI_LABELS = {
   new_lead: 'Khách mới',
   engaged: 'Đã tương tác',
@@ -5013,6 +5667,10 @@ const PHASE1_UI_LABELS = {
   notification: 'Thông báo',
   error: 'Lỗi',
   unknown: 'Không rõ',
+  High: 'Quan trọng cao',
+  Medium: 'Quan trọng vừa',
+  'Side pool': 'Nguồn phụ',
+  Exclude: 'Loại trừ',
 };
 
 function getAccountById(accountId) {
@@ -5056,8 +5714,28 @@ function chatIsActive() {
   return !document.getElementById('panel-messages')?.classList.contains('hidden');
 }
 
+function chatThreadLooksLikeOpaqueId(value) {
+  const text = String(value || '').trim();
+  return /^\\d{8,}$/.test(text);
+}
+
+function chatHumanThreadLabel(value, threadId) {
+  const text = String(value || '').trim();
+  const id = String(threadId || '').trim();
+  if (!text) return '';
+  if (id && text === id) return '';
+  if (chatThreadLooksLikeOpaqueId(text)) return '';
+  return text;
+}
+
 function chatThreadLabel(item) {
-  return item?.thread_label || item?.latest_message?.sender_name || item?.thread_id || item?.threadId || 'Không rõ hội thoại';
+  const threadId = item?.thread_id || item?.threadId || '';
+  const label = chatHumanThreadLabel(item?.thread_label, threadId) ||
+    chatHumanThreadLabel(item?.latest_message?.sender_name, threadId);
+  if (label) return label;
+  const id = String(threadId || '').trim();
+  if (chatThreadLooksLikeOpaqueId(id)) return 'Chưa rõ tên · UID ' + id;
+  return id || 'Không rõ hội thoại';
 }
 
 function chatAvatarUrl(value) {
@@ -5221,6 +5899,196 @@ async function chatJsonRequest(url, options) {
   return d.data;
 }
 
+function updateChatThreadIdentityButton() {
+  const btn = document.getElementById('chatResolveThreadNamesBtn');
+  if (!btn) return;
+  btn.disabled = chatResolvingThreadIdentities || !chatInboxConversations.length;
+  btn.textContent = chatResolvingThreadIdentities ? 'Đang cập nhật...' : 'Cập nhật tên hội thoại';
+}
+
+function buildChatThreadIdentityTargets() {
+  const byAccount = {};
+  const seen = new Set();
+  for (const item of chatInboxConversations) {
+    const accountId = item?.account_id || item?.accountId || '';
+    const threadId = item?.thread_id || item?.threadId || '';
+    const threadType = item?.thread_type || item?.threadType || '';
+    if (!accountId || !threadId || (threadType !== 'user' && threadType !== 'group')) continue;
+    const key = accountId + ':' + threadType + ':' + threadId;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    if (!byAccount[accountId]) byAccount[accountId] = [];
+    byAccount[accountId].push({ threadId, threadType });
+  }
+  return byAccount;
+}
+
+async function resolveChatThreadIdentities() {
+  if (chatResolvingThreadIdentities) return;
+  const targetsByAccount = buildChatThreadIdentityTargets();
+  const entries = Object.entries(targetsByAccount);
+  if (!entries.length) {
+    setRecentSyncUiStatus('Không có hội thoại để cập nhật tên.', 'text-gray-500');
+    return;
+  }
+
+  chatResolvingThreadIdentities = true;
+  updateChatThreadIdentityButton();
+  setRecentSyncUiStatus('Đang cập nhật tên Zalo/nhóm cho hội thoại đang hiển thị...', 'text-cyan-400');
+
+  let requested = 0;
+  let resolved = 0;
+  let failed = 0;
+  let skipped = 0;
+  const errors = [];
+  const selected = chatInboxSelected ? { ...chatInboxSelected } : null;
+
+  try {
+    for (const [accountId, threads] of entries) {
+      requested += threads.length;
+      const account = getAccountById(accountId);
+      if (account && !isAccountActive(account)) {
+        skipped += threads.length;
+        errors.push(accountId + ': tài khoản offline');
+        continue;
+      }
+      try {
+        const data = await chatJsonRequest('/messages/' + encodeURIComponent(accountId) + '/thread-identities/resolve', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ threads }),
+        });
+        resolved += Array.isArray(data?.resolved) ? data.resolved.length : 0;
+        const accountFailures = Array.isArray(data?.failed) ? data.failed : [];
+        failed += accountFailures.length;
+        accountFailures.slice(0, 3).forEach((failure) => {
+          errors.push(accountId + ' ' + (failure.threadType || '') + ':' + (failure.threadId || '') + ' - ' + (failure.error || 'không rõ lỗi'));
+        });
+      } catch (e) {
+        failed += threads.length;
+        errors.push(accountId + ': ' + e.message);
+      }
+    }
+
+    await refreshChatInbox();
+    if (selected?.account_id && selected?.thread_type && selected?.thread_id) {
+      await selectChatConversation(selected.account_id, selected.thread_type, selected.thread_id);
+    }
+
+    const parts = ['đã xử lý ' + messageNum(requested) + ' hội thoại'];
+    if (resolved) parts.push('cập nhật ' + messageNum(resolved) + ' tên');
+    if (failed) parts.push('lỗi ' + messageNum(failed));
+    if (skipped) parts.push('bỏ qua offline ' + messageNum(skipped));
+    setRecentSyncUiStatus(
+      'Cập nhật tên hội thoại: ' + parts.join(', ') + '.',
+      resolved ? 'text-emerald-400' : failed || skipped ? 'text-amber-300' : 'text-gray-500',
+    );
+    if (errors.length) console.warn('Thread identity resolve issues:', errors);
+  } finally {
+    chatResolvingThreadIdentities = false;
+    updateChatThreadIdentityButton();
+  }
+}
+
+function setRecentSyncUiStatus(message, cls) {
+  const meta = document.getElementById('chatInboxMeta');
+  if (meta) meta.textContent = message;
+  const status = document.getElementById('messageStatusBar');
+  if (status) {
+    status.textContent = message;
+    status.className = 'text-xs ' + (cls || 'text-gray-500');
+  }
+}
+
+function getChatInboxSyncAccountIds() {
+  const selectedAccountId = chatInboxSelected?.account_id || chatInboxFilter.accountId || '';
+  if (selectedAccountId) return [selectedAccountId];
+  return getActiveAccounts().map((account) => account.accountId).filter(Boolean);
+}
+
+async function enqueueRecentMessageSync(accountId, maxBatches) {
+  const r = await fetch('/messages/' + encodeURIComponent(accountId) + '/sync/recent', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ maxBatches, background: true }),
+  });
+  const d = await r.json();
+  if (!r.ok || !d.ok) throw new Error(d.error || d.data?.run?.errors?.[0]?.message || 'Không enqueue được đồng bộ hội thoại');
+  return d.data;
+}
+
+async function enqueueRecentMessageSyncForAccounts(accountIds, label) {
+  const uniqueAccountIds = Array.from(new Set(accountIds.filter(Boolean)));
+  if (!uniqueAccountIds.length) {
+    setRecentSyncUiStatus('Không có tài khoản active để đồng bộ hội thoại.', 'text-red-400');
+    return;
+  }
+
+  setRecentSyncUiStatus('Đang đưa ' + messageNum(uniqueAccountIds.length) + ' tài khoản vào hàng đợi...', 'text-cyan-400');
+  let accepted = 0;
+  let existing = 0;
+  const errors = [];
+  for (const accountId of uniqueAccountIds) {
+    try {
+      const data = await enqueueRecentMessageSync(accountId, MESSAGE_RECENT_SYNC_BATCHES);
+      if (data?.accepted === false) existing += 1;
+      else accepted += 1;
+    } catch (e) {
+      errors.push(accountId + ': ' + e.message);
+    }
+  }
+
+  const okParts = [];
+  if (accepted) okParts.push('mới ' + messageNum(accepted));
+  if (existing) okParts.push('đã có trong queue ' + messageNum(existing));
+  const suffix = label ? ' (' + label + ')' : '';
+  if (errors.length) {
+    setRecentSyncUiStatus(
+      'Đã enqueue ' + (okParts.join(', ') || '0') + suffix + '; lỗi ' + messageNum(errors.length) + ' tài khoản.',
+      accepted || existing ? 'text-amber-300' : 'text-red-400',
+    );
+    console.warn('Recent sync enqueue errors:', errors);
+  } else {
+    setRecentSyncUiStatus('Đã đưa vào hàng đợi: ' + (okParts.join(', ') || '0') + suffix + '.', 'text-emerald-400');
+  }
+
+  startRecentSyncQueuePolling();
+}
+
+async function refreshRecentSyncQueueStatus() {
+  try {
+    const data = await chatJsonRequest('/messages/sync/recent/queue');
+    const running = Number(data?.runningCount || 0);
+    const queued = Number(data?.queuedCount || 0);
+    const pending = Number(data?.pendingCount || 0);
+    if (pending > 0) {
+      setRecentSyncUiStatus(
+        'Đồng bộ nền: đang chạy ' + messageNum(running) + ', đang chờ ' + messageNum(queued) +
+          ', tối đa song song ' + messageNum(data?.maxConcurrent || 0) + '.',
+        'text-cyan-400',
+      );
+      return;
+    }
+
+    if (messageRecentSyncPollTimer) {
+      clearInterval(messageRecentSyncPollTimer);
+      messageRecentSyncPollTimer = null;
+    }
+    setRecentSyncUiStatus('Đồng bộ nền đã xong. Đang tải lại inbox...', 'text-emerald-400');
+    await refreshChatInbox();
+    if (getMessageAccountId()) await refreshMessages();
+  } catch (e) {
+    setRecentSyncUiStatus('Không đọc được trạng thái queue: ' + e.message, 'text-red-400');
+  }
+}
+
+function startRecentSyncQueuePolling() {
+  if (!messageRecentSyncPollTimer) {
+    messageRecentSyncPollTimer = setInterval(refreshRecentSyncQueueStatus, 3000);
+  }
+  refreshRecentSyncQueueStatus();
+}
+
 async function refreshChatInbox() {
   const meta = document.getElementById('chatInboxMeta');
   const list = document.getElementById('chatConversationList');
@@ -5252,6 +6120,7 @@ async function refreshChatInbox() {
 function renderChatConversationList() {
   const list = document.getElementById('chatConversationList');
   if (!list) return;
+  updateChatThreadIdentityButton();
   if (!chatInboxConversations.length) {
     list.innerHTML = '<div class="p-5 text-sm text-gray-500">Chưa có hội thoại phù hợp.</div>';
     bindChatConversationRows();
@@ -5287,7 +6156,7 @@ function renderChatConversationList() {
             '<span class="chat-badge">' + escHtml(item.thread_type === 'group' ? 'Nhóm' : 'DM') + '</span>' +
             '<span class="chat-badge chat-state-badge ' + (isUnhandled ? 'unhandled' : 'handled') + '">' +
               escHtml(handledLabel) + '</span>' +
-            '<span class="text-xs text-gray-500 truncate">' + escHtml(accountLabel) + '</span>' +
+            '<span class="acct-tag" style="--ac:' + zcAccountColor(item.account_id) + '" title="Tài khoản: ' + escHtml(accountLabel) + '">' + escHtml(accountLabel) + '</span>' +
           '</div>' +
           '<div class="chat-row-preview">' + escHtml(preview) + '</div>' +
         '</div>' +
@@ -5506,34 +6375,12 @@ async function sendChatInboxReply() {
 }
 
 async function syncRecentForSelectedChatAccount() {
-  const accountId = chatInboxSelected?.account_id || chatInboxFilter.accountId ||
-    document.getElementById('selectedAccount')?.value || accountsCache[0]?.accountId || '';
-  const meta = document.getElementById('chatInboxMeta');
-  if (!accountId) {
-    if (meta) meta.textContent = 'Chưa có tài khoản để đồng bộ.';
-    return;
-  }
-  if (!isAccountActive(getAccountById(accountId))) {
-    if (meta) meta.textContent = 'Tài khoản đang offline. Quét QR lại trước khi đồng bộ hội thoại.';
-    return;
-  }
-  if (meta) meta.textContent = 'Đang đồng bộ hội thoại cho ' + accountId + '...';
-  try {
-    const data = await chatJsonRequest('/messages/' + encodeURIComponent(accountId) + '/sync/recent', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ maxBatches: 20 }),
-    });
-    const run = data?.run || {};
-    if (meta) {
-      meta.textContent = 'Đồng bộ xong: mới ' + Number(run.inserted || 0).toLocaleString('vi-VN') +
-        ', cập nhật ' + Number(run.updated || 0).toLocaleString('vi-VN') +
-        ', batch ' + Number(data?.batches || 0).toLocaleString('vi-VN') + '.';
-    }
-    await refreshChatInbox();
-  } catch (e) {
-    if (meta) meta.textContent = 'Đồng bộ lỗi: ' + e.message;
-  }
+  const accountIds = getChatInboxSyncAccountIds().filter((accountId) => {
+    const account = getAccountById(accountId);
+    return account && isAccountActive(account);
+  });
+  const label = accountIds.length === 1 ? accountIds[0] : 'tất cả tài khoản active';
+  await enqueueRecentMessageSyncForAccounts(accountIds, label);
 }
 
 async function saveSelectedChatToCrm() {
@@ -5693,9 +6540,96 @@ function syncAccountSelectors(accountId) {
     if (el) el.value = accountId || '';
   });
   renderSidebarAccountSelection();
+  renderAccountContextBar();
   setChatAccount(accountId || '');
   renderManageAccountsBoard();
   renderPhase1Queue();
+}
+
+// ── Account context bar (header) ──────────────────────────────────────────────
+function zcAccountQuota(accountId) {
+  if (!accountId) return null;
+  const list = (phase1Data && Array.isArray(phase1Data.accounts)) ? phase1Data.accounts : [];
+  const acc = list.find((item) => phase1AccountId(item) === accountId);
+  if (!acc || !acc.daily_limit) return null;
+  const sent = Number(acc.sent_today || 0);
+  const limit = Number(acc.daily_limit || 0);
+  const remaining = acc.remaining_today != null ? Number(acc.remaining_today) : Math.max(0, limit - sent);
+  const percent = limit ? Math.min(100, Math.round((sent / limit) * 100)) : 0;
+  const tone = percent >= 100 ? 'error' : percent >= 80 ? 'warn' : 'ok';
+  return { sent, limit, remaining, percent, tone };
+}
+
+function selectAccountFromBar(id) {
+  selectAccount(id);
+  const sw = document.getElementById('acctSwitcher');
+  if (sw) sw.open = false;
+}
+
+function renderAccountContextBar() {
+  const chip = document.getElementById('acctChip');
+  const menu = document.getElementById('acctMenuList');
+  if (!chip || !menu) return;
+  const selectedId = document.getElementById('selectedAccount')?.value || '';
+  const account = selectedId ? getAccountById(selectedId) : null;
+
+  if (!account) {
+    chip.classList.add('acct-chip--empty');
+    if (!accountsCache.length) {
+      chip.innerHTML =
+        '<span class="acct-chip__avatar acct-chip__avatar--none">+</span>' +
+        '<span class="acct-chip__body"><span class="acct-chip__name">Chưa có tài khoản</span>' +
+        '<span class="acct-chip__meta">Đăng nhập để bắt đầu</span></span>' +
+        '<span class="acct-chip__caret">▾</span>';
+    } else {
+      chip.innerHTML =
+        '<span class="acct-chip__avatar acct-chip__avatar--none">?</span>' +
+        '<span class="acct-chip__body"><span class="acct-chip__name">Chọn tài khoản</span>' +
+        '<span class="acct-chip__meta">' + accountsCache.length + ' tài khoản khả dụng</span></span>' +
+        '<span class="acct-chip__caret">▾</span>';
+    }
+  } else {
+    chip.classList.remove('acct-chip--empty');
+    const active = isAccountActive(account);
+    const primary = getAccountPrimaryLabel(account);
+    const secondary = getAccountSecondaryLabel(account) || (active ? 'Online' : 'Offline');
+    const initials = chatInitials(primary);
+    const q = zcAccountQuota(selectedId);
+    let quotaHtml = '';
+    if (q) {
+      quotaHtml =
+        '<span class="acct-quota" title="Hôm nay đã gửi ' + q.sent + '/' + q.limit + ', còn lại ' + q.remaining + '">' +
+        '<span class="acct-quota__bar"><span class="acct-quota__fill zc-fill--' + q.tone + '" style="width:' + q.percent + '%"></span></span>' +
+        '<span class="acct-quota__txt">' + q.sent + '/' + q.limit + '</span></span>';
+    }
+    chip.innerHTML =
+      '<span class="acct-chip__avatar">' + escHtml(initials) +
+        '<span class="zc-dot ' + (active ? 'zc-dot--ok' : 'zc-dot--idle') + ' acct-chip__dot"></span></span>' +
+      '<span class="acct-chip__body"><span class="acct-chip__name">' + escHtml(primary) + '</span>' +
+        '<span class="acct-chip__meta">' + escHtml(secondary) + '</span></span>' +
+      quotaHtml +
+      '<span class="acct-chip__caret">▾</span>';
+  }
+
+  if (!accountsCache.length) {
+    menu.innerHTML = '<div class="acct-menu__empty">Chưa có tài khoản. Bấm “+ Đăng nhập” ở thanh bên trái.</div>';
+    return;
+  }
+  menu.innerHTML = accountsCache.map((a) => {
+    const active = isAccountActive(a);
+    const primary = getAccountPrimaryLabel(a);
+    const secondary = getAccountSecondaryLabel(a);
+    const isSel = a.accountId === selectedId;
+    return '<button type="button" class="acct-menu__item' + (isSel ? ' is-selected' : '') +
+      '" onclick="selectAccountFromBar(&quot;' + escHtml(a.accountId) + '&quot;)">' +
+      '<span class="acct-chip__avatar acct-chip__avatar--sm">' + escHtml(chatInitials(primary)) +
+        '<span class="zc-dot ' + (active ? 'zc-dot--ok' : 'zc-dot--idle') + ' acct-chip__dot"></span></span>' +
+      '<span class="acct-menu__item-body"><span class="acct-menu__item-name">' + escHtml(primary) + '</span>' +
+        (secondary ? '<span class="acct-menu__item-meta mono">' + escHtml(secondary) + '</span>' : '') +
+      '</span>' +
+      (isSel ? '<span class="acct-menu__check">✓</span>' : '') +
+      '</button>';
+  }).join('');
 }
 
 function cloneChatMessages(messages) {
@@ -5954,6 +6888,7 @@ async function refreshAccounts() {
   \`;
   }).join('');
   renderSidebarAccountSelection();
+  renderAccountContextBar();
 
   if (!document.getElementById('panel-manage')?.classList.contains('hidden')) {
     refreshManageAccountsOverview();
@@ -6006,14 +6941,15 @@ function messageDirectionLabel(direction) {
 }
 
 function messageRunStatusBadge(status) {
+  // Dùng chung hệ badge 5 màu với toàn console.
   const map = {
-    success: ['Thành công', 'border-emerald-900 text-emerald-300 bg-emerald-950/30'],
-    partial: ['Một phần', 'border-amber-900 text-amber-300 bg-amber-950/30'],
-    failed: ['Lỗi', 'border-red-900 text-red-300 bg-red-950/30'],
-    running: ['Đang chạy', 'border-cyan-900 text-cyan-300 bg-cyan-950/30'],
+    success: ['Thành công', 'ok'],
+    partial: ['Một phần', 'warn'],
+    failed: ['Lỗi', 'error'],
+    running: ['Đang chạy', 'running'],
   };
-  const item = map[status] || [status || 'Không rõ', 'border-gray-700 text-gray-300 bg-gray-950'];
-  return messageBadge(item[0], item[1]);
+  const item = map[status] || [status || 'Không rõ', 'idle'];
+  return '<span class="zc-badge zc-badge--' + item[1] + '">' + escHtml(item[0]) + '</span>';
 }
 
 function messageStatCard(label, value, hint = '') {
@@ -6288,31 +7224,15 @@ async function syncRecentMessages() {
   }
 
   const btn = document.getElementById('messageRecentSyncBtn');
-  if (btn) { btn.disabled = true; btn.textContent = 'Đang đồng bộ...'; }
-  setMessageStatus('Đang gọi getRecentMessages để đồng bộ các hội thoại...', 'text-cyan-400');
+  if (btn) { btn.disabled = true; btn.textContent = 'Đang đưa vào queue...'; }
+  setMessageStatus('Đang đưa đồng bộ hội thoại vào hàng đợi nền...', 'text-cyan-400');
 
   try {
-    const r = await fetch('/messages/' + encodeURIComponent(accountId) + '/sync/recent', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ maxBatches: 20 }),
-    });
-    const d = await r.json();
-    if (!r.ok || !d.ok) throw new Error(d.error || d.data?.errors?.[0]?.message || 'Đồng bộ hội thoại thất bại');
-    const run = d.data?.run || {};
-    const counts = d.data?.counts || {};
-    setMessageStatus(
-      'Đồng bộ hội thoại xong: API trả ' + messageNum((counts.msgs || 0) + (counts.groupMsgs || 0) + (counts.pageMsgs || 0)) +
-      ' tin, lưu mới ' + messageNum(run.inserted) + ', cập nhật ' + messageNum(run.updated) +
-      ', trùng ' + messageNum(run.duplicates) + ', clearUnreads ' + messageNum(counts.clearUnreads || 0) +
-      ', batch ' + messageNum(d.data?.batches || 0) + '.',
-      'text-emerald-400',
-    );
+    await enqueueRecentMessageSyncForAccounts([accountId], accountId);
   } catch (e) {
-    setMessageStatus('Đồng bộ hội thoại lỗi: ' + e.message, 'text-red-400');
+    setMessageStatus('Enqueue đồng bộ hội thoại lỗi: ' + e.message, 'text-red-400');
   } finally {
     if (btn) { btn.disabled = false; btn.textContent = 'Hội thoại'; }
-    await refreshMessages();
   }
 }
 
@@ -7582,31 +8502,22 @@ function phase1Badge(text, cls = 'text-gray-300 border-gray-700 bg-gray-950') {
   return '<span class="phase1-badge ' + cls + '">' + escHtml(text) + '</span>';
 }
 
+// Quy ước màu trạng thái thống nhất toàn hệ: ok=xanh lá, running=xanh dương,
+// warn=vàng, error=đỏ, idle=xám. Khớp với chú thích trong header.
+function phase1StatusTone(status) {
+  const s = phase1Label(status, 'unknown');
+  return {
+    active: 'ok', success: 'ok', sent: 'ok', priority: 'ok', joined: 'ok', inspected: 'ok',
+    running: 'running', warming: 'running',
+    limited: 'warn', pending: 'warn', needs_review: 'warn', mapping_needs_review: 'warn', missing_target_link: 'warn', not_ready: 'warn',
+    failed: 'error', error: 'error', blocked: 'error', reported: 'error', locked: 'error',
+    queued: 'idle', approved: 'idle', skipped: 'idle', paused: 'idle', rejected: 'idle', unknown: 'idle',
+  }[s] || 'idle';
+}
+
 function phase1StatusBadge(status) {
   const s = phase1Label(status, 'unknown');
-  const cls = {
-    active: 'text-emerald-300 border-emerald-900 bg-emerald-950/30',
-    warming: 'text-cyan-300 border-cyan-900 bg-cyan-950/30',
-    limited: 'text-amber-300 border-amber-900 bg-amber-950/30',
-    reported: 'text-red-300 border-red-900 bg-red-950/30',
-    locked: 'text-red-200 border-red-800 bg-red-950/50',
-    pending: 'text-amber-300 border-amber-900 bg-amber-950/30',
-    queued: 'text-gray-300 border-gray-700 bg-gray-950',
-    approved: 'text-indigo-300 border-indigo-900 bg-indigo-950/30',
-    running: 'text-cyan-300 border-cyan-900 bg-cyan-950/30',
-    success: 'text-emerald-300 border-emerald-900 bg-emerald-950/30',
-    sent: 'text-emerald-300 border-emerald-900 bg-emerald-950/30',
-    failed: 'text-red-300 border-red-900 bg-red-950/30',
-    blocked: 'text-orange-300 border-orange-900 bg-orange-950/30',
-    skipped: 'text-gray-400 border-gray-800 bg-gray-950/50',
-    paused: 'text-gray-400 border-gray-800 bg-gray-950/50',
-    priority: 'text-emerald-300 border-emerald-900 bg-emerald-950/30',
-    inspected: 'text-cyan-300 border-cyan-900 bg-cyan-950/30',
-    joined: 'text-indigo-300 border-indigo-900 bg-indigo-950/30',
-    rejected: 'text-gray-400 border-gray-800 bg-gray-950/50',
-    error: 'text-red-300 border-red-900 bg-red-950/30',
-  }[s] || 'text-gray-300 border-gray-700 bg-gray-950';
-  return phase1Badge(phase1UiLabel(s), cls);
+  return '<span class="zc-badge zc-badge--' + phase1StatusTone(s) + '">' + escHtml(phase1UiLabel(s)) + '</span>';
 }
 
 function phase1GenderBadge(gender) {
@@ -7719,6 +8630,36 @@ function seedPhase1StaticSelects() {
     inviteStatus.innerHTML = '<option value="all">Trạng thái: tất cả</option>' + phase1SelectOptions(PHASE1_INVITE_STATUSES, '');
     inviteStatus.dataset.seeded = '1';
   }
+  const sourceGroupClusterFilter = document.getElementById('phase1GroupManagerClusterFilter');
+  if (sourceGroupClusterFilter && !sourceGroupClusterFilter.dataset.seeded) {
+    sourceGroupClusterFilter.innerHTML = phase1SelectOptions(PHASE1_INVITE_CLUSTERS, '', 'Cụm: tất cả');
+    sourceGroupClusterFilter.dataset.seeded = '1';
+  }
+  const sourceGroupStatusFilter = document.getElementById('phase1GroupManagerStatusFilter');
+  if (sourceGroupStatusFilter && !sourceGroupStatusFilter.dataset.seeded) {
+    sourceGroupStatusFilter.innerHTML = '<option value="all">Trạng thái: tất cả</option>' + phase1SelectOptions(PHASE1_SOURCE_GROUP_STATUSES, '');
+    sourceGroupStatusFilter.dataset.seeded = '1';
+  }
+  const sourceGroupPriorityFilter = document.getElementById('phase1GroupManagerPriorityFilter');
+  if (sourceGroupPriorityFilter && !sourceGroupPriorityFilter.dataset.seeded) {
+    sourceGroupPriorityFilter.innerHTML = '<option value="all">Mức: tất cả</option>' + phase1SelectOptions(PHASE1_SOURCE_GROUP_PRIORITIES, '');
+    sourceGroupPriorityFilter.dataset.seeded = '1';
+  }
+  const sourceGroupCluster = document.getElementById('phase1GroupManagerCluster');
+  if (sourceGroupCluster && !sourceGroupCluster.dataset.seeded) {
+    sourceGroupCluster.innerHTML = phase1SelectOptions(PHASE1_INVITE_CLUSTERS, '', '-- Chọn cụm --');
+    sourceGroupCluster.dataset.seeded = '1';
+  }
+  const sourceGroupStatus = document.getElementById('phase1GroupManagerStatus');
+  if (sourceGroupStatus && !sourceGroupStatus.dataset.seeded) {
+    sourceGroupStatus.innerHTML = phase1SelectOptions(PHASE1_SOURCE_GROUP_STATUSES, 'needs_review');
+    sourceGroupStatus.dataset.seeded = '1';
+  }
+  const sourceGroupPriority = document.getElementById('phase1GroupManagerPriority');
+  if (sourceGroupPriority && !sourceGroupPriority.dataset.seeded) {
+    sourceGroupPriority.innerHTML = phase1SelectOptions(PHASE1_SOURCE_GROUP_PRIORITIES, 'Medium');
+    sourceGroupPriority.dataset.seeded = '1';
+  }
   const payload = document.getElementById('phase1NewActionPayload');
   if (payload && !payload.value.trim()) payload.value = '{\\n  "message": "Xin chào"\\n}';
 }
@@ -7768,7 +8709,7 @@ function renderPhase1AccountOptions() {
 
 function switchPhase1View(name) {
   phase1ActiveView = name;
-  ['dashboard','accounts','leads','groups','invites','queue','crm'].forEach((view) => {
+  ['dashboard','accounts','leads','groups','source-groups','invites','post','queue','crm'].forEach((view) => {
     const panel = document.getElementById('phase1-view-' + view);
     const btn = document.getElementById('phase1-sub-' + view);
     if (panel) panel.classList.toggle('hidden', view !== name);
@@ -7777,7 +8718,9 @@ function switchPhase1View(name) {
   if (name === 'accounts') refreshPhase1Accounts();
   if (name === 'leads') refreshPhase1Leads();
   if (name === 'groups') refreshPhase1Groups();
+  if (name === 'source-groups') refreshPhase1GroupManager();
   if (name === 'invites') refreshPhase1Invites();
+  if (name === 'post') refreshPhase1PostComposer();
   if (name === 'queue') refreshPhase1Queue();
   if (name === 'crm') {
     refreshPhase1Notifications();
@@ -7834,6 +8777,7 @@ async function refreshPhase1All() {
   renderPhase1GroupProgress();
   renderPhase1GroupInviteDashboard();
   renderPhase1GroupMembers();
+  renderPhase1GroupManager();
   renderPhase1InviteStats();
   renderPhase1InviteCandidates();
   renderPhase1Queue();
@@ -7946,6 +8890,7 @@ async function refreshPhase1Accounts() {
     renderPhase1AccountOptions();
     renderPhase1Accounts();
     renderPhase1ProfileSets();
+    renderAccountContextBar();
   } catch (e) {
     setPhase1Status('Tải tài khoản lỗi: ' + e.message, 'text-red-400');
   }
@@ -8810,6 +9755,456 @@ function phase1InviteCandidateLimit() {
   return Math.max(50, Math.min(2000, Math.floor(n)));
 }
 
+function phase1GroupManagerSetResult(text, cls = 'text-gray-500') {
+  const el = document.getElementById('phase1GroupManagerResult');
+  if (!el) return;
+  el.textContent = text;
+  el.className = 'text-xs ' + cls;
+}
+
+function phase1SourceGroupTags(group) {
+  if (Array.isArray(group?.matched_keywords)) return group.matched_keywords.filter(Boolean);
+  return phase1ParseCsvKeywords(group?.matched_keywords || group?.tags || '');
+}
+
+function phase1SourceGroupPriorityBadge(priority) {
+  const value = phase1Label(priority, 'Medium');
+  const cls = {
+    High: 'text-emerald-300 border-emerald-900 bg-emerald-950/30',
+    Medium: 'text-amber-300 border-amber-900 bg-amber-950/30',
+    'Side pool': 'text-cyan-300 border-cyan-900 bg-cyan-950/30',
+    Exclude: 'text-red-300 border-red-900 bg-red-950/30',
+  }[value] || 'text-gray-300 border-gray-700 bg-gray-950';
+  return phase1Badge(phase1UiLabel(value), cls);
+}
+
+function phase1GroupManagerIsInternalValue(value) {
+  return String(value || '')
+    .normalize('NFD')
+    .replace(/[\\u0300-\\u036f]/g, '')
+    .replace(/[đĐ]/g, 'd')
+    .toLowerCase()
+    .includes('cdtet');
+}
+
+function phase1GroupManagerIsInternalTarget(target) {
+  return !!target && [
+    target.target_group_id,
+    target.target_group_name,
+    target.target_link,
+    target.owner_account,
+  ].some((value) => phase1GroupManagerIsInternalValue(value));
+}
+
+function phase1GroupManagerPublicTargetId(group) {
+  const targetId = group?.matched_target_group_id || '';
+  if (!targetId) return '';
+  const target = (phase1Data.inviteTargetGroups || []).find((item) => item.target_group_id === targetId);
+  return target && phase1GroupManagerIsInternalTarget(target) ? '' : targetId;
+}
+
+function phase1GroupManagerTarget(group) {
+  const targetId = phase1GroupManagerPublicTargetId(group);
+  if (!targetId) return null;
+  return (phase1Data.inviteTargetGroups || []).find((target) => target.target_group_id === targetId) || null;
+}
+
+function phase1GroupManagerTargetLabel(targetId) {
+  const target = (phase1Data.inviteTargetGroups || []).find((item) => item.target_group_id === targetId);
+  if (phase1GroupManagerIsInternalTarget(target)) return 'Nhóm nội bộ bị chặn';
+  if (!target) return targetId || 'Chưa map';
+  return target.target_group_name || target.target_group_id || targetId;
+}
+
+function phase1GroupManagerTargetOptions(selectedId = '') {
+  const targets = (Array.isArray(phase1Data.inviteTargetGroups) ? phase1Data.inviteTargetGroups.slice() : [])
+    .filter((target) => !phase1GroupManagerIsInternalTarget(target));
+  targets.sort((a, b) => String(a.canonical_cluster || '').localeCompare(String(b.canonical_cluster || ''))
+    || String(a.target_group_name || '').localeCompare(String(b.target_group_name || '')));
+  const selectedTarget = (phase1Data.inviteTargetGroups || []).find((target) => target.target_group_id === selectedId);
+  const safeSelectedId = phase1GroupManagerIsInternalTarget(selectedTarget) ? '' : selectedId;
+  let html = '<option value="">-- Chưa map nhóm đích --</option>';
+  if (safeSelectedId && !targets.some((target) => target.target_group_id === safeSelectedId)) {
+    html += '<option value="' + escHtml(safeSelectedId) + '" selected>' + escHtml(safeSelectedId + ' (không còn trong danh sách đích)') + '</option>';
+  }
+  html += targets.map((target) => {
+    const id = target.target_group_id || '';
+    const label = (target.target_group_name || id) + (target.canonical_cluster ? (' · ' + target.canonical_cluster) : '');
+    return '<option value="' + escHtml(id) + '"' + (id === safeSelectedId ? ' selected' : '') + '>' + escHtml(label) + '</option>';
+  }).join('');
+  return html;
+}
+
+function seedPhase1GroupManagerTargetSelect(selectedId) {
+  const select = document.getElementById('phase1GroupManagerTarget');
+  if (!select) return;
+  const current = selectedId !== undefined ? selectedId : select.value;
+  select.innerHTML = phase1GroupManagerTargetOptions(current || '');
+  select.value = current || '';
+}
+
+function resetPhase1GroupManagerForm() {
+  const values = {
+    phase1GroupManagerSourceId: '',
+    phase1GroupManagerLink: '',
+    phase1GroupManagerName: '',
+    phase1GroupManagerCluster: '',
+    phase1GroupManagerPriority: 'Medium',
+    phase1GroupManagerStatus: 'needs_review',
+    phase1GroupManagerTags: '',
+    phase1GroupManagerAccount: '',
+    phase1GroupManagerMemberCount: '',
+    phase1GroupManagerScore: '',
+  };
+  Object.entries(values).forEach(([id, value]) => {
+    const el = document.getElementById(id);
+    if (el) el.value = value;
+  });
+  seedPhase1GroupManagerTargetSelect('');
+  phase1GroupManagerSetResult('Sẵn sàng thêm nhóm nguồn.', 'text-gray-500');
+}
+
+function buildPhase1GroupManagerBody() {
+  const sourceId = document.getElementById('phase1GroupManagerSourceId')?.value.trim();
+  const link = document.getElementById('phase1GroupManagerLink')?.value.trim();
+  const memberCountRaw = document.getElementById('phase1GroupManagerMemberCount')?.value.trim();
+  const scoreRaw = document.getElementById('phase1GroupManagerScore')?.value.trim();
+  return {
+    source_group_id: sourceId || undefined,
+    source_link: link || undefined,
+    source_group_name: document.getElementById('phase1GroupManagerName')?.value.trim() || undefined,
+    matched_target_group_id: document.getElementById('phase1GroupManagerTarget')?.value || '',
+    canonical_cluster: document.getElementById('phase1GroupManagerCluster')?.value || undefined,
+    priority: document.getElementById('phase1GroupManagerPriority')?.value || 'Medium',
+    status: document.getElementById('phase1GroupManagerStatus')?.value || 'needs_review',
+    tags: phase1ParseCsvKeywords(document.getElementById('phase1GroupManagerTags')?.value || ''),
+    source_account: document.getElementById('phase1GroupManagerAccount')?.value.trim() || undefined,
+    member_count: memberCountRaw ? Number(memberCountRaw) : undefined,
+    conversion_score: scoreRaw ? Number(scoreRaw) : undefined,
+  };
+}
+
+async function savePhase1SourceGroup() {
+  try {
+    const sourceId = document.getElementById('phase1GroupManagerSourceId')?.value.trim();
+    const body = buildPhase1GroupManagerBody();
+    if (!sourceId && !body.source_link) throw new Error('Nhập link nhóm nguồn.');
+    phase1GroupManagerSetResult('Đang lưu nhóm nguồn...', 'text-cyan-400');
+    const data = sourceId
+      ? await phase1Post('/invite-source-groups/' + encodeURIComponent(sourceId), body, 'PATCH')
+      : await phase1Post('/invite-source-groups', body);
+    phase1Data.inviteSourceGroups = Array.isArray(data.groups) ? data.groups : phase1Data.inviteSourceGroups;
+    renderPhase1GroupManager();
+    renderPhase1InviteStats();
+    renderPhase1Dashboard();
+    if (data.group?.source_group_id) editPhase1SourceGroup(data.group.source_group_id, false);
+    phase1GroupManagerSetResult('Đã lưu nhóm nguồn ' + phase1Label(data.group?.source_group_id) + '.', 'text-emerald-400');
+    setPhase1Status('Đã cập nhật nhóm nguồn kéo nhóm.', 'text-emerald-400');
+  } catch (e) {
+    phase1GroupManagerSetResult('Lỗi: ' + e.message, 'text-red-400');
+    setPhase1Status('Lưu nhóm nguồn lỗi: ' + e.message, 'text-red-400');
+  }
+}
+
+function editPhase1SourceGroup(sourceGroupId, focus = true) {
+  const group = (phase1Data.inviteSourceGroups || []).find((item) => item.source_group_id === sourceGroupId);
+  if (!group) {
+    phase1GroupManagerSetResult('Không tìm thấy nhóm nguồn ' + sourceGroupId + '.', 'text-red-400');
+    return;
+  }
+  const values = {
+    phase1GroupManagerSourceId: group.source_group_id || '',
+    phase1GroupManagerLink: group.source_link || '',
+    phase1GroupManagerName: group.source_group_name || '',
+    phase1GroupManagerCluster: group.canonical_cluster || '',
+    phase1GroupManagerPriority: group.priority || 'Medium',
+    phase1GroupManagerStatus: group.status || 'needs_review',
+    phase1GroupManagerTags: phase1SourceGroupTags(group).join(', '),
+    phase1GroupManagerAccount: group.source_account || '',
+    phase1GroupManagerMemberCount: group.member_count ?? '',
+    phase1GroupManagerScore: group.conversion_score ?? '',
+  };
+  Object.entries(values).forEach(([id, value]) => {
+    const el = document.getElementById(id);
+    if (el) el.value = value;
+  });
+  seedPhase1GroupManagerTargetSelect(group.matched_target_group_id || '');
+  phase1GroupManagerSetResult('Đang sửa nhóm nguồn ' + phase1Label(group.source_group_name || group.source_group_id) + '.', 'text-cyan-400');
+  if (focus) document.getElementById('phase1GroupManagerLink')?.focus();
+}
+
+async function quickUpdatePhase1SourceGroup(sourceGroupId, patch) {
+  if (!sourceGroupId) return;
+  try {
+    const data = await phase1Post('/invite-source-groups/' + encodeURIComponent(sourceGroupId), patch, 'PATCH');
+    phase1Data.inviteSourceGroups = Array.isArray(data.groups) ? data.groups : phase1Data.inviteSourceGroups;
+    renderPhase1GroupManager();
+    renderPhase1InviteStats();
+    renderPhase1Dashboard();
+    setPhase1Status('Đã cập nhật nhóm nguồn ' + sourceGroupId + '.', 'text-emerald-400');
+  } catch (e) {
+    setPhase1Status('Cập nhật nhóm nguồn lỗi: ' + e.message, 'text-red-400');
+    await refreshPhase1GroupManager();
+  }
+}
+
+async function deletePhase1SourceGroup(sourceGroupId) {
+  const group = (phase1Data.inviteSourceGroups || []).find((item) => item.source_group_id === sourceGroupId);
+  const label = group?.source_group_name || sourceGroupId;
+  if (!confirm('Xóa nhóm nguồn "' + label + '" khỏi danh sách quản lý?')) return;
+  try {
+    const data = await phase1Request('/invite-source-groups/' + encodeURIComponent(sourceGroupId), { method: 'DELETE' });
+    phase1Data.inviteSourceGroups = Array.isArray(data.groups) ? data.groups : phase1Data.inviteSourceGroups.filter((item) => item.source_group_id !== sourceGroupId);
+    if (document.getElementById('phase1GroupManagerSourceId')?.value === sourceGroupId) resetPhase1GroupManagerForm();
+    renderPhase1GroupManager();
+    renderPhase1InviteStats();
+    renderPhase1Dashboard();
+    setPhase1Status('Đã xóa nhóm nguồn ' + sourceGroupId + '.', 'text-emerald-400');
+  } catch (e) {
+    setPhase1Status('Xóa nhóm nguồn lỗi: ' + e.message, 'text-red-400');
+  }
+}
+
+function phase1GroupManagerFilteredRows() {
+  const search = (document.getElementById('phase1GroupManagerSearch')?.value || '').trim().toLowerCase();
+  const status = document.getElementById('phase1GroupManagerStatusFilter')?.value || 'all';
+  const priority = document.getElementById('phase1GroupManagerPriorityFilter')?.value || 'all';
+  const cluster = document.getElementById('phase1GroupManagerClusterFilter')?.value || '';
+  const targetFilter = document.getElementById('phase1GroupManagerTargetFilter')?.value || 'all';
+  const accountFilter = document.getElementById('phase1GroupManagerAccountFilter')?.value || 'all';
+  const priorityRank = { High: 0, Medium: 1, 'Side pool': 2, Exclude: 3 };
+  const statusRank = { active: 0, needs_review: 1, paused: 2, rejected: 3 };
+  let rows = Array.isArray(phase1Data.inviteSourceGroups) ? phase1Data.inviteSourceGroups.slice() : [];
+  rows = rows.filter((group) => {
+    const publicTargetId = phase1GroupManagerPublicTargetId(group);
+    const owner = phase1SourceGroupOwner(group);
+    if (accountFilter === '__unassigned__' && owner) return false;
+    if (accountFilter !== 'all' && accountFilter !== '__unassigned__' && owner !== accountFilter) return false;
+    if (status !== 'all' && group.status !== status) return false;
+    if (priority !== 'all' && group.priority !== priority) return false;
+    if (cluster && group.canonical_cluster !== cluster) return false;
+    if (targetFilter === 'mapped' && !publicTargetId) return false;
+    if (targetFilter === 'unmapped' && publicTargetId) return false;
+    if (search) {
+      const target = phase1GroupManagerTarget(group);
+      const haystack = [
+        group.source_group_id,
+        group.source_group_name,
+        group.source_link,
+        group.source_account,
+        group.classification,
+        group.priority,
+        group.status,
+        group.canonical_cluster,
+        group.recommended_target_group,
+        publicTargetId,
+        target?.target_group_name,
+        phase1SourceGroupTags(group).join(' '),
+      ].map((value) => String(value || '').toLowerCase()).join(' ');
+      if (!haystack.includes(search)) return false;
+    }
+    return true;
+  });
+  rows.sort((a, b) => (priorityRank[a.priority] ?? 9) - (priorityRank[b.priority] ?? 9)
+    || (statusRank[a.status] ?? 9) - (statusRank[b.status] ?? 9)
+    || String(a.source_group_name || a.source_group_id || '').localeCompare(String(b.source_group_name || b.source_group_id || '')));
+  return rows;
+}
+
+function renderPhase1GroupManagerStats(rows) {
+  const el = document.getElementById('phase1GroupManagerStats');
+  if (!el) return;
+  const groups = Array.isArray(phase1Data.inviteSourceGroups) ? phase1Data.inviteSourceGroups : [];
+  const filtered = Array.isArray(rows) ? rows : phase1GroupManagerFilteredRows();
+  const active = groups.filter((group) => group.status === 'active').length;
+  const high = groups.filter((group) => group.priority === 'High').length;
+  const mapped = groups.filter((group) => !!phase1GroupManagerPublicTargetId(group)).length;
+  const needsReview = groups.filter((group) => group.status === 'needs_review').length;
+  const cards = [
+    { title: 'Tổng nhóm nguồn', value: groups.length, meta: 'Đang hiển thị ' + phase1Num(filtered.length), cls: 'text-white' },
+    { title: 'Đang active', value: active, meta: 'Cần rà soát ' + phase1Num(needsReview), cls: 'text-emerald-300' },
+    { title: 'Quan trọng cao', value: high, meta: 'Nguồn cần ưu tiên quét trước', cls: 'text-amber-300' },
+    { title: 'Đã mapping', value: mapped, meta: 'Chưa map ' + phase1Num(groups.length - mapped), cls: 'text-indigo-300' },
+  ];
+  el.innerHTML = cards.map((card) =>
+    '<div class="rounded-lg border border-gray-800 bg-gray-950/70 p-4">' +
+      '<div class="campaign-kpi-label">' + escHtml(card.title) + '</div>' +
+      '<div class="campaign-kpi-value ' + card.cls + '">' + phase1Num(card.value) + '</div>' +
+      '<div class="campaign-kpi-meta">' + escHtml(card.meta) + '</div>' +
+    '</div>'
+  ).join('');
+}
+
+// Mỗi tài khoản một màu nhận diện ổn định (không trùng nghĩa với màu trạng thái).
+const ZC_ACCOUNT_PALETTE = ['#60a5fa', '#f472b6', '#a78bfa', '#34d399', '#fbbf24', '#22d3ee', '#fb923c', '#c084fc', '#2dd4bf', '#f87171'];
+function zcAccountColor(accountId) {
+  const id = String(accountId || '');
+  if (!id) return 'var(--status-idle)';
+  let hash = 0;
+  for (let i = 0; i < id.length; i++) { hash = (hash * 31 + id.charCodeAt(i)) >>> 0; }
+  return ZC_ACCOUNT_PALETTE[hash % ZC_ACCOUNT_PALETTE.length];
+}
+
+function phase1SourceGroupOwner(group) {
+  return String(group?.source_account || '').trim();
+}
+
+function phase1AccountTag(accountId) {
+  const id = String(accountId || '').trim();
+  if (!id) return '<span class="acct-tag acct-tag--none">Chưa phân công</span>';
+  return '<span class="acct-tag" style="--ac:' + zcAccountColor(id) + '" title="' + escHtml(phase1AccountLabel(id)) + '">' + escHtml(phase1AccountLabel(id)) + '</span>';
+}
+
+function phase1GroupOwnerOptions() {
+  const ids = new Set();
+  accountsCache.forEach((a) => ids.add(a.accountId));
+  (phase1Data.accounts || []).forEach((a) => { const id = phase1AccountId(a); if (id) ids.add(id); });
+  (phase1Data.inviteSourceGroups || []).forEach((g) => { const id = phase1SourceGroupOwner(g); if (id) ids.add(id); });
+  return Array.from(ids).filter(Boolean);
+}
+
+function phase1AccountAssignSelect(sourceGroupId, owner) {
+  const current = String(owner || '');
+  const options = ['<option value="">— Chưa phân công —</option>'].concat(
+    phase1GroupOwnerOptions().map((id) =>
+      '<option value="' + escHtml(id) + '"' + (id === current ? ' selected' : '') + '>' + escHtml(phase1AccountLabel(id)) + '</option>')
+  );
+  if (current && !phase1GroupOwnerOptions().includes(current)) {
+    options.push('<option value="' + escHtml(current) + '" selected>' + escHtml(current) + '</option>');
+  }
+  return '<select onchange="quickUpdatePhase1SourceGroup(&quot;' + escHtml(sourceGroupId) + '&quot;, { source_account: this.value })" class="phase1-field min-w-[150px] py-1.5 mt-2">' + options.join('') + '</select>';
+}
+
+function seedPhase1GroupManagerAccountFilter() {
+  const sel = document.getElementById('phase1GroupManagerAccountFilter');
+  if (!sel) return;
+  const current = sel.value || 'all';
+  const owners = phase1GroupOwnerOptions();
+  sel.innerHTML = '<option value="all">Phụ trách: tất cả</option><option value="__unassigned__">Chưa phân công</option>' +
+    owners.map((id) => '<option value="' + escHtml(id) + '">' + escHtml(phase1AccountLabel(id)) + '</option>').join('');
+  sel.value = (current === 'all' || current === '__unassigned__' || owners.includes(current)) ? current : 'all';
+}
+
+// Bảng phân công: mỗi tài khoản phụ trách bao nhiêu nhóm + ô "chưa phân công".
+function renderPhase1GroupAssignmentBoard() {
+  const el = document.getElementById('phase1GroupAssignmentBoard');
+  if (!el) return;
+  const groups = Array.isArray(phase1Data.inviteSourceGroups) ? phase1Data.inviteSourceGroups : [];
+  if (!groups.length) {
+    el.innerHTML = '<div class="campaign-empty-state text-sm">Chưa có nhóm nguồn. Thêm nhóm hoặc import để bắt đầu phân công.</div>';
+    return;
+  }
+  const byOwner = {};
+  let unassigned = 0;
+  groups.forEach((g) => {
+    const owner = phase1SourceGroupOwner(g);
+    if (!owner) { unassigned++; return; }
+    if (!byOwner[owner]) byOwner[owner] = { total: 0, active: 0 };
+    byOwner[owner].total++;
+    if (g.status === 'active') byOwner[owner].active++;
+  });
+  const activeFilter = document.getElementById('phase1GroupManagerAccountFilter')?.value || 'all';
+  const tiles = Object.keys(byOwner)
+    .sort((a, b) => byOwner[b].total - byOwner[a].total)
+    .map((owner) => {
+      const isActive = activeFilter === owner;
+      return '<button type="button" class="assign-tile' + (isActive ? ' is-active' : '') +
+        '" style="--ac:' + zcAccountColor(owner) + '" onclick="filterPhase1GroupsByOwner(&quot;' + escHtml(owner) + '&quot;)">' +
+        '<span class="assign-tile__name">' + escHtml(phase1AccountLabel(owner)) + '</span>' +
+        '<span class="assign-tile__count">' + phase1Num(byOwner[owner].total) + '</span>' +
+        '<span class="assign-tile__meta">' + phase1Num(byOwner[owner].active) + ' active · phụ trách nhóm</span>' +
+      '</button>';
+    });
+  if (unassigned > 0) {
+    const isActive = activeFilter === '__unassigned__';
+    tiles.push('<button type="button" class="assign-tile assign-tile--warn' + (isActive ? ' is-active' : '') +
+      '" onclick="filterPhase1GroupsByOwner(&quot;__unassigned__&quot;)">' +
+      '<span class="assign-tile__name">Chưa phân công</span>' +
+      '<span class="assign-tile__count">' + phase1Num(unassigned) + '</span>' +
+      '<span class="assign-tile__meta">Cần gán tài khoản để tránh bỏ sót / trùng</span>' +
+    '</button>');
+  }
+  el.innerHTML = tiles.join('');
+}
+
+function filterPhase1GroupsByOwner(owner) {
+  const sel = document.getElementById('phase1GroupManagerAccountFilter');
+  if (!sel) return;
+  sel.value = (sel.value === owner) ? 'all' : owner;
+  renderPhase1GroupManager();
+}
+
+function renderPhase1GroupManager() {
+  seedPhase1StaticSelects();
+  seedPhase1GroupManagerTargetSelect();
+  seedPhase1GroupManagerAccountFilter();
+  renderPhase1GroupAssignmentBoard();
+  const tbody = document.getElementById('phase1GroupManagerTbody');
+  const meta = document.getElementById('phase1GroupManagerMeta');
+  if (!tbody) return;
+  const rows = phase1GroupManagerFilteredRows();
+  renderPhase1GroupManagerStats(rows);
+  if (meta) {
+    meta.textContent = 'Hiển thị ' + phase1Num(rows.length) + ' / ' + phase1Num((phase1Data.inviteSourceGroups || []).length) + ' nhóm nguồn.';
+  }
+  if (!rows.length) {
+    tbody.innerHTML = phase1EmptyRow(9, 'Chưa có nhóm nguồn phù hợp bộ lọc.');
+    return;
+  }
+  tbody.innerHTML = rows.slice(0, 1000).map((group) => {
+    const id = group.source_group_id || '';
+    const owner = phase1SourceGroupOwner(group);
+    const tags = phase1SourceGroupTags(group);
+    const tagsHtml = tags.length
+      ? tags.slice(0, 5).map((tag) => phase1Badge(tag, 'text-cyan-300 border-cyan-900 bg-cyan-950/30')).join(' ')
+      : '<span class="text-xs text-gray-600">Chưa tag</span>';
+    const target = phase1GroupManagerTarget(group);
+    const targetId = phase1GroupManagerPublicTargetId(group);
+    const safeLink = phase1SafeZaloGroupHref(group.source_link);
+    const linkHtml = safeLink
+      ? '<a href="' + escHtml(safeLink) + '" target="_blank" rel="noopener noreferrer" class="text-cyan-300 hover:underline">Mở link</a>'
+      : '<span class="text-amber-300">' + escHtml(group.source_link ? 'Link không an toàn' : 'Thiếu link') + '</span>';
+    return '<tr>' +
+      '<td class="min-w-[220px]"><div class="font-medium text-white max-w-xs truncate">' + escHtml(group.source_group_name || 'Chưa đặt tên') + '</div><div class="text-xs text-gray-600 mono mt-1">' + escHtml(id) + '</div><div class="text-xs text-gray-500 mt-1">' + escHtml(group.canonical_cluster || 'Chưa phân cụm') + '</div></td>' +
+      '<td class="min-w-[180px]"><div class="gm-owner-cell" style="--ac:' + (owner ? zcAccountColor(owner) : 'transparent') + '">' + phase1AccountTag(owner) + phase1AccountAssignSelect(id, owner) + '</div></td>' +
+      '<td class="min-w-[190px]"><select onchange="quickUpdatePhase1SourceGroup(&quot;' + escHtml(id) + '&quot;, { priority: this.value })" class="phase1-field min-w-[150px] py-1.5">' + phase1SelectOptions(PHASE1_SOURCE_GROUP_PRIORITIES, group.priority || 'Medium') + '</select><div class="mt-2 flex flex-wrap gap-1">' + phase1SourceGroupPriorityBadge(group.priority || 'Medium') + tagsHtml + '</div></td>' +
+      '<td><select onchange="quickUpdatePhase1SourceGroup(&quot;' + escHtml(id) + '&quot;, { status: this.value })" class="phase1-field min-w-[150px] py-1.5">' + phase1SelectOptions(PHASE1_SOURCE_GROUP_STATUSES, group.status || 'needs_review') + '</select><div class="mt-2">' + phase1StatusBadge(group.status || 'needs_review') + '</div></td>' +
+      '<td class="min-w-[260px]"><select onchange="quickUpdatePhase1SourceGroup(&quot;' + escHtml(id) + '&quot;, { matched_target_group_id: this.value })" class="phase1-field min-w-[240px] py-1.5">' + phase1GroupManagerTargetOptions(targetId) + '</select><div class="mt-2 text-xs text-gray-500 max-w-xs truncate">' + escHtml(target ? (target.target_group_name || target.target_group_id) : phase1GroupManagerTargetLabel(targetId)) + '</div></td>' +
+      '<td class="text-gray-400 whitespace-nowrap"><div>' + phase1Num(group.member_count) + ' thành viên</div><div class="text-xs text-gray-600">Điểm ' + escHtml(phase1Label(group.conversion_score, '—')) + '</div></td>' +
+      '<td class="min-w-[170px] text-sm">' + linkHtml + '<div class="mt-1 text-xs text-gray-600 mono max-w-[220px] truncate">' + escHtml(group.source_link || '') + '</div></td>' +
+      '<td class="text-gray-500 whitespace-nowrap">' + escHtml(formatDateTime(group.updated_at || group.created_at)) + '</td>' +
+      '<td><div class="campaign-button-row whitespace-nowrap">' +
+        '<button onclick="editPhase1SourceGroup(&quot;' + escHtml(id) + '&quot;)" class="phase1-btn secondary">Sửa</button>' +
+        (group.status === 'active'
+          ? '<button onclick="quickUpdatePhase1SourceGroup(&quot;' + escHtml(id) + '&quot;, { status: &quot;paused&quot; })" class="phase1-btn secondary">Tạm dừng</button>'
+          : '<button onclick="quickUpdatePhase1SourceGroup(&quot;' + escHtml(id) + '&quot;, { status: &quot;active&quot; })" class="phase1-btn secondary">Active</button>') +
+        '<button onclick="quickUpdatePhase1SourceGroup(&quot;' + escHtml(id) + '&quot;, { status: &quot;rejected&quot; })" class="phase1-btn secondary">Loại</button>' +
+        '<button onclick="deletePhase1SourceGroup(&quot;' + escHtml(id) + '&quot;)" class="phase1-btn secondary">Xóa</button>' +
+      '</div></td>' +
+    '</tr>';
+  }).join('');
+}
+
+async function refreshPhase1GroupManager() {
+  seedPhase1StaticSelects();
+  try {
+    setPhase1Status('Đang tải danh sách nhóm nguồn...', 'text-cyan-400');
+    const [targets, sources] = await Promise.all([
+      phase1Request('/invite-target-groups'),
+      phase1Request('/invite-source-groups'),
+    ]);
+    phase1Data.inviteTargetGroups = Array.isArray(targets) ? targets : [];
+    phase1Data.inviteSourceGroups = Array.isArray(sources) ? sources : [];
+    renderPhase1GroupManager();
+    renderPhase1InviteStats();
+    renderPhase1Dashboard();
+    setPhase1Status('Danh sách nhóm nguồn cập nhật lúc ' + new Date().toLocaleTimeString('vi-VN'), 'text-emerald-400');
+  } catch (e) {
+    setPhase1Status('Tải danh sách nhóm nguồn lỗi: ' + e.message, 'text-red-400');
+    phase1GroupManagerSetResult('Tải dữ liệu lỗi: ' + e.message, 'text-red-400');
+  }
+}
+
 function phase1InviteCandidatesPath() {
   const params = new URLSearchParams();
   params.set('limit', String(phase1InviteCandidateLimit()));
@@ -8864,6 +10259,7 @@ function phase1InviteRenderActionResult(data, action) {
 
 async function refreshPhase1Invites() {
   seedPhase1StaticSelects();
+  phase1SeedInviteImportForms();
   try {
     setPhase1Status('Đang tải dữ liệu kéo nhóm...', 'text-cyan-400');
     const [targets, sources, candidates, stats, events] = await Promise.all([
@@ -8878,6 +10274,7 @@ async function refreshPhase1Invites() {
     phase1Data.inviteCandidates = Array.isArray(candidates) ? candidates : [];
     phase1Data.inviteStats = stats || null;
     phase1Data.inviteEvents = Array.isArray(events) ? events : [];
+    renderPhase1GroupManager();
     renderPhase1InviteStats();
     renderPhase1InviteCandidates();
     renderPhase1Dashboard();
@@ -8888,11 +10285,92 @@ async function refreshPhase1Invites() {
   }
 }
 
+// Form-hóa import (thay vì bắt operator gõ JSON tay). Form append vào textarea
+// JSON sẵn có nên endpoint/luồng import giữ nguyên.
+function phase1InviteImportCount(textareaId) {
+  try {
+    const raw = document.getElementById(textareaId)?.value.trim();
+    if (!raw) return 0;
+    const parsed = JSON.parse(raw);
+    const rows = Array.isArray(parsed) ? parsed : Array.isArray(parsed?.rows) ? parsed.rows : [];
+    return rows.length;
+  } catch { return -1; }
+}
+
+function phase1InviteUpdateImportCount(textareaId, countElId) {
+  const el = document.getElementById(countElId);
+  if (!el) return;
+  const n = phase1InviteImportCount(textareaId);
+  el.textContent = n < 0 ? 'JSON lỗi cú pháp' : (phase1Num(n) + ' dòng chờ import');
+  el.className = 'text-xs ' + (n < 0 ? 'text-red-400' : 'text-gray-500');
+}
+
+function phase1InviteAppendRow(textareaId, row, countElId) {
+  const ta = document.getElementById(textareaId);
+  if (!ta) return;
+  let rows = [];
+  const raw = ta.value.trim();
+  if (raw) {
+    try {
+      const parsed = JSON.parse(raw);
+      rows = Array.isArray(parsed) ? parsed : Array.isArray(parsed?.rows) ? parsed.rows : [];
+    } catch {
+      if (!confirm('JSON hiện tại lỗi cú pháp. Ghi đè bằng dòng mới?')) return;
+      rows = [];
+    }
+  }
+  rows.push(row);
+  ta.value = JSON.stringify({ rows }, null, 2);
+  phase1InviteUpdateImportCount(textareaId, countElId);
+}
+
+function phase1SeedInviteImportForms() {
+  const tc = document.getElementById('phase1InviteTargetFormCluster');
+  if (tc && !tc.dataset.seeded) { tc.innerHTML = phase1SelectOptions(PHASE1_INVITE_CLUSTERS, '', 'Chọn cụm'); tc.dataset.seeded = '1'; }
+  const sc = document.getElementById('phase1InviteSourceFormCluster');
+  if (sc && !sc.dataset.seeded) { sc.innerHTML = phase1SelectOptions(PHASE1_INVITE_CLUSTERS, '', 'Chọn cụm'); sc.dataset.seeded = '1'; }
+  const ss = document.getElementById('phase1InviteSourceFormStatus');
+  if (ss && !ss.dataset.seeded) { ss.innerHTML = phase1SelectOptions(PHASE1_SOURCE_GROUP_STATUSES, 'active'); ss.dataset.seeded = '1'; }
+  phase1InviteUpdateImportCount('phase1InviteTargetRowsJson', 'phase1InviteTargetFormCount');
+  phase1InviteUpdateImportCount('phase1InviteSourceRowsJson', 'phase1InviteSourceFormCount');
+}
+
+function phase1InviteAppendTargetRow() {
+  const id = document.getElementById('phase1InviteTargetFormId')?.value.trim();
+  const name = document.getElementById('phase1InviteTargetFormName')?.value.trim();
+  if (!id || !name) { alert('Nhập ID và tên nhóm đích.'); return; }
+  phase1InviteAppendRow('phase1InviteTargetRowsJson', {
+    target_group_id: id,
+    target_group_name: name,
+    canonical_cluster: document.getElementById('phase1InviteTargetFormCluster')?.value || undefined,
+    target_link: document.getElementById('phase1InviteTargetFormLink')?.value.trim() || undefined,
+    is_link_enabled: document.getElementById('phase1InviteTargetFormLinkEnabled')?.checked !== false,
+  }, 'phase1InviteTargetFormCount');
+  ['phase1InviteTargetFormId', 'phase1InviteTargetFormName', 'phase1InviteTargetFormLink'].forEach((fid) => { const el = document.getElementById(fid); if (el) el.value = ''; });
+  document.getElementById('phase1InviteTargetFormId')?.focus();
+}
+
+function phase1InviteAppendSourceRow() {
+  const id = document.getElementById('phase1InviteSourceFormId')?.value.trim();
+  const name = document.getElementById('phase1InviteSourceFormName')?.value.trim();
+  if (!id || !name) { alert('Nhập ID và tên nhóm nguồn.'); return; }
+  phase1InviteAppendRow('phase1InviteSourceRowsJson', {
+    source_group_id: id,
+    source_group_name: name,
+    canonical_cluster: document.getElementById('phase1InviteSourceFormCluster')?.value || undefined,
+    matched_target_group_id: document.getElementById('phase1InviteSourceFormTarget')?.value.trim() || undefined,
+    status: document.getElementById('phase1InviteSourceFormStatus')?.value || 'active',
+  }, 'phase1InviteSourceFormCount');
+  ['phase1InviteSourceFormId', 'phase1InviteSourceFormName', 'phase1InviteSourceFormTarget'].forEach((fid) => { const el = document.getElementById(fid); if (el) el.value = ''; });
+  document.getElementById('phase1InviteSourceFormId')?.focus();
+}
+
 async function importPhase1InviteTargetGroups() {
   try {
     const rows = phase1InviteRowsFromJson('phase1InviteTargetRowsJson');
     const data = await phase1Post('/invite-target-groups/import', { rows });
     phase1Data.inviteTargetGroups = data.groups || await phase1Request('/invite-target-groups');
+    renderPhase1GroupManager();
     renderPhase1InviteStats();
     phase1InviteSetResult('Đã import ' + phase1Num(data.imported) + ' nhóm đích · ready ' + phase1Num(data.ready) + ' · chưa sẵn sàng ' + phase1Num(data.not_ready) + '.');
     setPhase1Status('Import nhóm đích kéo nhóm OK.', 'text-emerald-400');
@@ -8907,6 +10385,7 @@ async function importPhase1InviteSourceGroups() {
     const rows = phase1InviteRowsFromJson('phase1InviteSourceRowsJson');
     const data = await phase1Post('/invite-source-groups/import', { rows });
     phase1Data.inviteSourceGroups = data.groups || await phase1Request('/invite-source-groups');
+    renderPhase1GroupManager();
     renderPhase1InviteStats();
     phase1InviteSetResult('Đã import ' + phase1Num(data.imported) + ' nhóm nguồn · matched ' + phase1Num(data.matched) + ' · cần rà soát ' + phase1Num(data.needs_review) + '.');
     setPhase1Status('Import nhóm nguồn kéo nhóm OK.', 'text-emerald-400');
@@ -9162,7 +10641,7 @@ function renderPhase1InviteCandidates() {
       '<td><div class="text-gray-300 max-w-[180px] truncate">' + escHtml(candidate.source_group_name || '—') + '</div><div class="text-xs text-gray-600 mono">' + escHtml(candidate.source_group_id || '—') + '</div></td>' +
       '<td><div class="text-gray-300 max-w-[220px] truncate">' + escHtml(candidate.target_group_name || '—') + '</div><div class="text-xs text-gray-600 mono">' + escHtml(candidate.target_group_id || '—') + '</div>' +
         targetLinkHtml + '</td>' +
-      '<td>' + escHtml(phase1AccountLabel(candidate.sending_account_id)) + '<div class="text-xs text-gray-600 mono">' + escHtml(candidate.sending_account_id || 'unassigned') + '</div></td>' +
+      '<td><div class="gm-owner-cell" style="--ac:' + (candidate.sending_account_id ? zcAccountColor(candidate.sending_account_id) : 'transparent') + '">' + phase1AccountTag(candidate.sending_account_id) + '<div class="text-xs text-gray-600 mono mt-1">' + escHtml(candidate.sending_account_id || 'unassigned') + '</div></div></td>' +
       '<td><div class="flex gap-1 flex-wrap min-w-[140px]">' + risks + '</div></td>' +
       '<td><div class="text-gray-300 max-w-[280px] line-clamp-3">' + escHtml(candidate.message_text || '—') + '</div><div class="mt-1 text-xs text-gray-600">' + escHtml(candidate.template_key || '') + '</div></td>' +
       '<td><div class="campaign-button-row whitespace-nowrap">' +
@@ -9416,6 +10895,26 @@ async function refreshPhase1FriendStats() {
   }
 }
 
+// Quota early-warning: ok < 80% < warn < 100% <= error (chạm/vượt trần).
+function phase1QuotaTone(sent, limit) {
+  const l = Number(limit || 0);
+  if (!l) return 'idle';
+  const pct = (Number(sent || 0) / l) * 100;
+  return pct >= 100 ? 'error' : pct >= 80 ? 'warn' : 'ok';
+}
+function phase1QuotaBar(sent, limit) {
+  const l = Number(limit || 0);
+  const pct = l ? Math.min(100, Math.round((Number(sent || 0) / l) * 100)) : 0;
+  const tone = phase1QuotaTone(sent, limit);
+  return '<div class="quota-bar"><span class="quota-bar__fill zc-fill--' + (tone === 'idle' ? 'ok' : tone) + '" style="width:' + pct + '%"></span></div>';
+}
+function phase1QuotaWarnBadge(sent, limit) {
+  const tone = phase1QuotaTone(sent, limit);
+  if (tone === 'error') return '<span class="zc-badge zc-badge--error">Chạm trần</span>';
+  if (tone === 'warn') return '<span class="zc-badge zc-badge--warn">Gần giới hạn</span>';
+  return '';
+}
+
 function renderPhase1FriendQueueStats() {
   const el = document.getElementById('phase1FriendQueueStats');
   if (!el) return;
@@ -9425,18 +10924,20 @@ function renderPhase1FriendQueueStats() {
     el.innerHTML = '<div class="text-sm text-gray-500 md:col-span-2 xl:col-span-4">Chưa có thao tác kết bạn nào.</div>';
     return;
   }
-  const accountRows = accounts.slice(0, 4).map((account) => {
-    const usedPercent = account.daily_limit ? Math.round((Number(account.sent_today || 0) / Number(account.daily_limit || 1)) * 100) : 0;
-    return '<div class="rounded-lg border border-gray-800 bg-gray-950 p-3">' +
+  const accountRows = accounts.map((account) => {
+    const tone = phase1QuotaTone(account.sent_today, account.daily_limit);
+    const cardCls = tone === 'error' ? ' is-error' : tone === 'warn' ? ' is-warn' : '';
+    const warnBadge = phase1QuotaWarnBadge(account.sent_today, account.daily_limit);
+    return '<div class="quota-card' + cardCls + '">' +
       '<div class="flex items-center gap-2">' +
         '<div class="min-w-0 flex-1">' +
           '<div class="truncate text-sm font-medium text-white">' + escHtml(account.display_name || account.account_id || 'tài khoản') + '</div>' +
           '<div class="mono truncate text-xs text-gray-600">' + escHtml(account.account_id || '') + '</div>' +
         '</div>' +
-        phase1StatusBadge(account.status || 'unknown') +
+        (warnBadge || phase1StatusBadge(account.status || 'unknown')) +
       '</div>' +
-      '<div class="mt-3">' + phase1ProgressBar(usedPercent, 'bg-amber-500') + '</div>' +
-          '<div class="mt-2 text-xs text-gray-500">Hôm nay ' + phase1Num(account.sent_today) + '/' + phase1Num(account.daily_limit) + ' / còn lại ' + phase1Num(account.remaining_today) + '</div>' +
+      '<div class="mt-3">' + phase1QuotaBar(account.sent_today, account.daily_limit) + '</div>' +
+      '<div class="mt-2 flex items-center justify-between text-xs"><span class="text-gray-400">Hôm nay <span class="text-gray-200 font-medium">' + phase1Num(account.sent_today) + '</span>/' + phase1Num(account.daily_limit) + '</span><span class="text-gray-500">còn ' + phase1Num(account.remaining_today) + '</span></div>' +
       '<div class="mt-1 text-xs text-gray-600">Đã duyệt ' + phase1Num(account.approved) + ' / đang chạy ' + phase1Num(account.running) + ' / lỗi ' + phase1Num(account.failed) + '</div>' +
     '</div>';
   }).join('');
@@ -9473,6 +10974,7 @@ function buildPhase1MessageCampaignBody(dryRun) {
   const message = document.getElementById('phase1CampaignMessage')?.value.trim() || '';
   if (!campaignId) throw new Error('Cần nhập mã chiến dịch.');
   if (!message) throw new Error('Cần nhập nội dung tin nhắn.');
+  const templateRows = phase1ReadTemplateRowsText(document.getElementById('phase1CampaignTemplateRows')?.value || '').rows;
   return {
     campaign_id: campaignId,
     template_id: document.getElementById('phase1CampaignTemplate')?.value.trim() || undefined,
@@ -9486,12 +10988,14 @@ function buildPhase1MessageCampaignBody(dryRun) {
     delay_ms: Number(document.getElementById('phase1CampaignDelay')?.value || 15000),
     jitter_ms: Number(document.getElementById('phase1CampaignJitter')?.value || 5000),
     auto_approve: document.getElementById('phase1CampaignAutoApprove')?.checked !== false,
+    template_rows: templateRows.length ? templateRows : undefined,
     dry_run: !!dryRun,
   };
 }
 
 function formatPhase1CampaignPlan(data) {
   const accounts = Array.isArray(data.accounts) ? data.accounts : [];
+  const renderedPreview = Array.isArray(data.rendered_preview) ? data.rendered_preview : [];
   return [
     'Chiến dịch: ' + phase1Label(data.campaign_id),
     'Nguồn: ' + phase1Label(data.source) + (data.group_id ? ' / nhóm ' + data.group_id : ''),
@@ -9501,6 +11005,10 @@ function formatPhase1CampaignPlan(data) {
       phase1AccountLabel(account.account_id) + ' được phân ' + phase1Num(account.assigned) + ' / sức chứa ' + phase1Num(account.campaign_capacity)
     ).join('; '),
     Array.isArray(data.template_variables) && data.template_variables.length ? ('Biến mẫu: ' + data.template_variables.map((key) => '{{' + key + '}}').join(' ')) : '',
+    renderedPreview.length ? ('Preview:\\n' + renderedPreview.slice(0, 3).map((item) =>
+      '- ' + phase1Label(item.uid) + ': ' + String(item.message || '').slice(0, 260) +
+      (Array.isArray(item.unresolved) && item.unresolved.length ? ('\\n  Chưa có: ' + item.unresolved.map((key) => '{{' + key + '}}').join(' ')) : '')
+    ).join('\\n')) : '',
     'Độ trễ: ' + phase1Num(data.rate_limit?.delay_ms) + 'ms, dao động: ' + phase1Num(data.rate_limit?.jitter_ms) + 'ms',
   ].filter(Boolean).join('\\n');
 }
@@ -9645,6 +11153,677 @@ async function runPhase1MessageCampaignNextForAccount() {
   await runPhase1MessageCampaignNext(accountId);
 }
 
+// ── Đăng bài vào nhóm (post_group) ────────────────────────────────────────────
+let phase1PostSelected = new Set();
+let phase1PostTemplateRowsCache = [];
+let phase1PostTemplateHeadersCache = [];
+let phase1PostWorkbookPlan = null;
+
+function phase1TemplateNormalizeKey(value) {
+  return String(value || '')
+    .normalize('NFD')
+    .replace(/[\\u0300-\\u036f]/g, '')
+    .replace(/đ/g, 'd')
+    .replace(/Đ/g, 'D')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '_')
+    .replace(/^_+|_+$/g, '');
+}
+
+function phase1TemplateKeys(template) {
+  return Array.from(new Set(
+    Array.from(String(template || '').matchAll(/\\{\\{\\s*([^{}]+?)\\s*\\}\\}/g))
+      .map((match) => String(match[1] || '').trim())
+      .filter(Boolean)
+  ));
+}
+
+function phase1TemplateLookup(row, key) {
+  if (!row || typeof row !== 'object') return undefined;
+  if (Object.prototype.hasOwnProperty.call(row, key)) return row[key];
+  const normalized = phase1TemplateNormalizeKey(key);
+  return Object.entries(row).find(([rowKey]) => phase1TemplateNormalizeKey(rowKey) === normalized)?.[1];
+}
+
+function phase1TemplateRender(template, variables) {
+  return String(template || '').replace(/\\{\\{\\s*([^{}]+?)\\s*\\}\\}/g, function(_match, rawKey) {
+    const value = phase1TemplateLookup(variables, String(rawKey || '').trim());
+    return value === undefined || value === null ? '' : String(value);
+  });
+}
+
+function phase1TemplateUnresolved(template, variables) {
+  return phase1TemplateKeys(template).filter((key) => phase1TemplateLookup(variables, key) === undefined);
+}
+
+function phase1ParseDelimitedTemplateRows(text) {
+  const raw = String(text || '').replace(/^\\uFEFF/, '');
+  const firstLine = raw.split(/\\r?\\n/).find((line) => line.trim()) || '';
+  const delimiter = ((firstLine.match(/\\t/g) || []).length > (firstLine.match(/,/g) || []).length) ? '\\t' : ',';
+  const table = [];
+  let row = [];
+  let cell = '';
+  let inQuotes = false;
+  for (let i = 0; i < raw.length; i++) {
+    const ch = raw[i];
+    const next = raw[i + 1];
+    if (ch === '"') {
+      if (inQuotes && next === '"') {
+        cell += '"';
+        i++;
+      } else {
+        inQuotes = !inQuotes;
+      }
+      continue;
+    }
+    if (!inQuotes && ch === delimiter) {
+      row.push(cell);
+      cell = '';
+      continue;
+    }
+    if (!inQuotes && (ch === '\\n' || ch === '\\r')) {
+      if (ch === '\\r' && next === '\\n') i++;
+      row.push(cell);
+      if (row.some((value) => String(value || '').trim())) table.push(row);
+      row = [];
+      cell = '';
+      continue;
+    }
+    cell += ch;
+  }
+  row.push(cell);
+  if (row.some((value) => String(value || '').trim())) table.push(row);
+  const headerIndex = table.slice(0, Math.min(table.length, 10)).reduce((bestIndex, currentRow, currentIndex, rows) => {
+    const currentCount = currentRow.filter((value) => String(value || '').trim()).length;
+    const bestCount = (rows[bestIndex] || []).filter((value) => String(value || '').trim()).length;
+    return currentCount > bestCount ? currentIndex : bestIndex;
+  }, 0);
+  const headers = (table[headerIndex] || []).map((value, index) => String(value || '').trim() || ('column_' + (index + 1)));
+  const rows = table.slice(headerIndex + 1).map((values) => {
+    const record = {};
+    headers.forEach((header, index) => { record[header] = String(values[index] || '').trim(); });
+    return record;
+  }).filter((record) => Object.values(record).some((value) => String(value || '').trim()));
+  return { headers, rows };
+}
+
+function phase1ReadTemplateRowsText(rawText) {
+  const raw = String(rawText || '');
+  if (!raw.trim()) return { headers: [], rows: [] };
+  const trimmed = raw.trim();
+  try {
+    if (trimmed.startsWith('[') || trimmed.startsWith('{')) {
+      const parsed = JSON.parse(trimmed);
+      const rows = Array.isArray(parsed) ? parsed : Array.isArray(parsed.rows) ? parsed.rows : [];
+      const cleanRows = rows.filter((row) => row && typeof row === 'object' && !Array.isArray(row));
+      const headers = Array.isArray(parsed.headers) ? parsed.headers : Array.from(cleanRows.reduce((set, row) => {
+        Object.keys(row).forEach((key) => set.add(key));
+        return set;
+      }, new Set()));
+      return { headers, rows: cleanRows };
+    }
+    return phase1ParseDelimitedTemplateRows(trimmed);
+  } catch (e) {
+    return { headers: [], rows: [], error: e.message };
+  }
+}
+
+function phase1TemplateRowsToTsv(headers, rows) {
+  const columns = Array.isArray(headers) && headers.length
+    ? headers
+    : Array.from(rows.reduce((set, row) => {
+        Object.keys(row || {}).forEach((key) => set.add(key));
+        return set;
+      }, new Set()));
+  const esc = (value) => String(value === undefined || value === null ? '' : value).replace(/\\t/g, ' ').replace(/\\r?\\n/g, ' ');
+  return [columns.join('\\t')].concat(rows.map((row) => columns.map((column) => esc(row[column])).join('\\t'))).join('\\n');
+}
+
+function phase1ReadPostTemplateRows() {
+  return phase1ReadTemplateRowsText(document.getElementById('phase1PostTemplateRows')?.value || '');
+}
+
+function phase1SetPostTemplateRows(headers, rows, source) {
+  phase1PostTemplateHeadersCache = Array.isArray(headers) ? headers : [];
+  phase1PostTemplateRowsCache = Array.isArray(rows) ? rows : [];
+  const textarea = document.getElementById('phase1PostTemplateRows');
+  if (textarea && phase1PostTemplateRowsCache.length) {
+    textarea.value = phase1TemplateRowsToTsv(phase1PostTemplateHeadersCache, phase1PostTemplateRowsCache);
+  }
+  const meta = document.getElementById('phase1PostTemplateMeta');
+  if (meta) {
+    meta.textContent = phase1PostTemplateRowsCache.length
+      ? 'Đã nạp ' + phase1Num(phase1PostTemplateRowsCache.length) + ' dòng placeholder' + (source ? (' từ ' + source) : '') + '.'
+      : 'Chưa nạp dữ liệu placeholder.';
+  }
+  renderPhase1PostTemplateTokens();
+}
+
+function handlePhase1PostTemplateRowsInput() {
+  const parsed = phase1ReadPostTemplateRows();
+  phase1PostTemplateHeadersCache = parsed.headers || [];
+  phase1PostTemplateRowsCache = parsed.rows || [];
+  const meta = document.getElementById('phase1PostTemplateMeta');
+  if (meta) {
+    meta.textContent = parsed.error
+      ? ('Dữ liệu placeholder lỗi: ' + parsed.error)
+      : phase1PostTemplateRowsCache.length
+        ? 'Đang dùng ' + phase1Num(phase1PostTemplateRowsCache.length) + ' dòng placeholder đã paste.'
+        : 'Chưa nạp dữ liệu placeholder.';
+  }
+  renderPhase1PostTemplateTokens();
+}
+
+function renderPhase1PostTemplateTokens() {
+  const el = document.getElementById('phase1PostTemplateTokens');
+  if (!el) return;
+  const keys = phase1TemplateKeys(document.getElementById('phase1PostMessage')?.value || '');
+  const headers = phase1PostTemplateHeadersCache.length ? phase1PostTemplateHeadersCache : phase1ReadPostTemplateRows().headers;
+  const tokens = Array.from(new Set(keys.concat((headers || []).slice(0, 24))));
+  el.innerHTML = tokens.length
+    ? tokens.slice(0, 36).map((key) => '<span class="template-token">{{' + escHtml(key) + '}}</span>').join('')
+    : '<span class="text-xs text-gray-500">Chưa có placeholder trong nội dung.</span>';
+}
+
+async function loadPhase1PostTemplateSheet() {
+  const url = document.getElementById('phase1PostSheetUrl')?.value.trim() || '';
+  const limit = Number(document.getElementById('phase1PostTemplateRowLimit')?.value || 1000);
+  const preview = document.getElementById('phase1PostTemplatePreview');
+  if (!url) { alert('Nhập link Google Sheet hoặc CSV public.'); return; }
+  if (preview) preview.textContent = 'Đang nạp sheet...';
+  try {
+    const data = await phase1Post('/template-sheet/rows', { spreadsheet_url: url, limit });
+    phase1SetPostTemplateRows(data.headers || [], data.rows || [], data.source || 'sheet');
+    if (preview) preview.textContent = 'Đã nạp ' + phase1Num(data.returned_rows || 0) + '/' + phase1Num(data.total_rows || 0) + ' dòng.';
+  } catch (e) {
+    if (preview) preview.textContent = 'Nạp sheet lỗi: ' + e.message + '\\nNếu sheet chưa public, hãy copy vùng dữ liệu rồi paste CSV/TSV vào ô bên dưới.';
+  }
+}
+
+function phase1PostWorkbookGroups() {
+  return phase1PostWorkbookPlan && Array.isArray(phase1PostWorkbookPlan.groups) ? phase1PostWorkbookPlan.groups : [];
+}
+
+function phase1PostWorkbookScheduleTabs() {
+  return phase1PostWorkbookPlan && Array.isArray(phase1PostWorkbookPlan.schedule_tabs) ? phase1PostWorkbookPlan.schedule_tabs : [];
+}
+
+function phase1PostWorkbookGroupById(id) {
+  return phase1PostWorkbookGroups().find((group) => String(group.workbook_group_id || '') === String(id || '')) || null;
+}
+
+function phase1PostWorkbookSelectedGroup() {
+  const selectedId = document.getElementById('phase1PostWorkbookGroup')?.value || '';
+  return phase1PostWorkbookGroupById(selectedId) || phase1PostWorkbookGroups()[0] || null;
+}
+
+function phase1PostWorkbookGroupLabel(group) {
+  const status = Array.isArray(group.matched_app_groups) && group.matched_app_groups.length ? 'OK' : 'chưa map ID';
+  return '[' + status + '] ' + (group.group_name || group.workbook_group_id || 'Nhóm') +
+    (group.schedule_tab ? (' · ' + group.schedule_tab) : '');
+}
+
+function phase1PostWorkbookScheduleRowsForGroup(group) {
+  if (!group) return [];
+  const tabs = phase1PostWorkbookScheduleTabs();
+  const tabName = String(group.schedule_tab || '');
+  const tab = tabs.find((item) => item.title === tabName || item.key === tabName);
+  return tab && Array.isArray(tab.rows) ? tab.rows : [];
+}
+
+function phase1PostWorkbookScheduleValue(row) {
+  return String(row?.schedule_tab || row?.schedule_key || '') + '::' + String(row?.schedule_row_index || '');
+}
+
+function phase1PostWorkbookScheduleLabel(row, index) {
+  const day = phase1TemplateLookup(row, 'Ngày') || phase1TemplateLookup(row, 'Ngay');
+  const week = phase1TemplateLookup(row, 'Tuần') || phase1TemplateLookup(row, 'Tuan');
+  const time = phase1TemplateLookup(row, 'Khung giờ') || phase1TemplateLookup(row, 'Khung gio');
+  const templateId = phase1TemplateLookup(row, 'template_id') || phase1TemplateLookup(row, 'Template ID');
+  const topic = phase1TemplateLookup(row, 'Chủ đề cụ thể') || phase1TemplateLookup(row, 'Chu de cu the');
+  const parts = [day, week, time, templateId, topic].filter(Boolean);
+  return parts.length ? parts.join(' · ') : ('Dòng lịch ' + (index + 1));
+}
+
+function phase1PostWorkbookSelectedSchedule() {
+  const group = phase1PostWorkbookSelectedGroup();
+  const rows = phase1PostWorkbookScheduleRowsForGroup(group);
+  const selectedValue = document.getElementById('phase1PostWorkbookSchedule')?.value || '';
+  return rows.find((row) => phase1PostWorkbookScheduleValue(row) === selectedValue) || rows[0] || null;
+}
+
+function renderPhase1PostWorkbookMeta() {
+  const el = document.getElementById('phase1PostWorkbookMeta');
+  if (!el) return;
+  if (!phase1PostWorkbookPlan) {
+    el.textContent = 'Chưa nạp workbook.';
+    return;
+  }
+  const stats = phase1PostWorkbookPlan.stats || {};
+  const group = phase1PostWorkbookSelectedGroup();
+  const matched = Array.isArray(group?.matched_app_groups) ? group.matched_app_groups : [];
+  const lines = [
+    'Đã nạp ' + phase1Num(stats.group_count || 0) + ' nhóm, ' +
+      phase1Num(stats.schedule_row_count || 0) + ' dòng lịch, ' +
+      phase1Num(stats.template_count || 0) + ' template. Gửi được ngay: ' +
+      phase1Num(stats.executable_group_count || 0) + ' nhóm đã map ID app.',
+  ];
+  if (group) {
+    lines.push(
+      'Đang chọn: ' + escHtml(group.group_name || group.workbook_group_id || 'Nhóm') +
+      ' · ' + escHtml(group.schedule_tab || 'chưa có tab lịch') +
+      ' · ' + escHtml(group.frequency || 'chưa có tần suất'),
+    );
+    lines.push(matched.length
+      ? '<span class="post-workbook-match">Có group app: ' + matched.map((item) => escHtml(item.source_group_id || item.source_group_name || '')).join(', ') + '</span>'
+      : '<span class="post-workbook-unmatched">Chưa thấy group ID trong app; chỉ preview, chưa queue gửi được cho nhóm này.</span>');
+  }
+  const warnings = Array.isArray(phase1PostWorkbookPlan.warnings) ? phase1PostWorkbookPlan.warnings : [];
+  warnings.slice(0, 3).forEach((warning) => {
+    lines.push('<span class="post-workbook-warning">' + escHtml(warning) + '</span>');
+  });
+  el.innerHTML = lines.join('<br>');
+}
+
+function renderPhase1PostWorkbookSchedules() {
+  const group = phase1PostWorkbookSelectedGroup();
+  const rows = phase1PostWorkbookScheduleRowsForGroup(group);
+  const select = document.getElementById('phase1PostWorkbookSchedule');
+  if (select) {
+    const current = select.value;
+    select.innerHTML = rows.length
+      ? rows.slice(0, 1000).map((row, index) => {
+          const value = phase1PostWorkbookScheduleValue(row);
+          return '<option value="' + escHtml(value) + '">' + escHtml(phase1PostWorkbookScheduleLabel(row, index)) + '</option>';
+        }).join('')
+      : '<option value="">Chưa có dòng lịch cho nhóm này</option>';
+    if (current && Array.from(select.options).some((option) => option.value === current)) select.value = current;
+  }
+  renderPhase1PostWorkbookMeta();
+}
+
+function renderPhase1PostWorkbookControls() {
+  const groups = phase1PostWorkbookGroups();
+  const select = document.getElementById('phase1PostWorkbookGroup');
+  if (select) {
+    const current = select.value;
+    select.innerHTML = groups.length
+      ? groups.map((group) =>
+          '<option value="' + escHtml(group.workbook_group_id || '') + '">' +
+          escHtml(phase1PostWorkbookGroupLabel(group)) +
+          '</option>'
+        ).join('')
+      : '<option value="">Chưa có nhóm trong workbook</option>';
+    if (current && Array.from(select.options).some((option) => option.value === current)) select.value = current;
+  }
+  renderPhase1PostWorkbookSchedules();
+}
+
+async function loadPhase1PostWorkbook() {
+  const workbookUrl = document.getElementById('phase1PostWorkbookUrl')?.value.trim() || document.getElementById('phase1PostSheetUrl')?.value.trim() || '';
+  const meta = document.getElementById('phase1PostWorkbookMeta');
+  const preview = document.getElementById('phase1PostTemplatePreview');
+  if (!workbookUrl) { alert('Nhập link workbook Google Sheet.'); return; }
+  if (meta) meta.textContent = 'Đang nạp workbook và các tab Lich_*...';
+  if (preview) preview.textContent = 'Đang nạp workbook...';
+  try {
+    const data = await phase1Post('/template-workbook/plan', {
+      spreadsheet_url: workbookUrl,
+      limit_groups: Number(document.getElementById('phase1PostTemplateRowLimit')?.value || 1000),
+      limit_schedule_rows: 1200,
+    });
+    phase1PostWorkbookPlan = data;
+    const sheetInput = document.getElementById('phase1PostSheetUrl');
+    if (sheetInput && !sheetInput.value.trim()) sheetInput.value = workbookUrl;
+    renderPhase1PostWorkbookControls();
+    if (preview) preview.textContent = 'Đã nạp workbook. Chọn nhóm và dòng lịch rồi bấm Preview hoặc Áp template.';
+  } catch (e) {
+    phase1PostWorkbookPlan = null;
+    if (meta) meta.textContent = 'Nạp workbook lỗi: ' + e.message;
+    if (preview) preview.textContent = 'Nạp workbook lỗi: ' + e.message + '\\nWorkbook cần public CSV export hoặc phải paste dữ liệu thủ công.';
+  }
+}
+
+function phase1PostWorkbookVariables(group, schedule) {
+  const appMatch = Array.isArray(group?.matched_app_groups) ? group.matched_app_groups[0] : null;
+  const variables = {
+    ...(group?.variables || {}),
+    ...(group?.overview || {}),
+    ...(group?.detailed_plan || {}),
+    ...(schedule || {}),
+    workbook_group_id: group?.workbook_group_id || '',
+    workbook_group_name: group?.group_name || '',
+    group_name: group?.group_name || '',
+    source_group_name: group?.group_name || '',
+    group_link: group?.group_link || '',
+    source_link: group?.group_link || '',
+    group_type: group?.fixed_group_name || '',
+    fixed_group_name: group?.fixed_group_name || '',
+    branch: group?.branch || '',
+    schedule_tab: group?.schedule_tab || schedule?.schedule_tab || '',
+    form_message: schedule?.form_message || '',
+    poster_prompt: schedule?.poster_prompt || '',
+    'Nhóm Zalo final': group?.group_name || '',
+    'TÊN NHÓM ZALO final': group?.group_name || '',
+    'LINK NHÓM ZALO': group?.group_link || '',
+    'Tab lịch chi tiết': group?.schedule_tab || schedule?.schedule_tab || '',
+    'Form mẫu tin nhắn': schedule?.form_message || '',
+    'Prompt generate ảnh poster': schedule?.poster_prompt || '',
+  };
+  if (appMatch?.source_group_id) {
+    variables.group_id = appMatch.source_group_id;
+    variables.source_group_id = appMatch.source_group_id;
+    variables.app_source_group_id = appMatch.source_group_id;
+    variables.app_source_group_name = appMatch.source_group_name || '';
+    variables.app_source_link = appMatch.source_link || '';
+  }
+  return variables;
+}
+
+function phase1PostWorkbookFindGroupForAppGroup(groupId) {
+  const appGroup = phase1PostGroups().find((item) => item.source_group_id === groupId) || {};
+  const appName = phase1TemplateNormalizeKey(appGroup.source_group_name || groupId);
+  const appLink = String(appGroup.source_link || '').trim().toLowerCase();
+  return phase1PostWorkbookGroups().find((group) => {
+    const matches = Array.isArray(group.matched_app_groups) ? group.matched_app_groups : [];
+    if (matches.some((match) => match.source_group_id === groupId)) return true;
+    const groupLink = String(group.group_link || '').trim().toLowerCase();
+    if (appLink && groupLink && appLink === groupLink) return true;
+    return appName && phase1TemplateNormalizeKey(group.group_name || '') === appName;
+  }) || null;
+}
+
+function phase1PostWorkbookVariablesForAppGroup(groupId) {
+  if (!phase1PostWorkbookPlan) return {};
+  const group = phase1PostWorkbookFindGroupForAppGroup(groupId);
+  if (!group) return {};
+  const schedule = phase1PostWorkbookSelectedSchedule();
+  return phase1PostWorkbookVariables(group, schedule);
+}
+
+function selectPhase1PostWorkbookMatchedGroups(silent) {
+  const group = phase1PostWorkbookSelectedGroup();
+  const matches = Array.isArray(group?.matched_app_groups) ? group.matched_app_groups : [];
+  const ids = matches.map((item) => item.source_group_id).filter(Boolean);
+  if (!ids.length) {
+    if (!silent) alert('Nhóm workbook này chưa match với group ID trong app. Hãy thêm/map nhóm ở QL nhóm nguồn trước.');
+    renderPhase1PostWorkbookMeta();
+    return;
+  }
+  ids.forEach((id) => phase1PostSelected.add(id));
+  renderPhase1PostGroupPicker();
+  if (!silent) setPhase1Status('Đã chọn ' + phase1Num(ids.length) + ' group app đã map từ workbook.', 'text-emerald-400');
+  renderPhase1PostWorkbookMeta();
+}
+
+function applyPhase1PostWorkbookTemplate() {
+  const group = phase1PostWorkbookSelectedGroup();
+  const schedule = phase1PostWorkbookSelectedSchedule();
+  if (!group) { alert('Nạp workbook và chọn nhóm trước.'); return; }
+  if (!schedule) { alert('Nhóm này chưa có dòng lịch/template.'); return; }
+  const message = String(schedule.form_message || schedule.template_catalog_message || '').trim();
+  if (!message) { alert('Dòng lịch này chưa có Form mẫu tin nhắn.'); return; }
+  const messageInput = document.getElementById('phase1PostMessage');
+  if (messageInput) messageInput.value = message;
+  const variables = phase1PostWorkbookVariables(group, schedule);
+  phase1SetPostTemplateRows(Object.keys(variables), [variables], 'workbook');
+  selectPhase1PostWorkbookMatchedGroups(true);
+  previewPhase1PostWorkbook();
+  renderPhase1PostTemplateTokens();
+}
+
+function previewPhase1PostWorkbook() {
+  const preview = document.getElementById('phase1PostTemplatePreview');
+  const group = phase1PostWorkbookSelectedGroup();
+  const schedule = phase1PostWorkbookSelectedSchedule();
+  if (!preview) return;
+  if (!phase1PostWorkbookPlan || !group) {
+    preview.textContent = 'Chưa nạp workbook.';
+    return;
+  }
+  const message = String(schedule?.form_message || schedule?.template_catalog_message || document.getElementById('phase1PostMessage')?.value || '').trim();
+  const variables = phase1PostWorkbookVariables(group, schedule || {});
+  const unresolved = phase1TemplateUnresolved(message, variables);
+  const matched = Array.isArray(group.matched_app_groups) ? group.matched_app_groups : [];
+  preview.textContent = [
+    'Workbook preview: ' + (group.group_name || group.workbook_group_id || 'Nhóm'),
+    'Tab lịch: ' + (group.schedule_tab || schedule?.schedule_tab || 'chưa có') +
+      (schedule ? (' · ' + phase1PostWorkbookScheduleLabel(schedule, Number(schedule.schedule_row_index || 1) - 1)) : ''),
+    matched.length
+      ? ('Có thể gửi qua group app: ' + matched.map((item) => item.source_group_id || item.source_group_name).join(', '))
+      : 'Chưa có group ID trong app: chỉ preview, chưa queue gửi thật.',
+    unresolved.length ? ('Chưa có dữ liệu: ' + unresolved.map((key) => '{{' + key + '}}').join(' ')) : 'Placeholder {{}}: OK',
+    '',
+    message ? phase1TemplateRender(message, variables) : 'Dòng lịch chưa có nội dung tin nhắn.',
+    variables.poster_prompt ? ('\\nPrompt poster:\\n' + variables.poster_prompt) : '',
+  ].filter((line) => line !== '').join('\\n');
+  renderPhase1PostWorkbookMeta();
+}
+
+function phase1PostTemplateGroupBase(groupId) {
+  const group = phase1PostGroups().find((item) => item.source_group_id === groupId) || {};
+  return {
+    group_id: groupId,
+    source_group_id: groupId,
+    group_name: group.source_group_name || groupId,
+    source_group_name: group.source_group_name || '',
+    source_link: group.source_link || '',
+    source_account: phase1SourceGroupOwner(group) || '',
+    owner_account: phase1SourceGroupOwner(group) || '',
+    canonical_cluster: group.canonical_cluster || '',
+    classification: group.classification || '',
+    priority: group.priority || '',
+    recommended_target_group: group.recommended_target_group || '',
+    matched_target_group_id: group.matched_target_group_id || '',
+    member_count: group.member_count ?? '',
+    conversion_score: group.conversion_score ?? '',
+    access_status: group.access_status || '',
+    status: group.status || '',
+  };
+}
+
+function phase1PostTemplateFindRow(groupId, rows, matchColumn) {
+  const group = phase1PostGroups().find((item) => item.source_group_id === groupId) || {};
+  const groupNames = [group.source_group_name, groupId].map(phase1TemplateNormalizeKey).filter(Boolean);
+  const idKeys = ['group_id','groupId','source_group_id','sourceGroupId','target_group_id','targetGroupId','id'];
+  const nameKeys = [matchColumn, 'Nhóm Zalo final', 'Nhom Zalo final', 'source_group_name', 'target_group_name', 'group_name', 'name', 'Tên nhóm'].filter(Boolean);
+  return rows.find((row) => {
+    const idMatch = idKeys.some((key) => String(phase1TemplateLookup(row, key) || '').trim() === groupId);
+    if (idMatch) return true;
+    return nameKeys.some((key) => {
+      const value = phase1TemplateLookup(row, key);
+      return value && groupNames.includes(phase1TemplateNormalizeKey(value));
+    });
+  });
+}
+
+function phase1PostTemplateVariablesForGroup(groupId, parsed) {
+  const rows = parsed?.rows || phase1PostTemplateRowsCache || [];
+  const matchColumn = document.getElementById('phase1PostTemplateMatchColumn')?.value.trim() || 'Nhóm Zalo final';
+  return {
+    ...phase1PostTemplateGroupBase(groupId),
+    ...phase1PostWorkbookVariablesForAppGroup(groupId),
+    ...(phase1PostTemplateFindRow(groupId, rows, matchColumn) || {}),
+  };
+}
+
+function previewPhase1PostTemplate() {
+  handlePhase1PostTemplateRowsInput();
+  const message = (document.getElementById('phase1PostMessage')?.value || '').trim();
+  const preview = document.getElementById('phase1PostTemplatePreview');
+  if (!message) { alert('Nhập nội dung bài đăng trước.'); return; }
+  const selected = Array.from(phase1PostSelected);
+  const groupIds = selected.length ? selected : phase1PostFilteredGroups().slice(0, 3).map((group) => group.source_group_id).filter(Boolean);
+  if (!groupIds.length) { alert('Chọn nhóm hoặc lọc được ít nhất một nhóm để preview.'); return; }
+  const parsed = phase1ReadPostTemplateRows();
+  const lines = groupIds.slice(0, 5).map((groupId, index) => {
+    const variables = phase1PostTemplateVariablesForGroup(groupId, parsed);
+    const unresolved = phase1TemplateUnresolved(message, variables);
+    return [
+      '#'+ (index + 1) + ' ' + (variables.source_group_name || groupId),
+      unresolved.length ? ('Chưa có dữ liệu: ' + unresolved.map((key) => '{{' + key + '}}').join(' ')) : 'OK',
+      phase1TemplateRender(message, variables),
+    ].join('\\n');
+  });
+  if (preview) preview.textContent = lines.join('\\n\\n---\\n\\n');
+}
+
+function phase1PostGroups() {
+  return Array.isArray(phase1Data.inviteSourceGroups) ? phase1Data.inviteSourceGroups : [];
+}
+
+function phase1PostFilteredGroups() {
+  const search = (document.getElementById('phase1PostGroupSearch')?.value || '').trim().toLowerCase();
+  let groups = phase1PostGroups();
+  if (search) {
+    groups = groups.filter((g) => [g.source_group_id, g.source_group_name, g.canonical_cluster, g.source_account]
+      .map((v) => String(v || '').toLowerCase()).join(' ').includes(search));
+  }
+  return groups;
+}
+
+async function refreshPhase1PostComposer() {
+  try {
+    if (!phase1PostGroups().length) {
+      const sources = await phase1Request('/invite-source-groups');
+      phase1Data.inviteSourceGroups = Array.isArray(sources) ? sources : [];
+    }
+  } catch (e) {
+    setPhase1Status('Tải nhóm cho đăng bài lỗi: ' + e.message, 'text-red-400');
+  }
+  const sel = document.getElementById('phase1PostAccount');
+  if (sel) {
+    const cur = sel.value;
+    sel.innerHTML = '<option value="">-- Chọn tài khoản đăng --</option>' + accountsCache.map((a) =>
+      '<option value="' + escHtml(a.accountId) + '"' + (a.accountId === cur ? ' selected' : '') + '>' + escHtml(getAccountOptionLabel(a)) + '</option>').join('');
+  }
+  renderPhase1PostGroupPicker();
+}
+
+function renderPhase1PostGroupPicker() {
+  const el = document.getElementById('phase1PostGroupPicker');
+  if (!el) return;
+  const groups = phase1PostFilteredGroups();
+  if (!groups.length) {
+    el.innerHTML = '<div class="post-empty">Chưa có nhóm phù hợp. Khai báo nhóm ở tab “QL nhóm nguồn” trước.</div>';
+    updatePhase1PostGroupCount();
+    return;
+  }
+  el.innerHTML = groups.slice(0, 500).map((g) => {
+    const id = g.source_group_id || '';
+    const owner = phase1SourceGroupOwner(g);
+    const isSel = phase1PostSelected.has(id);
+    return '<label class="post-group-item' + (isSel ? ' is-selected' : '') + '">' +
+      '<input type="checkbox" ' + (isSel ? 'checked' : '') + ' onchange="togglePhase1PostGroup(&quot;' + escHtml(id) + '&quot;, this.checked)" />' +
+      '<span class="post-group-item__body"><span class="post-group-item__name">' + escHtml(g.source_group_name || id || 'Nhóm') + '</span>' +
+      '<span class="post-group-item__meta">' + phase1AccountTag(owner) + '<span class="mono">' + escHtml(id) + '</span></span></span>' +
+    '</label>';
+  }).join('');
+  updatePhase1PostGroupCount();
+}
+
+function togglePhase1PostGroup(id, checked) {
+  if (checked) phase1PostSelected.add(id); else phase1PostSelected.delete(id);
+  renderPhase1PostGroupPicker();
+}
+
+function selectAllPhase1PostGroups(select) {
+  if (select) phase1PostFilteredGroups().forEach((g) => { if (g.source_group_id) phase1PostSelected.add(g.source_group_id); });
+  else phase1PostSelected.clear();
+  renderPhase1PostGroupPicker();
+}
+
+function updatePhase1PostGroupCount() {
+  const el = document.getElementById('phase1PostGroupCount');
+  if (el) el.textContent = phase1Num(phase1PostSelected.size) + ' nhóm được chọn';
+  // Gợi ý tài khoản: nếu mọi nhóm đã chọn cùng một người phụ trách thì auto chọn.
+  const sel = document.getElementById('phase1PostAccount');
+  if (sel && !sel.value && phase1PostSelected.size) {
+    const owners = new Set();
+    phase1PostGroups().forEach((g) => { if (phase1PostSelected.has(g.source_group_id)) owners.add(phase1SourceGroupOwner(g)); });
+    owners.delete('');
+    if (owners.size === 1) {
+      const owner = Array.from(owners)[0];
+      if (Array.from(sel.options).some((o) => o.value === owner)) sel.value = owner;
+    }
+  }
+}
+
+async function enqueuePhase1GroupPost(holdForApproval) {
+  const accountId = document.getElementById('phase1PostAccount')?.value || '';
+  const message = (document.getElementById('phase1PostMessage')?.value || '').trim();
+  const attachments = phase1ParseLines(document.getElementById('phase1PostAttachments')?.value || '');
+  const campaignId = (document.getElementById('phase1PostCampaignId')?.value || '').trim() || undefined;
+  const groupIds = Array.from(phase1PostSelected);
+  const resultEl = document.getElementById('phase1PostResult');
+  if (!accountId) { alert('Chọn tài khoản đăng.'); return; }
+  if (!groupIds.length) { alert('Chọn ít nhất một nhóm đích.'); return; }
+  if (!message && !attachments.length) { alert('Nhập nội dung hoặc đính kèm ít nhất 1 ảnh.'); return; }
+  handlePhase1PostTemplateRowsInput();
+  const parsedTemplateRows = phase1ReadPostTemplateRows();
+  const unresolvedByGroup = message
+    ? groupIds.map((groupId) => {
+        const variables = phase1PostTemplateVariablesForGroup(groupId, parsedTemplateRows);
+        return {
+          groupId,
+          label: variables.source_group_name || groupId,
+          unresolved: phase1TemplateUnresolved(message, variables),
+        };
+      }).filter((item) => item.unresolved.length)
+    : [];
+  if (unresolvedByGroup.length) {
+    const detail = unresolvedByGroup.slice(0, 4).map((item) =>
+      item.label + ': ' + item.unresolved.map((key) => '{{' + key + '}}').join(' ')
+    ).join('\\n');
+    alert('Còn placeholder chưa có dữ liệu, chưa gửi.\\n' + detail);
+    const preview = document.getElementById('phase1PostTemplatePreview');
+    if (preview) preview.textContent = 'Còn placeholder chưa có dữ liệu:\\n' + detail;
+    return;
+  }
+  const acctLabel = getAccountById(accountId) ? getAccountPrimaryLabel(getAccountById(accountId)) : accountId;
+  const verb = holdForApproval ? 'tạo hàng đợi đăng bài (chờ duyệt) vào' : 'ĐĂNG NGAY vào';
+  if (!confirm('Xác nhận ' + verb + ' ' + groupIds.length + ' nhóm bằng tài khoản "' + acctLabel + '"?')) return;
+  if (resultEl) { resultEl.className = 'text-xs text-cyan-400'; resultEl.textContent = 'Đang xử lý 0/' + groupIds.length + '...'; }
+  let created = 0, posted = 0, conflict = 0, failed = 0;
+  const errors = [];
+  for (let i = 0; i < groupIds.length; i++) {
+    const groupId = groupIds[i];
+    try {
+      const templateVariables = phase1PostTemplateVariablesForGroup(groupId, parsedTemplateRows);
+      const action = await phase1Post('/action-queue', {
+        type: 'post_group', account_id: accountId, target_type: 'group', target_id: groupId,
+        campaign_id: campaignId,
+        payload: {
+          message,
+          attachments,
+          template_variables: templateVariables,
+          template_match_column: document.getElementById('phase1PostTemplateMatchColumn')?.value.trim() || 'Nhóm Zalo final',
+        },
+      });
+      created++;
+      const actionId = action?.action_id;
+      if (!holdForApproval && actionId) {
+        await phase1Post('/action-queue/' + encodeURIComponent(actionId) + '/approve', {});
+        await phase1Post('/action-queue/run-next', { action_id: actionId });
+        posted++;
+      }
+    } catch (e) {
+      const msg = String(e.message || '');
+      if (/trùng|conflict|duplicate|đã (gửi|đăng|mời)/i.test(msg)) conflict++;
+      else { failed++; if (errors.length < 4) errors.push(groupId + ': ' + msg); }
+    }
+    if (resultEl) resultEl.textContent = 'Đang xử lý ' + (i + 1) + '/' + groupIds.length + '...';
+  }
+  const summary = holdForApproval
+    ? ('Đã tạo ' + created + ' job đăng bài (chờ duyệt). Bỏ qua trùng: ' + conflict + '. Lỗi: ' + failed + '.')
+    : ('Đã đăng ' + posted + '/' + groupIds.length + ' nhóm. Bỏ qua trùng: ' + conflict + '. Lỗi: ' + failed + '.');
+  if (resultEl) {
+    resultEl.className = 'text-xs ' + (failed ? 'text-amber-400' : 'text-emerald-400');
+    resultEl.textContent = summary + (errors.length ? (' | ' + errors.join(' · ')) : '');
+  }
+  setPhase1Status(summary, failed ? 'text-amber-400' : 'text-emerald-400');
+}
+
 async function refreshPhase1Queue() {
   try {
     phase1Data.queue = await phase1Request('/action-queue');
@@ -9661,6 +11840,7 @@ async function refreshPhase1Queue() {
 }
 
 function renderPhase1Queue() {
+  renderPhase1QueueKpis();
   const tbody = document.getElementById('phase1QueueTbody');
   if (!tbody) return;
   const statusFilter = document.getElementById('phase1QueueStatusFilter')?.value || 'all';
@@ -9718,11 +11898,66 @@ function renderPhase1Queue() {
       '<td class="text-gray-500 whitespace-nowrap">' + escHtml(formatDateTime(action.updated_at)) + '</td>' +
       '<td class="space-x-2 whitespace-nowrap">' +
         (action.status === 'queued' ? '<button onclick="approvePhase1Action(&quot;' + escHtml(action.action_id) + '&quot;)" class="phase1-btn secondary">Duyệt</button>' : '') +
-        '<button onclick="runPhase1Action(&quot;' + escHtml(action.action_id) + '&quot;)" class="phase1-btn secondary">Chạy</button>' +
+        '<button onclick="runPhase1Action(&quot;' + escHtml(action.action_id) + '&quot;)" class="phase1-btn secondary">' + (action.status === 'failed' || action.status === 'blocked' ? 'Chạy lại' : 'Chạy') + '</button>' +
         '<button onclick="openPhase1Drawer(&quot;JSON thao tác&quot;, &quot;' + escHtml(action.action_id) + '&quot;, phase1FindAction(&quot;' + escHtml(action.action_id) + '&quot;))" class="phase1-btn secondary">JSON</button>' +
       '</td>' +
     '</tr>';
   }).join('');
+}
+
+// Job-monitor KPI strip: gom trạng thái queue thành 4 nhóm dễ đọc.
+function renderPhase1QueueKpis() {
+  const el = document.getElementById('phase1QueueKpiStrip');
+  if (!el) return;
+  const rows = Array.isArray(phase1Data.queue) ? phase1Data.queue : [];
+  const counts = {};
+  rows.forEach((action) => { const s = action.status || 'queued'; counts[s] = (counts[s] || 0) + 1; });
+  const pending = (counts.queued || 0) + (counts.approved || 0);
+  const running = counts.running || 0;
+  const done = (counts.success || 0) + (counts.sent || 0);
+  const failed = (counts.failed || 0) + (counts.blocked || 0);
+  const activeFilter = document.getElementById('phase1QueueStatusFilter')?.value || 'all';
+  const tiles = [
+    { tone: 'idle', label: 'Đang chờ', value: pending, meta: phase1Num(counts.queued || 0) + ' chờ + ' + phase1Num(counts.approved || 0) + ' đã duyệt', filter: 'queued' },
+    { tone: 'running', label: 'Đang chạy', value: running, meta: 'Đang gửi lần lượt', filter: 'running', pulse: running > 0 },
+    { tone: 'ok', label: 'Thành công', value: done, meta: 'Đã hoàn tất', filter: 'success' },
+    { tone: 'error', label: 'Lỗi / bị chặn', value: failed, meta: phase1Num(counts.failed || 0) + ' lỗi + ' + phase1Num(counts.blocked || 0) + ' chặn', filter: 'failed' },
+  ];
+  el.innerHTML = tiles.map((t) => {
+    const isActive = activeFilter === t.filter;
+    return '<button type="button" class="job-kpi job-kpi--' + t.tone + (isActive ? ' is-active' : '') +
+      '" onclick="filterPhase1QueueByStatus(&quot;' + t.filter + '&quot;)">' +
+      '<span class="job-kpi__label"><span class="zc-dot zc-dot--' + t.tone + (t.pulse ? '' : '') + '"></span>' + escHtml(t.label) + '</span>' +
+      '<span class="job-kpi__value' + (t.value ? '' : ' is-zero') + '">' + phase1Num(t.value) + '</span>' +
+      '<span class="job-kpi__meta">' + escHtml(t.meta) + '</span>' +
+    '</button>';
+  }).join('');
+}
+
+function filterPhase1QueueByStatus(status) {
+  const sel = document.getElementById('phase1QueueStatusFilter');
+  if (!sel) return;
+  // Bấm lại ô đang active để bỏ lọc.
+  sel.value = (sel.value === status) ? 'all' : status;
+  renderPhase1Queue();
+}
+
+// Auto-refresh job monitor (poll API GET sẵn có, không đổi logic).
+let phase1QueueAutoRefreshTimer = null;
+function togglePhase1QueueAutoRefresh() {
+  const checkbox = document.getElementById('phase1QueueAutoRefresh');
+  const dot = document.getElementById('phase1QueueAutoRefreshDot');
+  if (phase1QueueAutoRefreshTimer) { clearInterval(phase1QueueAutoRefreshTimer); phase1QueueAutoRefreshTimer = null; }
+  if (checkbox && checkbox.checked) {
+    if (dot) dot.className = 'zc-dot zc-dot--running';
+    phase1QueueAutoRefreshTimer = setInterval(() => {
+      const queueVisible = !document.getElementById('panel-phase1')?.classList.contains('hidden')
+        && !document.getElementById('phase1-view-queue')?.classList.contains('hidden');
+      if (queueVisible && !document.hidden) refreshPhase1Queue();
+    }, 5000);
+  } else if (dot) {
+    dot.className = 'zc-dot zc-dot--idle';
+  }
 }
 
 function setPhase1QueueCampaignFilter(campaignId) {

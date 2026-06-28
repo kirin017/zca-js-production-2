@@ -4,6 +4,71 @@ Current source of truth: use the latest dated section first. Older sections are 
 browser evidence has been moved to `docs/archive/frontend-qa-legacy/` so `docs/frontend-qa/` can hold only current QA
 artifacts.
 
+## Message Thread Identity Labels
+
+Date: 2026-06-28
+
+## Request Summary
+
+Fix the message inbox so chat boxes show Zalo names or group names instead of only numeric UID/thread IDs, covering both
+`/ui-next` and the legacy `/ui` console.
+
+## Implementation Summary
+
+-   Added a persisted message thread identity cache used by conversation summaries.
+-   Added `POST /messages/:accountId/thread-identities/resolve`, resolving DM names with `getUserInfo` and group names
+    with `getGroupInfo`, then saving the labels for future inbox loads.
+-   Updated `/ui-next` to show `Chưa rõ tên · UID ...` for unresolved numeric IDs and added `Cập nhật tên hội thoại`.
+-   Updated legacy `/ui` with the same unresolved UID fallback and a `Cập nhật tên hội thoại` action in the inbox header.
+-   Kept the resolve action metadata-only; browser QA confirmed it does not call message send endpoints.
+
+## Files Changed
+
+-   `server/src/store.ts`
+-   `server/src/routes/messages.ts`
+-   `server/src/ui.ts`
+-   `ui-next/src/features/messages/messageTypes.ts`
+-   `ui-next/src/features/messages/messagesApi.ts`
+-   `ui-next/src/features/messages/MessagesPage.tsx`
+-   `ui-next/src/features/messages/messagesApi.test.ts`
+-   `ui-next/src/features/messages/MessagesPage.test.tsx`
+-   `scripts/check-chat-inbox-store.ts`
+-   `scripts/check-chat-inbox-routes.ts`
+-   `scripts/check-legacy-ui-thread-identities.ts`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+-   `docs/frontend-qa/ui-next-thread-identity-desktop-1440.png`
+-   `docs/frontend-qa/ui-next-thread-identity-tablet-768.png`
+-   `docs/frontend-qa/ui-next-thread-identity-mobile-390.png`
+-   `docs/frontend-qa/legacy-ui-thread-identity-desktop-1440.png`
+-   `docs/frontend-qa/legacy-ui-thread-identity-tablet-768.png`
+-   `docs/frontend-qa/legacy-ui-thread-identity-mobile-390.png`
+
+## Validation Status
+
+-   `node --experimental-strip-types scripts\check-legacy-ui-thread-identities.ts` passed.
+-   `node --experimental-strip-types scripts\check-chat-inbox-store.ts` passed.
+-   `node --experimental-strip-types scripts\check-chat-inbox-routes.ts` passed.
+-   `npm run test -- MessagesPage.test.tsx messagesApi.test.ts` from `ui-next/` passed with 44 tests.
+-   `npm run build` from `ui-next/` passed. Vite reported the existing chunk-size warning.
+-   `bun run lint` passed.
+-   `bun run build` passed.
+
+## Browser QA Evidence
+
+-   Routes checked: `http://localhost:3324/ui-next` and `http://localhost:3324/ui`.
+-   Current local server: PID `14724`, `GET /`, `/ui`, `/ui-next`, and `/accounts` returned `200`.
+-   `/ui-next` mocked message APIs and verified unresolved UID display changed to `Khach Browser Resolve` after pressing
+    `Cập nhật tên hội thoại`.
+-   `/ui` mocked message APIs with real Tailwind CDN loading and verified unresolved UID display changed to
+    `Khach Legacy Resolve`; one resolve POST was made and no `/send` request was made.
+-   Viewports checked for both UI surfaces: desktop 1440x900, tablet 768x1024, mobile 390x844.
+-   Legacy `/ui` responsive metrics showed no horizontal overflow on all three checked viewports.
+
+## Known Limitations
+
+-   Resolving names requires an active logged-in account session. If Zalo hides a profile, the user is not reachable, or
+    group info is unavailable, the UI will keep showing `Chưa rõ tên · UID ...`.
+-   Browser QA used mocked Zalo API responses and did not send real messages or call live Zalo profile/group APIs.
 ## UI Next Post Copy Saved Content
 
 Date: 2026-06-26

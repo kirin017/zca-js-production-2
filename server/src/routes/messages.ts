@@ -22,9 +22,11 @@ import {
     loadRecentMessagesByTime,
     loadThreadLocalMsgIdMap,
     saveMessageSyncRun,
+    saveMessageThreadIdentities,
     saveMessageDraft,
     saveSyncedMessages,
     updateMessageThreadState,
+    type StoredMessageThreadIdentity,
     type StoredMessageConversationFilters,
     type StoredMessageDraftWarning,
     updateStoredMessage,
@@ -61,7 +63,36 @@ const RecentSyncBodySchema = z.object({
     threadIdLocalMsgId: z.record(z.union([z.string(), z.number()])).optional(),
     maxBatches: z.coerce.number().int().min(1).max(50).default(20),
     resetLocalMap: z.boolean().default(false),
+    background: z.boolean().default(false),
 });
+
+const ResolveThreadIdentityTargetSchema = z.object({
+    threadId: z.string().trim().min(1),
+    threadType: z.enum(["user", "group"]),
+});
+
+const ResolveThreadIdentitiesSchema = z.object({
+    threads: z.array(ResolveThreadIdentityTargetSchema).max(200).optional(),
+    limit: z.coerce.number().int().min(1).max(200).default(100),
+});
+
+type RecentSyncBody = z.infer<typeof RecentSyncBodySchema>;
+type ResolveThreadIdentityTarget = z.infer<typeof ResolveThreadIdentityTargetSchema>;
+type RecentSyncResult = {
+    run: StoredMessageSyncRun;
+    counts: StoredMessageSyncRun["recent_counts"];
+    more: number;
+    batches: number;
+    stats: ReturnType<typeof getMessageStats>;
+};
+type RecentSyncJob = {
+    accountId: string;
+    api: API;
+    body: RecentSyncBody;
+    run: StoredMessageSyncRun;
+    enqueuedAt: string;
+    startedAt?: string;
+};
 
 const UpdateMessageSchema = z.object({
     hidden: z.boolean().optional(),
@@ -344,6 +375,102 @@ function uniqueTargets(targets: SyncTarget[], maxThreads: number): SyncTarget[] 
     return result;
 }
 
+function uniqueIdentityTargets(targets: ResolveThreadIdentityTarget[]): ResolveThreadIdentityTarget[] {
+    const seen = new Set<string>();
+    const result: ResolveThreadIdentityTarget[] = [];
+    for (const target of targets) {
+        const key = `${target.threadType}:${target.threadId}`;
+        if (seen.has(key)) continue;
+        seen.add(key);
+        result.push(target);
+    }
+    return result;
+}
+
+function recordValue(value: unknown): Record<string, unknown> | undefined {
+    return value && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : undefined;
+}
+
+function cleanString(value: unknown): string | undefined {
+    if (value === undefined || value === null) return undefined;
+    const text = String(value).trim();
+    return text ? text : undefined;
+}
+
+function firstString(...values: unknown[]): string | undefined {
+    for (const value of values) {
+        const text = cleanString(value);
+        if (text) return text;
+    }
+    return undefined;
+}
+
+function userProfileFromResponse(response: unknown, userId: string): Record<string, unknown> | undefined {
+    const root = recordValue(response);
+    const changedProfiles = recordValue(root?.changed_profiles);
+    if (!changedProfiles) return undefined;
+
+    const direct = recordValue(changedProfiles[userId]) ?? recordValue(changedProfiles[`${userId}_0`]);
+    if (direct) return direct;
+
+    for (const [key, value] of Object.entries(changedProfiles)) {
+        const profile = recordValue(value);
+        if (key === userId || key.startsWith(`${userId}_`) || cleanString(profile?.userId) === userId) {
+            return profile;
+        }
+    }
+
+    return undefined;
+}
+
+function groupInfoFromResponse(response: unknown, groupId: string): Record<string, unknown> | undefined {
+    const root = recordValue(response);
+    const gridInfoMap = recordValue(root?.gridInfoMap);
+    return recordValue(gridInfoMap?.[groupId]);
+}
+
+function identityFromUserProfile(
+    accountId: string,
+    threadId: string,
+    profile: Record<string, unknown> | undefined,
+    resolvedAt: string,
+): StoredMessageThreadIdentity | undefined {
+    const label = firstString(profile?.displayName, profile?.zaloName, profile?.username, profile?.name);
+    const avatar = firstString(profile?.avatar, profile?.avatar_25, profile?.fullAvt, profile?.avt);
+    if (!label && !avatar) return undefined;
+
+    return {
+        account_id: accountId,
+        thread_id: threadId,
+        thread_type: "user",
+        label,
+        avatar,
+        source: "api",
+        resolved_at: resolvedAt,
+    };
+}
+
+function identityFromGroupInfo(
+    accountId: string,
+    threadId: string,
+    group: Record<string, unknown> | undefined,
+    resolvedAt: string,
+): StoredMessageThreadIdentity | undefined {
+    const label = firstString(group?.name, group?.displayName);
+    const avatar = firstString(group?.avt, group?.fullAvt, group?.avatar);
+    if (!label && !avatar) return undefined;
+
+    return {
+        account_id: accountId,
+        thread_id: threadId,
+        thread_type: "group",
+        label,
+        avatar,
+        source: "api",
+        resolved_at: resolvedAt,
+    };
+}
+
 async function getGroupTargets(api: API, accountId: string, maxThreads: number): Promise<SyncTarget[]> {
     const snapshotGroups = getAccountSnapshot(accountId)?.groups?.items ?? [];
     const storedTargets = snapshotGroups
@@ -524,8 +651,84 @@ app.delete("/drafts/:accountId/:threadType/:threadId", (c) => {
     return c.json({ ok: true, data: { deleted } });
 });
 
+app.get("/sync/recent/queue", (c) => {
+    return c.json({ ok: true, data: getRecentSyncQueueSnapshot(c.req.query("accountId")) });
+});
+
 app.use("/:accountId", sessionMiddleware);
 app.use("/:accountId/*", sessionMiddleware);
+
+app.post("/:accountId/thread-identities/resolve", async (c) => {
+    const accountId = c.req.param("accountId");
+    const api = c.get("api");
+
+    let body: unknown;
+    try { body = await c.req.json(); } catch { body = {}; }
+
+    const parsed = ResolveThreadIdentitiesSchema.safeParse(body);
+    if (!parsed.success) return c.json({ ok: false, error: parsed.error.flatten() }, 400);
+
+    const requestedTargets = parsed.data.threads?.length
+        ? parsed.data.threads
+        : loadMessageConversations({ accountId, status: "all", limit: parsed.data.limit }).items.map((conversation) => ({
+            threadId: conversation.thread_id,
+            threadType: conversation.thread_type,
+        }));
+    const targets = uniqueIdentityTargets(requestedTargets);
+    const resolvedAt = new Date().toISOString();
+    const identities: StoredMessageThreadIdentity[] = [];
+    const failed: Array<ResolveThreadIdentityTarget & { error: string }> = [];
+
+    const userIds = targets.filter((target) => target.threadType === "user").map((target) => target.threadId);
+    if (userIds.length) {
+        try {
+            const response = await api.getUserInfo(userIds);
+            for (const userId of userIds) {
+                const identity = identityFromUserProfile(
+                    accountId,
+                    userId,
+                    userProfileFromResponse(response, userId),
+                    resolvedAt,
+                );
+                if (identity) identities.push(identity);
+                else failed.push({ threadId: userId, threadType: "user", error: "Không tìm thấy tên Zalo cho UID này." });
+            }
+        } catch (err) {
+            const error = err instanceof Error ? err.message : String(err);
+            failed.push(...userIds.map((threadId) => ({ threadId, threadType: "user" as const, error })));
+        }
+    }
+
+    const groupIds = targets.filter((target) => target.threadType === "group").map((target) => target.threadId);
+    if (groupIds.length) {
+        try {
+            const response = await api.getGroupInfo(groupIds);
+            for (const groupId of groupIds) {
+                const identity = identityFromGroupInfo(
+                    accountId,
+                    groupId,
+                    groupInfoFromResponse(response, groupId),
+                    resolvedAt,
+                );
+                if (identity) identities.push(identity);
+                else failed.push({ threadId: groupId, threadType: "group", error: "Không tìm thấy tên nhóm." });
+            }
+        } catch (err) {
+            const error = err instanceof Error ? err.message : String(err);
+            failed.push(...groupIds.map((threadId) => ({ threadId, threadType: "group" as const, error })));
+        }
+    }
+
+    const saved = saveMessageThreadIdentities(identities);
+    return c.json({
+        ok: true,
+        data: {
+            requested: targets.length,
+            resolved: saved,
+            failed,
+        },
+    });
+});
 
 async function fetchGroupHistory(api: API, groupId: string, limit: number): Promise<{
     messages: unknown[];
@@ -581,6 +784,214 @@ async function syncTarget(api: API, accountId: string, target: SyncTarget, limit
         updated: saved.updated,
         duplicates: saved.duplicates,
         cursor: history.cursor,
+    };
+}
+
+function boundedEnvInt(name: string, fallback: number, min: number, max: number): number {
+    const parsed = Number(process.env[name] ?? fallback);
+    if (!Number.isFinite(parsed)) return fallback;
+    return Math.max(min, Math.min(max, Math.floor(parsed)));
+}
+
+function recentSyncMaxConcurrent(): number {
+    return boundedEnvInt("MESSAGE_RECENT_SYNC_MAX_CONCURRENT", 2, 1, 8);
+}
+
+function recentSyncMaxPending(): number {
+    return boundedEnvInt("MESSAGE_RECENT_SYNC_MAX_PENDING", 100, 1, 500);
+}
+
+const recentSyncQueue: RecentSyncJob[] = [];
+const recentSyncRunningByAccount = new Map<string, RecentSyncJob>();
+let recentSyncPumpScheduled = false;
+
+function recentSyncJobView(job: RecentSyncJob, status: "queued" | "running", position?: number) {
+    return {
+        syncId: job.run.sync_id,
+        accountId: job.accountId,
+        status,
+        position,
+        maxBatches: job.body.maxBatches,
+        enqueuedAt: job.enqueuedAt,
+        startedAt: job.startedAt,
+    };
+}
+
+function getRecentSyncQueueSnapshot(accountId?: string) {
+    const running = Array.from(recentSyncRunningByAccount.values())
+        .filter((job) => !accountId || job.accountId === accountId)
+        .map((job) => recentSyncJobView(job, "running"));
+    const queued = recentSyncQueue
+        .map((job, index) => recentSyncJobView(job, "queued", index + 1))
+        .filter((job) => !accountId || job.accountId === accountId);
+
+    return {
+        maxConcurrent: recentSyncMaxConcurrent(),
+        runningCount: running.length,
+        queuedCount: queued.length,
+        pendingCount: running.length + queued.length,
+        running,
+        queued,
+    };
+}
+
+function scheduleRecentSyncQueue(): void {
+    if (recentSyncPumpScheduled) return;
+    recentSyncPumpScheduled = true;
+    queueMicrotask(() => {
+        recentSyncPumpScheduled = false;
+        pumpRecentSyncQueue();
+    });
+}
+
+function enqueueRecentSync(accountId: string, api: API, body: RecentSyncBody): {
+    accepted: boolean;
+    run: StoredMessageSyncRun;
+    queue: ReturnType<typeof getRecentSyncQueueSnapshot>;
+} {
+    const existing = recentSyncRunningByAccount.get(accountId) ?? recentSyncQueue.find((job) => job.accountId === accountId);
+    if (existing) {
+        return {
+            accepted: false,
+            run: existing.run,
+            queue: getRecentSyncQueueSnapshot(accountId),
+        };
+    }
+
+    if (recentSyncQueue.length >= recentSyncMaxPending()) {
+        throw new Error(`Hàng đợi đồng bộ hội thoại đã đạt giới hạn ${recentSyncMaxPending()} job.`);
+    }
+
+    const run = makeRecentSyncRun(accountId, body.maxBatches);
+    saveMessageSyncRun(run);
+    recentSyncQueue.push({
+        accountId,
+        api,
+        body,
+        run,
+        enqueuedAt: new Date().toISOString(),
+    });
+    scheduleRecentSyncQueue();
+
+    return {
+        accepted: true,
+        run,
+        queue: getRecentSyncQueueSnapshot(accountId),
+    };
+}
+
+function pumpRecentSyncQueue(): void {
+    const pending = recentSyncQueue.splice(0);
+    for (const job of pending) {
+        if (recentSyncRunningByAccount.size >= recentSyncMaxConcurrent()) {
+            recentSyncQueue.push(job);
+            continue;
+        }
+
+        if (recentSyncRunningByAccount.has(job.accountId)) {
+            recentSyncQueue.push(job);
+            continue;
+        }
+
+        job.startedAt = new Date().toISOString();
+        recentSyncRunningByAccount.set(job.accountId, job);
+        void runRecentSyncJob(job);
+    }
+}
+
+async function runRecentSyncJob(job: RecentSyncJob): Promise<void> {
+    try {
+        await performRecentSync(job.accountId, job.api, job.body, job.run);
+    } catch (err) {
+        job.run.status = "failed";
+        job.run.finished_at = new Date().toISOString();
+        job.run.errors.push({ message: err instanceof Error ? err.message : String(err) });
+        saveMessageSyncRun(job.run);
+    } finally {
+        recentSyncRunningByAccount.delete(job.accountId);
+        scheduleRecentSyncQueue();
+    }
+}
+
+async function performRecentSync(
+    accountId: string,
+    api: API,
+    body: RecentSyncBody,
+    run: StoredMessageSyncRun,
+): Promise<RecentSyncResult> {
+    const session = getSession(accountId);
+    const providedThreadMap = parseThreadIdLocalMsgId(body.threadIdLocalMsgId);
+    const threadIdLocalMsgId = body.resetLocalMap
+        ? { ...providedThreadMap }
+        : { ...loadThreadLocalMsgIdMap(accountId), ...providedThreadMap };
+    const counts = { msgs: 0, groupMsgs: 0, pageMsgs: 0, clearUnreads: 0 };
+    const threadKeys = new Set<string>();
+    let more = 0;
+    let batches = 0;
+
+    try {
+        for (let batch = 0; batch < body.maxBatches; batch += 1) {
+            const response = await api.getRecentMessages(threadIdLocalMsgId);
+            const userMessages = normalizeStoredMessages(accountId, session?.ownId, response.msgs, "user");
+            const groupMessages = normalizeStoredMessages(accountId, session?.ownId, response.groupMsgs, "group");
+            const pageMessages = normalizeStoredMessages(accountId, session?.ownId, response.pageMsgs);
+            const normalized = [...userMessages, ...groupMessages, ...pageMessages];
+            const saved = saveSyncedMessages(normalized);
+            const changedMapEntries = mergeRecentThreadMap(threadIdLocalMsgId, normalized, response.clearUnreads);
+
+            batches += 1;
+            counts.msgs += response.msgs.length;
+            counts.groupMsgs += response.groupMsgs.length;
+            counts.pageMsgs += response.pageMsgs.length;
+            counts.clearUnreads += response.clearUnreads.length;
+            run.fetched += normalized.length;
+            run.inserted += saved.inserted;
+            run.updated += saved.updated;
+            run.duplicates += saved.duplicates;
+            run.cursor = {
+                lastActionId: response.lastActionId,
+                lastActionIdOther: response.lastActionIdOther,
+            };
+            more = response.more;
+
+            for (const message of normalized) {
+                threadKeys.add(`${message.thread_type}:${message.thread_id}`);
+            }
+
+            if (!response.more) break;
+
+            if (!normalized.length && !changedMapEntries) {
+                run.errors.push({
+                    message: "Zalo báo còn dữ liệu nhưng không trả thêm mốc hội thoại; đã dừng để tránh lặp batch.",
+                });
+                break;
+            }
+        }
+
+        if (more) {
+            run.errors.push({
+                message: `Đã dừng sau ${body.maxBatches} batch; Zalo vẫn báo còn dữ liệu.`,
+            });
+        }
+
+        run.status = run.errors.length ? "partial" : "success";
+        run.scanned_threads = threadKeys.size;
+        run.finished_at = new Date().toISOString();
+        run.recent_counts = counts;
+        saveMessageSyncRun(run);
+    } catch (err) {
+        run.status = "failed";
+        run.finished_at = new Date().toISOString();
+        run.errors.push({ message: err instanceof Error ? err.message : String(err) });
+        saveMessageSyncRun(run);
+    }
+
+    return {
+        run,
+        counts: run.recent_counts ?? counts,
+        more,
+        batches,
+        stats: getMessageStats(accountId),
     };
 }
 
@@ -745,7 +1156,6 @@ app.post("/:accountId/sync", async (c) => {
 app.post("/:accountId/sync/recent", async (c) => {
     const accountId = c.req.param("accountId");
     const api = c.get("api");
-    const session = getSession(accountId);
 
     let body: unknown;
     try { body = await c.req.json(); } catch { body = {}; }
@@ -753,86 +1163,33 @@ app.post("/:accountId/sync/recent", async (c) => {
     const parsed = RecentSyncBodySchema.safeParse(body);
     if (!parsed.success) return c.json({ ok: false, error: parsed.error.flatten() }, 400);
 
-    const providedThreadMap = parseThreadIdLocalMsgId(parsed.data.threadIdLocalMsgId);
-    const threadIdLocalMsgId = parsed.data.resetLocalMap
-        ? { ...providedThreadMap }
-        : { ...loadThreadLocalMsgIdMap(accountId), ...providedThreadMap };
+    if (parsed.data.background) {
+        try {
+            const enqueued = enqueueRecentSync(accountId, api, parsed.data);
+            return c.json({
+                ok: true,
+                data: {
+                    run: enqueued.run,
+                    accepted: enqueued.accepted,
+                    queue: enqueued.queue,
+                },
+            }, enqueued.accepted ? 202 : 200);
+        } catch (err) {
+            return c.json({ ok: false, error: err instanceof Error ? err.message : String(err) }, 429);
+        }
+    }
+
     const run = makeRecentSyncRun(accountId, parsed.data.maxBatches);
     saveMessageSyncRun(run);
-
-    try {
-        const counts = { msgs: 0, groupMsgs: 0, pageMsgs: 0, clearUnreads: 0 };
-        const threadKeys = new Set<string>();
-        let more = 0;
-        let batches = 0;
-
-        for (let batch = 0; batch < parsed.data.maxBatches; batch += 1) {
-            const response = await api.getRecentMessages(threadIdLocalMsgId);
-            const userMessages = normalizeStoredMessages(accountId, session?.ownId, response.msgs, "user");
-            const groupMessages = normalizeStoredMessages(accountId, session?.ownId, response.groupMsgs, "group");
-            const pageMessages = normalizeStoredMessages(accountId, session?.ownId, response.pageMsgs);
-            const normalized = [...userMessages, ...groupMessages, ...pageMessages];
-            const saved = saveSyncedMessages(normalized);
-            const changedMapEntries = mergeRecentThreadMap(threadIdLocalMsgId, normalized, response.clearUnreads);
-
-            batches += 1;
-            counts.msgs += response.msgs.length;
-            counts.groupMsgs += response.groupMsgs.length;
-            counts.pageMsgs += response.pageMsgs.length;
-            counts.clearUnreads += response.clearUnreads.length;
-            run.fetched += normalized.length;
-            run.inserted += saved.inserted;
-            run.updated += saved.updated;
-            run.duplicates += saved.duplicates;
-            run.cursor = {
-                lastActionId: response.lastActionId,
-                lastActionIdOther: response.lastActionIdOther,
-            };
-            more = response.more;
-
-            for (const message of normalized) {
-                threadKeys.add(`${message.thread_type}:${message.thread_id}`);
-            }
-
-            if (!response.more) break;
-
-            if (!normalized.length && !changedMapEntries) {
-                run.errors.push({
-                    message: "Zalo báo còn dữ liệu nhưng không trả thêm mốc hội thoại; đã dừng để tránh lặp batch.",
-                });
-                break;
-            }
-        }
-
-        if (more) {
-            run.errors.push({
-                message: `Đã dừng sau ${parsed.data.maxBatches} batch; Zalo vẫn báo còn dữ liệu.`,
-            });
-        }
-
-        run.status = run.errors.length ? "partial" : "success";
-        run.scanned_threads = threadKeys.size;
-        run.finished_at = new Date().toISOString();
-        run.recent_counts = counts;
-        saveMessageSyncRun(run);
-
-        return c.json({
-            ok: true,
-            data: {
-                run,
-                counts: run.recent_counts,
-                more,
-                batches,
-                stats: getMessageStats(accountId),
-            },
-        });
-    } catch (err) {
-        run.status = "failed";
-        run.finished_at = new Date().toISOString();
-        run.errors.push({ message: err instanceof Error ? err.message : String(err) });
-        saveMessageSyncRun(run);
-        return c.json({ ok: false, error: run.errors.at(-1)?.message, data: run }, 500);
+    const result = await performRecentSync(accountId, api, parsed.data, run);
+    if (result.run.status === "failed") {
+        return c.json({ ok: false, error: result.run.errors.at(-1)?.message, data: result.run }, 500);
     }
+
+    return c.json({
+        ok: true,
+        data: result,
+    });
 });
 
 app.get("/:accountId", (c) => {

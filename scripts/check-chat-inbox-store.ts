@@ -1,17 +1,22 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { DatabaseSync } from "node:sqlite";
 
 const dataDir = mkdtempSync(join(tmpdir(), "zca-chat-inbox-store-"));
 process.env.DATA_DIR = dataDir;
 
+let closeMessageDb: (() => void) | undefined;
+
 try {
+    closeMessageDb = (await import("../server/src/message-db.ts")).closeMessageDb;
     const {
         getMessageThreadState,
         loadMessageConversations,
         loadMessages,
         loadThreadLocalMsgIdMap,
+        saveMessageThreadIdentities,
         saveAccountSnapshot,
         saveSyncedMessages,
         updateMessageThreadState,
@@ -71,6 +76,12 @@ try {
             msg_id: "local-outbound-only",
         },
     ]);
+
+    const messageDbPath = join(dataDir, "messages.sqlite");
+    assert.equal(existsSync(messageDbPath), true);
+    const messageDb = new DatabaseSync(messageDbPath);
+    assert.equal(messageDb.prepare("PRAGMA journal_mode").get()?.journal_mode, "wal");
+    messageDb.close();
 
     let conversations = loadMessageConversations({ accountId, status: "unhandled" });
     assert.equal(conversations.total, 1);
@@ -183,6 +194,39 @@ try {
     assert.equal(conversations.total, 1);
     assert.equal(conversations.items[0]?.thread_label, "Resolved Group");
 
+    const cachedFriendId = "cached-friend";
+    saveSyncedMessages([
+        {
+            message_id: "cached-friend-message",
+            account_id: accountId,
+            thread_id: cachedFriendId,
+            thread_type: "user",
+            direction: "inbound",
+            sender_id: cachedFriendId,
+            message_text: "cached friend message without sender name",
+            timestamp: Date.parse(now),
+            sent_at: now,
+            synced_at: now,
+            updated_at: now,
+        },
+    ]);
+    saveMessageThreadIdentities([
+        {
+            account_id: accountId,
+            thread_id: cachedFriendId,
+            thread_type: "user",
+            label: "Cached Friend",
+            avatar: "https://example.test/cached-friend.jpg",
+            source: "api",
+            resolved_at: now,
+        },
+    ]);
+
+    conversations = loadMessageConversations({ accountId, status: "all", q: "Cached Friend" });
+    assert.equal(conversations.total, 1);
+    assert.equal(conversations.items[0]?.thread_label, "Cached Friend");
+    assert.equal(conversations.items[0]?.thread_avatar, "https://example.test/cached-friend.jpg");
+
     const friendMessages = loadMessages({ accountId, threadType: "user", threadId: unnamedFriendId });
     assert.equal(friendMessages.items[0]?.sender_name, "Resolved Friend");
 
@@ -191,5 +235,6 @@ try {
 
     console.log("chat inbox store checks passed");
 } finally {
+    closeMessageDb?.();
     rmSync(dataDir, { recursive: true, force: true });
 }

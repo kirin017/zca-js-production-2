@@ -29,6 +29,36 @@ export type MessageConversationSummary = {
     thread_avatar?: string;
 };
 
+export type ResolveMessageThreadIdentityTarget = {
+    threadId: string;
+    threadType: MessageThreadType;
+};
+
+export type ResolvedMessageThreadIdentity = {
+    account_id: string;
+    thread_id: string;
+    thread_type: MessageThreadType;
+    label?: string;
+    avatar?: string;
+    source: "api" | "snapshot" | "message" | "manual";
+    resolved_at: string;
+};
+
+export type FailedMessageThreadIdentity = ResolveMessageThreadIdentityTarget & {
+    error: string;
+};
+
+export type ResolveMessageThreadIdentitiesParams = {
+    accountId: string;
+    threads: ResolveMessageThreadIdentityTarget[];
+};
+
+export type ResolveMessageThreadIdentitiesResponse = {
+    requested: number;
+    resolved: ResolvedMessageThreadIdentity[];
+    failed: FailedMessageThreadIdentity[];
+};
+
 export type SyncedMessage = {
     message_id: string;
     account_id: string;

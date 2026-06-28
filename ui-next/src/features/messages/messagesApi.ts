@@ -8,6 +8,8 @@ import type {
     MessageReplySuggestionParams,
     MessageReplySuggestionResponse,
     RecentSyncQueueSnapshot,
+    ResolveMessageThreadIdentitiesParams,
+    ResolveMessageThreadIdentitiesResponse,
     SaveConversationEventParams,
     SaveConversationEventResponse,
     SendThreadMessageParams,
@@ -258,6 +260,20 @@ export function enqueueRecentMessagesSync(params: SyncRecentMessagesParams): Pro
             background: true,
         },
     });
+}
+
+export function resolveMessageThreadIdentities(
+    params: ResolveMessageThreadIdentitiesParams,
+): Promise<ResolveMessageThreadIdentitiesResponse> {
+    return apiRequest<ResolveMessageThreadIdentitiesResponse>(
+        `/messages/${encodeURIComponent(params.accountId)}/thread-identities/resolve`,
+        {
+            method: "POST",
+            body: {
+                threads: params.threads,
+            },
+        },
+    );
 }
 
 export function getRecentSyncQueueStatus(accountId?: string): Promise<RecentSyncQueueSnapshot> {
