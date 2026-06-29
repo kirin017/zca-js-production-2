@@ -27,6 +27,11 @@ function raw(data: unknown, init?: ResponseInit) {
     return new Response(JSON.stringify(data), init);
 }
 
+async function openTools(user: ReturnType<typeof userEvent.setup>) {
+    await user.click(screen.getByText("Nâng cao"));
+    await user.click(await screen.findByRole("button", { name: "Công cụ kỹ thuật" }));
+}
+
 afterEach(() => {
     window.localStorage.clear();
     vi.restoreAllMocks();
@@ -38,7 +43,7 @@ describe("ToolsPage", () => {
         expect(formatDatasetDownloadDate("2026-06-23T17:15:00.000Z", "Asia/Saigon")).toBe("2026-06-24");
     });
 
-    it("opens API & Tools Hub instead of the legacy placeholder", async () => {
+    it("opens technical tools instead of the legacy placeholder", async () => {
         vi.stubGlobal(
             "fetch",
             vi.fn(async (input: RequestInfo | URL) => {
@@ -66,12 +71,12 @@ describe("ToolsPage", () => {
         const user = userEvent.setup();
         render(<App />);
 
-        await user.click(screen.getByRole("button", { name: "API/Công cụ" }));
+        await openTools(user);
 
-        expect(await screen.findByRole("heading", { name: "API & Tools Hub" })).toBeInTheDocument();
+        expect(await screen.findByRole("heading", { name: "Công cụ kỹ thuật" })).toBeInTheDocument();
         expect(screen.queryByRole("heading", { name: "Module đang được chuẩn bị" })).not.toBeInTheDocument();
-        expect(await screen.findByText(/3 methods/i)).toBeInTheDocument();
-        expect(await screen.findByText(/2 tools/i)).toBeInTheDocument();
+        expect(await screen.findByText(/3 hàm/i)).toBeInTheDocument();
+        expect(await screen.findByText(/2 công cụ/i)).toBeInTheDocument();
         expect(await screen.findByText("zalo_get_groups")).toBeInTheDocument();
     });
 
@@ -117,12 +122,12 @@ describe("ToolsPage", () => {
         const user = userEvent.setup();
         render(<App />);
 
-        await user.click(screen.getByRole("button", { name: "API/Công cụ" }));
+        await openTools(user);
 
         const summary = await screen.findByLabelText("Server health and readiness");
-        expect(within(summary).getByText("Server readiness")).toBeInTheDocument();
-        expect(within(summary).getByText("Not ready")).toBeInTheDocument();
-        expect(within(summary).getByText("runtime local")).toBeInTheDocument();
+        expect(within(summary).getByText("Máy chủ")).toBeInTheDocument();
+        expect(within(summary).getByText("Chưa sẵn sàng")).toBeInTheDocument();
+        expect(within(summary).getByText("chế độ local")).toBeInTheDocument();
         expect(within(summary).getByText("dataDirWritable")).toBeInTheDocument();
         expect(within(summary).getByText("auditLogWritable")).toBeInTheDocument();
         expect(within(summary).getByText("permission denied")).toBeInTheDocument();
@@ -157,7 +162,7 @@ describe("ToolsPage", () => {
         const user = userEvent.setup();
         render(<App />);
 
-        await user.click(screen.getByRole("button", { name: "API/Công cụ" }));
+        await openTools(user);
 
         const methodList = await screen.findByLabelText("API methods");
         expect(within(methodList).getByText("getOwnId")).toBeInTheDocument();
@@ -207,7 +212,7 @@ describe("ToolsPage", () => {
         const user = userEvent.setup();
         render(<App />);
 
-        await user.click(screen.getByRole("button", { name: "API/Công cụ" }));
+        await openTools(user);
         await screen.findByLabelText("API methods");
         await user.click(screen.getByRole("button", { name: "Errors" }));
 
@@ -242,7 +247,7 @@ describe("ToolsPage", () => {
         const user = userEvent.setup();
         render(<App />);
 
-        await user.click(screen.getByRole("button", { name: "API/Công cụ" }));
+        await openTools(user);
         await user.click(await screen.findByRole("button", { name: /getOwnId/i }));
         await user.click(screen.getByRole("button", { name: /Run read-only probe/i }));
 
@@ -312,7 +317,7 @@ describe("ToolsPage", () => {
         const user = userEvent.setup();
         render(<App />);
 
-        await user.click(screen.getByRole("button", { name: "API/Công cụ" }));
+        await openTools(user);
         await user.click(await screen.findByRole("button", { name: "Probe read-only methods" }));
 
         expect(await screen.findByText(/Probed 2 read-only methods/i)).toBeInTheDocument();
@@ -345,7 +350,7 @@ describe("ToolsPage", () => {
         const user = userEvent.setup();
         render(<App />);
 
-        await user.click(screen.getByRole("button", { name: "API/Công cụ" }));
+        await openTools(user);
         fireEvent.change(await screen.findByLabelText(/Search methods/i), { target: { value: "getAllGroups" } });
         await user.click(await screen.findByRole("button", { name: /getAllGroups/i }));
         fireEvent.change(screen.getByLabelText(/Args JSON array/i), { target: { value: '[{"limit":2}]' } });
@@ -391,7 +396,7 @@ describe("ToolsPage", () => {
         const user = userEvent.setup();
         render(<App />);
 
-        await user.click(screen.getByRole("button", { name: "API/Công cụ" }));
+        await openTools(user);
         fireEvent.change(await screen.findByLabelText(/Search methods/i), { target: { value: "getAllGroups" } });
         await user.click(await screen.findByRole("button", { name: /getAllGroups/i }));
         await user.click(screen.getByRole("button", { name: /Run read-only probe/i }));
@@ -450,7 +455,7 @@ describe("ToolsPage", () => {
         const user = userEvent.setup();
         render(<App />);
 
-        await user.click(screen.getByRole("button", { name: "API/Công cụ" }));
+        await openTools(user);
         fireEvent.change(await screen.findByLabelText(/Search methods/i), { target: { value: "getAllGroups" } });
         await user.click(await screen.findByRole("button", { name: /getAllGroups/i }));
         await user.click(screen.getByRole("button", { name: /Run read-only probe/i }));
@@ -490,7 +495,7 @@ describe("ToolsPage", () => {
         const user = userEvent.setup();
         render(<App />);
 
-        await user.click(screen.getByRole("button", { name: "API/Công cụ" }));
+        await openTools(user);
         await user.click(await screen.findByRole("button", { name: "Refresh shared datasets" }));
 
         expect(await screen.findByText("Shared datasets loaded: 1.")).toBeInTheDocument();
@@ -534,7 +539,7 @@ describe("ToolsPage", () => {
         const user = userEvent.setup();
         render(<App />);
 
-        await user.click(screen.getByRole("button", { name: "API/Công cụ" }));
+        await openTools(user);
 
         expect((await screen.findAllByText("Thành viên nhóm chiến dịch · group_abc")).length).toBeGreaterThan(0);
         expect(screen.getByDisplayValue("uid_lan")).toBeInTheDocument();
@@ -578,7 +583,7 @@ describe("ToolsPage", () => {
         const user = userEvent.setup();
         render(<App />);
 
-        await user.click(screen.getByRole("button", { name: "API/Công cụ" }));
+        await openTools(user);
         await user.click(await screen.findByRole("button", { name: "Refresh shared datasets" }));
         expect((await screen.findAllByText("Khách SĐT")).length).toBeGreaterThan(0);
 
@@ -629,7 +634,7 @@ describe("ToolsPage", () => {
         const user = userEvent.setup();
         render(<App />);
 
-        await user.click(screen.getByRole("button", { name: "API/Công cụ" }));
+        await openTools(user);
         await user.click(await screen.findByRole("button", { name: "Refresh shared datasets" }));
         fireEvent.change(await screen.findByLabelText("Shared dataset title"), {
             target: { value: "Phone Leads Checked" },
@@ -681,7 +686,7 @@ describe("ToolsPage", () => {
         const user = userEvent.setup();
         render(<App />);
 
-        await user.click(screen.getByRole("button", { name: "API/Công cụ" }));
+        await openTools(user);
         await user.click(await screen.findByRole("button", { name: "Refresh shared datasets" }));
         const nameCell = await screen.findByLabelText("Shared dataset cell name row 1");
         nameCell.focus();
@@ -743,7 +748,7 @@ describe("ToolsPage", () => {
         const user = userEvent.setup();
         render(<App />);
 
-        await user.click(screen.getByRole("button", { name: "API/Công cụ" }));
+        await openTools(user);
         await user.click(await screen.findByRole("button", { name: "Refresh shared datasets" }));
         await user.click(await screen.findByRole("button", { name: "Remove shared row 1" }));
         await user.click(await screen.findByRole("button", { name: "Add shared row" }));
@@ -799,7 +804,7 @@ describe("ToolsPage", () => {
         const user = userEvent.setup();
         render(<App />);
 
-        await user.click(screen.getByRole("button", { name: "API/Công cụ" }));
+        await openTools(user);
         await user.click(await screen.findByRole("button", { name: "Refresh shared datasets" }));
         fireEvent.change(await screen.findByLabelText("Shared dataset column 2"), { target: { value: "full_name" } });
         await user.click(await screen.findByRole("button", { name: "Remove shared column source" }));
@@ -828,7 +833,7 @@ describe("ToolsPage", () => {
         const user = userEvent.setup();
         render(<App />);
 
-        await user.click(screen.getByRole("button", { name: "API/Công cụ" }));
+        await openTools(user);
         await user.click(await screen.findByRole("button", { name: "Refresh shared datasets" }));
 
         expect(await screen.findByText("Shared datasets loaded: 0.")).toBeInTheDocument();
@@ -859,7 +864,7 @@ describe("ToolsPage", () => {
         const user = userEvent.setup();
         render(<App />);
 
-        await user.click(screen.getByRole("button", { name: "API/Công cụ" }));
+        await openTools(user);
         await user.click(await screen.findByRole("button", { name: "Load Phase 1 action queue dataset" }));
 
         expect(await screen.findByText("Dataset loaded from Hàng đợi thao tác.")).toBeInTheDocument();
@@ -892,7 +897,7 @@ describe("ToolsPage", () => {
         const user = userEvent.setup();
         render(<App />);
 
-        await user.click(screen.getByRole("button", { name: "API/Công cụ" }));
+        await openTools(user);
 
         const loaders = [
             {
@@ -959,7 +964,7 @@ describe("ToolsPage", () => {
         const user = userEvent.setup();
         render(<App />);
 
-        await user.click(screen.getByRole("button", { name: "API/Công cụ" }));
+        await openTools(user);
         expect(fetchMock.mock.calls.some(([url]) => String(url).startsWith("/phase1/group-members.csv"))).toBe(false);
 
         fireEvent.change(await screen.findByLabelText("Group member CSV group ID"), {
@@ -1013,7 +1018,7 @@ describe("ToolsPage", () => {
         const user = userEvent.setup();
         render(<App />);
 
-        await user.click(screen.getByRole("button", { name: "API/Công cụ" }));
+        await openTools(user);
 
         expect(await screen.findByText(/MCP tools unavailable/i)).toBeInTheDocument();
         expect(fetchMock.mock.calls.some(([url]) => String(url) === "/ui/mcp/connect")).toBe(false);
@@ -1075,7 +1080,7 @@ describe("ToolsPage", () => {
         const user = userEvent.setup();
         render(<App />);
 
-        await user.click(screen.getByRole("button", { name: "API/Công cụ" }));
+        await openTools(user);
 
         expect(await screen.findByText("PayOS MCP")).toBeInTheDocument();
         expect((await screen.findAllByText(/PayOS MCP is not connected/i)).length).toBeGreaterThan(0);
@@ -1138,7 +1143,7 @@ describe("ToolsPage", () => {
         const user = userEvent.setup();
         render(<App />);
 
-        await user.click(screen.getByRole("button", { name: "API/Công cụ" }));
+        await openTools(user);
 
         expect(await screen.findByText("PayOS payments")).toBeInTheDocument();
         expect(screen.getByText("Configured")).toBeInTheDocument();
@@ -1206,7 +1211,7 @@ describe("ToolsPage", () => {
         const user = userEvent.setup();
         render(<App />);
 
-        await user.click(screen.getByRole("button", { name: "API/Công cụ" }));
+        await openTools(user);
 
         expect(await screen.findByText("PENDING")).toBeInTheDocument();
         expect(fetchMock.mock.calls.filter(([url]) => String(url) === "/payos/payments/123/refresh")).toHaveLength(0);
@@ -1257,7 +1262,7 @@ describe("ToolsPage", () => {
         const user = userEvent.setup();
         render(<App />);
 
-        await user.click(screen.getByRole("button", { name: "API/Công cụ" }));
+        await openTools(user);
 
         expect(await screen.findByLabelText("PayOS webhook URL")).toHaveValue("https://old.example.com/payos/webhook");
         expect(fetchMock.mock.calls.filter(([url]) => String(url) === "/payos/webhook/register")).toHaveLength(0);
@@ -1327,7 +1332,7 @@ describe("ToolsPage", () => {
         const user = userEvent.setup();
         render(<App />);
 
-        await user.click(screen.getByRole("button", { name: "API/Công cụ" }));
+        await openTools(user);
 
         expect(await screen.findByText("PENDING")).toBeInTheDocument();
         expect(fetchMock.mock.calls.filter(([url]) => String(url) === "/payos/payments/123/cancel")).toHaveLength(0);

@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { join } from "node:path";
 import { Hono } from "hono";
-import { readJsonFile, writeJsonFileAtomic } from "../json-file.ts";
+import { readStoreDocumentFromSqlite, writeStoreDocumentToSqlite } from "../store-db.ts";
 import { getDataDir } from "../store.ts";
 
 type ToolDatasetCell = string | number | boolean | null;
@@ -57,11 +57,16 @@ function normalizeDatasets(value: unknown): SharedToolDataset[] {
 }
 
 function loadDatasets() {
-    return normalizeDatasets(readJsonFile<unknown>(DATASETS_FILE, []));
+    return readStoreDocumentFromSqlite<SharedToolDataset[]>(
+        "toolDatasets",
+        [],
+        DATASETS_FILE,
+        normalizeDatasets,
+    );
 }
 
 function saveDatasets(datasets: SharedToolDataset[]) {
-    writeJsonFileAtomic(DATASETS_FILE, datasets.slice(0, DATASET_LIMIT));
+    writeStoreDocumentToSqlite("toolDatasets", datasets.slice(0, DATASET_LIMIT));
 }
 
 function normalizeIncomingDataset(value: unknown): Omit<SharedToolDataset, "id" | "publishedAt"> | undefined {

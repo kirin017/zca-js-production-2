@@ -1,0 +1,53 @@
+<!DOCTYPE html><html lang="vi"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Redesign Step 4 — Quota early-warning (preview)</title><style>
+  :root{color-scheme:dark;--app-bg:#09090b;--surface:#121418;--surface-raised:#181b21;--surface-elevated:#20242c;--border-soft:rgba(255,255,255,.08);--text-strong:#f8fafc;--text:#d6dee8;--text-muted:#9aa6b5;--text-subtle:#697586;--radius-md:12px;--status-ok:#22c55e;--status-warn:#f59e0b;--status-error:#f43f5e;--status-idle:#8b95a5;--status-ok-soft:rgba(34,197,94,.14);--status-warn-soft:rgba(245,158,11,.15);--status-error-soft:rgba(244,63,94,.15);--status-idle-soft:rgba(139,149,165,.14);}
+  body{font-family:Inter,"Segoe UI",system-ui,sans-serif;background:var(--app-bg);color:var(--text);margin:0;padding:24px;}
+  .phase1-card{background:var(--surface);border:1px solid var(--border-soft);border-radius:var(--radius-md);padding:16px;}
+  .phase1-card h3{margin:0 0 4px;font-size:14px;font-weight:600;color:var(--text-strong);}
+  .sub{margin:0 0 14px;font-size:12px;color:var(--text-muted);}
+  .grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;}
+  .zc-badge{--c:var(--status-idle);--bg:var(--status-idle-soft);display:inline-flex;align-items:center;gap:5px;padding:2px 9px;border-radius:999px;font-size:11.5px;font-weight:600;color:var(--c);background:var(--bg);border:1px solid color-mix(in srgb,var(--c) 32%,transparent);white-space:nowrap;}
+  .zc-badge::before{content:"";width:6px;height:6px;border-radius:999px;background:var(--c);}
+  .zc-badge--ok{--c:var(--status-ok);--bg:var(--status-ok-soft);}.zc-badge--warn{--c:var(--status-warn);--bg:var(--status-warn-soft);}.zc-badge--error{--c:var(--status-error);--bg:var(--status-error-soft);}
+  .zc-fill--ok{background:var(--status-ok);}.zc-fill--warn{background:var(--status-warn);}.zc-fill--error{background:var(--status-error);}
+  .quota-bar{width:100%;height:7px;border-radius:999px;background:rgba(255,255,255,.10);overflow:hidden;}
+  .quota-bar__fill{display:block;height:100%;border-radius:999px;}
+  .quota-card{border:1px solid var(--border-soft);border-radius:var(--radius-md);background:var(--surface-raised);padding:12px;}
+  .quota-card.is-warn{border-color:color-mix(in srgb,var(--status-warn) 40%,var(--border-soft));}
+  .quota-card.is-error{border-color:color-mix(in srgb,var(--status-error) 45%,var(--border-soft));}
+  .flex{display:flex;align-items:center;gap:8px;}.flex-1{flex:1;min-width:0;}.between{justify-content:space-between;}
+  .name{font-size:13px;font-weight:500;color:#fff;}.mono{font-family:Consolas,monospace;font-size:11px;color:var(--text-subtle);}
+  .mt3{margin-top:12px;}.mt2{margin-top:8px;}.mt1{margin-top:4px;}
+  .t-xs{font-size:11.5px;}.t-mut{color:var(--text-muted);}.t-sub{color:var(--text-subtle);}.t-200{color:#e5e7eb;font-weight:500;}
+</style></head><body>
+<div class="phase1-card">
+  <h3>Quota gửi hôm nay — cảnh báo sớm</h3>
+  <p class="sub">Thanh tiến trình đổi màu tự động: xanh &lt;80% · vàng ≥80% (gần giới hạn) · đỏ ≥100% (chạm trần). Không phải tự nhẩm.</p>
+  <div class="grid">
+    <div class="quota-card">
+      <div class="flex"><div class="flex-1"><div class="name">Bếp Yêu Thương</div><div class="mono">6387582905…</div></div><span class="zc-badge zc-badge--ok">Hoạt động</span></div>
+      <div class="mt3"><div class="quota-bar"><span class="quota-bar__fill zc-fill--ok" style="width:55%"></span></div></div>
+      <div class="mt2 flex between t-xs"><span class="t-mut">Hôm nay <span class="t-200">33</span>/60</span><span class="t-sub">còn 27</span></div>
+      <div class="mt1 t-xs t-sub">Đã duyệt 12 / đang chạy 1 / lỗi 0</div>
+    </div>
+    <div class="quota-card is-warn">
+      <div class="flex"><div class="flex-1"><div class="name">Shop Khỏe Mỗi Ngày</div><div class="mono">4213008906…</div></div><span class="zc-badge zc-badge--warn">Gần giới hạn</span></div>
+      <div class="mt3"><div class="quota-bar"><span class="quota-bar__fill zc-fill--warn" style="width:88%"></span></div></div>
+      <div class="mt2 flex between t-xs"><span class="t-mut">Hôm nay <span class="t-200">53</span>/60</span><span class="t-sub">còn 7</span></div>
+      <div class="mt1 t-xs t-sub">Đã duyệt 20 / đang chạy 2 / lỗi 1</div>
+    </div>
+    <div class="quota-card is-error">
+      <div class="flex"><div class="flex-1"><div class="name">CSKH Muôn Ngàn</div><div class="mono">9091122334…</div></div><span class="zc-badge zc-badge--error">Chạm trần</span></div>
+      <div class="mt3"><div class="quota-bar"><span class="quota-bar__fill zc-fill--error" style="width:100%"></span></div></div>
+      <div class="mt2 flex between t-xs"><span class="t-mut">Hôm nay <span class="t-200">60</span>/60</span><span class="t-sub">còn 0</span></div>
+      <div class="mt1 t-xs t-sub">Đã duyệt 25 / đang chạy 0 / lỗi 4</div>
+    </div>
+    <div class="quota-card">
+      <div class="flex"><div class="flex-1"><div class="name">Liên Minh Sale</div><div class="mono">7781122009…</div></div><span class="zc-badge zc-badge--ok">Hoạt động</span></div>
+      <div class="mt3"><div class="quota-bar"><span class="quota-bar__fill zc-fill--ok" style="width:30%"></span></div></div>
+      <div class="mt2 flex between t-xs"><span class="t-mut">Hôm nay <span class="t-200">18</span>/60</span><span class="t-sub">còn 42</span></div>
+      <div class="mt1 t-xs t-sub">Đã duyệt 6 / đang chạy 0 / lỗi 0</div>
+    </div>
+  </div>
+</div>
+</body></html>

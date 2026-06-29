@@ -80,12 +80,12 @@ describe("AccountsPage", () => {
 
         renderAccountsPage();
 
-        expect(await screen.findByRole("heading", { name: "Account Operations Hub" })).toBeInTheDocument();
+        expect(await screen.findByRole("heading", { name: "Quản lý tài khoản" })).toBeInTheDocument();
         expect(await screen.findByText("3 tổng")).toBeInTheDocument();
-        expect(screen.getByText("2 online")).toBeInTheDocument();
-        expect(screen.getByText("1 offline")).toBeInTheDocument();
+        expect(screen.getByText("2 sẵn sàng")).toBeInTheDocument();
+        expect(screen.getByText("1 cần đăng nhập")).toBeInTheDocument();
         expect(screen.getByText("2 đã lưu")).toBeInTheDocument();
-        expect(screen.getByText("1 proxy")).toBeInTheDocument();
+        expect(screen.getByText("1 dùng proxy")).toBeInTheDocument();
         expect(screen.getByRole("button", { name: /Bot Active/i })).toBeInTheDocument();
         expect(screen.getByRole("heading", { name: "Bot Active" })).toBeInTheDocument();
         expect(screen.getByText("http://proxy.local:8080")).toBeInTheDocument();
@@ -144,11 +144,11 @@ describe("AccountsPage", () => {
 
         renderAccountsPage();
 
-        expect(await screen.findByRole("heading", { name: "Account readiness board" })).toBeInTheDocument();
+        expect(await screen.findByRole("heading", { name: "Bảng kiểm tra tài khoản" })).toBeInTheDocument();
         expect(screen.getByText("12 bạn bè")).toBeInTheDocument();
         expect(screen.getByText("4 nhóm")).toBeInTheDocument();
-        expect(screen.getByText("Zalo MCP 7")).toBeInTheDocument();
-        expect(screen.getByText("PayOS MCP 2")).toBeInTheDocument();
+        expect(screen.getByText("Công cụ Zalo 7")).toBeInTheDocument();
+        expect(screen.getByText("Thanh toán 2")).toBeInTheDocument();
         expect(screen.getByText("Bot đang chạy · 9 phản hồi")).toBeInTheDocument();
         expect(screen.getByText("Cần QR lại")).toBeInTheDocument();
         expect(screen.getByText("Tài khoản hoạt động bình thường")).toBeInTheDocument();
@@ -203,16 +203,16 @@ describe("AccountsPage", () => {
         expect(await screen.findByRole("heading", { name: "Hồ sơ chiến dịch" })).toBeInTheDocument();
         expect(screen.getByText("BYT Seller")).toBeInTheDocument();
 
-        const roleSelect = screen.getByLabelText("Vai trò Phase 1");
+        const roleSelect = screen.getByLabelText("Vai trò chiến dịch");
         await waitFor(() => expect(roleSelect).not.toBeDisabled());
         fireEvent.change(roleSelect, { target: { value: "friend" } });
         await waitFor(() => expect(roleSelect).toHaveValue("friend"));
         fireEvent.click(screen.getByRole("button", { name: "Lưu vai trò" }));
         expect(await screen.findByText("Đã cập nhật vai trò bot-active thành friend.")).toBeInTheDocument();
 
-        fireEvent.change(screen.getByLabelText("Campaign hồ sơ"), { target: { value: "camp_june" } });
+        fireEvent.change(screen.getByLabelText("Mã chiến dịch"), { target: { value: "camp_june" } });
         fireEvent.change(screen.getByLabelText("Tên bộ hồ sơ"), { target: { value: "BYT Seller 2" } });
-        fireEvent.change(screen.getByLabelText("Bio hồ sơ"), { target: { value: "Cham soc khach an lanh" } });
+        fireEvent.change(screen.getByLabelText("Giới thiệu hồ sơ"), { target: { value: "Cham soc khach an lanh" } });
         fireEvent.change(screen.getByLabelText("Tệp khách"), { target: { value: "healthy" } });
         fireEvent.change(screen.getByLabelText("Script mở đầu"), { target: { value: "script_1" } });
         fireEvent.click(screen.getByRole("button", { name: "Tạo bộ hồ sơ" }));
@@ -254,12 +254,12 @@ describe("AccountsPage", () => {
         renderAccountsPage();
 
         expect(await screen.findByRole("heading", { name: "Hồ sơ chiến dịch" })).toBeInTheDocument();
-        const statusSelect = screen.getByLabelText("Trạng thái Phase 1");
+        const statusSelect = screen.getByLabelText("Trạng thái chiến dịch");
         await waitFor(() => expect(statusSelect).not.toBeDisabled());
 
         fireEvent.change(statusSelect, { target: { value: "limited" } });
         await waitFor(() => expect(statusSelect).toHaveValue("limited"));
-        fireEvent.change(screen.getByLabelText("Risk flags"), { target: { value: "daily_limit, manual_review" } });
+        fireEvent.change(screen.getByLabelText("Cờ cần chú ý"), { target: { value: "daily_limit, manual_review" } });
         fireEvent.click(screen.getByRole("button", { name: "Lưu trạng thái" }));
 
         expect(await screen.findByText("Đã cập nhật trạng thái bot-active thành limited.")).toBeInTheDocument();
@@ -272,8 +272,8 @@ describe("AccountsPage", () => {
 
         renderAccountsPage();
 
-        await screen.findByRole("heading", { name: "Account Operations Hub" });
-        await user.click(screen.getByRole("button", { name: "Offline" }));
+        await screen.findByRole("heading", { name: "Quản lý tài khoản" });
+        await user.click(screen.getByRole("button", { name: "Cần đăng nhập" }));
 
         const accountList = screen.getByRole("list", { name: "Tài khoản" });
         expect(within(accountList).getByRole("button", { name: /Bot Offline/i })).toBeInTheDocument();
@@ -340,6 +340,41 @@ describe("AccountsPage", () => {
         expect(screen.getByRole("button", { name: /Bot New/i })).toBeInTheDocument();
     });
 
+    it("lets QR login refresh choose a saved proxy for an offline account", async () => {
+        vi.stubGlobal("EventSource", MockEventSource);
+        const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+            const url = String(input);
+            if (url === "/accounts") return ok(accounts);
+            if (url === "/proxies") {
+                return ok([{ id: "proxy-relogin", label: "Proxy Relogin", url: "http://proxy.relogin:8080" }]);
+            }
+            if (url === "/ui/accounts/manage") return ok({ accounts: [], proxies: [] });
+            if (url === "/phase1/profile-sets") return ok([]);
+            return ok([]);
+        });
+        vi.stubGlobal("fetch", fetchMock);
+        const user = userEvent.setup();
+
+        renderAccountsPage();
+
+        const accountList = await screen.findByRole("list", { name: "Tài khoản" });
+        await user.click(within(accountList).getByRole("button", { name: /Bot Offline/i }));
+        await screen.findByRole("heading", { name: "Bot Offline" });
+        await screen.findByText("Proxy Relogin");
+
+        await user.selectOptions(screen.getByLabelText("Proxy cho QR đăng nhập lại"), "http://proxy.relogin:8080");
+        await user.click(screen.getByRole("button", { name: "Chuẩn bị QR đăng nhập lại" }));
+        await user.click(screen.getByRole("button", { name: "Bắt đầu QR đăng nhập lại" }));
+
+        expect(MockEventSource.instances).toHaveLength(1);
+        expect(MockEventSource.instances[0].url).toBe(
+            "/accounts/bot-offline/login/qr?proxyUrl=http%3A%2F%2Fproxy.relogin%3A8080",
+        );
+        expect(fetchMock.mock.calls.some(([url]) => String(url) === "/ui/accounts/manage/bot-offline/proxy")).toBe(
+            false,
+        );
+    });
+
     it("logs in with legacy cookie credentials only after explicit submit", async () => {
         let accountListLoads = 0;
         const cookieAccount: AccountSummary = {
@@ -378,10 +413,10 @@ describe("AccountsPage", () => {
 
         renderAccountsPage();
 
-        expect(await screen.findByRole("heading", { name: "Cookie login" })).toBeInTheDocument();
+        expect(await screen.findByRole("heading", { name: "Đăng nhập bằng cookie (nâng cao)" })).toBeInTheDocument();
         expect(fetchMock.mock.calls.some(([url]) => String(url) === "/accounts/login")).toBe(false);
 
-        fireEvent.change(screen.getByLabelText("Credentials JSON"), {
+        fireEvent.change(screen.getByLabelText("Dữ liệu đăng nhập JSON"), {
             target: {
                 value: JSON.stringify({
                     imei: "imei-cookie",
@@ -390,15 +425,15 @@ describe("AccountsPage", () => {
                 }),
             },
         });
-        await user.click(screen.getByRole("button", { name: "Tự điền credentials" }));
+        await user.click(screen.getByRole("button", { name: "Tự điền dữ liệu đăng nhập" }));
         expect(screen.getByLabelText("IMEI")).toHaveValue("imei-cookie");
         expect(screen.getByLabelText("User agent")).toHaveValue("Zalo PC");
         expect(screen.getByLabelText("Cookie JSON")).toHaveValue(
             JSON.stringify([{ name: "zpsid", value: "cookie-value" }], null, 2),
         );
 
-        await user.type(screen.getByLabelText("Account ID cookie login"), "bot-cookie");
-        await user.selectOptions(screen.getByLabelText("Proxy cookie login"), "http://proxy.main:8080");
+        await user.type(screen.getByLabelText("Mã tài khoản nội bộ"), "bot-cookie");
+        await user.selectOptions(screen.getByLabelText("Proxy cho cookie login"), "http://proxy.main:8080");
         await user.click(screen.getByRole("button", { name: "Đăng nhập cookie" }));
 
         await waitFor(() =>
@@ -410,8 +445,8 @@ describe("AccountsPage", () => {
         expect(await screen.findByText("Đăng nhập cookie thành công: Bot Cookie.")).toBeInTheDocument();
         await waitFor(() => expect(accountListLoads).toBeGreaterThanOrEqual(2));
         expect(screen.getByRole("button", { name: /Bot Cookie/i })).toBeInTheDocument();
-        expect(screen.getByLabelText("Credentials JSON")).toHaveValue("");
-        expect(screen.getByLabelText("Account ID cookie login")).toHaveValue("");
+        expect(screen.getByLabelText("Dữ liệu đăng nhập JSON")).toHaveValue("");
+        expect(screen.getByLabelText("Mã tài khoản nội bộ")).toHaveValue("");
         expect(screen.getByLabelText("IMEI")).toHaveValue("");
         expect(screen.getByLabelText("User agent")).toHaveValue("");
         expect(screen.getByLabelText("Cookie JSON")).toHaveValue("");
@@ -470,8 +505,8 @@ describe("AccountsPage", () => {
             false,
         );
 
-        await user.type(screen.getByLabelText("Proxy ID"), "proxy-new");
-        await user.type(screen.getByLabelText("Proxy URL"), "http://proxy.new:8080");
+        await user.type(screen.getByLabelText("Mã proxy"), "proxy-new");
+        await user.type(screen.getByLabelText("Địa chỉ proxy"), "http://proxy.new:8080");
         await user.type(screen.getByLabelText("Tên proxy"), "Proxy New");
         await user.click(screen.getByRole("button", { name: "Lưu proxy mới" }));
 
@@ -504,7 +539,7 @@ describe("AccountsPage", () => {
         expect(await screen.findByText("Đã cập nhật proxy cho bot-active.")).toBeInTheDocument();
     }, 10000);
 
-    it("syncs account snapshots only after an explicit operator click", async () => {
+    it("syncs account data only after an explicit operator click", async () => {
         const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
             const url = String(input);
             if (url === "/accounts") return ok(accounts);
@@ -544,7 +579,7 @@ describe("AccountsPage", () => {
             false,
         );
 
-        await user.click(screen.getByRole("button", { name: "Đồng bộ snapshot" }));
+        await user.click(screen.getByRole("button", { name: "Đồng bộ dữ liệu" }));
 
         await waitFor(() =>
             expect(fetchMock).toHaveBeenCalledWith(
@@ -617,7 +652,7 @@ describe("AccountsPage", () => {
 
         renderAccountsPage();
 
-        expect(await screen.findByRole("heading", { name: "Bot runtime" })).toBeInTheDocument();
+        expect(await screen.findByRole("heading", { name: "Bot trả lời tin nhắn" })).toBeInTheDocument();
         expect(fetchMock.mock.calls.some(([url]) => String(url).includes("/bot/start"))).toBe(false);
         expect(fetchMock.mock.calls.some(([url]) => String(url).includes("/bot/stop"))).toBe(false);
         expect(fetchMock.mock.calls.some(([url]) => String(url).includes("/bot/logs"))).toBe(false);
@@ -653,7 +688,7 @@ describe("AccountsPage", () => {
         expect(await screen.findByText("Chưa có log bot cho tài khoản này.")).toBeInTheDocument();
     });
 
-    it("shows backend snapshot export links without calling export routes on render", async () => {
+    it("shows account export links without calling export routes on render", async () => {
         const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
             const url = String(input);
             if (url === "/accounts") return ok(accounts);
@@ -676,7 +711,7 @@ describe("AccountsPage", () => {
         expect(fetchMock.mock.calls.some(([url]) => String(url).includes("/export?target="))).toBe(false);
     });
 
-    it("loads and previews saved account snapshots only after an explicit click", async () => {
+    it("loads and previews saved account data only after an explicit click", async () => {
         const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
             const url = String(input);
             if (url === "/accounts") return ok(accounts);
@@ -726,7 +761,7 @@ describe("AccountsPage", () => {
         expect(await screen.findByRole("heading", { name: "Đồng bộ dữ liệu" })).toBeInTheDocument();
         expect(fetchMock.mock.calls.some(([url]) => String(url) === "/ui/accounts/manage/bot-active")).toBe(false);
 
-        await user.click(screen.getByRole("button", { name: "Tải snapshot đã lưu" }));
+        await user.click(screen.getByRole("button", { name: "Tải dữ liệu đã lưu" }));
 
         await waitFor(() =>
             expect(fetchMock).toHaveBeenCalledWith(
@@ -741,7 +776,7 @@ describe("AccountsPage", () => {
         expect(screen.getByText("120 thành viên")).toBeInTheDocument();
     });
 
-    it("removes saved snapshot friends only after explicit confirmation", async () => {
+    it("removes saved friends only after explicit confirmation", async () => {
         const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
             const url = String(input);
             if (url === "/accounts") return ok(accounts);
@@ -786,7 +821,7 @@ describe("AccountsPage", () => {
 
         renderAccountsPage();
 
-        await user.click(await screen.findByRole("button", { name: "Tải snapshot đã lưu" }));
+        await user.click(await screen.findByRole("button", { name: "Tải dữ liệu đã lưu" }));
         expect(await screen.findByText("Nguyen Van A")).toBeInTheDocument();
 
         await user.click(screen.getByRole("button", { name: "Loại bạn Nguyen Van A" }));

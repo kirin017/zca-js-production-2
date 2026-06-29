@@ -63,11 +63,11 @@ function topCountLabel(counts: Record<string, number> | undefined, fallback: str
 function CampaignDashboard() {
     const [dashboard, setDashboard] = useState<Phase1Dashboard>();
     const [status, setStatus] = useState<DashboardStatus>("idle");
-    const [message, setMessage] = useState("Đang tải tổng quan Phase 1.");
+    const [message, setMessage] = useState("Đang tải tổng quan Sales.");
 
     async function loadDashboard() {
         setStatus("loading");
-        setMessage("Đang tải tổng quan Phase 1.");
+        setMessage("Đang tải tổng quan Sales.");
         try {
             const nextDashboard = await campaignApi.dashboard();
             setDashboard(nextDashboard);
@@ -94,7 +94,7 @@ function CampaignDashboard() {
 
     return (
         <Panel
-            title="Tổng quan Phase 1"
+            title="Tổng quan Sales"
             description={message}
             actions={
                 <Button
@@ -106,15 +106,17 @@ function CampaignDashboard() {
                 </Button>
             }
         >
-            <div className="campaign-dashboard" aria-label="Tổng quan Phase 1">
+            <div className="campaign-dashboard" aria-label="Tổng quan Sales">
                 <article className="campaign-dashboard-card">
                     <span>Tài khoản</span>
                     <strong>{metric(dashboard?.accounts?.total)} tài khoản</strong>
                     <div>
                         <Badge tone={metric(dashboard?.accounts?.risk) ? "danger" : "neutral"}>
-                            {metric(dashboard?.accounts?.risk)} risk
+                            {metric(dashboard?.accounts?.risk)} cần chú ý
                         </Badge>
-                        <Badge tone="success">{countByKey(dashboard?.accounts?.by_status, "active")} active</Badge>
+                        <Badge tone="success">
+                            {countByKey(dashboard?.accounts?.by_status, "active")} sẵn sàng
+                        </Badge>
                     </div>
                 </article>
                 <article className="campaign-dashboard-card">
@@ -132,24 +134,24 @@ function CampaignDashboard() {
                     <strong>{metric(dashboard?.group_candidates?.scanned_members)} thành viên</strong>
                     <div>
                         <Badge tone="info">{metric(dashboard?.group_candidates?.total)} nhóm</Badge>
-                        <Badge tone="success">{metric(dashboard?.group_candidates?.inspected)} inspected</Badge>
+                        <Badge tone="success">{metric(dashboard?.group_candidates?.inspected)} đã kiểm tra</Badge>
                     </div>
                 </article>
                 <article className="campaign-dashboard-card">
-                    <span>Action queue</span>
-                    <strong>{metric(dashboard?.action_queue?.total)} action</strong>
+                    <span>Hàng chờ gửi</span>
+                    <strong>{metric(dashboard?.action_queue?.total)} thao tác</strong>
                     <div>
-                        <Badge tone={queuedActions ? "warning" : "neutral"}>{queuedActions} queued</Badge>
-                        <Badge tone={approvedActions ? "info" : "neutral"}>{approvedActions} approved</Badge>
+                        <Badge tone={queuedActions ? "warning" : "neutral"}>{queuedActions} chờ duyệt</Badge>
+                        <Badge tone={approvedActions ? "info" : "neutral"}>{approvedActions} đã duyệt</Badge>
                         <Badge tone={issueActions ? "danger" : "neutral"}>{issueActions} lỗi/chặn</Badge>
                     </div>
                 </article>
                 <article className="campaign-dashboard-card">
-                    <span>Agent jobs</span>
-                    <strong>{metric(dashboard?.agent_jobs?.total)} job</strong>
+                    <span>Tác vụ tự động</span>
+                    <strong>{metric(dashboard?.agent_jobs?.total)} tác vụ</strong>
                     <div>
                         <Badge tone={metric(dashboard?.agent_jobs?.queued) ? "warning" : "neutral"}>
-                            {metric(dashboard?.agent_jobs?.queued)} job chờ
+                            {metric(dashboard?.agent_jobs?.queued)} chờ chạy
                         </Badge>
                         <Badge tone={metric(dashboard?.agent_jobs?.running) ? "info" : "neutral"}>
                             {metric(dashboard?.agent_jobs?.running)} đang chạy
@@ -157,24 +159,24 @@ function CampaignDashboard() {
                     </div>
                 </article>
                 <article className="campaign-dashboard-card">
-                    <span>Inbox & SLA</span>
+                    <span>Tin nhắn & nhắc việc</span>
                     <strong>{metric(dashboard?.inbox?.new_notifications)} inbox mới</strong>
                     <div>
                         <Badge tone={metric(dashboard?.inbox?.sla_overdue) ? "danger" : "neutral"}>
-                            {metric(dashboard?.inbox?.sla_overdue)} quá SLA
+                            {metric(dashboard?.inbox?.sla_overdue)} quá hạn
                         </Badge>
-                        <Badge tone="neutral">{metric(dashboard?.notifications?.total)} notification</Badge>
+                        <Badge tone="neutral">{metric(dashboard?.notifications?.total)} nhắc việc</Badge>
                     </div>
                 </article>
                 {stageEntries.length ? (
                     <article className="campaign-dashboard-card campaign-dashboard-card-wide">
-                        <span>Funnel stage</span>
+                        <span>Giai đoạn khách</span>
                         <strong>{stageEntries.map(([stage, count]) => `${stage} ${count}`).join(" · ")}</strong>
                     </article>
                 ) : null}
                 {status === "error" ? (
                     <article className="campaign-dashboard-card campaign-dashboard-card-wide">
-                        <span>Lỗi dashboard</span>
+                        <span>Lỗi tổng quan</span>
                         <strong>{message}</strong>
                     </article>
                 ) : null}
@@ -307,7 +309,7 @@ export function CampaignPage() {
             <header className="campaign-hero">
                 <p className="eyebrow">Vận hành tăng trưởng</p>
                 <h1>Chiến dịch</h1>
-                <p>Chọn mục tiêu trước, sau đó làm việc trong setup và preview/validation rõ ràng.</p>
+                <p>Chọn việc cần làm, kiểm tra danh sách và nội dung trước khi duyệt gửi.</p>
             </header>
             <CampaignDashboard />
             <GoalCards activeGoal={activeGoal} onSelect={selectGoal} />

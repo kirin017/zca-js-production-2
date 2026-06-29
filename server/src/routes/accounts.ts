@@ -21,6 +21,7 @@ type QrCredentials = { cookie: unknown; imei: string; userAgent: string };
 type StoredQrCredentials = { imei?: string; userAgent?: string; language?: string };
 
 const app = new Hono();
+const QR_GENERATION_TIMEOUT_MS = 30_000;
 
 const LoginSchema = z.object({
     accountId: z.string().min(1),
@@ -32,6 +33,49 @@ const LoginSchema = z.object({
 });
 
 type LoginRequest = z.infer<typeof LoginSchema>;
+
+function normalizeQrImage(image: string) {
+    return image.startsWith("data:image/") ? image : `data:image/png;base64,${image}`;
+}
+
+function withQrGenerationTimeout(
+    zaloOptions: Awaited<ReturnType<typeof buildZaloOptions>>,
+    hasQrGenerated: () => boolean,
+): Awaited<ReturnType<typeof buildZaloOptions>> {
+    const basePolyfill = zaloOptions.polyfill ?? fetch;
+
+    return {
+        ...zaloOptions,
+        polyfill: async (input, init) => {
+            if (hasQrGenerated()) return basePolyfill(input, init);
+
+            const controller = new AbortController();
+            const timeout = setTimeout(() => controller.abort(), QR_GENERATION_TIMEOUT_MS);
+            const parentSignal = init?.signal;
+            const abortFromParent = () => controller.abort(parentSignal?.reason);
+
+            if (parentSignal?.aborted) {
+                controller.abort(parentSignal.reason);
+            } else {
+                parentSignal?.addEventListener("abort", abortFromParent, { once: true });
+            }
+
+            try {
+                return await basePolyfill(input, { ...init, signal: controller.signal });
+            } catch (error) {
+                if (controller.signal.aborted && !parentSignal?.aborted) {
+                    throw new Error(
+                        `Tạo QR quá ${QR_GENERATION_TIMEOUT_MS / 1000} giây. Hãy thử proxy khác hoặc bỏ proxy.`,
+                    );
+                }
+                throw error;
+            } finally {
+                clearTimeout(timeout);
+                parentSignal?.removeEventListener("abort", abortFromParent);
+            }
+        },
+    };
+}
 
 function streamQrLoginError(c: Parameters<typeof streamSSE>[0], message: string) {
     return streamSSE(c, async (stream) => {
@@ -81,8 +125,12 @@ async function streamQrLogin(
     return streamSSE(c, async (stream) => {
         let qrCredentials: QrCredentials | undefined;
         let displayName: string | undefined;
+        let qrGenerated = false;
         try {
-            const zaloOptions = await buildZaloOptions(options.proxyUrl);
+            const zaloOptions = withQrGenerationTimeout(
+                await buildZaloOptions(options.proxyUrl),
+                () => qrGenerated,
+            );
             const zalo = new Zalo(zaloOptions);
 
             const api = await zalo.loginQR({
@@ -92,9 +140,13 @@ async function streamQrLogin(
             }, async (event) => {
                 switch (event.type) {
                     case LoginQRCallbackEventType.QRCodeGenerated:
+                        qrGenerated = true;
                         await stream.writeSSE({
                             event: "qr",
-                            data: JSON.stringify({ image: event.data.image, token: event.data.token }),
+                            data: JSON.stringify({
+                                image: normalizeQrImage(event.data.image),
+                                token: event.data.token,
+                            }),
                         });
                         break;
                     case LoginQRCallbackEventType.QRCodeExpired:

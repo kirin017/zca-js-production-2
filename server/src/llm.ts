@@ -2,7 +2,7 @@ import "./env.ts";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { randomUUID } from "node:crypto";
-import { readJsonFile as readJsonFileAtomic, writeJsonFileAtomic } from "./json-file.ts";
+import { readStoreDocumentFromSqlite, writeStoreDocumentToSqlite } from "./store-db.ts";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const DATA_DIR = process.env.DATA_DIR ?? join(__dirname, "..", "data");
@@ -171,20 +171,12 @@ type OllamaResponse = {
     prompt_eval_count?: number;
 };
 
-function readJsonFile<T>(file: string, fallback: T): T {
-    return readJsonFileAtomic(file, fallback);
-}
-
-function writeJsonFile<T>(file: string, value: T): void {
-    writeJsonFileAtomic(file, value);
-}
-
 function normalizeProvider(value: unknown): LlmProvider | undefined {
     return value === "openrouter" || value === "openai" || value === "ollama" ? value : undefined;
 }
 
 function readStoredConfig(): StoredLlmConfig {
-    return readJsonFile<StoredLlmConfig>(CONFIG_FILE, {});
+    return readStoreDocumentFromSqlite<StoredLlmConfig>("llmConfig", {}, CONFIG_FILE);
 }
 
 function saveStoredConfig(config: StoredLlmConfig): StoredLlmConfig {
@@ -192,7 +184,7 @@ function saveStoredConfig(config: StoredLlmConfig): StoredLlmConfig {
         ...config,
         updatedAt: new Date().toISOString(),
     };
-    writeJsonFile(CONFIG_FILE, next);
+    writeStoreDocumentToSqlite("llmConfig", next);
     return next;
 }
 
@@ -458,7 +450,7 @@ function buildUsageFromOllama(json: OllamaResponse): LlmUsage {
 }
 
 function readUsageFile(): LlmUsageFile {
-    const data = readJsonFile<LlmUsageFile>(USAGE_FILE, { records: [] });
+    const data = readStoreDocumentFromSqlite<LlmUsageFile>("llmUsage", { records: [] }, USAGE_FILE);
     return { records: Array.isArray(data.records) ? data.records : [] };
 }
 
@@ -466,7 +458,7 @@ function appendUsageRecord(record: LlmUsageRecord): void {
     const data = readUsageFile();
     data.records.push(record);
     data.records = data.records.slice(-MAX_USAGE_RECORDS);
-    writeJsonFile(USAGE_FILE, data);
+    writeStoreDocumentToSqlite("llmUsage", data);
 }
 
 export function getLlmUsageSummary(limit: number = 100): {
@@ -556,7 +548,7 @@ export function getLlmUsageSummary(limit: number = 100): {
 }
 
 export function resetLlmUsage(): void {
-    writeJsonFile(USAGE_FILE, { records: [] });
+    writeStoreDocumentToSqlite("llmUsage", { records: [] });
 }
 
 function usageToRecord(

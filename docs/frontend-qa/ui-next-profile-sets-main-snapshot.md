@@ -1,0 +1,95 @@
+- main [ref=e1] [box=280,112,1145,3353]:
+  - generic [ref=e2] [box=296,128,1113,3321]:
+    - generic [ref=e3] [box=296,128,1113,115]:
+      - paragraph [ref=e4] [box=296,128,1113,16]: Quản trị tài khoản
+      - heading "Account Operations Hub" [level=1] [ref=e5] [box=296,152,1113,38]
+      - paragraph [ref=e6] [box=296,206,760,22]: Kiểm tra trạng thái, lọc tài khoản, export cấu hình gọn, xóa có xác nhận và QR relogin thủ công.
+    - region "Tổng quan tài khoản" [ref=e7] [box=296,259,1113,76]:
+      - article [ref=e8] [box=296,259,213,76]:
+        - strong [ref=e9] [box=311,274,183,30]: 4 tổng
+        - generic [ref=e10] [box=311,304,183,17]: Tất cả tài khoản
+      - article [ref=e11] [box=521,259,213,76]:
+        - strong [ref=e12] [box=536,274,183,30]: 2 online
+        - generic [ref=e13] [box=536,304,183,17]: Session đang hoạt động
+      - article [ref=e14] [box=746,259,213,76]:
+        - strong [ref=e15] [box=761,274,183,30]: 2 offline
+        - generic [ref=e16] [box=761,304,183,17]: Cần kiểm tra hoặc relogin
+      - article [ref=e17] [box=971,259,213,76]:
+        - strong [ref=e18] [box=986,274,183,30]: 4 đã lưu
+        - generic [ref=e19] [box=986,304,183,17]: Có credential snapshot
+      - article [ref=e20] [box=1196,259,213,76]:
+        - strong [ref=e21] [box=1211,274,183,30]: 3 proxy
+        - generic [ref=e22] [box=1211,304,183,17]: Có proxy cấu hình
+    - generic [ref=e23] [box=296,351,1113,459]:
+      - generic [ref=e24] [box=297,352,1111,72]:
+        - generic [ref=e25] [box=313,366,197,43]:
+          - heading "Account readiness board" [level=2] [ref=e26] [box=313,366,197,22]
+          - paragraph [ref=e27] [box=313,392,197,18]: 4 tài khoản trong readiness board.
+        - button "Làm mới readiness" [ref=e29] [cursor=pointer] [box=1223,366,169,38]:
+          - img [ref=e31] [box=1229,376,16,16]
+          - generic [ref=e36] [box=1253,374,132,22]: Làm mới readiness
+      - generic "Account readiness board" [ref=e38] [box=313,440,1079,353]:
+        - article [ref=e39] [box=313,440,262,353]:
+          - generic [ref=e40] [box=326,453,237,75]
+          - generic "Mai Linh readiness" [ref=e45] [box=326,538,237,67]
+          - generic [ref=e52] [box=326,615,237,33]
+          - paragraph [ref=e55] [box=326,658,237,29]: Bot đang tắt
+          - paragraph [ref=e56] [box=326,696,237,29]: Tài khoản hoạt động bình thường
+          - button "Xem Mai Linh" [ref=e57] [cursor=pointer] [box=326,735,237,45]
+        - article [ref=e59] [box=585,440,262,353]:
+          - generic [ref=e60] [box=598,453,237,75]
+          - generic "Minh Hoàng readiness" [ref=e65] [box=598,538,237,67]
+          - generic [ref=e72] [box=598,615,237,33]
+          - paragraph [ref=e75] [box=598,658,237,29]: Bot đang tắt
+          - paragraph [ref=e76] [box=598,696,237,29]: Chưa kiểm tra
+          - button "Xem Minh Hoàng" [ref=e77] [cursor=pointer] [box=598,735,237,45]
+        - article [ref=e79] [box=857,440,262,353]:
+          - generic [ref=e80] [box=870,453,237,68]
+          - generic "Châu Nguyễn readiness" [ref=e85] [box=870,531,237,60]
+          - generic [ref=e92] [box=870,600,237,26]
+          - paragraph [ref=e95] [box=870,636,237,22]: Bot tạm dừng
+          - paragraph [ref=e96] [box=870,668,237,65]: Chưa đăng nhập. Bấm Quét QR lại để khôi phục bằng IMEI/client đã lưu.
+          - button "Xem Châu Nguyễn" [ref=e97] [cursor=pointer] [box=870,742,237,38]
+        - article [ref=e99] [box=1130,440,262,353]:
+          - generic [ref=e100] [box=1143,453,237,68]
+          - generic "Nguyễn Hữu Huy readiness" [ref=e105] [box=1143,531,237,60]
+          - generic [ref=e112] [box=1143,600,237,26]
+          - paragraph [ref=e115] [box=1143,636,237,22]: Bot tạm dừng
+          - paragraph [ref=e116] [box=1143,668,237,65]: Chưa đăng nhập. Bấm Quét QR lại để khôi phục bằng IMEI/client đã lưu.
+          - button "Xem Nguyễn Hữu Huy" [ref=e117] [cursor=pointer] [box=1143,742,237,38]
+    - region "Account Operations Hub" [ref=e119] [box=296,826,1113,2623]:
+      - region "Danh sách tài khoản" [ref=e120] [box=296,826,466,1540]:
+        - generic [ref=e121] [box=296,826,466,268]:
+          - generic [ref=e123] [box=313,841,364,43]
+          - generic [ref=e127] [box=313,915,433,163]
+        - generic [ref=e136] [box=296,1094,466,677]:
+          - generic [ref=e137] [box=297,1095,465,72]
+          - generic [ref=e144] [box=313,1183,433,572]
+        - generic [ref=e172] [box=296,1772,466,594]:
+          - generic [ref=e174] [box=313,1786,152,43]
+          - generic [ref=e178] [box=313,1860,433,488]
+      - region "Chi tiết và thao tác tài khoản" [ref=e221] [box=778,826,631,2623]:
+        - generic [ref=e222] [box=778,826,631,285]:
+          - generic [ref=e224] [box=795,841,126,43]
+          - generic [ref=e228] [box=795,915,597,180]
+        - generic [ref=e241] [box=778,1111,631,611]:
+          - generic [ref=e242] [box=779,1112,629,72]
+          - generic [ref=e249] [box=795,1200,597,505]
+        - generic [ref=e308] [box=778,1722,631,144]:
+          - generic [ref=e310] [box=795,1737,307,43]
+          - generic [ref=e315] [box=795,1811,597,38]
+        - generic [ref=e336] [box=778,1866,631,352]:
+          - generic [ref=e337] [box=779,1866,629,72]
+          - generic [ref=e344] [box=795,1954,597,246]
+        - generic [ref=e373] [box=778,2217,631,190]:
+          - generic [ref=e375] [box=795,2232,428,43]
+          - generic [ref=e379] [box=795,2306,597,84]
+        - generic [ref=e404] [box=778,2407,631,270]:
+          - generic [ref=e405] [box=779,2408,629,72]
+          - generic [ref=e412] [box=795,2496,597,164]
+        - generic [ref=e443] [box=778,2677,631,577]:
+          - generic [ref=e444] [box=779,2678,629,72]
+          - generic [ref=e451] [box=795,2766,597,471]
+        - generic [ref=e524] [box=778,3254,631,195]:
+          - generic [ref=e526] [box=795,3269,205,43]
+          - generic [ref=e530] [box=795,3343,597,89]

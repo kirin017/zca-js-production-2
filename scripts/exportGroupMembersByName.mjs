@@ -3,7 +3,7 @@ import { join, resolve } from "node:path";
 
 const dataFile = process.argv[2] ?? "data.txt";
 const outputDir = process.argv[3] ?? join("exports", "group-members-by-name");
-const storeFile = process.argv[4] ?? join("server", "data", "store.json");
+const storeFile = process.argv[4] ?? join("server", "data", "store.sqlite");
 
 function csvEscape(value) {
     const text = value === undefined || value === null ? "" : String(value);
@@ -80,6 +80,26 @@ function readInputLinks(path) {
         .filter(Boolean);
 }
 
+async function readStore(path) {
+    if (path.endsWith(".sqlite")) {
+        const { DatabaseSync } = await import("node:sqlite");
+        const db = new DatabaseSync(path);
+        try {
+            const rows = db.prepare(`
+                SELECT collection, value_json
+                FROM store_collections
+                ORDER BY collection
+            `).all();
+            if (!rows.length) throw new Error(`SQLite store has no store_collections rows: ${path}`);
+            return Object.fromEntries(rows.map((row) => [row.collection, JSON.parse(row.value_json)]));
+        } finally {
+            db.close();
+        }
+    }
+
+    return JSON.parse(readFileSync(path, "utf8"));
+}
+
 const storePath = resolve(storeFile);
 const dataPath = resolve(dataFile);
 const outPath = resolve(outputDir);
@@ -92,7 +112,7 @@ if (!existsSync(storePath)) {
     throw new Error(`Store file not found: ${storePath}`);
 }
 
-const store = JSON.parse(readFileSync(storePath, "utf8"));
+const store = await readStore(storePath);
 const candidates = Array.isArray(store.groupCandidates) ? store.groupCandidates : [];
 const members = Array.isArray(store.groupMembers) ? store.groupMembers : [];
 const links = [...new Set(readInputLinks(dataPath))];

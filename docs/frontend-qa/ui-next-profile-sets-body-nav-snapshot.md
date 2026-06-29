@@ -1,0 +1,28 @@
+- generic [ref=e539] [box=0,0,1425,3465]:
+  - complementary "Tài khoản" [ref=e540] [box=0,0,280,3465]:
+    - generic [ref=e541] [box=16,16,247,38]:
+      - generic [ref=e542] [box=16,16,38,38]: Z
+      - generic [ref=e543] [box=66,16,157,38]
+    - generic [ref=e546] [box=16,70,247,153]:
+      - generic [ref=e547] [box=33,87,214,16]: Tài khoản đang chọn
+      - strong [ref=e548] [box=33,103,62,22]: Đã chọn
+      - generic [ref=e549] [box=33,124,214,16]: Mai Linh · 618357667163361711
+      - generic [ref=e550] [box=33,150,214,56]
+    - generic [ref=e554] [box=16,239,247,387]:
+      - generic [ref=e555] [box=16,239,247,38]
+      - button "Mai Linh 618357667163361711 · UID 618357667163361711" [ref=e563] [cursor=pointer] [box=16,285,247,79]
+      - button "Minh Hoàng 623542778991054383 · UID 623542778991054383" [ref=e568] [cursor=pointer] [box=16,372,247,79]
+      - button "Nguyễn Hữu Huy 201717167719575333 · UID 201717167719575333" [ref=e573] [cursor=pointer] [box=16,460,247,79]
+      - button "Châu Nguyễn 619188721814833327 · UID 619188721814833327" [ref=e578] [cursor=pointer] [box=16,547,247,79]
+    - button "Proxy & thiết lập" [ref=e583] [cursor=pointer] [box=16,642,247,38]:
+      - img [ref=e584] [box=68,653,16,16]
+      - text: Proxy & thiết lập
+  - generic [ref=e587] [box=280,0,1145,3465]:
+    - banner [ref=e588] [box=280,0,1145,63]:
+      - navigation "Điều hướng chính" [ref=e589] [box=296,12,574,38]
+      - generic [ref=e596] [box=1288,12,121,37]
+    - status [ref=e599] [box=296,75,1113,37]:
+      - img [ref=e600] [box=309,85,16,16]
+      - generic [ref=e603] [box=333,83,311,22]: Đang chọn Mai Linh (618357667163361711)
+    - main [ref=e1] [box=280,112,1145,3353]:
+      - generic [ref=e2] [box=296,128,1113,3321]

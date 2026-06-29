@@ -1,0 +1,49 @@
+<!DOCTYPE html><html lang="vi"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Redesign Step 6 — Đăng bài vào nhóm (preview)</title><style>
+  :root{color-scheme:dark;--app-bg:#09090b;--app-bg-soft:#0d1117;--surface:#121418;--surface-raised:#181b21;--surface-elevated:#20242c;--border-soft:rgba(255,255,255,.08);--border-strong:rgba(255,255,255,.14);--text-strong:#f8fafc;--text:#d6dee8;--text-muted:#9aa6b5;--text-subtle:#697586;--primary:#3b82f6;--primary-soft:rgba(59,130,246,.14);--radius-sm:8px;--radius-md:12px;--status-warn:#f59e0b;}
+  body{font-family:Inter,"Segoe UI",system-ui,sans-serif;background:var(--app-bg);color:var(--text);margin:0;padding:24px;}
+  .phase1-card{background:var(--surface);border:1px solid var(--border-soft);border-radius:var(--radius-md);padding:16px;}
+  .phase1-card h3{margin:0 0 4px;font-size:14px;font-weight:600;color:var(--text-strong);}
+  .sub{margin:0 0 14px;font-size:12px;color:var(--text-muted);}
+  .grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:14px;}
+  .lbl{display:block;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--text-muted);margin-bottom:5px;}
+  .phase1-field{width:100%;box-sizing:border-box;background:var(--surface-raised);border:1px solid var(--border-soft);color:var(--text);border-radius:var(--radius-sm);padding:8px 10px;font-size:13px;}
+  textarea.phase1-field{font-family:inherit;resize:vertical;}
+  .mono{font-family:Consolas,monospace;}
+  .acct-tag{--ac:#60a5fa;display:inline-flex;align-items:center;gap:5px;padding:1px 8px;border-radius:999px;font-size:11px;font-weight:600;color:var(--ac);background:color-mix(in srgb,var(--ac) 15%,transparent);border:1px solid color-mix(in srgb,var(--ac) 38%,transparent);}
+  .acct-tag::before{content:"";width:7px;height:7px;border-radius:2px;background:var(--ac);}
+  .acct-tag--none{--ac:var(--status-warn);}
+  .post-group-picker{max-height:240px;overflow-y:auto;border:1px solid var(--border-soft);border-radius:var(--radius-md);padding:6px;display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:4px;background:var(--app-bg-soft);}
+  .post-group-item{display:flex;align-items:center;gap:9px;padding:7px 9px;border-radius:var(--radius-sm);cursor:pointer;}
+  .post-group-item:hover{background:var(--surface-elevated);}
+  .post-group-item.is-selected{background:var(--primary-soft);}
+  .post-group-item input{width:15px;height:15px;accent-color:var(--primary);}
+  .post-group-item__body{min-width:0;flex:1;}
+  .post-group-item__name{font-size:12.5px;color:var(--text-strong);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .post-group-item__meta{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--text-subtle);margin-top:2px;}
+  .row{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;}
+  .btn{padding:5px 11px;border-radius:6px;border:1px solid var(--border-strong);background:transparent;color:var(--text);font-size:12px;cursor:pointer;}
+  .btn--p{background:var(--primary);border-color:var(--primary);color:#fff;}
+  .mt{margin-top:14px;}.flexg{display:flex;gap:8px;align-items:center;}
+  .cnt{font-size:12px;color:var(--text-subtle);margin-left:8px;}
+</style></head><body>
+<div class="phase1-card">
+  <h3>Đăng bài vào nhóm</h3>
+  <p class="sub">Soạn nội dung + ảnh (tùy chọn), chọn nhóm đích và tài khoản đăng, rồi xếp vào hàng đợi chạy ngay. Hệ thống tự chặn đăng trùng nhóm.</p>
+  <div class="grid3">
+    <div><span class="lbl">Tài khoản đăng</span><select class="phase1-field"><option>Bếp Yêu Thương (6387582905…)</option></select></div>
+    <div><span class="lbl">Mã chiến dịch (tùy chọn)</span><input class="phase1-field" value="post_health_june"/></div>
+    <div><span class="lbl">Lọc nhóm</span><input class="phase1-field" placeholder="Tìm tên nhóm / ID..."/></div>
+  </div>
+  <div class="row"><span class="lbl" style="margin:0">Chọn nhóm đích</span><div class="flexg"><button class="btn">Chọn tất cả (đang lọc)</button><button class="btn">Bỏ chọn</button><span class="cnt">2 nhóm được chọn</span></div></div>
+  <div class="post-group-picker">
+    <label class="post-group-item is-selected"><input type="checkbox" checked/><span class="post-group-item__body"><span class="post-group-item__name">Healthy Moms HCM</span><span class="post-group-item__meta"><span class="acct-tag">Bếp Yêu Thương</span><span class="mono">4213078906…</span></span></span></label>
+    <label class="post-group-item is-selected"><input type="checkbox" checked/><span class="post-group-item__body"><span class="post-group-item__name">Mẹ bỉm sữa Q7</span><span class="post-group-item__meta"><span class="acct-tag">Bếp Yêu Thương</span><span class="mono">8810233445…</span></span></span></label>
+    <label class="post-group-item"><input type="checkbox"/><span class="post-group-item__body"><span class="post-group-item__name">Săn sale mỗi ngày</span><span class="post-group-item__meta"><span class="acct-tag acct-tag--none">Chưa phân công</span><span class="mono">5523018906…</span></span></span></label>
+    <label class="post-group-item"><input type="checkbox"/><span class="post-group-item__body"><span class="post-group-item__name">Ăn lành sống khỏe</span><span class="post-group-item__meta"><span class="acct-tag" style="--ac:#f472b6">Shop Khỏe Mỗi Ngày</span><span class="mono">7781122009…</span></span></span></label>
+  </div>
+  <div class="mt"><span class="lbl">Nội dung bài đăng</span><textarea class="phase1-field" rows="4">🌿 Combo ăn lành tháng 6 đã có mặt! Inbox shop để nhận ưu đãi sớm cho thành viên nhóm nhé cả nhà.</textarea></div>
+  <div class="mt"><span class="lbl">Ảnh đính kèm (đường dẫn trên máy chủ, mỗi dòng 1 file — tùy chọn)</span><textarea class="phase1-field mono" rows="2">E:\Huy\images\combo-thang-6.jpg</textarea></div>
+  <div class="mt flexg"><button class="btn btn--p">Xếp hàng đăng ngay</button><button class="btn">Chỉ tạo hàng đợi (chờ duyệt)</button><span class="cnt">Sẵn sàng đăng 2 nhóm</span></div>
+</div>
+</body></html>

@@ -27,6 +27,7 @@ export default defineConfig([
         ".venv/*",
         "mcp/dist/*",
         "tmp-work/**",
+        "external/**",
         ".worktrees/**",
         ".vercel/**",
         "server/build/**",

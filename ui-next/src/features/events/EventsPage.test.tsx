@@ -29,6 +29,11 @@ function dispatchSse(source: MockEventSource, event: string, data: unknown) {
     source.dispatchEvent(new MessageEvent(event, { data: JSON.stringify(data) }));
 }
 
+async function openEvents(user: ReturnType<typeof userEvent.setup>) {
+    await user.click(screen.getByText("Nâng cao"));
+    await user.click(await screen.findByRole("button", { name: "Theo dõi hệ thống" }));
+}
+
 function mockFetch() {
     vi.stubGlobal(
         "fetch",
@@ -65,7 +70,7 @@ describe("EventsPage", () => {
         const user = userEvent.setup();
         render(<App />);
 
-        await user.click(screen.getByRole("button", { name: "Sự kiện" }));
+        await openEvents(user);
 
         expect(await screen.findByRole("heading", { name: "Events Monitor" })).toBeInTheDocument();
         expect(screen.queryByRole("heading", { name: "Module đang được chuẩn bị" })).not.toBeInTheDocument();
@@ -96,7 +101,7 @@ describe("EventsPage", () => {
         const user = userEvent.setup();
         render(<App />);
 
-        await user.click(screen.getByRole("button", { name: "Sự kiện" }));
+        await openEvents(user);
 
         expect(await screen.findByText("ZaloCRM readiness")).toBeInTheDocument();
         expect(screen.getByText("Base URL configured")).toBeInTheDocument();
@@ -114,7 +119,7 @@ describe("EventsPage", () => {
         const user = userEvent.setup();
         render(<App />);
 
-        await user.click(screen.getByRole("button", { name: "Sự kiện" }));
+        await openEvents(user);
         await user.click(await screen.findByRole("button", { name: /Connect listener/i }));
 
         act(() => {
@@ -223,7 +228,7 @@ describe("EventsPage", () => {
         const user = userEvent.setup();
         render(<App />);
 
-        await user.click(screen.getByRole("button", { name: "Sự kiện" }));
+        await openEvents(user);
 
         expect(await screen.findByRole("heading", { name: "Thông báo Phase 1" })).toBeInTheDocument();
         expect(screen.getByText("Tin nhắn mới cần check")).toBeInTheDocument();
@@ -303,7 +308,7 @@ describe("EventsPage", () => {
         const user = userEvent.setup();
         render(<App />);
 
-        await user.click(screen.getByRole("button", { name: "Sự kiện" }));
+        await openEvents(user);
 
         expect(await screen.findByRole("heading", { name: "Sự kiện Phase 1 đã lưu" })).toBeInTheDocument();
         expect(screen.getByText("Khach hoi gia si")).toBeInTheDocument();
@@ -365,7 +370,7 @@ describe("EventsPage", () => {
         const user = userEvent.setup();
         render(<App />);
 
-        await user.click(screen.getByRole("button", { name: "Sự kiện" }));
+        await openEvents(user);
 
         expect(await screen.findByRole("heading", { name: "Sự kiện Phase 1 đã lưu" })).toBeInTheDocument();
         expect(fetchMock.mock.calls.some(([url]) => String(url) === "/phase1/zalo-crm/sync-conversation")).toBe(false);
@@ -385,7 +390,7 @@ describe("EventsPage", () => {
         const user = userEvent.setup();
         render(<App />);
 
-        await user.click(screen.getByRole("button", { name: "Sự kiện" }));
+        await openEvents(user);
         await user.click(await screen.findByRole("button", { name: /Connect listener/i }));
 
         expect(MockEventSource.instances).toHaveLength(1);
@@ -431,7 +436,7 @@ describe("EventsPage", () => {
         const user = userEvent.setup();
         render(<App />);
 
-        await user.click(screen.getByRole("button", { name: "Sự kiện" }));
+        await openEvents(user);
         await user.click(await screen.findByRole("button", { name: /Connect listener/i }));
         dispatchSse(MockEventSource.instances[0], "ready", { message: "Listener connected. Waiting for events..." });
         dispatchSse(MockEventSource.instances[0], "group_event", {
@@ -482,7 +487,7 @@ describe("EventsPage", () => {
         const user = userEvent.setup();
         render(<App />);
 
-        await user.click(screen.getByRole("button", { name: "Sự kiện" }));
+        await openEvents(user);
         await user.click(await screen.findByRole("button", { name: /Connect listener/i }));
         dispatchSse(MockEventSource.instances[0], "ready", { message: "Listener connected. Waiting for events..." });
         dispatchSse(MockEventSource.instances[0], "group_event", {
@@ -527,7 +532,7 @@ describe("EventsPage", () => {
         const user = userEvent.setup();
         render(<App />);
 
-        await user.click(screen.getByRole("button", { name: "Sự kiện" }));
+        await openEvents(user);
 
         expect(fetchMock.mock.calls.some(([url]) => String(url) === "/phase1/zalo-crm/sync-conversation")).toBe(false);
         expect(await screen.findByLabelText("Event ID CRM")).toHaveValue("");
@@ -549,7 +554,7 @@ describe("EventsPage", () => {
         const user = userEvent.setup();
         render(<App />);
 
-        await user.click(screen.getByRole("button", { name: "Sự kiện" }));
+        await openEvents(user);
         await user.click(await screen.findByRole("button", { name: /Connect listener/i }));
         await user.click(screen.getByRole("button", { name: /Disconnect/i }));
 

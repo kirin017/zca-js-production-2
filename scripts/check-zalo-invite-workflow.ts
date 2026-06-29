@@ -79,6 +79,7 @@ type InviteMember = {
     group_id: string;
     zalo_uid: string;
     name?: string;
+    gender?: "male" | "female" | "unknown";
     stage: string;
     tags: string[];
     created_at: string;
@@ -93,6 +94,7 @@ type WorkflowExports = {
     isSafeZaloGroupLink: (targetLink: string | undefined) => boolean;
     renderInviteMessage: (input: {
         recipientName?: string;
+        recipientGender?: "male" | "female" | "unknown";
         targetGroupName: string;
         targetLink: string;
         cluster: InviteCluster;
@@ -108,6 +110,7 @@ type WorkflowExports = {
         groupMembers: InviteMember[];
         existingCandidates: InviteCandidate[];
         accountIds: string[];
+        sourceAccountIdsBySourceId?: Map<string, string[]>;
         perSourceLimit: number;
         nowIso: string;
         makeId: (prefix: string) => string;
@@ -183,18 +186,53 @@ assert.equal(
 );
 
 const rendered = workflow.renderInviteMessage({
-    recipientName: "Chị Mai",
+    recipientName: "Mai",
+    recipientGender: "female",
     targetGroupName: "Bếp Yêu Thương",
     targetLink: "https://zalo.me/g/healthy",
     cluster: "GR ĂN LÀNH - SỐNG KHỎE",
 });
 assert.match(rendered, /em/i, "invite message must speak with em");
+assert.match(rendered, /^Em chào chị Mai,/, "female invite greeting must include chị before the Zalo name");
 assert.match(rendered, /Bếp Yêu Thương/, "invite message must include target group name");
 assert.match(rendered, /https:\/\/zalo\.me\/g\/healthy/, "invite message must include target group link");
 assert.doesNotMatch(
     rendered,
     /cam kết|đảm bảo|thu nhập|kiếm tiền|chữa|điều trị|giảm cân|khỏi bệnh/i,
     "invite message must not promise income or make health/medical claims",
+);
+assert.match(
+    workflow.renderInviteMessage({
+        recipientName: "Long",
+        recipientGender: "male",
+        targetGroupName: "Nhóm mẫu",
+        targetLink: "https://zalo.me/g/sample",
+        cluster: "GR SĂN SALE",
+    }),
+    /^Em chào anh Long,/,
+    "male invite greeting must include anh before the Zalo name",
+);
+assert.match(
+    workflow.renderInviteMessage({
+        recipientName: "Người chưa rõ",
+        recipientGender: "unknown",
+        targetGroupName: "Nhóm mẫu",
+        targetLink: "https://zalo.me/g/sample",
+        cluster: "GR SĂN SALE",
+    }),
+    /^Em chào anh\/chị,/,
+    "unknown gender invite greeting must use the generic fallback",
+);
+assert.doesNotMatch(
+    workflow.renderInviteMessage({
+        recipientName: "Người chưa rõ",
+        recipientGender: "unknown",
+        targetGroupName: "Nhóm mẫu",
+        targetLink: "https://zalo.me/g/sample",
+        cluster: "GR SĂN SALE",
+    }),
+    /^Em chào (anh|chị|bạn) Người chưa rõ,/,
+    "unknown gender invite greeting must not attach the Zalo name to a guessed salutation",
 );
 for (const cluster of workflow.INVITE_CLUSTERS) {
     assert.doesNotMatch(
@@ -365,6 +403,7 @@ const build = workflow.buildInviteCandidates({
             group_id: "source-sale",
             zalo_uid: "uid-2",
             name: "Hai",
+            gender: "female",
             stage: "engaged",
             tags: [],
             created_at: now,
@@ -519,6 +558,11 @@ assert.deepEqual(
     ],
     "buildInviteCandidates should create only safe pending candidates with plan IDs, timestamps, risk flags, per-source limits, and round-robin accounts",
 );
+assert.match(
+    build.candidates.find((candidate) => candidate.recipient_id === "uid-2")?.message_text ?? "",
+    /^Em chào chị Hai,/,
+    "buildInviteCandidates must pass member gender into the invite message greeting",
+);
 assert.equal(
     build.candidates.some((candidate) => candidate.recipient_id === "uid-1"),
     false,
@@ -550,6 +594,45 @@ assert.equal(build.skipped.mapping_needs_review, 1, "buildInviteCandidates shoul
 assert.equal(build.skipped.source_paused_or_rejected, 1, "buildInviteCandidates should count paused/rejected source skips");
 assert.equal(build.skipped.missing_target_link, 2, "buildInviteCandidates should count disabled, missing, or unsafe target links");
 assert.equal(build.skipped.per_source_limit, 1, "buildInviteCandidates should count per-source limit skips");
+
+let scannerGeneratedIdCount = 0;
+const scannerAccountBuild = workflow.buildInviteCandidates({
+    campaignId: "campaign-scanner-account",
+    groupMembers: [
+        {
+            group_id: "source-sale",
+            zalo_uid: "uid-scanner-1",
+            name: "Một nguồn quét",
+            stage: "engaged",
+            tags: [],
+            created_at: now,
+            updated_at: now,
+        },
+        {
+            group_id: "source-sale",
+            zalo_uid: "uid-scanner-2",
+            name: "Hai nguồn quét",
+            stage: "engaged",
+            tags: [],
+            created_at: now,
+            updated_at: now,
+        },
+    ],
+    sourceGroups: [saleSource],
+    targetGroups: [readySaleTarget],
+    existingCandidates: [],
+    accountIds: ["account-a", "account-b"],
+    sourceAccountIdsBySourceId: new Map([["source-sale", ["scanner-account"]]]),
+    perSourceLimit: 2,
+    nowIso: now,
+    makeId: (prefix) => `${prefix}-scanner-id-${++scannerGeneratedIdCount}`,
+});
+
+assert.deepEqual(
+    scannerAccountBuild.candidates.map((candidate) => candidate.sending_account_id),
+    ["scanner-account", "scanner-account"],
+    "buildInviteCandidates should prefer source/scanner account IDs over global round-robin accounts",
+);
 
 const storeSource = readRepoFile("server", "src", "store.ts");
 for (const exportedType of [

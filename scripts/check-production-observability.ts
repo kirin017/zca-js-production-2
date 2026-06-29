@@ -1,11 +1,11 @@
 import { strict as assert } from "node:assert";
-import { existsSync, mkdtempSync, readFileSync } from "node:fs";
+import { existsSync, mkdtempSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 
 process.env.DATA_DIR = mkdtempSync(join(tmpdir(), "zca-observability-"));
 
-const { getAuditFile, recordAudit } = await import("../server/src/audit.ts");
+const { getAuditFile, loadAuditEvents, recordAudit } = await import("../server/src/audit.ts");
 const { getHealthSummary, getReadinessSummary } = await import("../server/src/health.ts");
 
 recordAudit({
@@ -20,8 +20,8 @@ recordAudit({
 const auditFile = getAuditFile();
 assert.equal(existsSync(auditFile), true, "audit log should be created");
 
-const line = readFileSync(auditFile, "utf-8").trim();
-const event = JSON.parse(line);
+const event = loadAuditEvents(1)[0];
+assert.ok(event, "audit event should be persisted");
 assert.equal(event.requestId, "test-request");
 assert.equal(event.method, "POST");
 assert.equal(event.status, 200);

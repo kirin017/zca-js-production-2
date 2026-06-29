@@ -20,7 +20,7 @@ export function accountDisplayName(account?: Pick<AccountSummary, "displayName" 
 }
 
 export function accountStatusLabel(account: Pick<AccountSummary, "active">): string {
-    return account.active ? "Đang hoạt động" : "Offline";
+    return account.active ? "Sẵn sàng" : "Cần đăng nhập lại";
 }
 
 export function getAccountSummary(accounts: AccountSummary[]): AccountSummaryCounts {

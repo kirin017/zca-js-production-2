@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Redesign Step 1 — Account context bar + status legend (preview)</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+  :root {
+    color-scheme: dark;
+    --app-bg: #09090b; --surface: #121418; --surface-raised: #181b21; --surface-elevated: #20242c;
+    --border-soft: rgba(255,255,255,.08); --border-strong: rgba(255,255,255,.14);
+    --text-strong: #f8fafc; --text: #d6dee8; --text-muted: #9aa6b5; --text-subtle: #697586;
+    --primary: #3b82f6; --primary-hover: #60a5fa; --primary-soft: rgba(59,130,246,.14);
+    --accent: #14b8a6; --radius-sm: 8px; --radius-md: 12px;
+    --shadow-panel: 0 24px 90px rgba(0,0,0,.44); --focus-ring: 0 0 0 3px rgba(59,130,246,.25);
+    --status-ok:#22c55e; --status-running:#38bdf8; --status-warn:#f59e0b; --status-error:#f43f5e; --status-idle:#8b95a5;
+    --status-ok-soft:rgba(34,197,94,.14); --status-running-soft:rgba(56,189,248,.16); --status-warn-soft:rgba(245,158,11,.15); --status-error-soft:rgba(244,63,94,.15); --status-idle-soft:rgba(139,149,165,.14);
+  }
+  body { font-family: Inter,"Segoe UI",system-ui,sans-serif; background: radial-gradient(circle at 14% 0%, rgba(20,184,166,.13), transparent 34rem), radial-gradient(circle at 90% 4%, rgba(59,130,246,.15), transparent 32rem), var(--app-bg); color: var(--text); }
+  .app-header { min-height:64px; background:rgba(18,20,24,.88)!important; border-bottom:1px solid var(--border-soft); backdrop-filter:blur(16px); }
+  .brand-mark { width:34px; height:34px; border-radius:11px; display:inline-flex; align-items:center; justify-content:center; color:#fff; font-weight:800; background:linear-gradient(135deg,var(--primary),var(--accent)); }
+  .brand-title { font-size:16px; font-weight:760; color:var(--text-strong); line-height:1.1; }
+  .brand-subtitle { font-size:12px; color:var(--text-muted); margin-top:2px; }
+  #serverStatus { min-height:34px; padding:0 12px; border:1px solid var(--border-soft); border-radius:999px; background:rgba(255,255,255,.035); }
+
+  .zc-dot { --c:var(--status-idle); display:inline-block; width:8px; height:8px; border-radius:999px; background:var(--c); box-shadow:0 0 0 3px color-mix(in srgb,var(--c) 22%,transparent); flex-shrink:0; }
+  .zc-dot--ok{--c:var(--status-ok);} .zc-dot--running{--c:var(--status-running); animation:zcPulse 1.4s ease-in-out infinite;} .zc-dot--warn{--c:var(--status-warn);} .zc-dot--error{--c:var(--status-error);} .zc-dot--idle{--c:var(--status-idle);}
+  @keyframes zcPulse{0%,100%{box-shadow:0 0 0 2px color-mix(in srgb,var(--c) 36%,transparent);}50%{box-shadow:0 0 0 6px color-mix(in srgb,var(--c) 0%,transparent);}}
+  .zc-badge{--c:var(--status-idle);--bg:var(--status-idle-soft); display:inline-flex; align-items:center; gap:5px; padding:2px 9px; border-radius:999px; font-size:11.5px; font-weight:600; line-height:1.4; color:var(--c); background:var(--bg); border:1px solid color-mix(in srgb,var(--c) 32%,transparent); white-space:nowrap;}
+  .zc-badge::before{content:"";width:6px;height:6px;border-radius:999px;background:var(--c);flex-shrink:0;}
+  .zc-badge--ok{--c:var(--status-ok);--bg:var(--status-ok-soft);} .zc-badge--running{--c:var(--status-running);--bg:var(--status-running-soft);} .zc-badge--warn{--c:var(--status-warn);--bg:var(--status-warn-soft);} .zc-badge--error{--c:var(--status-error);--bg:var(--status-error-soft);} .zc-badge--idle{--c:var(--status-idle);--bg:var(--status-idle-soft);}
+  .zc-fill--ok{background:var(--status-ok)!important;} .zc-fill--running{background:var(--status-running)!important;} .zc-fill--warn{background:var(--status-warn)!important;} .zc-fill--error{background:var(--status-error)!important;}
+
+  .header-tools { display:flex; align-items:center; gap:10px; }
+  .acct-menu { position:relative; } .acct-menu>summary{ list-style:none; cursor:pointer; } .acct-menu>summary::-webkit-details-marker{display:none;}
+  .acct-chip { display:flex; align-items:center; gap:10px; min-width:210px; max-width:320px; padding:5px 10px 5px 6px; border:1px solid var(--border-strong); border-radius:999px; background:rgba(255,255,255,.045); transition:border-color .15s,background .15s; }
+  .acct-chip:hover { border-color:var(--primary-hover); background:rgba(255,255,255,.07); }
+  .acct-menu[open]>.acct-chip { border-color:var(--primary-hover); box-shadow:var(--focus-ring); }
+  .acct-chip--empty { color:var(--text-muted); }
+  .acct-chip__avatar { position:relative; width:30px; height:30px; border-radius:9px; display:inline-flex; align-items:center; justify-content:center; font-size:12px; font-weight:700; color:#fff; background:linear-gradient(135deg,var(--primary),var(--accent)); flex-shrink:0; }
+  .acct-chip__avatar--sm { width:26px; height:26px; border-radius:8px; font-size:11px; }
+  .acct-chip__avatar--none { background:var(--surface-elevated); color:var(--text-muted); }
+  .acct-chip__dot { position:absolute; right:-2px; bottom:-2px; box-shadow:0 0 0 2px var(--surface); }
+  .acct-chip__body { display:flex; flex-direction:column; min-width:0; line-height:1.25; }
+  .acct-chip__name { font-size:13px; font-weight:650; color:var(--text-strong); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .acct-chip__meta { font-size:11px; color:var(--text-muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .acct-chip__caret { margin-left:auto; color:var(--text-subtle); font-size:10px; flex-shrink:0; }
+  .acct-quota { display:flex; flex-direction:column; gap:3px; align-items:flex-end; flex-shrink:0; }
+  .acct-quota__bar { width:54px; height:5px; border-radius:999px; background:rgba(255,255,255,.12); overflow:hidden; }
+  .acct-quota__fill { display:block; height:100%; border-radius:999px; transition:width .3s; }
+  .acct-quota__txt { font-size:10px; color:var(--text-muted); font-variant-numeric:tabular-nums; }
+  .acct-menu__panel { position:absolute; top:calc(100% + 8px); right:0; z-index:60; width:320px; max-height:70vh; overflow-y:auto; padding:6px; background:var(--surface-raised); border:1px solid var(--border-strong); border-radius:var(--radius-md); box-shadow:var(--shadow-panel); }
+  .acct-menu__head { padding:6px 10px 8px; font-size:10.5px; text-transform:uppercase; letter-spacing:.08em; color:var(--text-subtle); }
+  .acct-menu__item { display:flex; align-items:center; gap:10px; width:100%; padding:8px 10px; border-radius:var(--radius-sm); text-align:left; background:transparent; border:none; cursor:pointer; }
+  .acct-menu__item:hover { background:var(--surface-elevated); }
+  .acct-menu__item.is-selected { background:var(--primary-soft); }
+  .acct-menu__item-body { display:flex; flex-direction:column; min-width:0; line-height:1.3; }
+  .acct-menu__item-name { font-size:13px; font-weight:600; color:var(--text-strong); }
+  .acct-menu__item-meta { font-size:11px; color:var(--text-muted); }
+  .acct-menu__check { margin-left:auto; color:var(--primary-hover); font-weight:700; }
+
+  .status-legend-wrap { position:relative; } .status-legend-wrap>summary{list-style:none;cursor:pointer;} .status-legend-wrap>summary::-webkit-details-marker{display:none;}
+  .status-legend__btn { display:inline-flex; align-items:center; gap:5px; height:34px; padding:0 12px; border:1px solid var(--border-soft); border-radius:999px; background:rgba(255,255,255,.035); color:var(--text-muted); font-size:12px; }
+  .status-legend__btn:hover { border-color:var(--border-strong); color:var(--text); }
+  .status-legend__label { margin-left:2px; }
+  .status-legend__panel { position:absolute; top:calc(100% + 8px); right:0; z-index:60; width:250px; padding:10px; background:var(--surface-raised); border:1px solid var(--border-strong); border-radius:var(--radius-md); box-shadow:var(--shadow-panel); }
+  .status-legend__title { padding:2px 4px 8px; font-size:10.5px; text-transform:uppercase; letter-spacing:.08em; color:var(--text-subtle); }
+  .status-legend__item { display:flex; align-items:center; gap:9px; padding:5px 4px; font-size:12.5px; color:var(--text); }
+  .status-legend__item b { color:var(--text-strong); font-weight:600; }
+  .status-legend__item span.sl-desc { color:var(--text-muted); font-size:11.5px; }
+  .mono { font-family:'Consolas','Courier New',monospace; }
+</style>
+</head>
+<body class="min-h-screen">
+<header class="app-header px-6 py-3 flex items-center justify-between sticky top-0 z-10">
+  <div class="flex items-center gap-3">
+    <span class="brand-mark">Z</span>
+    <div>
+      <div class="brand-title">Bảng điều khiển ZCA</div>
+      <div class="brand-subtitle">Quản lý tài khoản, AI và quy trình CRM</div>
+    </div>
+  </div>
+  <div class="header-tools">
+    <details id="acctSwitcher" class="acct-menu" open>
+      <summary class="acct-chip" id="acctChip"></summary>
+      <div class="acct-menu__panel">
+        <div class="acct-menu__head">Chuyển tài khoản thao tác</div>
+        <div id="acctMenuList" class="acct-menu__list"></div>
+      </div>
+    </details>
+    <details class="status-legend-wrap">
+      <summary class="status-legend__btn" title="Chú thích màu trạng thái">
+        <span class="zc-dot zc-dot--ok"></span><span class="zc-dot zc-dot--running"></span><span class="zc-dot zc-dot--warn"></span><span class="zc-dot zc-dot--error"></span><span class="zc-dot zc-dot--idle"></span>
+        <span class="status-legend__label">Chú thích</span>
+      </summary>
+      <div class="status-legend__panel">
+        <div class="status-legend__title">Ý nghĩa màu trạng thái</div>
+        <div class="status-legend__item"><span class="zc-dot zc-dot--ok"></span><b>Xanh lá</b><span class="sl-desc">ổn / online / xong</span></div>
+        <div class="status-legend__item"><span class="zc-dot zc-dot--running"></span><b>Xanh dương</b><span class="sl-desc">đang chạy</span></div>
+        <div class="status-legend__item"><span class="zc-dot zc-dot--warn"></span><b>Vàng</b><span class="sl-desc">cảnh báo / gần giới hạn</span></div>
+        <div class="status-legend__item"><span class="zc-dot zc-dot--error"></span><b>Đỏ</b><span class="sl-desc">lỗi / offline</span></div>
+        <div class="status-legend__item"><span class="zc-dot zc-dot--idle"></span><b>Xám</b><span class="sl-desc">chờ / không hoạt động</span></div>
+      </div>
+    </details>
+    <div id="serverStatus" class="flex items-center gap-2 text-sm text-gray-400">
+      <span class="zc-dot zc-dot--ok"></span> Đã kết nối
+    </div>
+  </div>
+</header>
+
+<main class="p-8 space-y-6">
+  <div class="text-sm text-gray-400">Preview tĩnh — Bước 1: Account context bar + chú thích trạng thái. Dropdown account đang để mở sẵn để xem.</div>
+  <div class="flex flex-wrap gap-2">
+    <span class="zc-badge zc-badge--ok">Thành công</span>
+    <span class="zc-badge zc-badge--running">Đang chạy</span>
+    <span class="zc-badge zc-badge--warn">Gần giới hạn</span>
+    <span class="zc-badge zc-badge--error">Lỗi</span>
+    <span class="zc-badge zc-badge--idle">Đang chờ</span>
+  </div>
+</main>
+
+<script>
+  // Mock data + the EXACT render logic shipped in ui.ts
+  const accountsCache = [
+    { accountId:'638758290572055343', displayName:'Bếp Yêu Thương', ownId:'638758290572055343', active:true },
+    { accountId:'421300890617765363', displayName:'Shop Khỏe Mỗi Ngày', ownId:'421300890617765363', active:true },
+    { accountId:'909112233445566778', displayName:'CSKH Muôn Ngàn', ownId:'909112233445566778', active:false },
+  ];
+  const phase1Data = { accounts: [
+    { account_id:'638758290572055343', sent_today:42, daily_limit:60, remaining_today:18 },
+    { account_id:'421300890617765363', sent_today:55, daily_limit:60, remaining_today:5 },
+  ]};
+  let SELECTED = '638758290572055343';
+  function escHtml(s){ return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+  function getAccountById(id){ return accountsCache.find(a=>a.accountId===id)||null; }
+  function isAccountActive(a){ return !a || a.active!==false; }
+  function getAccountPrimaryLabel(a){ return a.displayName||a.ownId||a.accountId; }
+  function getAccountSecondaryLabel(a){ return a.displayName&&a.ownId?a.ownId:''; }
+  function phase1AccountId(a){ return a&&(a.account_id||a.accountId)||''; }
+  function chatInitials(label){ const t=String(label||'').trim(); if(!t)return'?'; const p=t.split(/\s+/).filter(Boolean); const r=p.length>1?p[0][0]+p[p.length-1][0]:t.slice(0,2); return r.toLocaleUpperCase('vi-VN'); }
+  function zcAccountQuota(accountId){ if(!accountId)return null; const list=Array.isArray(phase1Data.accounts)?phase1Data.accounts:[]; const acc=list.find(i=>phase1AccountId(i)===accountId); if(!acc||!acc.daily_limit)return null; const sent=Number(acc.sent_today||0),limit=Number(acc.daily_limit||0); const remaining=acc.remaining_today!=null?Number(acc.remaining_today):Math.max(0,limit-sent); const percent=limit?Math.min(100,Math.round(sent/limit*100)):0; const tone=percent>=100?'error':percent>=80?'warn':'ok'; return {sent,limit,remaining,percent,tone}; }
+  function selectAccountFromBar(id){ SELECTED=id; renderAccountContextBar(); }
+  function renderAccountContextBar(){
+    const chip=document.getElementById('acctChip'); const menu=document.getElementById('acctMenuList'); if(!chip||!menu)return;
+    const selectedId=SELECTED; const account=selectedId?getAccountById(selectedId):null;
+    if(!account){ chip.classList.add('acct-chip--empty'); chip.innerHTML='<span class="acct-chip__avatar acct-chip__avatar--none">?</span><span class="acct-chip__body"><span class="acct-chip__name">Chọn tài khoản</span><span class="acct-chip__meta">'+accountsCache.length+' tài khoản khả dụng</span></span><span class="acct-chip__caret">▾</span>'; }
+    else { chip.classList.remove('acct-chip--empty'); const active=isAccountActive(account); const primary=getAccountPrimaryLabel(account); const secondary=getAccountSecondaryLabel(account)||(active?'Online':'Offline'); const initials=chatInitials(primary); const q=zcAccountQuota(selectedId); let quotaHtml=''; if(q){ quotaHtml='<span class="acct-quota" title="Hôm nay đã gửi '+q.sent+'/'+q.limit+', còn lại '+q.remaining+'"><span class="acct-quota__bar"><span class="acct-quota__fill zc-fill--'+q.tone+'" style="width:'+q.percent+'%"></span></span><span class="acct-quota__txt">'+q.sent+'/'+q.limit+'</span></span>'; }
+      chip.innerHTML='<span class="acct-chip__avatar">'+escHtml(initials)+'<span class="zc-dot '+(active?'zc-dot--ok':'zc-dot--idle')+' acct-chip__dot"></span></span><span class="acct-chip__body"><span class="acct-chip__name">'+escHtml(primary)+'</span><span class="acct-chip__meta">'+escHtml(secondary)+'</span></span>'+quotaHtml+'<span class="acct-chip__caret">▾</span>'; }
+    menu.innerHTML=accountsCache.map(a=>{ const active=isAccountActive(a); const primary=getAccountPrimaryLabel(a); const secondary=getAccountSecondaryLabel(a); const isSel=a.accountId===selectedId; return '<button type="button" class="acct-menu__item'+(isSel?' is-selected':'')+'" onclick="selectAccountFromBar(&quot;'+escHtml(a.accountId)+'&quot;)"><span class="acct-chip__avatar acct-chip__avatar--sm">'+escHtml(chatInitials(primary))+'<span class="zc-dot '+(active?'zc-dot--ok':'zc-dot--idle')+' acct-chip__dot"></span></span><span class="acct-menu__item-body"><span class="acct-menu__item-name">'+escHtml(primary)+'</span>'+(secondary?'<span class="acct-menu__item-meta mono">'+escHtml(secondary)+'</span>':'')+'</span>'+(isSel?'<span class="acct-menu__check">✓</span>':'')+'</button>'; }).join('');
+  }
+  renderAccountContextBar();
+</script>
+</body>
+</html>

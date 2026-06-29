@@ -1,7 +1,12 @@
 import "./env.ts";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
-import { readJsonFile, writeJsonFileAtomic } from "./json-file.ts";
+import {
+    readStoreDataFromSqlite,
+    readStoreDocumentFromSqlite,
+    writeStoreDataToSqlite,
+    writeStoreDocumentToSqlite,
+} from "./store-db.ts";
 import {
     getMessageStatsFromSqlite,
     getMessageThreadStateFromSqlite,
@@ -877,7 +882,7 @@ function normalizeStoreData(raw: unknown): StoreData {
 }
 
 function read(): StoreData {
-    return normalizeStoreData(readJsonFile(FILE, emptyStoreData()));
+    return readStoreDataFromSqlite(emptyStoreData(), normalizeStoreData, FILE);
 }
 
 let cache: StoreData | null = null;
@@ -888,7 +893,7 @@ function get(): StoreData {
 }
 
 function flush(): void {
-    writeJsonFileAtomic(FILE, get());
+    writeStoreDataToSqlite(get());
 }
 
 let messageSqliteMigrationChecked = false;
@@ -1886,9 +1891,9 @@ export function saveAgentJob(job: StoredAgentJob): StoredAgentJob {
 export type MethodStatusMap = Record<string, { status: string; error?: string }>;
 
 export function loadMethodStatus(): MethodStatusMap {
-    return readJsonFile(METHOD_STATUS_FILE, {});
+    return readStoreDocumentFromSqlite<MethodStatusMap>("methodStatus", {}, METHOD_STATUS_FILE);
 }
 
 export function saveMethodStatus(data: MethodStatusMap): void {
-    writeJsonFileAtomic(METHOD_STATUS_FILE, data);
+    writeStoreDocumentToSqlite("methodStatus", data);
 }

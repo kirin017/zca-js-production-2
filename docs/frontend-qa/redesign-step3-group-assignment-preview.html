@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Redesign Step 3 — Nhóm & Phân công (preview)</title>
+<style>
+  :root{color-scheme:dark;--app-bg:#09090b;--surface:#121418;--surface-raised:#181b21;--surface-elevated:#20242c;--border-soft:rgba(255,255,255,.08);--border-strong:rgba(255,255,255,.14);--text-strong:#f8fafc;--text:#d6dee8;--text-muted:#9aa6b5;--text-subtle:#697586;--primary:#3b82f6;--radius-sm:8px;--radius-md:12px;--focus-ring:0 0 0 3px rgba(59,130,246,.25);--status-ok:#22c55e;--status-running:#38bdf8;--status-warn:#f59e0b;--status-error:#f43f5e;--status-idle:#8b95a5;--status-ok-soft:rgba(34,197,94,.14);--status-warn-soft:rgba(245,158,11,.15);--status-idle-soft:rgba(139,149,165,.14);}
+  body{font-family:Inter,"Segoe UI",system-ui,sans-serif;background:var(--app-bg);color:var(--text);margin:0;padding:24px;}
+  .phase1-card{background:var(--surface);border:1px solid var(--border-soft);border-radius:var(--radius-md);padding:16px;margin-bottom:16px;}
+  .phase1-card-hd{margin-bottom:12px;}
+  .phase1-card-hd h3{margin:0;font-size:14px;font-weight:600;color:var(--text-strong);}
+  .campaign-card-subtitle{margin:4px 0 0;font-size:12px;color:var(--text-muted);}
+  .zc-badge{--c:var(--status-idle);--bg:var(--status-idle-soft);display:inline-flex;align-items:center;gap:5px;padding:2px 9px;border-radius:999px;font-size:11.5px;font-weight:600;color:var(--c);background:var(--bg);border:1px solid color-mix(in srgb,var(--c) 32%,transparent);}
+  .zc-badge::before{content:"";width:6px;height:6px;border-radius:999px;background:var(--c);}
+  .zc-badge--ok{--c:var(--status-ok);--bg:var(--status-ok-soft);}.zc-badge--warn{--c:var(--status-warn);--bg:var(--status-warn-soft);}
+  .acct-tag{--ac:var(--status-idle);display:inline-flex;align-items:center;gap:5px;max-width:180px;padding:2px 9px;border-radius:999px;font-size:11.5px;font-weight:600;color:var(--ac);background:color-mix(in srgb,var(--ac) 15%,transparent);border:1px solid color-mix(in srgb,var(--ac) 38%,transparent);white-space:nowrap;}
+  .acct-tag::before{content:"";width:7px;height:7px;border-radius:2px;background:var(--ac);}
+  .acct-tag--none{--ac:var(--status-warn);}
+  .gm-owner-cell{border-left:3px solid var(--ac,transparent);padding-left:9px;}
+  .assign-board{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px;}
+  .assign-tile{--ac:var(--status-idle);display:flex;flex-direction:column;gap:4px;padding:11px 13px;text-align:left;border:1px solid var(--border-soft);border-top:3px solid var(--ac);border-radius:var(--radius-md);background:var(--surface-raised);cursor:pointer;}
+  .assign-tile.is-active{box-shadow:var(--focus-ring);border-color:var(--ac);}
+  .assign-tile--warn{--ac:var(--status-warn);}
+  .assign-tile__name{display:flex;align-items:center;gap:7px;font-size:12.5px;font-weight:650;color:var(--text-strong);}
+  .assign-tile__name::before{content:"";width:9px;height:9px;border-radius:3px;background:var(--ac);}
+  .assign-tile__count{font-size:22px;font-weight:750;color:var(--text-strong);line-height:1.1;}
+  .assign-tile__meta{font-size:11px;color:var(--text-subtle);}
+  table{width:100%;border-collapse:collapse;font-size:12.5px;}
+  thead th{position:sticky;top:0;background:var(--surface-elevated);color:var(--text-muted);text-align:left;font-weight:600;font-size:11px;text-transform:uppercase;padding:9px 10px;border-bottom:1px solid var(--border-soft);}
+  tbody td{padding:9px 10px;border-bottom:1px solid var(--border-soft);color:var(--text);vertical-align:top;}
+  tbody tr:hover{background:var(--surface-raised);}
+  .mono{font-family:'Consolas','Courier New',monospace;}.text-sub{color:var(--text-subtle);font-size:11px;}
+  .phase1-field{background:var(--surface-raised);border:1px solid var(--border-soft);color:var(--text);border-radius:6px;padding:4px 8px;font-size:12px;margin-top:8px;}
+</style></head>
+<body>
+<div class="phase1-card">
+  <div class="phase1-card-hd"><h3>Phân công theo tài khoản</h3><p class="campaign-card-subtitle">Mỗi tài khoản phụ trách những nhóm nào — tránh hai tài khoản đụng cùng một nhóm. Bấm để lọc theo tài khoản.</p></div>
+  <div class="assign-board">
+    <button class="assign-tile is-active" style="--ac:#60a5fa"><span class="assign-tile__name">Bếp Yêu Thương</span><span class="assign-tile__count">12</span><span class="assign-tile__meta">9 active · phụ trách nhóm</span></button>
+    <button class="assign-tile" style="--ac:#f472b6"><span class="assign-tile__name">Shop Khỏe Mỗi Ngày</span><span class="assign-tile__count">8</span><span class="assign-tile__meta">8 active · phụ trách nhóm</span></button>
+    <button class="assign-tile" style="--ac:#a78bfa"><span class="assign-tile__name">CSKH Muôn Ngàn</span><span class="assign-tile__count">5</span><span class="assign-tile__meta">3 active · phụ trách nhóm</span></button>
+    <button class="assign-tile assign-tile--warn"><span class="assign-tile__name">Chưa phân công</span><span class="assign-tile__count">4</span><span class="assign-tile__meta">Cần gán tài khoản để tránh bỏ sót / trùng</span></button>
+  </div>
+</div>
+
+<div class="phase1-card">
+  <div class="phase1-card-hd"><h3>Danh sách nhóm nguồn</h3><p class="campaign-card-subtitle">Lọc đang bật: Bếp Yêu Thương. Mỗi dòng có viền màu theo tài khoản phụ trách.</p></div>
+  <table>
+    <thead><tr><th>Nhóm nguồn</th><th>Phụ trách</th><th>Ưu tiên / tag</th><th>Trạng thái</th><th>Mapping nhóm đích</th><th>Thành viên</th><th>Thao tác</th></tr></thead>
+    <tbody>
+      <tr>
+        <td><div style="font-weight:600;color:#fff">Healthy Moms HCM</div><div class="mono text-sub">4213078906177653637</div><div class="text-sub">GR ĂN LÀNH - SỐNG KHỎE</div></td>
+        <td><div class="gm-owner-cell" style="--ac:#60a5fa"><span class="acct-tag" style="--ac:#60a5fa">Bếp Yêu Thương</span><br><select class="phase1-field"><option>Bếp Yêu Thương</option></select></div></td>
+        <td><span class="zc-badge zc-badge--ok">Quan trọng cao</span></td>
+        <td><span class="zc-badge zc-badge--ok">Hoạt động</span></td>
+        <td>Ăn lành mỗi ngày<div class="text-sub">tg_healthy</div></td>
+        <td>1.240</td>
+        <td><button class="phase1-field" style="margin:0">Sửa</button></td>
+      </tr>
+      <tr>
+        <td><div style="font-weight:600;color:#fff">Mẹ bỉm sữa Q7</div><div class="mono text-sub">8810233445566778899</div><div class="text-sub">GR ĂN LÀNH - SỐNG KHỎE</div></td>
+        <td><div class="gm-owner-cell" style="--ac:#60a5fa"><span class="acct-tag" style="--ac:#60a5fa">Bếp Yêu Thương</span><br><select class="phase1-field"><option>Bếp Yêu Thương</option></select></div></td>
+        <td><span class="zc-badge zc-badge--warn">Quan trọng vừa</span></td>
+        <td><span class="zc-badge zc-badge--warn">Cần rà soát</span></td>
+        <td>Ăn lành mỗi ngày<div class="text-sub">tg_healthy</div></td>
+        <td>860</td>
+        <td><button class="phase1-field" style="margin:0">Sửa</button></td>
+      </tr>
+      <tr>
+        <td><div style="font-weight:600;color:#fff">Săn sale mỗi ngày</div><div class="mono text-sub">5523018906177651111</div><div class="text-sub">Chưa phân cụm</div></td>
+        <td><div class="gm-owner-cell" style="--ac:transparent"><span class="acct-tag acct-tag--none">Chưa phân công</span><br><select class="phase1-field"><option>— Chưa phân công —</option></select></div></td>
+        <td><span class="zc-badge zc-badge--warn">Quan trọng vừa</span></td>
+        <td><span class="zc-badge zc-badge--warn">Cần rà soát</span></td>
+        <td class="text-sub">Chưa map</td>
+        <td>430</td>
+        <td><button class="phase1-field" style="margin:0">Sửa</button></td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+</body></html>

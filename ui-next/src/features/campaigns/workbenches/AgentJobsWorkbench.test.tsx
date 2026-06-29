@@ -11,7 +11,7 @@ afterEach(() => {
 });
 
 describe("AgentJobsWorkbench", () => {
-    it("loads account suggestions for creating agent jobs without running lifecycle actions", async () => {
+    it("loads account suggestions for creating automated tasks without running lifecycle actions", async () => {
         const phase1Accounts = [
             { account_id: "bot_1", display_name: "Mai Linh", role: "poster", status: "active" },
             { account_id: "bot_2", display_name: "Bao An", role: "scan", status: "warming" },
@@ -27,7 +27,7 @@ describe("AgentJobsWorkbench", () => {
                 return ok(phase1Accounts);
             }
             if (init?.method && init.method !== "GET") {
-                throw new Error(`Agent job account suggestions must stay read-only: ${url}`);
+                throw new Error(`Automated task account suggestions must stay read-only: ${url}`);
             }
             return ok([]);
         });
@@ -35,8 +35,8 @@ describe("AgentJobsWorkbench", () => {
 
         const { container } = render(<AgentJobsWorkbench />);
 
-        expect(await screen.findByText("2 account sẵn sàng chọn")).toBeInTheDocument();
-        expect(screen.getByLabelText("Agent job account")).toHaveAttribute("list", "campaign-account-options");
+        expect(await screen.findByText("2 tài khoản sẵn sàng chọn")).toBeInTheDocument();
+        expect(screen.getByLabelText("Tài khoản")).toHaveAttribute("list", "campaign-account-options");
         expect(
             Array.from(container.querySelectorAll<HTMLOptionElement>("#campaign-account-options option")).map((option) => [
                 option.value,

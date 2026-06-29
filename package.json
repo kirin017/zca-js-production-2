@@ -22,9 +22,9 @@
         "prettier": "prettier --write .",
         "lint": "eslint .",
         "lint:fix": "eslint . --fix",
-        "production:check": "bun run scripts/check-json-file-atomic.ts && bun run scripts/check-production-observability.ts && bun run scripts/check-production-runtime-config.ts && bun run scripts/check-vercel-supabase-config.ts && bun run scripts/check-staging-integrations.ts",
+        "production:check": "bun run scripts/check-json-file-atomic.ts && node --experimental-strip-types scripts/check-store-sqlite-storage.ts && node --experimental-strip-types scripts/check-runtime-sqlite-storage.ts && node --experimental-strip-types scripts/check-message-sqlite-storage.ts && node --experimental-strip-types scripts/check-production-observability.ts && bun run scripts/check-production-runtime-config.ts && node --experimental-strip-types scripts/check-vercel-supabase-config.ts && bun run scripts/check-staging-integrations.ts",
         "staging:check": "bun run scripts/check-staging-integrations.ts",
-        "vercel:supabase:check": "bun run scripts/check-vercel-supabase-config.ts",
+        "vercel:supabase:check": "node --experimental-strip-types scripts/check-vercel-supabase-config.ts",
         "prepare": "husky",
         "ui": "bun ui/server.ts"
     },

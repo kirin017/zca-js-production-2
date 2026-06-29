@@ -57,10 +57,10 @@ type PendingRemoveFriend = {
 
 const filters: Array<{ id: AccountFilter; label: string }> = [
     { id: "all", label: "Tất cả" },
-    { id: "active", label: "Online" },
-    { id: "offline", label: "Offline" },
+    { id: "active", label: "Sẵn sàng" },
+    { id: "offline", label: "Cần đăng nhập" },
     { id: "stored", label: "Đã lưu" },
-    { id: "proxied", label: "Proxy" },
+    { id: "proxied", label: "Dùng proxy" },
 ];
 
 const syncTargetOptions: Array<{ id: ManagedAccountSyncTarget; label: string }> = [
@@ -70,20 +70,20 @@ const syncTargetOptions: Array<{ id: ManagedAccountSyncTarget; label: string }> 
 ];
 
 const roleLabels: Record<Phase1AccountRole, string> = {
-    scan: "scan",
-    friend: "friend",
-    invite: "invite",
-    group_care: "group_care",
-    inbox_sale: "inbox_sale",
-    cskh: "cskh",
+    scan: "Quét nhóm",
+    friend: "Kết bạn",
+    invite: "Mời nhóm",
+    group_care: "Chăm nhóm",
+    inbox_sale: "Chốt tin nhắn",
+    cskh: "CSKH",
 };
 
 const statusLabels: Record<Phase1AccountStatus, string> = {
-    warming: "warming",
-    active: "active",
-    limited: "limited",
-    reported: "reported",
-    locked: "locked",
+    warming: "Làm ấm",
+    active: "Sẵn sàng",
+    limited: "Bị giới hạn",
+    reported: "Bị báo cáo",
+    locked: "Bị khóa",
 };
 
 const exportOptions = [
@@ -125,7 +125,7 @@ function formatTime(value?: string) {
 }
 
 function accountMeta(account: AccountSummary) {
-    return [account.accountId, account.ownId ? `UID ${account.ownId}` : undefined].filter(Boolean).join(" · ");
+    return [account.accountId, account.ownId ? `Mã Zalo ${account.ownId}` : undefined].filter(Boolean).join(" · ");
 }
 
 function isProxyEntry(value: unknown): value is ProxyEntry {
@@ -240,12 +240,13 @@ export function AccountsPage() {
     const [proxyMessage, setProxyMessage] = useState("Đang tải danh sách proxy.");
     const [readinessAccounts, setReadinessAccounts] = useState<ManagedAccountOverview[]>([]);
     const [readinessStatus, setReadinessStatus] = useState<ActionStatus>("idle");
-    const [readinessMessage, setReadinessMessage] = useState("Đang tải readiness tài khoản.");
+    const [readinessMessage, setReadinessMessage] = useState("Đang tải bảng kiểm tra tài khoản.");
     const [selectedProxyUrl, setSelectedProxyUrl] = useState("");
     const [newProxyId, setNewProxyId] = useState("");
     const [newProxyUrl, setNewProxyUrl] = useState("");
     const [newProxyLabel, setNewProxyLabel] = useState("");
     const [newLoginProxyUrl, setNewLoginProxyUrl] = useState("");
+    const [reloginProxyUrl, setReloginProxyUrl] = useState("");
     const [cookieAccountId, setCookieAccountId] = useState("");
     const [cookieCredentialsJson, setCookieCredentialsJson] = useState("");
     const [cookieImei, setCookieImei] = useState("");
@@ -254,16 +255,16 @@ export function AccountsPage() {
     const [cookieLanguage, setCookieLanguage] = useState("");
     const [cookieProxyUrl, setCookieProxyUrl] = useState("");
     const [cookieLoginStatus, setCookieLoginStatus] = useState<ActionStatus>("idle");
-    const [cookieLoginMessage, setCookieLoginMessage] = useState("Cookie login chưa bắt đầu.");
+    const [cookieLoginMessage, setCookieLoginMessage] = useState("Đăng nhập bằng cookie chưa bắt đầu.");
     const [syncSource, setSyncSource] = useState<ManagedAccountSyncSource>("api");
     const [syncTargets, setSyncTargets] = useState<Set<ManagedAccountSyncTarget>>(
         () => new Set(["status", "friends", "groups"]),
     );
     const [syncStatus, setSyncStatus] = useState<ActionStatus>("idle");
-    const [syncMessage, setSyncMessage] = useState("Chưa đồng bộ snapshot trong phiên này.");
+    const [syncMessage, setSyncMessage] = useState("Chưa đồng bộ dữ liệu trong phiên này.");
     const [syncSnapshot, setSyncSnapshot] = useState<ManagedAccountSnapshot | undefined>();
     const [snapshotStatus, setSnapshotStatus] = useState<ActionStatus>("idle");
-    const [snapshotMessage, setSnapshotMessage] = useState("Chưa tải snapshot đã lưu trong phiên này.");
+    const [snapshotMessage, setSnapshotMessage] = useState("Chưa tải dữ liệu đã lưu trong phiên này.");
     const [snapshotDetail, setSnapshotDetail] = useState<ManagedAccountDetail | undefined>();
     const [friendRemoveStatus, setFriendRemoveStatus] = useState<ActionStatus>("idle");
     const [friendRemoveMessage, setFriendRemoveMessage] = useState<string | undefined>();
@@ -302,6 +303,10 @@ export function AccountsPage() {
         () => proxies.map((proxy) => ({ value: proxy.url, label: proxyLabel(proxy) })),
         [proxies],
     );
+    const reloginProxyOptions = useMemo(
+        () => proxyOptions.map((proxy) => ({ value: proxy.url, label: proxyLabel(proxy) })),
+        [proxyOptions],
+    );
     const previewSnapshot = snapshotDetail?.snapshot ?? syncSnapshot;
     const previewFriends = snapshotFriends(previewSnapshot);
     const previewGroups = snapshotGroups(previewSnapshot);
@@ -333,7 +338,7 @@ export function AccountsPage() {
             setReadinessAccounts(overviewAccounts);
             if (overviewProxies.length) setProxies(overviewProxies);
             setReadinessStatus("success");
-            setReadinessMessage(`${overviewAccounts.length} tài khoản trong readiness board.`);
+            setReadinessMessage(`${overviewAccounts.length} tài khoản trong bảng kiểm tra.`);
         } catch (readinessError) {
             setReadinessAccounts([]);
             setReadinessStatus("error");
@@ -364,6 +369,7 @@ export function AccountsPage() {
 
     useEffect(() => {
         setSelectedProxyUrl(selectedAccount?.proxyUrl ?? "");
+        setReloginProxyUrl(selectedAccount?.proxyUrl ?? "");
         setRoleDraft(selectedAccount?.role ?? "scan");
         setStatusDraft(selectedAccount?.status ?? "active");
         setRiskFlagsDraft((selectedAccount?.risk_flags ?? []).join(", "));
@@ -393,12 +399,18 @@ export function AccountsPage() {
     }, [cookieProxyUrl, newLoginProxyUrl, proxies]);
 
     useEffect(() => {
+        if (reloginProxyUrl && !proxyOptions.some((proxy) => proxy.url === reloginProxyUrl)) {
+            setReloginProxyUrl("");
+        }
+    }, [proxyOptions, reloginProxyUrl]);
+
+    useEffect(() => {
         setSyncSnapshot(undefined);
         setSyncStatus("idle");
-        setSyncMessage("Chưa đồng bộ snapshot trong phiên này.");
+        setSyncMessage("Chưa đồng bộ dữ liệu trong phiên này.");
         setSnapshotDetail(undefined);
         setSnapshotStatus("idle");
-        setSnapshotMessage("Chưa tải snapshot đã lưu trong phiên này.");
+        setSnapshotMessage("Chưa tải dữ liệu đã lưu trong phiên này.");
         setFriendRemoveStatus("idle");
         setFriendRemoveMessage(undefined);
         setPendingRemoveFriend(undefined);
@@ -477,11 +489,16 @@ export function AccountsPage() {
         if (accountId) selectAccount(accountId);
     }
 
+    async function handleReloginDone() {
+        await refreshAccounts();
+        await loadReadinessOverview();
+    }
+
     function autoFillCookieCredentials() {
         const raw = cookieCredentialsJson.trim();
         if (!raw) {
             setCookieLoginStatus("error");
-            setCookieLoginMessage("Dán credentials JSON trước khi tự điền.");
+            setCookieLoginMessage("Dán dữ liệu đăng nhập JSON trước khi tự điền.");
             return;
         }
 
@@ -490,13 +507,13 @@ export function AccountsPage() {
             parsed = JSON.parse(raw);
         } catch {
             setCookieLoginStatus("error");
-            setCookieLoginMessage("Credentials JSON không hợp lệ.");
+            setCookieLoginMessage("Dữ liệu đăng nhập JSON không hợp lệ.");
             return;
         }
 
         if (!isObjectRecord(parsed)) {
             setCookieLoginStatus("error");
-            setCookieLoginMessage("Credentials JSON phải là object.");
+            setCookieLoginMessage("Dữ liệu đăng nhập JSON phải là object.");
             return;
         }
 
@@ -519,7 +536,9 @@ export function AccountsPage() {
         }
 
         setCookieLoginStatus(filled ? "success" : "error");
-        setCookieLoginMessage(filled ? "Đã tự điền credentials." : "Credentials JSON chưa có imei, userAgent hoặc cookie.");
+        setCookieLoginMessage(
+            filled ? "Đã tự điền dữ liệu đăng nhập." : "Dữ liệu đăng nhập JSON chưa có imei, userAgent hoặc cookie.",
+        );
     }
 
     function parsedCookiePayload() {
@@ -584,7 +603,7 @@ export function AccountsPage() {
         const label = newProxyLabel.trim();
         if (!id || !url) {
             setProxyStatus("error");
-            setProxyMessage("Proxy ID và URL là bắt buộc.");
+            setProxyMessage("Mã proxy và địa chỉ proxy là bắt buộc.");
             return;
         }
 
@@ -783,7 +802,7 @@ export function AccountsPage() {
             await refreshAccounts();
             await loadReadinessOverview();
             setSyncStatus("success");
-            setSyncMessage(`Đã đồng bộ snapshot cho ${selectedAccount.accountId}.`);
+            setSyncMessage(`Đã đồng bộ dữ liệu cho ${selectedAccount.accountId}.`);
         } catch (syncError) {
             setSyncStatus("error");
             setSyncMessage(errorMessage(syncError));
@@ -793,7 +812,7 @@ export function AccountsPage() {
     async function handleLoadSavedSnapshot() {
         if (!selectedAccount) {
             setSnapshotStatus("error");
-            setSnapshotMessage("Chọn tài khoản trước khi tải snapshot đã lưu.");
+            setSnapshotMessage("Chọn tài khoản trước khi tải dữ liệu đã lưu.");
             return;
         }
 
@@ -809,7 +828,7 @@ export function AccountsPage() {
             });
             setPendingRemoveFriend(undefined);
             setSnapshotStatus("success");
-            setSnapshotMessage(`Đã tải snapshot đã lưu cho ${selectedAccount.accountId}.`);
+            setSnapshotMessage(`Đã tải dữ liệu đã lưu cho ${selectedAccount.accountId}.`);
         } catch (snapshotError) {
             setSnapshotDetail(undefined);
             setSnapshotStatus("error");
@@ -820,7 +839,7 @@ export function AccountsPage() {
     async function handleRemoveFriend() {
         if (!selectedAccount || !pendingRemoveFriend) {
             setFriendRemoveStatus("error");
-            setFriendRemoveMessage("Chọn bạn bè trong snapshot trước khi loại.");
+            setFriendRemoveMessage("Chọn bạn bè trong dữ liệu đã lưu trước khi loại.");
             return;
         }
         if (!selectedAccount.active) {
@@ -941,8 +960,8 @@ export function AccountsPage() {
         <div className="accounts-page">
             <header className="campaign-hero accounts-hero">
                 <p className="eyebrow">Quản trị tài khoản</p>
-                <h1>Account Operations Hub</h1>
-                <p>Kiểm tra trạng thái, lọc tài khoản, export cấu hình gọn, xóa có xác nhận và QR relogin thủ công.</p>
+                <h1>Quản lý tài khoản</h1>
+                <p>Theo dõi tài khoản Zalo, thêm bằng QR, đăng nhập lại, gắn proxy và xuất dữ liệu khi cần.</p>
             </header>
 
             <section className="account-summary-grid" aria-label="Tổng quan tài khoản">
@@ -951,25 +970,25 @@ export function AccountsPage() {
                     <span>Tất cả tài khoản</span>
                 </article>
                 <article className="account-stat">
-                    <strong>{summary.active} online</strong>
-                    <span>Session đang hoạt động</span>
+                    <strong>{summary.active} sẵn sàng</strong>
+                    <span>Có thể dùng để làm việc</span>
                 </article>
                 <article className="account-stat">
-                    <strong>{summary.offline} offline</strong>
-                    <span>Cần kiểm tra hoặc relogin</span>
+                    <strong>{summary.offline} cần đăng nhập</strong>
+                    <span>Cần kiểm tra hoặc quét QR lại</span>
                 </article>
                 <article className="account-stat">
                     <strong>{summary.storedCredentials} đã lưu</strong>
-                    <span>Có credential snapshot</span>
+                    <span>Có đăng nhập đã lưu</span>
                 </article>
                 <article className="account-stat">
-                    <strong>{summary.proxied} proxy</strong>
-                    <span>Có proxy cấu hình</span>
+                    <strong>{summary.proxied} dùng proxy</strong>
+                    <span>Đã gắn proxy</span>
                 </article>
             </section>
 
             <Panel
-                title="Account readiness board"
+                title="Bảng kiểm tra tài khoản"
                 description={readinessMessage}
                 actions={
                     <Button
@@ -978,11 +997,11 @@ export function AccountsPage() {
                         disabled={readinessStatus === "loading"}
                         onClick={() => void loadReadinessOverview()}
                     >
-                        {readinessStatus === "loading" ? "Đang tải readiness" : "Làm mới readiness"}
+                        {readinessStatus === "loading" ? "Đang tải kiểm tra" : "Làm mới kiểm tra"}
                     </Button>
                 }
             >
-                <div className="account-readiness-board" aria-label="Account readiness board">
+                <div className="account-readiness-board" aria-label="Bảng kiểm tra tài khoản">
                     {readinessStatus === "error" ? <div className="validation-danger">{readinessMessage}</div> : null}
                     {readinessAccounts.length ? (
                         readinessAccounts.map((account) => {
@@ -1018,8 +1037,8 @@ export function AccountsPage() {
                                         </span>
                                     </div>
                                     <div className="account-readiness-chips">
-                                        <span>Zalo MCP {zaloToolCount}</span>
-                                        <span>PayOS MCP {payosToolCount}</span>
+                                        <span>Công cụ Zalo {zaloToolCount}</span>
+                                        <span>Thanh toán {payosToolCount}</span>
                                     </div>
                                     <p
                                         className={
@@ -1042,14 +1061,14 @@ export function AccountsPage() {
                             );
                         })
                     ) : readinessStatus === "loading" ? (
-                        <div className="account-state">Đang tải readiness tài khoản...</div>
+                        <div className="account-state">Đang tải bảng kiểm tra tài khoản...</div>
                     ) : (
-                        <div className="account-state">Chưa có dữ liệu readiness tài khoản.</div>
+                        <div className="account-state">Chưa có dữ liệu kiểm tra tài khoản.</div>
                     )}
                 </div>
             </Panel>
 
-            <section className="accounts-layout" aria-label="Account Operations Hub">
+            <section className="accounts-layout" aria-label="Quản lý tài khoản">
                 <section className="accounts-column accounts-list-column" aria-label="Danh sách tài khoản">
                     <AccountQrPanel
                         mode="login"
@@ -1059,13 +1078,13 @@ export function AccountsPage() {
                         onDone={(result) => void handleNewQrLoginDone(result)}
                     />
                     <Panel
-                        title="Cookie login"
+                        title="Đăng nhập bằng cookie (nâng cao)"
                         description={cookieLoginMessage}
                         actions={<Badge tone={actionTone(cookieLoginStatus)}>{cookieLoginStatus}</Badge>}
                     >
                         <div className="form-stack account-cookie-login-panel">
                             <label>
-                                Credentials JSON
+                                Dữ liệu đăng nhập JSON
                                 <textarea
                                     rows={4}
                                     value={cookieCredentialsJson}
@@ -1079,11 +1098,11 @@ export function AccountsPage() {
                                 disabled={cookieLoginStatus === "loading"}
                                 onClick={autoFillCookieCredentials}
                             >
-                                Tự điền credentials
+                                Tự điền dữ liệu đăng nhập
                             </Button>
                             <div className="account-cookie-grid">
                                 <label>
-                                    Account ID cookie login
+                                    Mã tài khoản nội bộ
                                     <input
                                         value={cookieAccountId}
                                         onChange={(event) => setCookieAccountId(event.target.value)}
@@ -1120,7 +1139,7 @@ export function AccountsPage() {
                                 />
                             </label>
                             <label>
-                                Proxy cookie login
+                                Proxy cho cookie login
                                 <select value={cookieProxyUrl} onChange={(event) => setCookieProxyUrl(event.target.value)}>
                                     <option value="">Không dùng proxy</option>
                                     {newLoginProxyOptions.map((option) => (
@@ -1161,7 +1180,7 @@ export function AccountsPage() {
                                 Tìm tài khoản
                                 <input
                                     value={query}
-                                    placeholder="Tên, account ID, UID, IP, proxy"
+                                    placeholder="Tên, mã tài khoản, mã Zalo, IP, proxy"
                                     onChange={(event) => setQuery(event.target.value)}
                                 />
                             </label>
@@ -1215,13 +1234,13 @@ export function AccountsPage() {
                             <div className="account-detail-grid">
                                 <span>Trạng thái</span>
                                 <strong>{accountStatusLabel(selectedAccount)}</strong>
-                                <span>UID</span>
-                                <strong>{selectedAccount.ownId ?? "Chưa có UID"}</strong>
+                                <span>Mã Zalo</span>
+                                <strong>{selectedAccount.ownId ?? "Chưa có mã Zalo"}</strong>
                                 <span>IP</span>
                                 <strong>{selectedAccount.ip ?? "Chưa có IP"}</strong>
                                 <span>Proxy</span>
                                 <strong>{selectedAccount.proxyUrl ?? "Không proxy"}</strong>
-                                <span>Login</span>
+                                <span>Lần đăng nhập</span>
                                 <strong>{formatTime(selectedAccount.loginAt)}</strong>
                                 <span>Lưu đăng nhập</span>
                                 <strong>
@@ -1238,13 +1257,13 @@ export function AccountsPage() {
                     <Panel
                         title="Hồ sơ chiến dịch"
                         description={profileMessage}
-                        actions={<Badge tone={actionTone(profileStatus)}>queue-only</Badge>}
+                        actions={<Badge tone={actionTone(profileStatus)}>Chờ duyệt</Badge>}
                     >
                         <div className="form-stack account-profile-panel">
                             {profileStatus === "error" ? <div className="validation-danger">{profileMessage}</div> : null}
                             <div className="account-profile-role-row">
                                 <label>
-                                    Vai trò Phase 1
+                                    Vai trò chiến dịch
                                     <select
                                         value={roleDraft}
                                         disabled={!selectedAccount || profileStatus === "loading"}
@@ -1268,7 +1287,7 @@ export function AccountsPage() {
                             </div>
                             <div className="account-profile-status-row">
                                 <label>
-                                    Trạng thái Phase 1
+                                    Trạng thái chiến dịch
                                     <select
                                         value={statusDraft}
                                         disabled={!selectedAccount || profileStatus === "loading"}
@@ -1282,7 +1301,7 @@ export function AccountsPage() {
                                     </select>
                                 </label>
                                 <label>
-                                    Risk flags
+                                    Cờ cần chú ý
                                     <input
                                         value={riskFlagsDraft}
                                         disabled={!selectedAccount || profileStatus === "loading"}
@@ -1349,7 +1368,7 @@ export function AccountsPage() {
                             </div>
                             <div className="account-profile-create-grid">
                                 <label>
-                                    Campaign hồ sơ
+                                    Mã chiến dịch
                                     <input
                                         value={profileCampaignId}
                                         onChange={(event) => setProfileCampaignId(event.target.value)}
@@ -1365,7 +1384,7 @@ export function AccountsPage() {
                                     />
                                 </label>
                                 <label>
-                                    Bio hồ sơ
+                                    Giới thiệu hồ sơ
                                     <input
                                         value={profileBio}
                                         onChange={(event) => setProfileBio(event.target.value)}
@@ -1400,7 +1419,7 @@ export function AccountsPage() {
                         </div>
                     </Panel>
 
-                    <Panel title="Thao tác an toàn" description="Không thao tác credential nếu chưa có click xác nhận.">
+                    <Panel title="Thao tác an toàn" description="Chỉ thực hiện khi người vận hành bấm xác nhận.">
                         <div className="form-stack">
                             {actionMessage ? (
                                 <div className={actionStatus === "error" ? "validation-danger" : "validation-success"}>
@@ -1421,7 +1440,7 @@ export function AccountsPage() {
                                     disabled={!selectedAccount}
                                     onClick={() => selectedAccount && handleExport(selectedAccount)}
                                 >
-                                    Export JSON
+                                    Xuất cấu hình
                                 </Button>
                                 <Button
                                     type="button"
@@ -1436,8 +1455,8 @@ export function AccountsPage() {
                             {pendingRemoveId ? (
                                 <div className="validation-danger account-confirm-panel">
                                     <p>
-                                        Xóa tài khoản sẽ gỡ runtime session, stored credentials, và snapshot nếu backend
-                                        tìm thấy.
+                                        Xóa tài khoản sẽ gỡ phiên đăng nhập, dữ liệu đăng nhập đã lưu và dữ liệu đồng bộ
+                                        nếu hệ thống tìm thấy.
                                     </p>
                                     <Button
                                         type="button"
@@ -1490,7 +1509,7 @@ export function AccountsPage() {
                                     disabled={!selectedAccount || syncStatus === "loading"}
                                     onClick={() => void handleSyncAccount()}
                                 >
-                                    {syncStatus === "loading" ? "Đang đồng bộ" : "Đồng bộ snapshot"}
+                                    {syncStatus === "loading" ? "Đang đồng bộ" : "Đồng bộ dữ liệu"}
                                 </Button>
                                 <Button
                                     type="button"
@@ -1498,7 +1517,7 @@ export function AccountsPage() {
                                     disabled={!selectedAccount || snapshotStatus === "loading"}
                                     onClick={() => void handleLoadSavedSnapshot()}
                                 >
-                                    {snapshotStatus === "loading" ? "Đang tải snapshot" : "Tải snapshot đã lưu"}
+                                    {snapshotStatus === "loading" ? "Đang tải dữ liệu" : "Tải dữ liệu đã lưu"}
                                 </Button>
                             </div>
                             {snapshotMessage ? (
@@ -1529,7 +1548,7 @@ export function AccountsPage() {
                                 </div>
                             ) : null}
                             {previewSnapshot ? (
-                                <div className="account-snapshot-preview" aria-label="Snapshot đã lưu">
+                                <div className="account-snapshot-preview" aria-label="Dữ liệu đã lưu">
                                     <div className="account-snapshot-summary">
                                         <article>
                                             <span>Bạn bè</span>
@@ -1557,7 +1576,7 @@ export function AccountsPage() {
                                         </article>
                                     </div>
                                     <div className="account-snapshot-lists">
-                                        <section aria-label="Bạn bè trong snapshot">
+                                        <section aria-label="Bạn bè trong dữ liệu đã lưu">
                                             <h3>Bạn bè gần đây</h3>
                                             {friendRemoveMessage ? (
                                                 <div
@@ -1630,10 +1649,10 @@ export function AccountsPage() {
                                                     );
                                                 })
                                             ) : (
-                                                <div className="account-state">Snapshot chưa có danh sách bạn bè.</div>
+                                                <div className="account-state">Chưa có danh sách bạn bè đã lưu.</div>
                                             )}
                                         </section>
-                                        <section aria-label="Nhóm trong snapshot">
+                                        <section aria-label="Nhóm trong dữ liệu đã lưu">
                                             <h3>Nhóm gần đây</h3>
                                             {previewGroups.length ? (
                                                 previewGroups.slice(0, 5).map((group) => (
@@ -1647,7 +1666,7 @@ export function AccountsPage() {
                                                     </article>
                                                 ))
                                             ) : (
-                                                <div className="account-state">Snapshot chưa có danh sách nhóm.</div>
+                                                <div className="account-state">Chưa có danh sách nhóm đã lưu.</div>
                                             )}
                                         </section>
                                     </div>
@@ -1658,7 +1677,7 @@ export function AccountsPage() {
 
                     <Panel
                         title="Xuất dữ liệu"
-                        description="Tải snapshot bạn bè hoặc nhóm đã đồng bộ từ backend account manager."
+                        description="Tải danh sách bạn bè hoặc nhóm đã đồng bộ từ hệ thống."
                     >
                         <div className="account-export-grid">
                             {exportOptions.map((option) => (
@@ -1691,7 +1710,7 @@ export function AccountsPage() {
                     </Panel>
 
                     <Panel
-                        title="Bot runtime"
+                        title="Bot trả lời tin nhắn"
                         description={botMessage}
                         actions={
                             <Badge tone={botBadgeTone(botRunning, botStatus)}>
@@ -1854,11 +1873,11 @@ export function AccountsPage() {
                             </div>
                             <div className="account-proxy-form" aria-label="Thêm proxy mới">
                                 <label>
-                                    Proxy ID
+                                    Mã proxy
                                     <input value={newProxyId} onChange={(event) => setNewProxyId(event.target.value)} />
                                 </label>
                                 <label>
-                                    Proxy URL
+                                    Địa chỉ proxy
                                     <input
                                         value={newProxyUrl}
                                         placeholder="http://user:pass@host:port"
@@ -1887,8 +1906,10 @@ export function AccountsPage() {
                     {selectedAccount ? (
                         <AccountQrPanel
                             accountId={selectedAccount.accountId}
-                            proxyUrl={selectedAccount.proxyUrl}
-                            onDone={() => void refreshAccounts()}
+                            proxyUrl={reloginProxyUrl}
+                            proxyOptions={reloginProxyOptions}
+                            onProxyUrlChange={setReloginProxyUrl}
+                            onDone={() => void handleReloginDone()}
                         />
                     ) : null}
                 </section>

@@ -88,12 +88,18 @@ docker run --rm -v zca-js_zca_server_data:/data -v ${PWD}:/backup alpine tar czf
 docker compose -f docker-compose.production.yml start zca-js
 ```
 
-JSON writes now use temp-file + rename to reduce corruption risk. If a JSON file is corrupt on read, the app copies it
-to `*.corrupt-<timestamp>.bak` and falls back to an empty/default value.
+Local operational state is stored in SQLite under `DATA_DIR`:
+
+- `store.sqlite` stores account/session snapshots, Phase 1 queues, group/member data, notifications, LLM config/usage
+  documents, method status, tool datasets, and audit events.
+- `messages.sqlite` stores synchronized message history and sync runs.
+
+Legacy JSON files such as `store.json`, `method-status.json`, `llm-usage.json`, and `audit.log` are treated as one-time
+migration sources when present. Runtime writes should go to SQLite, not those legacy files.
 
 ## Audit Log
 
-Mutation requests are appended to `audit.log` as JSON lines. The audit event stores metadata only:
+Mutation requests are appended to the `audit_events` table in `store.sqlite`. The audit event stores metadata only:
 
 - request id
 - method
@@ -129,7 +135,7 @@ Minimum reverse-proxy requirements:
 
 - Native admin authentication and role-based access.
 - Encryption at rest for Zalo cookies, IMEI, proxy URLs, and LLM keys.
-- Database migration from JSON files to SQLite/Postgres.
+- Optional Postgres/Supabase production datastore once local-only operation is no longer enough.
 - Compiled server runtime without `--experimental-strip-types`.
 - Public documentation routes disabled or auth-gated in production.
 

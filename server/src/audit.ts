@@ -1,11 +1,21 @@
 import "./env.ts";
-import { appendFileSync, existsSync, mkdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import {
+    appendAuditEventToSqlite,
+    getStoreDbPath,
+    migrateLegacyAuditLogToSqlite,
+    readAuditEventsFromSqlite,
+} from "./store-db.ts";
 
+const AUDIT_FILE = getStoreDbPath();
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const DATA_DIR = process.env.DATA_DIR ?? join(__dirname, "..", "data");
-const AUDIT_FILE = join(DATA_DIR, "audit.log");
+const LEGACY_AUDIT_FILE = join(DATA_DIR, "audit.log");
+
+function ensureAuditSqliteReady(): void {
+    migrateLegacyAuditLogToSqlite(LEGACY_AUDIT_FILE);
+}
 
 export type AuditEvent = {
     requestId?: string;
@@ -24,8 +34,7 @@ export function getAuditFile(): string {
 
 export function getAuditStatus() {
     try {
-        const dir = dirname(AUDIT_FILE);
-        if (!existsSync(dir)) mkdirSync(dir, { recursive: true });
+        ensureAuditSqliteReady();
         return { ok: true, file: AUDIT_FILE };
     } catch (error) {
         return {
@@ -40,12 +49,18 @@ export function recordAudit(event: AuditEvent): void {
     const status = getAuditStatus();
     if (!status.ok) throw new Error(status.message);
 
-    appendFileSync(
-        AUDIT_FILE,
-        `${JSON.stringify({
-            ...event,
-            createdAt: event.createdAt ?? new Date().toISOString(),
-        })}\n`,
-        "utf-8",
+    appendAuditEventToSqlite({
+        ...event,
+        createdAt: event.createdAt ?? new Date().toISOString(),
+    });
+}
+
+export function loadAuditEvents(limit: number = 100): AuditEvent[] {
+    ensureAuditSqliteReady();
+    return readAuditEventsFromSqlite(limit).filter((event): event is AuditEvent =>
+        typeof event.method === "string"
+        && typeof event.path === "string"
+        && typeof event.status === "number"
+        && typeof event.durationMs === "number"
     );
 }

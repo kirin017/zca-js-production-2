@@ -6,6 +6,7 @@ import { getSession, listSessions } from "../sessions.ts";
 import {
     getAgentJob,
     getActionQueueItem,
+    deleteInviteSourceGroup,
     getGroupCandidate,
     getInviteCandidate,
     getPhoneLead,
@@ -67,6 +68,7 @@ import {
 import {
     buildInviteCandidates,
     classifyInviteCluster,
+    isInternalInviteTarget,
     isSafeZaloGroupLink,
     mapSourceToTarget,
     normalizeInviteCluster,
@@ -146,6 +148,16 @@ const ACTION_QUEUE_UPDATE_FIELDS = new Set([
     "templateId",
     "payload",
 ]);
+const OUTREACH_RECIPIENT_DEDUPE_STATUSES = new Set<Phase1ActionStatus>([
+    "queued",
+    "approved",
+    "running",
+    "success",
+    "skipped",
+    "failed",
+    "blocked",
+]);
+const OUTREACH_QUEUE_SOURCE_HINTS = ["invite", "safe_direct", "message_campaign"];
 const DEFAULT_DAILY_LIMITS: Record<Phase1ActionType, number> = {
     resolve_phone: 300,
     inspect_group: 200,
@@ -176,6 +188,50 @@ function nowIso(): string {
 
 function isRecord(value: unknown): value is JsonRecord {
     return !!value && typeof value === "object" && !Array.isArray(value);
+}
+
+function normalizeErrorText(value: string): string {
+    return value
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/đ/g, "d")
+        .replace(/Đ/g, "D")
+        .toLowerCase();
+}
+
+function errorMessage(error: unknown): string {
+    return error instanceof Error ? error.message : String(error);
+}
+
+function isRecipientStrangerMessageBlockedError(error: unknown): boolean {
+    const message = normalizeErrorText(errorMessage(error));
+    if (
+        message.includes("khong the nhan tin nhan tu ban")
+        || message.includes("khong the nhan tin nhan")
+        || message.includes("cannot receive messages from you")
+        || message.includes("cannot receive message from you")
+    ) {
+        return true;
+    }
+    return (
+        (
+            message.includes("nguoi la")
+            || message.includes("stranger")
+        )
+        && (
+            message.includes("chan")
+            || message.includes("block")
+            || message.includes("khong gui duoc")
+            || message.includes("khong the gui")
+            || message.includes("not allow")
+            || message.includes("not permitted")
+        )
+        && (
+            message.includes("tin nhan")
+            || message.includes("message")
+            || message.includes("sms")
+        )
+    );
 }
 
 async function readJson(c: Context): Promise<JsonRecord> {
@@ -394,11 +450,269 @@ function rowsToCsv(rows: JsonRecord[]): string {
     ).join("\n")}`;
 }
 
+function parseDelimitedRows(text: string, delimiter?: string, headerRow?: number): { headers: string[]; rows: JsonRecord[] } {
+    const normalizedText = text.replace(/^\uFEFF/, "");
+    const firstLine = normalizedText.split(/\r?\n/).find((line) => line.trim()) ?? "";
+    const separator = delimiter ?? ((firstLine.match(/\t/g)?.length ?? 0) > (firstLine.match(/,/g)?.length ?? 0) ? "\t" : ",");
+    const table: string[][] = [];
+    let row: string[] = [];
+    let cell = "";
+    let inQuotes = false;
+
+    for (let i = 0; i < normalizedText.length; i += 1) {
+        const char = normalizedText[i];
+        const next = normalizedText[i + 1];
+
+        if (char === "\"") {
+            if (inQuotes && next === "\"") {
+                cell += "\"";
+                i += 1;
+            } else {
+                inQuotes = !inQuotes;
+            }
+            continue;
+        }
+
+        if (!inQuotes && char === separator) {
+            row.push(cell);
+            cell = "";
+            continue;
+        }
+
+        if (!inQuotes && (char === "\n" || char === "\r")) {
+            if (char === "\r" && next === "\n") i += 1;
+            row.push(cell);
+            if (row.some((value) => value.trim())) table.push(row);
+            row = [];
+            cell = "";
+            continue;
+        }
+
+        cell += char;
+    }
+
+    row.push(cell);
+    if (row.some((value) => value.trim())) table.push(row);
+
+    const requestedHeaderIndex = headerRow && headerRow > 0 ? Math.floor(headerRow) - 1 : undefined;
+    const inferredHeaderIndex = requestedHeaderIndex ?? table
+        .slice(0, Math.min(table.length, 10))
+        .reduce((bestIndex, currentRow, currentIndex, rows) => {
+            const currentCount = currentRow.filter((value) => value.trim()).length;
+            const bestCount = rows[bestIndex]?.filter((value) => value.trim()).length ?? 0;
+            return currentCount > bestCount ? currentIndex : bestIndex;
+        }, 0);
+    const headers = (table[inferredHeaderIndex] ?? []).map((value, index) => value.trim() || `column_${index + 1}`);
+    const rows = table.slice(inferredHeaderIndex + 1).map((values) => {
+        const record: JsonRecord = {};
+        headers.forEach((header, index) => {
+            record[header] = values[index]?.trim() ?? "";
+        });
+        return record;
+    }).filter((record) => Object.values(record).some((value) => String(value ?? "").trim()));
+
+    return { headers, rows };
+}
+
+function googleSheetCsvUrl(input: string, explicitGid?: string): string {
+    const trimmed = input.trim();
+    if (!trimmed) throw new Error("spreadsheet_url required");
+    let spreadsheetId = "";
+    let gid = explicitGid;
+
+    try {
+        const url = new URL(trimmed);
+        const match = url.pathname.match(/\/spreadsheets\/d\/([^/]+)/);
+        spreadsheetId = match?.[1] ?? "";
+        gid = gid || url.searchParams.get("gid") || url.hash.match(/gid=(\d+)/)?.[1];
+    } catch {
+        spreadsheetId = trimmed;
+    }
+
+    if (!spreadsheetId) throw new Error("Cannot parse Google Sheets spreadsheet id");
+    const params = new URLSearchParams({ format: "csv" });
+    if (gid) params.set("gid", gid);
+    return `https://docs.google.com/spreadsheets/d/${encodeURIComponent(spreadsheetId)}/export?${params.toString()}`;
+}
+
+type ParsedGoogleSheetRows = {
+    export_url: string;
+    headers: string[];
+    rows: JsonRecord[];
+    total_rows: number;
+    returned_rows: number;
+};
+
+async function fetchGoogleSheetRows(
+    spreadsheetUrl: string,
+    gid: string | undefined,
+    options: { delimiter?: string; headerRow?: number; limit?: number; label?: string } = {},
+): Promise<ParsedGoogleSheetRows> {
+    const exportUrl = googleSheetCsvUrl(spreadsheetUrl, gid);
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 15_000);
+    try {
+        const response = await fetch(exportUrl, {
+            headers: { "user-agent": "zca-js-template-import/1.0" },
+            signal: controller.signal,
+        });
+        const text = await response.text();
+        if (!response.ok) {
+            throw new Error(`${options.label ?? "Google Sheet CSV export"} failed: HTTP ${response.status}`);
+        }
+        if (/^\s*</.test(text)) {
+            throw new Error(
+                `${options.label ?? "Google Sheet"} did not return CSV. Check sharing permissions or paste data manually.`,
+            );
+        }
+        const parsed = parseDelimitedRows(text, options.delimiter, options.headerRow);
+        const limit = Math.min(Math.floor(positiveNumber(options.limit, 5000)), 5000);
+        return {
+            export_url: exportUrl,
+            headers: parsed.headers,
+            rows: parsed.rows.slice(0, limit),
+            total_rows: parsed.rows.length,
+            returned_rows: Math.min(parsed.rows.length, limit),
+        };
+    } finally {
+        clearTimeout(timeout);
+    }
+}
+
+const ZALO_POSTING_WORKBOOK_TABS = {
+    overview: { key: "overview", title: "01_TỔNG QUAN GR ZALO", gid: "0" },
+    detailedPlan: { key: "detailed_plan", title: "KeHoach_ChiTiet", gid: "210618001" },
+    pillars: { key: "pillars", title: "02_Pillars", gid: "367565558" },
+    templateCatalog: { key: "template_catalog", title: "03_MauDeal", gid: "1781962732" },
+    schedules: [
+        { key: "Lich_MuaLe", title: "Lich_MuaLe", gid: "2016475413" },
+        { key: "Lich_MuaGom", title: "Lich_MuaGom", gid: "475307951" },
+        { key: "Lich_LMTD", title: "Lich_LMTD", gid: "612133055" },
+        { key: "Lich_LMDiemBan", title: "Lich_LMDiemBan", gid: "2060865448" },
+        { key: "Lich_Membership", title: "Lich_Membership", gid: "967343229" },
+        { key: "Lich_BYT_Official", title: "Lich_BYT_Official", gid: "1666846862" },
+        { key: "Lich_KiemTien", title: "Lich_KiemTien", gid: "1076225189" },
+        { key: "Lich_HomNayBep", title: "Lich_HomNayBep", gid: "438540849" },
+    ],
+} as const;
+
+const WORKBOOK_OVERVIEW_INHERITED_KEYS = [
+    "NỘI DUNG TRONG NHÓM",
+    "TẦN SUẤT ĐĂNG BÀI",
+    "KHUNG GIỜ ĐĂNG BÀI",
+    "GROUP NGUỒN LẤY THÔNG TIN ĐĂNG BÀI",
+];
+
+function workbookCellText(row: JsonRecord | undefined, keys: string[]): string {
+    if (!row) return "";
+    const variables = templateVariablesFromRecord(row);
+    for (const key of keys) {
+        const value = templateVariableLookup(variables, key);
+        if (value !== undefined && value !== null && String(value).trim()) return String(value).trim();
+    }
+    return "";
+}
+
+function mergeWorkbookVariables(...records: Array<JsonRecord | undefined>): Record<string, string> {
+    return records.reduce<Record<string, string>>((merged, record) => ({
+        ...merged,
+        ...templateVariablesFromRecord(record),
+    }), {});
+}
+
+function inferWorkbookScheduleTab(...values: string[]): string {
+    const text = normalizeInviteName(values.filter(Boolean).join(" "));
+    if (!text) return "";
+    if (text.includes("diem ban") || text.includes("doi tac") || text.includes("chu shop")) return "Lich_LMDiemBan";
+    if (text.includes("mua gom")) return "Lich_MuaGom";
+    if (text.includes("mua le") || text.includes("mua buon")) return "Lich_MuaLe";
+    if (text.includes("membership") || text.includes("thanh vien")) return "Lich_Membership";
+    if (text.includes("official") || text.includes("chinh thuc")) return "Lich_BYT_Official";
+    if (text.includes("kiem tien") || text.includes("affiliate") || text.includes("ctv")) return "Lich_KiemTien";
+    if (text.includes("hom nay bep")) return "Lich_HomNayBep";
+    if (text.includes("lien minh tieu dung thong minh") || text.includes("lien minh tieu dung")) return "Lich_LMTD";
+    return "";
+}
+
+function normalizeWorkbookScheduleRow(
+    row: JsonRecord,
+    tab: (typeof ZALO_POSTING_WORKBOOK_TABS.schedules)[number],
+    index: number,
+    templateCatalogById: Map<string, JsonRecord>,
+): JsonRecord {
+    const templateId = workbookCellText(row, ["Template ID", "TemplateID", "template_id"]);
+    const catalogRow = templateId ? templateCatalogById.get(normalizeInviteName(templateId)) : undefined;
+    const formMessage = workbookCellText(row, ["Form mẫu tin nhắn", "Form mau tin nhan", "Khung tin nhắn copy nhanh"])
+        || workbookCellText(catalogRow, ["Khung tin nhắn copy nhanh"]);
+    const posterPrompt = workbookCellText(row, ["Prompt generate ảnh poster", "Prompt poster đi kèm"])
+        || workbookCellText(catalogRow, ["Prompt poster đi kèm"]);
+
+    return {
+        ...row,
+        schedule_key: tab.key,
+        schedule_tab: tab.title,
+        schedule_gid: tab.gid,
+        schedule_row_index: index + 1,
+        template_id: templateId,
+        form_message: formMessage,
+        poster_prompt: posterPrompt,
+        template_catalog_message: workbookCellText(catalogRow, ["Khung tin nhắn copy nhanh"]),
+        template_catalog_applies_to: workbookCellText(catalogRow, ["Dùng cho"]),
+    };
+}
+
+function buildWorkbookOverviewRows(rows: JsonRecord[]): JsonRecord[] {
+    const inheritedByFixedName = new Map<string, Record<string, string>>();
+    return rows.map((row) => {
+        const fixedName = workbookCellText(row, ["TÊN CỐ ĐỊNH", "Ten co dinh"]);
+        const fixedKey = normalizeInviteName(fixedName);
+        const inherited = fixedKey ? inheritedByFixedName.get(fixedKey) ?? {} : {};
+        const filled: JsonRecord = { ...row };
+
+        for (const key of WORKBOOK_OVERVIEW_INHERITED_KEYS) {
+            const direct = workbookCellText(row, [key]);
+            if (direct) {
+                inherited[key] = direct;
+            } else if (inherited[key]) {
+                filled[key] = inherited[key];
+            }
+        }
+
+        if (fixedKey) inheritedByFixedName.set(fixedKey, { ...inherited });
+        return filled;
+    });
+}
+
+function matchWorkbookAppGroups(groupName: string, groupLink: string): JsonRecord[] {
+    const normalizedName = normalizeInviteName(groupName);
+    const normalizedLink = groupLink.trim().toLowerCase();
+    return loadInviteSourceGroups()
+        .filter((sourceGroup) => {
+            const sourceName = normalizeInviteName(sourceGroup.source_group_name);
+            const sourceLink = String(sourceGroup.source_link ?? "").trim().toLowerCase();
+            return (
+                (!!normalizedLink && sourceLink === normalizedLink)
+                || (!!normalizedName && sourceName === normalizedName)
+            );
+        })
+        .slice(0, 5)
+        .map((sourceGroup) => ({
+            source_group_id: sourceGroup.source_group_id,
+            source_group_name: sourceGroup.source_group_name,
+            source_link: sourceGroup.source_link,
+            source_account: sourceGroup.source_account,
+            status: sourceGroup.status,
+        }));
+}
+
 function actionContent(action: StoredActionQueueItem): unknown {
     if (action.type === "send_message" || action.type === "post_group") {
         return {
             message: action.payload?.message ?? action.payload?.msg ?? action.payload?.content,
             attachments: action.payload?.attachments ?? action.payload?.attachment_paths,
+            template_variables: action.payload?.template_variables
+                ?? action.payload?.templateVariables
+                ?? action.payload?.variables,
         };
     }
     if (action.type === "send_friend_request") return action.payload?.message ?? action.payload?.msg;
@@ -723,6 +1037,13 @@ function canRunAction(action: StoredActionQueueItem): { ok: true } | { ok: false
         return { ok: false, status: "blocked", reason: "Outbound action must be approved before execution" };
     }
 
+    if (
+        action.type === "send_message"
+        && loadZaloAccounts().some((item) => item.account_id === action.target_id || item.own_id === action.target_id)
+    ) {
+        return { ok: false, status: "skipped", reason: "Recipient is an internal sender account" };
+    }
+
     const today = todayPrefix();
     const executedToday = loadActionQueue().filter(
         (item) =>
@@ -793,6 +1114,75 @@ function activeInviteActionForCandidate(candidateId: string): StoredActionQueueI
             inviteCandidateIdFromAction(action) === candidateId
             && ACTIVE_INVITE_ACTION_STATUSES.has(action.status),
     );
+}
+
+type OutreachRecipientDedupeInput = {
+    action_id?: string;
+    type: Phase1ActionType;
+    account_id: string;
+    target_type: Phase1TargetType;
+    target_id: string;
+    campaign_id?: string;
+    payload?: Record<string, unknown>;
+    created_at?: string;
+    updated_at?: string;
+};
+
+function allowDuplicateOutreachRecipient(payload: Record<string, unknown> | undefined): boolean {
+    if (!payload) return false;
+    return getBoolean(payload, "allow_duplicate_recipient", getBoolean(payload, "allowDuplicateRecipient", false));
+}
+
+function isOutreachRecipientDedupeAction(action: OutreachRecipientDedupeInput): boolean {
+    if (action.type !== "send_message" || action.target_type !== "user" || !action.target_id) return false;
+    const payload = isRecord(action.payload) ? action.payload : {};
+    if (allowDuplicateOutreachRecipient(payload)) return false;
+
+    const queueSource = typeof payload.queue_source === "string" ? payload.queue_source.toLowerCase() : "";
+    return Boolean(
+        typeof payload.invite_candidate_id === "string"
+        || typeof payload.target_group_id === "string"
+        || typeof payload.target_group_link === "string"
+        || OUTREACH_QUEUE_SOURCE_HINTS.some((hint) => queueSource.includes(hint))
+    );
+}
+
+function dedupeSortKey(action: Pick<StoredActionQueueItem, "action_id" | "created_at" | "updated_at">): string {
+    return `${action.created_at || action.updated_at || ""}:${action.action_id}`;
+}
+
+function findOutreachRecipientConflict(
+    action: OutreachRecipientDedupeInput,
+    options: { priorOnly?: boolean } = {},
+): StoredActionQueueItem | undefined {
+    if (!isOutreachRecipientDedupeAction(action)) return undefined;
+    const actionSortKey = `${action.created_at || action.updated_at || ""}:${action.action_id || ""}`;
+
+    return loadActionQueue()
+        .filter((existing) =>
+            existing.action_id !== action.action_id
+            && existing.target_id === action.target_id
+            && OUTREACH_RECIPIENT_DEDUPE_STATUSES.has(existing.status)
+            && isOutreachRecipientDedupeAction(existing)
+            && (!options.priorOnly || dedupeSortKey(existing) < actionSortKey)
+        )
+        .sort((left, right) => dedupeSortKey(left).localeCompare(dedupeSortKey(right)))[0];
+}
+
+function outreachRecipientConflictReason(conflict: StoredActionQueueItem): string {
+    return `Duplicate outreach recipient: target already has send_message action ${conflict.action_id}`
+        + ` on account ${conflict.account_id} with status ${conflict.status}`;
+}
+
+function outreachRecipientConflictPayload(conflict: StoredActionQueueItem): JsonRecord {
+    return {
+        skipped_reason: "duplicate_outreach_recipient",
+        duplicate_action_id: conflict.action_id,
+        duplicate_account_id: conflict.account_id,
+        duplicate_status: conflict.status,
+        duplicate_created_at: conflict.created_at,
+        duplicate_updated_at: conflict.updated_at,
+    };
 }
 
 function relinkInviteCandidateToExistingAction(
@@ -941,6 +1331,16 @@ async function executeAction(action: StoredActionQueueItem): Promise<StoredActio
     const running = claimActionForRun(latest);
     if (!running) {
         return updateActionFailure(latest, "blocked", "Action is already claimed by another worker");
+    }
+
+    const recipientConflict = findOutreachRecipientConflict(running, { priorOnly: true });
+    if (recipientConflict) {
+        return updateActionFailure(
+            running,
+            "skipped",
+            outreachRecipientConflictReason(recipientConflict),
+            outreachRecipientConflictPayload(recipientConflict),
+        );
     }
 
     const api = getApiForAction(running);
@@ -1102,7 +1502,9 @@ async function executeAction(action: StoredActionQueueItem): Promise<StoredActio
                 break;
             }
             case "post_group": {
-                const message = String(running.payload?.message ?? running.payload?.msg ?? "");
+                const messageTemplate = String(running.payload?.message ?? running.payload?.msg ?? "");
+                const rendered = renderGroupPostForAction(running, messageTemplate);
+                const message = rendered.message;
                 const attachments = normalizeAttachmentPaths(running.payload?.attachments ?? running.payload?.attachment_paths);
                 result = await api.sendMessage(
                     attachments.length ? { msg: message, attachments } : message,
@@ -1118,7 +1520,7 @@ async function executeAction(action: StoredActionQueueItem): Promise<StoredActio
                     message_text: message,
                     attachments: attachments.length ? attachments : undefined,
                     campaign_id: running.campaign_id,
-                    raw: { action_id: running.action_id, result },
+                    raw: { action_id: running.action_id, result, message_template: messageTemplate, variables: rendered.variables },
                     created_at: nowIso(),
                 });
                 break;
@@ -1161,7 +1563,16 @@ async function executeAction(action: StoredActionQueueItem): Promise<StoredActio
             updated_at: nowIso(),
         });
     } catch (error) {
-        return updateActionFailure(running, "failed", error instanceof Error ? error.message : String(error));
+        const reason = errorMessage(error);
+        if (running.type === "send_message" && isRecipientStrangerMessageBlockedError(error)) {
+            return updateActionFailure(
+                running,
+                "skipped",
+                `Recipient blocks stranger messages: ${reason}`,
+                { skipped_reason: "recipient_blocks_stranger_messages", error: reason },
+            );
+        }
+        return updateActionFailure(running, "failed", reason);
     }
 }
 
@@ -1498,14 +1909,127 @@ function actionMessageCampaignDeliveryKey(action: StoredActionQueueItem): string
     return messageCampaignDeliveryKey(action.campaign_id, action.target_id, action.template_id, action.content_hash);
 }
 
+function normalizeTemplateVariableKey(value: string): string {
+    return value
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/đ/g, "d")
+        .replace(/Đ/g, "D")
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "_")
+        .replace(/^_+|_+$/g, "");
+}
+
 function messageTemplateKeys(template: string): string[] {
     return Array.from(new Set(
-        Array.from(template.matchAll(/\{\{\s*([a-zA-Z0-9_.-]+)\s*\}\}/g)).map((match) => match[1]),
+        Array.from(template.matchAll(/\{\{\s*([^{}]+?)\s*\}\}/g))
+            .map((match) => String(match[1] ?? "").trim())
+            .filter(Boolean),
     ));
 }
 
+function templateVariableText(value: unknown): string | undefined {
+    if (value === undefined || value === null) return undefined;
+    if (typeof value === "string") return value;
+    if (typeof value === "number" && Number.isFinite(value)) return String(value);
+    if (typeof value === "boolean") return value ? "true" : "false";
+    if (value instanceof Date) return value.toISOString();
+    if (Array.isArray(value)) return value.map((item) => templateVariableText(item)).filter(Boolean).join(", ");
+    if (typeof value === "object") return JSON.stringify(value);
+    return undefined;
+}
+
+function templateVariablesFromRecord(value: unknown): Record<string, string> {
+    if (!isRecord(value)) return {};
+    const variables: Record<string, string> = {};
+    for (const [key, rawValue] of Object.entries(value)) {
+        const text = templateVariableText(rawValue);
+        if (text !== undefined) variables[key] = text;
+    }
+    return variables;
+}
+
+function templateVariablesFromPayload(payload: Record<string, unknown> | undefined): Record<string, string> {
+    if (!payload) return {};
+    return {
+        ...templateVariablesFromRecord(payload.template_variables),
+        ...templateVariablesFromRecord(payload.templateVariables),
+        ...templateVariablesFromRecord(payload.variables),
+        ...templateVariablesFromRecord(payload.template_row),
+        ...templateVariablesFromRecord(payload.templateRow),
+    };
+}
+
+function templateVariablesFromBody(body: JsonRecord): Record<string, string> {
+    return {
+        ...templateVariablesFromRecord(body.template_variables),
+        ...templateVariablesFromRecord(body.templateVariables),
+        ...templateVariablesFromRecord(body.variables),
+    };
+}
+
+function templateVariableLookup(variables: Record<string, string>, key: string): string | undefined {
+    if (Object.prototype.hasOwnProperty.call(variables, key)) return variables[key];
+    const normalizedKey = normalizeTemplateVariableKey(key);
+    if (!normalizedKey) return undefined;
+    for (const [variableKey, value] of Object.entries(variables)) {
+        if (normalizeTemplateVariableKey(variableKey) === normalizedKey) return value;
+    }
+    return undefined;
+}
+
 function renderMessageTemplate(template: string, variables: Record<string, string>): string {
-    return template.replace(/\{\{\s*([a-zA-Z0-9_.-]+)\s*\}\}/g, (_match, key: string) => variables[key] ?? "");
+    return template.replace(/\{\{\s*([^{}]+?)\s*\}\}/g, (_match, rawKey: string) =>
+        templateVariableLookup(variables, String(rawKey ?? "").trim()) ?? "",
+    );
+}
+
+function unresolvedMessageTemplateKeys(template: string, variables: Record<string, string>): string[] {
+    return messageTemplateKeys(template).filter((key) => templateVariableLookup(variables, key) === undefined);
+}
+
+function templateVariablesByTarget(value: unknown, targetKeys: string[]): Map<string, Record<string, string>> {
+    const rows = Array.isArray(value)
+        ? value.filter(isRecord)
+        : isRecord(value)
+            ? Object.entries(value)
+                .map(([targetId, row]) => isRecord(row) ? { target_id: targetId, ...row } : { target_id: targetId, value: row })
+            : [];
+    const result = new Map<string, Record<string, string>>();
+    for (const row of rows) {
+        const variables = templateVariablesFromRecord(row);
+        const targetId = targetKeys
+            .map((key) => templateVariableLookup(variables, key))
+            .find((item) => !!item);
+        if (targetId) result.set(targetId, variables);
+    }
+    return result;
+}
+
+function targetTemplateVariables(
+    targetId: string,
+    globalVariables: Record<string, string>,
+    variablesByTarget: Map<string, Record<string, string>>,
+): Record<string, string> {
+    return {
+        ...globalVariables,
+        ...(variablesByTarget.get(targetId) ?? {}),
+    };
+}
+
+function hasTemplateVariables(variables: Record<string, string>): boolean {
+    return Object.keys(variables).length > 0;
+}
+
+function baseActionTemplateVariables(action: StoredActionQueueItem): Record<string, string> {
+    return {
+        account_id: action.account_id,
+        target_id: action.target_id,
+        target_type: action.target_type,
+        campaign_id: action.campaign_id ?? "",
+        template_id: action.template_id ?? "",
+        action_id: action.action_id,
+    };
 }
 
 function findGroupMemberForTarget(uid: string, sourceGroupId?: string): StoredGroupMember | undefined {
@@ -1526,7 +2050,8 @@ async function renderMessageForAction(
     template: string,
 ): Promise<{ message: string; variables: Record<string, string> }> {
     const keys = messageTemplateKeys(template);
-    if (!keys.length) return { message: template, variables: {} };
+    const customVariables = templateVariablesFromPayload(action.payload);
+    if (!keys.length) return { message: template, variables: customVariables };
 
     const sourceGroupId = typeof action.payload?.source_group_id === "string" ? action.payload.source_group_id : undefined;
     const member = findGroupMemberForTarget(action.target_id, sourceGroupId);
@@ -1555,6 +2080,7 @@ async function renderMessageForAction(
     const resolvedGender = gender ?? "unknown";
     const displayName = name || extractDisplayName(profile) || "";
     const variables: Record<string, string> = {
+        ...baseActionTemplateVariables(action),
         zalo_uid: action.target_id,
         uid: action.target_id,
         group_id: sourceGroupId ?? "",
@@ -1566,8 +2092,38 @@ async function renderMessageForAction(
         salutation: genderSalutation(resolvedGender),
         pronoun: genderSalutation(resolvedGender),
         anh_chi: genderSalutation(resolvedGender),
+        ...customVariables,
     };
 
+    return { message: renderMessageTemplate(template, variables), variables };
+}
+
+function groupTemplateVariablesForAction(action: StoredActionQueueItem): Record<string, string> {
+    const group = loadInviteSourceGroups().find((item) => item.source_group_id === action.target_id);
+    return {
+        ...baseActionTemplateVariables(action),
+        group_id: action.target_id,
+        source_group_id: action.target_id,
+        group_name: group?.source_group_name ?? action.target_id,
+        source_group_name: group?.source_group_name ?? "",
+        source_link: group?.source_link ?? "",
+        source_account: group?.source_account ?? "",
+        owner_account: group?.source_account ?? "",
+        canonical_cluster: group?.canonical_cluster ?? "",
+        classification: group?.classification ?? "",
+        priority: group?.priority ?? "",
+        recommended_target_group: group?.recommended_target_group ?? "",
+        matched_target_group_id: group?.matched_target_group_id ?? "",
+        member_count: group?.member_count !== undefined ? String(group.member_count) : "",
+        conversion_score: group?.conversion_score !== undefined ? String(group.conversion_score) : "",
+        access_status: group?.access_status ?? "",
+        status: group?.status ?? "",
+        ...templateVariablesFromPayload(action.payload),
+    };
+}
+
+function renderGroupPostForAction(action: StoredActionQueueItem, template: string): { message: string; variables: Record<string, string> } {
+    const variables = groupTemplateVariablesForAction(action);
     return { message: renderMessageTemplate(template, variables), variables };
 }
 
@@ -1996,12 +2552,17 @@ function buildInviteSourceGroupFromRow(
         "recommended_target",
         "recommendedTarget",
     ]);
-    const explicitMatchedTargetId = getInviteString(row, [
+    const matchedTargetIdKeys = [
         "matched_target_group_id",
         "matchedTargetGroupId",
         "target_group_id",
         "targetGroupId",
-    ]);
+    ];
+    const explicitMatchedTargetId = getInviteString(row, matchedTargetIdKeys);
+    const explicitMatchedTargetProvided = matchedTargetIdKeys.some((key) =>
+        Object.prototype.hasOwnProperty.call(row, key),
+    );
+    const shouldClearMatchedTarget = explicitMatchedTargetProvided && !explicitMatchedTargetId;
     const baseSource: StoredInviteSourceGroup = {
         source_group_id: sourceGroupId,
         source_group_name: sourceGroupName ?? existing?.source_group_name,
@@ -2011,7 +2572,9 @@ function buildInviteSourceGroupFromRow(
         priority: getInviteString(row, ["priority"]) ?? existing?.priority,
         canonical_cluster: normalizeInviteCluster(targetCluster ?? classification ?? existing?.canonical_cluster),
         recommended_target_group: recommendedTargetGroup ?? existing?.recommended_target_group,
-        matched_target_group_id: explicitMatchedTargetId ?? existing?.matched_target_group_id,
+        matched_target_group_id: shouldClearMatchedTarget
+            ? undefined
+            : explicitMatchedTargetId ?? existing?.matched_target_group_id,
         conversion_score: getInviteNumber(row, ["conversion_score", "conversionScore"]) ?? existing?.conversion_score,
         member_count: getInviteNumber(row, ["member_count", "memberCount"]) ?? existing?.member_count,
         access_status: getInviteString(row, ["access_status", "accessStatus"]) ?? existing?.access_status,
@@ -2027,15 +2590,118 @@ function buildInviteSourceGroupFromRow(
     const manualStatus = existing && (existing.status === "paused" || existing.status === "rejected")
         ? existing.status
         : undefined;
-    const matchedTargetGroupId = mapping.target?.target_group_id
-        ?? explicitMatchedTargetId
-        ?? existing?.matched_target_group_id;
+    const matchedTargetGroupId = shouldClearMatchedTarget
+        ? undefined
+        : mapping.target?.target_group_id
+            ?? explicitMatchedTargetId
+            ?? existing?.matched_target_group_id;
 
     return {
         ...baseSource,
         matched_target_group_id: matchedTargetGroupId,
         status: preservedStatus ?? manualStatus ?? (mapping.target && !mapping.needsReview ? "active" : "needs_review"),
     };
+}
+
+function inviteSourceGroupRowFromBody(body: JsonRecord, existing?: StoredInviteSourceGroup): JsonRecord {
+    const tags = body.tags ?? body.matched_keywords ?? body.matchedKeywords;
+    const targetGroupIdKeys = ["matched_target_group_id", "matchedTargetGroupId", "target_group_id", "targetGroupId"];
+    const hasTargetGroupIdField = targetGroupIdKeys.some((key) =>
+        Object.prototype.hasOwnProperty.call(body, key),
+    );
+    const targetGroupId = getAnyString(body, targetGroupIdKeys);
+    const targetGroupName = getAnyString(body, [
+        "recommended_target_group",
+        "recommendedTargetGroup",
+        "target_group_name",
+        "targetGroupName",
+    ]);
+
+    return {
+        source_group_id: existing?.source_group_id ?? getAnyString(body, INVITE_SOURCE_ID_KEYS),
+        source_group_name: getAnyString(body, INVITE_SOURCE_NAME_KEYS) ?? existing?.source_group_name,
+        source_link: getAnyString(body, INVITE_SOURCE_LINK_KEYS) ?? existing?.source_link,
+        source_account: getAnyString(body, ["source_account", "sourceAccount", "accounts"]) ?? existing?.source_account,
+        classification: getAnyString(body, ["classification", "class"]) ?? existing?.classification,
+        priority: getAnyString(body, ["priority", "importance", "importance_tag", "importanceTag"]) ?? existing?.priority,
+        target_cluster: getAnyString(body, ["target_cluster", "targetCluster", "canonical_cluster", "cluster"])
+            ?? existing?.canonical_cluster,
+        recommended_target_group: targetGroupName ?? existing?.recommended_target_group,
+        matched_target_group_id: hasTargetGroupIdField ? targetGroupId : existing?.matched_target_group_id,
+        conversion_score: getInviteNumber(body, ["conversion_score", "conversionScore"]) ?? existing?.conversion_score,
+        member_count: getInviteNumber(body, ["member_count", "memberCount"]) ?? existing?.member_count,
+        access_status: getAnyString(body, ["access_status", "accessStatus"]) ?? existing?.access_status,
+        matched_keywords: inviteStringArray(tags ?? existing?.matched_keywords),
+        status: getAnyString(body, INVITE_SOURCE_STATUS_KEYS) ?? existing?.status,
+        raw: { ...(isRecord(existing?.raw) ? existing.raw : {}), ...body },
+    };
+}
+
+function validateInviteSourceGroupRow(row: JsonRecord, targetGroups: StoredInviteTargetGroup[]): string | undefined {
+    const link = getInviteString(row, INVITE_SOURCE_LINK_KEYS);
+    if (link && !isSafeZaloGroupLink(link)) return "source_link must be a valid https://zalo.me/g/... group link";
+    if (!getInviteString(row, INVITE_SOURCE_ID_KEYS) && !getInviteString(row, INVITE_SOURCE_LINK_KEYS)) {
+        return "source_link required";
+    }
+    const matchedTargetGroupId = getInviteString(row, [
+        "matched_target_group_id",
+        "matchedTargetGroupId",
+        "target_group_id",
+        "targetGroupId",
+    ]);
+    if (matchedTargetGroupId) {
+        const target = targetGroups.find((item) => item.target_group_id === matchedTargetGroupId);
+        if (target && isInternalInviteTarget(target)) {
+            return "matched_target_group_id points to an internal CDTET group";
+        }
+    }
+    return undefined;
+}
+
+function scanActionGroupId(action: StoredActionQueueItem): string {
+    const resultGroupId = isRecord(action.result) ? getAnyString(action.result, ["group_id", "groupId"]) : undefined;
+    return resultGroupId ?? action.target_id;
+}
+
+function buildInviteSourceAccountIdsBySourceId(
+    sourceGroups: StoredInviteSourceGroup[],
+    accountIds: string[],
+): Map<string, string[]> | undefined {
+    const allowedAccountIds = new Set(accountIds.map((item) => item.trim()).filter(Boolean));
+    if (!allowedAccountIds.size) return undefined;
+
+    const scannedAccountsByGroupId = new Map<string, string[]>();
+    const scanActions = loadActionQueue()
+        .filter((action) =>
+            action.type === "scan_group_member"
+            && action.status === "success"
+            && allowedAccountIds.has(action.account_id)
+        )
+        .sort((left, right) =>
+            String(right.executed_at ?? right.started_at ?? right.updated_at ?? right.created_at)
+                .localeCompare(String(left.executed_at ?? left.started_at ?? left.updated_at ?? left.created_at))
+        );
+
+    for (const action of scanActions) {
+        const groupId = scanActionGroupId(action);
+        const existing = scannedAccountsByGroupId.get(groupId) ?? [];
+        if (!existing.includes(action.account_id)) {
+            scannedAccountsByGroupId.set(groupId, [...existing, action.account_id]);
+        }
+    }
+
+    const sourceAccountIdsBySourceId = new Map<string, string[]>();
+    for (const source of sourceGroups) {
+        const explicitAccountIds = inviteStringArray(source.source_account)
+            .filter((accountId) => allowedAccountIds.has(accountId));
+        const scannedAccountIds = scannedAccountsByGroupId.get(source.source_group_id) ?? [];
+        const sourceAccountIds = explicitAccountIds.length ? explicitAccountIds : scannedAccountIds;
+        if (sourceAccountIds.length) {
+            sourceAccountIdsBySourceId.set(source.source_group_id, sourceAccountIds);
+        }
+    }
+
+    return sourceAccountIdsBySourceId.size ? sourceAccountIdsBySourceId : undefined;
 }
 
 function saveInviteCandidate(candidate: StoredInviteCandidate): StoredInviteCandidate {
@@ -2346,6 +3012,287 @@ app.post("/agent-jobs/:jobId/requeue", async (c) => {
 });
 
 app.get("/accounts", (c) => c.json({ ok: true, data: listMergedAccounts() }));
+
+app.post("/template-sheet/rows", async (c) => {
+    const body = await readJson(c);
+    const rawText = getAnyString(body, ["text", "csv", "tsv"]);
+    const delimiter = getAnyString(body, ["delimiter", "separator"]);
+    const limit = Math.min(Math.floor(positiveNumber(body.limit, 1000)), 5000);
+    let source = "pasted";
+    let text = rawText ?? "";
+    let exportUrl: string | undefined;
+
+    if (!text) {
+        const spreadsheetUrl = getAnyString(body, ["spreadsheet_url", "spreadsheetUrl", "url"]);
+        if (!spreadsheetUrl) return c.json({ ok: false, error: "spreadsheet_url or text required" }, 400);
+        exportUrl = googleSheetCsvUrl(spreadsheetUrl, getAnyString(body, ["gid", "sheet_id", "sheetId"]));
+        source = "google_sheet_csv";
+
+        const controller = new AbortController();
+        const timeout = setTimeout(() => controller.abort(), 15_000);
+        try {
+            const response = await fetch(exportUrl, {
+                headers: { "user-agent": "zca-js-template-import/1.0" },
+                signal: controller.signal,
+            });
+            text = await response.text();
+            if (!response.ok) {
+                return c.json({
+                    ok: false,
+                    error: `Google Sheet CSV export failed: HTTP ${response.status}`,
+                    data: { export_url: exportUrl },
+                }, 502);
+            }
+            if (/^\s*</.test(text)) {
+                return c.json({
+                    ok: false,
+                    error: "Google Sheet did not return CSV. Check sharing permissions or paste CSV/TSV manually.",
+                    data: { export_url: exportUrl },
+                }, 422);
+            }
+        } catch (error) {
+            return c.json({
+                ok: false,
+                error: error instanceof Error ? error.message : String(error),
+                data: { export_url: exportUrl },
+            }, 502);
+        } finally {
+            clearTimeout(timeout);
+        }
+    }
+
+    const parsed = parseDelimitedRows(
+        text,
+        delimiter === "\\t" ? "\t" : delimiter,
+        getNumber(body, "header_row") ?? getNumber(body, "headerRow"),
+    );
+    return c.json({
+        ok: true,
+        data: {
+            source,
+            export_url: exportUrl,
+            headers: parsed.headers,
+            rows: parsed.rows.slice(0, limit),
+            total_rows: parsed.rows.length,
+            returned_rows: Math.min(parsed.rows.length, limit),
+        },
+    });
+});
+
+app.post("/template-workbook/plan", async (c) => {
+    const body = await readJson(c);
+    const spreadsheetUrl = getAnyString(body, ["spreadsheet_url", "spreadsheetUrl", "url"]);
+    if (!spreadsheetUrl) return c.json({ ok: false, error: "spreadsheet_url required" }, 400);
+
+    const limitGroups = Math.min(Math.floor(positiveNumber(body.limit_groups ?? body.limitGroups, 500)), 2000);
+    const limitScheduleRows = Math.min(
+        Math.floor(positiveNumber(body.limit_schedule_rows ?? body.limitScheduleRows, 500)),
+        5000,
+    );
+
+    try {
+        const scheduleTabsConfig = ZALO_POSTING_WORKBOOK_TABS.schedules;
+        const [
+            overviewSheet,
+            detailedPlanSheet,
+            pillarsSheet,
+            templateCatalogSheet,
+            ...scheduleSheets
+        ] = await Promise.all([
+            fetchGoogleSheetRows(spreadsheetUrl, ZALO_POSTING_WORKBOOK_TABS.overview.gid, {
+                limit: 5000,
+                label: ZALO_POSTING_WORKBOOK_TABS.overview.title,
+            }),
+            fetchGoogleSheetRows(spreadsheetUrl, ZALO_POSTING_WORKBOOK_TABS.detailedPlan.gid, {
+                limit: 5000,
+                label: ZALO_POSTING_WORKBOOK_TABS.detailedPlan.title,
+            }),
+            fetchGoogleSheetRows(spreadsheetUrl, ZALO_POSTING_WORKBOOK_TABS.pillars.gid, {
+                limit: 1000,
+                label: ZALO_POSTING_WORKBOOK_TABS.pillars.title,
+            }),
+            fetchGoogleSheetRows(spreadsheetUrl, ZALO_POSTING_WORKBOOK_TABS.templateCatalog.gid, {
+                limit: 2000,
+                label: ZALO_POSTING_WORKBOOK_TABS.templateCatalog.title,
+            }),
+            ...scheduleTabsConfig.map((tab) => fetchGoogleSheetRows(spreadsheetUrl, tab.gid, {
+                limit: limitScheduleRows,
+                label: tab.title,
+            })),
+        ]);
+
+        const templateCatalog = templateCatalogSheet.rows.map((row) => ({
+            ...row,
+            template_id: workbookCellText(row, ["Template ID", "TemplateID", "template_id"]),
+            applies_to: workbookCellText(row, ["Dùng cho", "Dung cho", "applies_to"]),
+            message_template: workbookCellText(row, ["Khung tin nhắn copy nhanh", "Khung tin nhan copy nhanh"]),
+            poster_prompt: workbookCellText(row, ["Prompt poster đi kèm", "Prompt poster di kem"]),
+        }));
+        const templateCatalogById = new Map<string, JsonRecord>();
+        for (const template of templateCatalog) {
+            const templateId = workbookCellText(template, ["template_id", "Template ID"]);
+            if (templateId) templateCatalogById.set(normalizeInviteName(templateId), template);
+        }
+
+        const scheduleTabs = scheduleTabsConfig.map((tab, index) => {
+            const sheet = scheduleSheets[index];
+            const rows = (sheet?.rows ?? []).map((row, rowIndex) =>
+                normalizeWorkbookScheduleRow(row, tab, rowIndex, templateCatalogById),
+            );
+            return {
+                key: tab.key,
+                title: tab.title,
+                gid: tab.gid,
+                headers: sheet?.headers ?? [],
+                rows,
+                total_rows: sheet?.total_rows ?? rows.length,
+                returned_rows: rows.length,
+            };
+        });
+        const scheduleRowsByTab = new Map(scheduleTabs.map((tab) => [tab.title, tab.rows]));
+
+        const planByGroupName = new Map<string, JsonRecord>();
+        for (const row of detailedPlanSheet.rows) {
+            const groupName = workbookCellText(row, ["Nhóm Zalo final", "Nhom Zalo final", "TÊN NHÓM ZALO final"]);
+            if (groupName) planByGroupName.set(normalizeInviteName(groupName), row);
+        }
+
+        const overviewRows = buildWorkbookOverviewRows(overviewSheet.rows);
+        const allGroups = overviewRows
+            .map((row, index) => {
+                const groupName = workbookCellText(row, ["TÊN NHÓM ZALO final", "Nhóm Zalo final", "Nhom Zalo final"]);
+                const groupLink = workbookCellText(row, ["LINK NHÓM ZALO", "Link nhóm Zalo", "source_link"]);
+                if (!groupName && !groupLink) return undefined;
+
+                const fixedGroupName = workbookCellText(row, ["TÊN CỐ ĐỊNH", "Ten co dinh"]);
+                const detailedPlan = planByGroupName.get(normalizeInviteName(groupName));
+                const branch = workbookCellText(detailedPlan, ["Nhánh vận hành", "Nhanh van hanh"]) || fixedGroupName;
+                const scheduleTab = workbookCellText(detailedPlan, ["Tab lịch chi tiết", "Tab lich chi tiet"])
+                    || inferWorkbookScheduleTab(
+                        branch,
+                        fixedGroupName,
+                        groupName,
+                        workbookCellText(row, ["NỘI DUNG TRONG NHÓM"]),
+                    );
+                const scheduleRows = scheduleTab ? scheduleRowsByTab.get(scheduleTab) ?? [] : [];
+                const firstSchedule = scheduleRows.find((scheduleRow) =>
+                    workbookCellText(scheduleRow, ["form_message", "Form mẫu tin nhắn"]),
+                ) ?? scheduleRows[0];
+                const matchedAppGroups = matchWorkbookAppGroups(groupName, groupLink);
+                const workbookGroupId = `wb_${sha256Prefix(groupName || groupLink || String(index + 1))}`;
+                const variables = {
+                    ...mergeWorkbookVariables(row, detailedPlan),
+                    workbook_group_id: workbookGroupId,
+                    workbook_group_name: groupName,
+                    group_name: groupName,
+                    source_group_name: groupName,
+                    group_link: groupLink,
+                    source_link: groupLink,
+                    group_type: fixedGroupName,
+                    fixed_group_name: fixedGroupName,
+                    branch,
+                    schedule_tab: scheduleTab,
+                    "Nhóm Zalo final": groupName,
+                    "TÊN NHÓM ZALO final": groupName,
+                    "LINK NHÓM ZALO": groupLink,
+                    "Tab lịch chi tiết": scheduleTab,
+                    "Nhánh vận hành": branch,
+                };
+
+                return {
+                    workbook_group_id: workbookGroupId,
+                    row_index: index + 1,
+                    group_name: groupName,
+                    group_link: groupLink,
+                    fixed_group_name: fixedGroupName,
+                    area: workbookCellText(row, ["KHU VỰC CỤ THỂ", "Khu vực cụ thể"]),
+                    note: workbookCellText(row, ["GHI CHÚ", "Ghi chú"]),
+                    content_focus: workbookCellText(row, ["NỘI DUNG TRONG NHÓM"]),
+                    frequency: workbookCellText(row, ["TẦN SUẤT ĐĂNG BÀI"]),
+                    preferred_times: workbookCellText(row, ["KHUNG GIỜ ĐĂNG BÀI"]),
+                    source_info: workbookCellText(row, ["GROUP NGUỒN LẤY THÔNG TIN ĐĂNG BÀI"]),
+                    branch,
+                    objective: workbookCellText(detailedPlan, ["Mục tiêu", "Muc tieu"]),
+                    cta: workbookCellText(detailedPlan, ["CTA/chuyển đổi", "CTA/chuyen doi"]),
+                    schedule_tab: scheduleTab,
+                    schedule_row_count: scheduleRows.length,
+                    first_template_id: workbookCellText(firstSchedule, ["template_id", "Template ID"]),
+                    first_form_message: workbookCellText(firstSchedule, ["form_message", "Form mẫu tin nhắn"]),
+                    matched_app_groups: matchedAppGroups,
+                    executable: matchedAppGroups.length > 0,
+                    variables,
+                    overview: row,
+                    detailed_plan: detailedPlan ?? {},
+                };
+            })
+            .filter((row): row is JsonRecord => !!row);
+
+        const groupsWithSchedule = allGroups.filter((group) =>
+            typeof group.schedule_tab === "string" && group.schedule_tab.trim(),
+        ).length;
+        const groupsWithAppMatch = allGroups.filter((group) =>
+            Array.isArray(group.matched_app_groups) && group.matched_app_groups.length,
+        ).length;
+        const warnings: string[] = [];
+        if (allGroups.length > limitGroups) {
+            warnings.push(`Returned first ${limitGroups} of ${allGroups.length} workbook groups.`);
+        }
+        if (groupsWithSchedule < allGroups.length) {
+            warnings.push(`${allGroups.length - groupsWithSchedule} group rows did not resolve to a Lich_* schedule tab.`);
+        }
+        if (groupsWithAppMatch < allGroups.length) {
+            warnings.push(
+                `${allGroups.length - groupsWithAppMatch} workbook groups have no matching app group ID; they can be previewed but not sent until mapped.`,
+            );
+        }
+
+        return c.json({
+            ok: true,
+            data: {
+                source: {
+                    spreadsheet_url: spreadsheetUrl,
+                    tabs: {
+                        overview: ZALO_POSTING_WORKBOOK_TABS.overview,
+                        detailed_plan: ZALO_POSTING_WORKBOOK_TABS.detailedPlan,
+                        pillars: ZALO_POSTING_WORKBOOK_TABS.pillars,
+                        template_catalog: ZALO_POSTING_WORKBOOK_TABS.templateCatalog,
+                        schedules: scheduleTabsConfig,
+                    },
+                },
+                stats: {
+                    group_count: allGroups.length,
+                    returned_group_count: Math.min(allGroups.length, limitGroups),
+                    linked_group_count: allGroups.filter((group) =>
+                        typeof group.group_link === "string" && group.group_link,
+                    ).length,
+                    executable_group_count: groupsWithAppMatch,
+                    schedule_tab_count: scheduleTabs.length,
+                    schedule_row_count: scheduleTabs.reduce((sum, tab) => sum + Number(tab.total_rows || 0), 0),
+                    template_count: templateCatalog.length,
+                    pillar_count: pillarsSheet.rows.length,
+                },
+                warnings,
+                groups: allGroups.slice(0, limitGroups),
+                schedule_tabs: scheduleTabs,
+                template_catalog: templateCatalog,
+                pillars: pillarsSheet.rows.map((row) => ({
+                    ...row,
+                    group_type: workbookCellText(row, ["Loại group", "Loai group"]),
+                    frequency: workbookCellText(row, ["Tần suất", "Tan suat"]),
+                    preferred_times: workbookCellText(row, ["Khung giờ", "Khung gio"]),
+                    content_pillars: workbookCellText(row, ["Content pillar chính", "Content pillar chinh"]),
+                    nurture_goal: workbookCellText(row, ["Mục tiêu nuôi dưỡng", "Muc tieu nuoi duong"]),
+                    source_info: workbookCellText(row, ["Nguồn thông tin", "Nguon thong tin"]),
+                })),
+            },
+        });
+    } catch (error) {
+        return c.json({
+            ok: false,
+            error: error instanceof Error ? error.message : String(error),
+        }, 502);
+    }
+});
 
 app.patch("/accounts/:accountId/role", async (c) => {
     const body = await readJson(c);
@@ -2932,6 +3879,47 @@ app.post("/invite-source-groups/import", async (c) => {
 
 app.get("/invite-source-groups", (c) => c.json({ ok: true, data: loadInviteSourceGroups() }));
 
+app.post("/invite-source-groups", async (c) => {
+    const body = await readJson(c);
+    const timestamp = nowIso();
+    const existingById = new Map(loadInviteSourceGroups().map((group) => [group.source_group_id, group]));
+    const row = inviteSourceGroupRowFromBody(body);
+    const targetGroups = loadInviteTargetGroups();
+    const validationError = validateInviteSourceGroupRow(row, targetGroups);
+    if (validationError) return c.json({ ok: false, error: validationError }, 400);
+
+    const group = buildInviteSourceGroupFromRow(row, targetGroups, existingById, timestamp);
+    saveInviteSourceGroups([group]);
+
+    return c.json({ ok: true, data: { group, groups: loadInviteSourceGroups() } });
+});
+
+app.patch("/invite-source-groups/:sourceGroupId", async (c) => {
+    const sourceGroupId = c.req.param("sourceGroupId");
+    const existing = loadInviteSourceGroups().find((group) => group.source_group_id === sourceGroupId);
+    if (!existing) return c.json({ ok: false, error: "Source group not found" }, 404);
+
+    const body = await readJson(c);
+    const timestamp = nowIso();
+    const existingById = new Map(loadInviteSourceGroups().map((group) => [group.source_group_id, group]));
+    const row = inviteSourceGroupRowFromBody({ ...body, source_group_id: sourceGroupId }, existing);
+    const targetGroups = loadInviteTargetGroups();
+    const validationError = validateInviteSourceGroupRow(row, targetGroups);
+    if (validationError) return c.json({ ok: false, error: validationError }, 400);
+
+    const group = buildInviteSourceGroupFromRow(row, targetGroups, existingById, timestamp);
+    saveInviteSourceGroups([group]);
+
+    return c.json({ ok: true, data: { group, groups: loadInviteSourceGroups() } });
+});
+
+app.delete("/invite-source-groups/:sourceGroupId", (c) => {
+    const sourceGroupId = c.req.param("sourceGroupId");
+    const deleted = deleteInviteSourceGroup(sourceGroupId);
+    if (!deleted) return c.json({ ok: false, error: "Source group not found" }, 404);
+    return c.json({ ok: true, data: { deleted: true, source_group_id: sourceGroupId, groups: loadInviteSourceGroups() } });
+});
+
 app.post("/invite-candidates/generate", async (c) => {
     const body = await readJson(c);
     const campaignId = getAnyString(body, ["campaign_id", "campaignId"]);
@@ -2948,6 +3936,7 @@ app.post("/invite-candidates/generate", async (c) => {
         .filter((group) => !sourceGroupIds.size || sourceGroupIds.has(group.source_group_id));
     const targetGroups = loadInviteTargetGroups()
         .filter((group) => !targetGroupIds.size || targetGroupIds.has(group.target_group_id));
+    const accountIds = accounts.map((account) => account.account_id);
     const perSourceLimit = Math.min(
         Math.floor(positiveNumber(body.per_source_limit ?? body.perSourceLimit, 10)),
         30,
@@ -2959,7 +3948,8 @@ app.post("/invite-candidates/generate", async (c) => {
         targetGroups,
         groupMembers: loadGroupMembers(),
         existingCandidates: loadInviteCandidates(),
-        accountIds: accounts.map((account) => account.account_id),
+        accountIds,
+        sourceAccountIdsBySourceId: buildInviteSourceAccountIdsBySourceId(sourceGroups, accountIds),
         perSourceLimit,
         nowIso: nowIso(),
         makeId: makePhase1Id,
@@ -3095,6 +4085,50 @@ app.post("/invite-candidates/enqueue-approved", async (c) => {
             continue;
         }
 
+        const actionPayload = {
+            message: candidate.message_text,
+            source_group_id: candidate.source_group_id,
+            target_group_id: candidate.target_group_id,
+            target_group_link: candidate.target_link,
+            invite_candidate_id: candidate.candidate_id,
+            queue_source: "invite_workflow",
+            batch_delay_ms: delayMs,
+            batch_jitter_ms: jitterMs,
+            max_same_content_per_day: 20,
+        };
+        const recipientConflict = findOutreachRecipientConflict({
+            type: "send_message",
+            account_id: actionAccountId,
+            target_type: "user",
+            target_id: candidate.recipient_id,
+            campaign_id: candidate.campaign_id,
+            payload: actionPayload,
+        });
+        if (recipientConflict) {
+            const reason = outreachRecipientConflictReason(recipientConflict);
+            const conflictPayload = outreachRecipientConflictPayload(recipientConflict);
+            const skippedCandidate = saveInviteCandidate({
+                ...candidate,
+                approval_status: "skipped",
+                sending_account_id: candidate.sending_account_id ?? actionAccountId,
+                skipped_at: candidate.skipped_at ?? timestamp,
+                reason,
+                updated_at: timestamp,
+            });
+            saveInviteWorkflowEvent({
+                candidate_id: skippedCandidate.candidate_id,
+                event_type: "skipped",
+                event_payload: conflictPayload,
+            });
+            skippedCandidates.push({
+                candidate_id: skippedCandidate.candidate_id,
+                recipient_id: skippedCandidate.recipient_id,
+                reason: "duplicate_outreach_recipient",
+                ...conflictPayload,
+            });
+            continue;
+        }
+
         const action = createAction({
             type: "send_message",
             account_id: actionAccountId,
@@ -3102,17 +4136,7 @@ app.post("/invite-candidates/enqueue-approved", async (c) => {
             target_id: candidate.recipient_id,
             campaign_id: candidate.campaign_id,
             template_id: candidate.template_key,
-            payload: {
-                message: candidate.message_text,
-                source_group_id: candidate.source_group_id,
-                target_group_id: candidate.target_group_id,
-                target_group_link: candidate.target_link,
-                invite_candidate_id: candidate.candidate_id,
-                queue_source: "invite_workflow",
-                batch_delay_ms: delayMs,
-                batch_jitter_ms: jitterMs,
-                max_same_content_per_day: 20,
-            },
+            payload: actionPayload,
         });
         const approvedAction = saveActionQueueItem({
             ...action,
@@ -3411,6 +4435,17 @@ app.post("/message-campaigns", async (c) => {
     const delayMs = resolveDirectMessageDelayMs(body.delay_ms ?? body.delayMs);
     const jitterMs = resolveDirectMessageJitterMs(body.jitter_ms ?? body.jitterMs);
     const templateId = getAnyString(body, ["template_id", "templateId"]);
+    const globalTemplateVariables = templateVariablesFromBody(body);
+    const templateVariablesByUid = templateVariablesByTarget(
+        body.template_variables_by_uid
+            ?? body.templateVariablesByUid
+            ?? body.variables_by_uid
+            ?? body.variablesByUid
+            ?? body.template_rows
+            ?? body.templateRows
+            ?? body.rows,
+        ["zalo_uid", "uid", "target_id", "targetId", "user_id", "userId"],
+    );
     const maxSameContentPerDay = positiveNumber(
         body.max_same_content_per_day ?? body.maxSameContentPerDay,
         Math.max(1, requestedLimit),
@@ -3436,6 +4471,7 @@ app.post("/message-campaigns", async (c) => {
     const capacityByAccount = new Map(capacityRows.map((row) => [String(row.account_id), Number(row.campaign_capacity ?? 0)]));
     const assignments: Array<{ uid: string; account_id: string }> = [];
     const skippedDuplicate: string[] = [];
+    const skippedPriorOutreach: JsonRecord[] = [];
     const skippedOwnId: string[] = [];
     const notAssigned: string[] = [];
     let accountIndex = 0;
@@ -3450,6 +4486,28 @@ app.post("/message-campaigns", async (c) => {
         const key = messageCampaignDeliveryKey(campaignId, uid, templateId, messageHash);
         if (seenKeys.has(key)) {
             skippedDuplicate.push(uid);
+            continue;
+        }
+
+        const recipientConflict = findOutreachRecipientConflict({
+            type: "send_message",
+            account_id: "",
+            target_type: "user",
+            target_id: uid,
+            campaign_id: campaignId,
+            payload: {
+                message,
+                source_group_id: groupId,
+                attachments: attachmentPaths,
+                queue_source: "message_campaign",
+            },
+        });
+        if (recipientConflict) {
+            skippedPriorOutreach.push({
+                uid,
+                reason: "duplicate_outreach_recipient",
+                ...outreachRecipientConflictPayload(recipientConflict),
+            });
             continue;
         }
 
@@ -3483,6 +4541,7 @@ app.post("/message-campaigns", async (c) => {
         unique_targets: uniqueUids.length,
         selected: assignments.length,
         skipped_duplicate: skippedDuplicate.length,
+        skipped_prior_outreach: skippedPriorOutreach.length,
         skipped_own_id: skippedOwnId.length,
         not_assigned: notAssigned.length,
         rejected_accounts: rejected,
@@ -3493,6 +4552,7 @@ app.post("/message-campaigns", async (c) => {
         preview: {
             assignments: assignments.slice(0, 100),
             duplicate_uids: skippedDuplicate.slice(0, 100),
+            prior_outreach_uids: skippedPriorOutreach.slice(0, 100),
             not_assigned_uids: notAssigned.slice(0, 100),
         },
         rate_limit: {
@@ -3504,15 +4564,44 @@ app.post("/message-campaigns", async (c) => {
         },
         message,
         template_variables: messageTemplateKeys(message),
-        supported_variables: ["{{salutation}}", "{{gender}}", "{{gender_code}}", "{{name}}", "{{first_name}}", "{{zalo_uid}}"],
+        supported_variables: [
+            "{{salutation}}",
+            "{{gender}}",
+            "{{gender_code}}",
+            "{{name}}",
+            "{{first_name}}",
+            "{{zalo_uid}}",
+            "any {{spreadsheet_header}} from template_variables",
+        ],
+        custom_template_variable_count: Object.keys(globalTemplateVariables).length,
+        custom_template_target_count: templateVariablesByUid.size,
+        rendered_preview: assignments.slice(0, 10).map((assignment) => {
+            const variables = {
+                account_id: assignment.account_id,
+                target_id: assignment.uid,
+                target_type: "user",
+                zalo_uid: assignment.uid,
+                uid: assignment.uid,
+                group_id: groupId ?? "",
+                ...targetTemplateVariables(assignment.uid, globalTemplateVariables, templateVariablesByUid),
+            };
+            return {
+                uid: assignment.uid,
+                account_id: assignment.account_id,
+                message: renderMessageTemplate(message, variables),
+                unresolved: unresolvedMessageTemplateKeys(message, variables),
+                variables,
+            };
+        }),
         attachments: attachmentPaths,
         auto_approve: autoApprove,
     };
 
     if (dryRun) return c.json({ ok: true, data: { mode: "dry_run", ...plan } });
 
-    const actions = assignments.map((assignment) =>
-        createAction({
+    const actions = assignments.map((assignment) => {
+        const variables = targetTemplateVariables(assignment.uid, globalTemplateVariables, templateVariablesByUid);
+        return createAction({
             type: "send_message",
             account_id: assignment.account_id,
             target_type: "user",
@@ -3527,9 +4616,10 @@ app.post("/message-campaigns", async (c) => {
                 source_group_id: groupId,
                 attachments: attachmentPaths,
                 queue_source: "message_campaign",
+                ...(hasTemplateVariables(variables) ? { template_variables: variables } : {}),
             },
-        }),
-    );
+        });
+    });
     const savedActions = autoApprove
         ? actions.map((action) =>
             saveActionQueueItem({
@@ -3661,6 +4751,17 @@ app.post("/messages/batch", async (c) => {
     const jitterMs = resolveDirectMessageJitterMs(body.jitter_ms ?? body.jitterMs);
     const campaignId = getString(body, "campaign_id") ?? getString(body, "campaignId");
     const templateId = getString(body, "template_id") ?? getString(body, "templateId");
+    const globalTemplateVariables = templateVariablesFromBody(body);
+    const templateVariablesByUid = templateVariablesByTarget(
+        body.template_variables_by_uid
+            ?? body.templateVariablesByUid
+            ?? body.variables_by_uid
+            ?? body.variablesByUid
+            ?? body.template_rows
+            ?? body.templateRows
+            ?? body.rows,
+        ["zalo_uid", "uid", "target_id", "targetId", "user_id", "userId"],
+    );
     const maxSameContentPerDay = positiveNumber(body.max_same_content_per_day ?? body.maxSameContentPerDay, Math.min(20, dailyLimit));
     const autoApprove = getBoolean(body, "auto_approve", getBoolean(body, "autoApprove", true));
 
@@ -3684,14 +4785,42 @@ app.post("/messages/batch", async (c) => {
                 },
                 message,
                 template_variables: messageTemplateKeys(message),
-                supported_variables: ["{{salutation}}", "{{gender}}", "{{gender_code}}", "{{name}}", "{{first_name}}", "{{zalo_uid}}"],
+                supported_variables: [
+                    "{{salutation}}",
+                    "{{gender}}",
+                    "{{gender_code}}",
+                    "{{name}}",
+                    "{{first_name}}",
+                    "{{zalo_uid}}",
+                    "any {{spreadsheet_header}} from template_variables",
+                ],
+                custom_template_variable_count: Object.keys(globalTemplateVariables).length,
+                custom_template_target_count: templateVariablesByUid.size,
+                rendered_preview: uids.slice(0, 10).map((uid) => {
+                    const variables = {
+                        account_id: accountId,
+                        target_id: uid,
+                        target_type: "user",
+                        zalo_uid: uid,
+                        uid,
+                        group_id: groupId ?? "",
+                        ...targetTemplateVariables(uid, globalTemplateVariables, templateVariablesByUid),
+                    };
+                    return {
+                        uid,
+                        message: renderMessageTemplate(message, variables),
+                        unresolved: unresolvedMessageTemplateKeys(message, variables),
+                        variables,
+                    };
+                }),
                 attachments: attachmentPaths,
             },
         });
     }
 
-    const actions = uids.map((uid) =>
-        createAction({
+    const actions = uids.map((uid) => {
+        const variables = targetTemplateVariables(uid, globalTemplateVariables, templateVariablesByUid);
+        return createAction({
             type: "send_message",
             account_id: accountId,
             target_type: "user",
@@ -3705,9 +4834,10 @@ app.post("/messages/batch", async (c) => {
                 batch_jitter_ms: jitterMs,
                 source_group_id: groupId,
                 attachments: attachmentPaths,
+                ...(hasTemplateVariables(variables) ? { template_variables: variables } : {}),
             },
-        }),
-    );
+        });
+    });
 
     const queuedActions = autoApprove
         ? actions.map((action) =>
@@ -4012,6 +5142,21 @@ app.post("/action-queue", async (c) => {
         return c.json({ ok: false, error: "account_id, target_type, and target_id are required" }, 400);
     }
     const payload = isRecord(body.payload) ? body.payload : {};
+    const recipientConflict = findOutreachRecipientConflict({
+        type: type as Phase1ActionType,
+        account_id: accountId,
+        target_type: targetType as Phase1TargetType,
+        target_id: targetId,
+        campaign_id: getString(body, "campaign_id"),
+        payload,
+    });
+    if (recipientConflict) {
+        return c.json({
+            ok: false,
+            error: outreachRecipientConflictReason(recipientConflict),
+            data: outreachRecipientConflictPayload(recipientConflict),
+        }, 409);
+    }
     const action = createAction({
         type: type as Phase1ActionType,
         account_id: accountId,

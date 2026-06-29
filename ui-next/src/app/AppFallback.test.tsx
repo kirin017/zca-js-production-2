@@ -15,7 +15,14 @@ afterEach(() => {
 describe("App fallback routes", () => {
     it("keeps unmapped routes inside UI Next instead of linking to the old UI", async () => {
         vi.doMock("./routes", () => ({
-            APP_ROUTES: [{ id: "experimental", label: "Thử nghiệm", description: "Runtime route chưa map view" }],
+            APP_ROUTES: [
+                {
+                    id: "experimental",
+                    label: "Thử nghiệm",
+                    description: "Runtime route chưa map view",
+                    group: "sales",
+                },
+            ],
         }));
         vi.doMock("../features/campaigns/CampaignPage", () => ({
             CampaignPage: () => <div>Campaign stub</div>,

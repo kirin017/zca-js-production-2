@@ -1,0 +1,7 @@
+- navigation "Điều hướng chính" [ref=e589] [box=296,12,574,38]:
+  - button "Tài khoản" [active] [ref=e590] [cursor=pointer] [box=296,12,96,38]
+  - button "AI" [ref=e591] [cursor=pointer] [box=400,12,44,38]
+  - button "Tin nhắn" [ref=e592] [cursor=pointer] [box=452,12,91,38]
+  - button "Chiến dịch" [ref=e593] [cursor=pointer] [box=551,12,104,38]
+  - button "Sự kiện" [ref=e594] [cursor=pointer] [box=663,12,81,38]
+  - button "API/Công cụ" [ref=e595] [cursor=pointer] [box=752,12,118,38]

@@ -79,7 +79,7 @@ function accountOptionLabel(account: Phase1Account) {
 
 export function AgentJobsWorkbench() {
     const [jobs, setJobs] = useState<AgentJob[]>([]);
-    const [message, setMessage] = useState("Tải agent jobs để điều phối job AI/ops theo chiến dịch.");
+    const [message, setMessage] = useState("Tải tác vụ tự động để điều phối công việc theo chiến dịch.");
     const [busy, setBusy] = useState<BusyState>();
     const [accountSuggestions, setAccountSuggestions] = useState<Phase1Account[]>([]);
     const [accountListMessage, setAccountListMessage] = useState("Đang tải account...");
@@ -136,7 +136,7 @@ export function AgentJobsWorkbench() {
             });
             setJobs(data);
             setSelectedJobId((current) => (current && data.some((job) => job.job_id === current) ? current : ""));
-            setMessage(successMessage ?? `Đã tải ${data.length} agent job.`);
+            setMessage(successMessage ?? `Đã tải ${data.length} tác vụ tự động.`);
         } catch (error) {
             setMessage(errorMessage(error));
         } finally {
@@ -150,11 +150,11 @@ export function AgentJobsWorkbench() {
             const safeAccounts = Array.isArray(nextAccounts) ? nextAccounts : [];
             setAccountSuggestions(safeAccounts);
             setAccountListMessage(
-                safeAccounts.length ? `${safeAccounts.length} account sẵn sàng chọn` : "Chưa có account để gợi ý",
+                safeAccounts.length ? `${safeAccounts.length} tài khoản sẵn sàng chọn` : "Chưa có tài khoản để gợi ý",
             );
         } catch (error) {
             setAccountSuggestions([]);
-            setAccountListMessage(`Không tải được account: ${errorMessage(error)}`);
+            setAccountListMessage(`Không tải được tài khoản: ${errorMessage(error)}`);
         }
     }
 
@@ -194,7 +194,7 @@ export function AgentJobsWorkbench() {
         try {
             setBusy("create");
             const created = await campaignApi.createAgentJob(body);
-            updateJob(created, `Đã tạo job ${created.job_id}.`);
+            updateJob(created, `Đã tạo tác vụ ${created.job_id}.`);
         } catch (error) {
             setMessage(errorMessage(error));
         } finally {
@@ -205,14 +205,14 @@ export function AgentJobsWorkbench() {
     async function claimJob(jobId: string) {
         const trimmedAgentId = agentId.trim();
         if (!trimmedAgentId) {
-            setMessage("Nhập Agent ID thao tác trước khi claim job.");
+            setMessage("Nhập người xử lý trước khi nhận việc.");
             return;
         }
 
         try {
             setBusy(`claim:${jobId}`);
             const claimed = await campaignApi.claimAgentJob({ job_id: jobId, agent_id: trimmedAgentId });
-            updateJob(claimed, `Đã claim ${jobId} cho ${trimmedAgentId}.`);
+            updateJob(claimed, `Đã nhận ${jobId} cho ${trimmedAgentId}.`);
         } catch (error) {
             setMessage(errorMessage(error));
         } finally {
@@ -226,7 +226,7 @@ export function AgentJobsWorkbench() {
             const detail = await campaignApi.agentJob(jobId);
             setJobs((current) => upsertJob(current, detail));
             setSelectedJobId(detail.job_id);
-            setMessage(`Đã tải detail job ${detail.job_id}.`);
+            setMessage(`Đã tải chi tiết ${detail.job_id}.`);
         } catch (error) {
             setMessage(errorMessage(error));
         } finally {
@@ -296,7 +296,10 @@ export function AgentJobsWorkbench() {
 
     return (
         <section className="workbench-grid agent-job-workbench">
-            <Panel title="Agent jobs" description="Điều phối job AI/ops có kiểm soát; không tự claim hay complete khi mở màn hình.">
+            <Panel
+                title="Tác vụ tự động"
+                description="Điều phối việc tự động có kiểm soát; không tự nhận hay hoàn tất khi mở màn hình."
+            >
                 <div className="form-stack">
                     <datalist id="campaign-account-options">
                         {accountSuggestions.map((account) => (
@@ -307,27 +310,27 @@ export function AgentJobsWorkbench() {
                             />
                         ))}
                     </datalist>
-                    <div className="agent-job-kpi-grid" aria-label="Tóm tắt agent jobs">
+                    <div className="agent-job-kpi-grid" aria-label="Tóm tắt tác vụ tự động">
                         <button type="button" onClick={() => setStatusFilter(statusFilter === "queued" ? "" : "queued")}>
-                            <span>Queued</span>
+                            <span>Chờ chạy</span>
                             <strong>{counts.queued ?? 0}</strong>
                         </button>
                         <button type="button" onClick={() => setStatusFilter(statusFilter === "running" ? "" : "running")}>
-                            <span>Running</span>
+                            <span>Đang chạy</span>
                             <strong>{counts.running ?? 0}</strong>
                         </button>
                         <button type="button" onClick={() => setStatusFilter(statusFilter === "success" ? "" : "success")}>
-                            <span>Success</span>
+                            <span>Hoàn tất</span>
                             <strong>{counts.success ?? 0}</strong>
                         </button>
                         <button type="button" onClick={() => setStatusFilter(statusFilter === "blocked" ? "" : "blocked")}>
-                            <span>Issues</span>
+                            <span>Cần xử lý</span>
                             <strong>{issueCount}</strong>
                         </button>
                     </div>
                     <div className="agent-job-control-grid">
                         <label>
-                            Lọc status agent job
+                            Lọc trạng thái tác vụ
                             <select
                                 value={statusFilter}
                                 onChange={(event) => setStatusFilter(event.target.value as AgentJobStatus | "")}
@@ -341,7 +344,7 @@ export function AgentJobsWorkbench() {
                             </select>
                         </label>
                         <label>
-                            Lọc type agent job
+                            Lọc loại tác vụ
                             <select
                                 value={typeFilter}
                                 onChange={(event) => setTypeFilter(event.target.value as AgentJobType | "")}
@@ -355,7 +358,7 @@ export function AgentJobsWorkbench() {
                             </select>
                         </label>
                         <label>
-                            Campaign agent job
+                            Mã chiến dịch
                             <input
                                 value={campaignFilter}
                                 onChange={(event) => setCampaignFilter(event.target.value)}
@@ -363,7 +366,7 @@ export function AgentJobsWorkbench() {
                             />
                         </label>
                         <label>
-                            Assigned agent filter
+                            Lọc người được giao
                             <input
                                 value={assignedFilter}
                                 onChange={(event) => setAssignedFilter(event.target.value)}
@@ -372,19 +375,19 @@ export function AgentJobsWorkbench() {
                         </label>
                     </div>
                     <label>
-                        Agent ID thao tác
+                        Người xử lý
                         <input value={agentId} onChange={(event) => setAgentId(event.target.value)} placeholder="agent_mkt" />
                     </label>
                     <div className="button-row">
                         <Button icon={<RefreshCw size={16} aria-hidden="true" />} onClick={() => void loadJobs()} disabled={busy === "load"}>
-                            {busy === "load" ? "Đang tải" : "Làm mới agent jobs"}
+                            {busy === "load" ? "Đang tải" : "Làm mới tác vụ"}
                         </Button>
                     </div>
                     <div className="agent-job-create-panel">
-                        <strong>Tạo job mới</strong>
+                        <strong>Tạo tác vụ mới</strong>
                         <div className="agent-job-form-grid">
                             <label>
-                                Agent job type
+                                Loại tác vụ
                                 <select value={createType} onChange={(event) => setCreateType(event.target.value as AgentJobType)}>
                                     {JOB_TYPES.map((type) => (
                                         <option key={type} value={type}>
@@ -394,7 +397,7 @@ export function AgentJobsWorkbench() {
                                 </select>
                             </label>
                             <label>
-                                Agent job priority
+                                Độ ưu tiên
                                 <input
                                     type="number"
                                     value={createPriority}
@@ -402,11 +405,11 @@ export function AgentJobsWorkbench() {
                                 />
                             </label>
                             <label>
-                                Agent job campaign
+                                Mã chiến dịch
                                 <input value={createCampaignId} onChange={(event) => setCreateCampaignId(event.target.value)} />
                             </label>
                             <label>
-                                Agent job account
+                                Tài khoản
                                 <input
                                     list="campaign-account-options"
                                     value={createAccountId}
@@ -414,24 +417,24 @@ export function AgentJobsWorkbench() {
                                 />
                             </label>
                             <label>
-                                Agent job assigned agent
+                                Giao cho
                                 <input
                                     value={createAssignedAgent}
                                     onChange={(event) => setCreateAssignedAgent(event.target.value)}
                                 />
                             </label>
                             <label>
-                                Agent job requested by
+                                Người yêu cầu
                                 <input value={createRequestedBy} onChange={(event) => setCreateRequestedBy(event.target.value)} />
                             </label>
                         </div>
                         <Badge tone={accountSuggestions.length ? "success" : "neutral"}>{accountListMessage}</Badge>
                         <label>
-                            Agent job input JSON
+                            Dữ liệu vào JSON
                             <textarea value={createInputText} onChange={(event) => setCreateInputText(event.target.value)} />
                         </label>
                         <label>
-                            Agent job dependencies
+                            Tác vụ phụ thuộc
                             <input
                                 value={createDependsOn}
                                 onChange={(event) => setCreateDependsOn(event.target.value)}
@@ -444,21 +447,21 @@ export function AgentJobsWorkbench() {
                             onClick={() => void createJob()}
                             disabled={busy === "create"}
                         >
-                            Tạo agent job
+                            Tạo tác vụ
                         </Button>
                     </div>
                 </div>
             </Panel>
 
-            <Panel title="Preview & lifecycle" description={message}>
+            <Panel title="Xem trước & xử lý" description={message}>
                 <div className="agent-job-lifecycle-panel">
                     <div className="agent-job-lifecycle-grid">
                         <label>
-                            Agent output JSON
+                            Kết quả JSON
                             <textarea value={outputText} onChange={(event) => setOutputText(event.target.value)} />
                         </label>
                         <label>
-                            Agent action IDs
+                            Mã thao tác liên quan
                             <input
                                 value={actionIdsText}
                                 onChange={(event) => setActionIdsText(event.target.value)}
@@ -466,7 +469,7 @@ export function AgentJobsWorkbench() {
                             />
                         </label>
                         <label>
-                            Agent reason/error note
+                            Ghi chú hoặc lỗi
                             <input
                                 value={noteText}
                                 onChange={(event) => setNoteText(event.target.value)}
@@ -474,7 +477,7 @@ export function AgentJobsWorkbench() {
                             />
                         </label>
                         <label>
-                            Requeue priority
+                            Độ ưu tiên khi chạy lại
                             <input
                                 type="number"
                                 value={requeuePriority}
@@ -482,7 +485,7 @@ export function AgentJobsWorkbench() {
                             />
                         </label>
                         <label>
-                            Requeue assigned agent
+                            Giao lại cho
                             <input
                                 value={requeueAssignedAgent}
                                 onChange={(event) => setRequeueAssignedAgent(event.target.value)}
@@ -495,14 +498,14 @@ export function AgentJobsWorkbench() {
                     <table className="data-table agent-job-table">
                         <thead>
                             <tr>
-                                <th>Job</th>
-                                <th>Type</th>
-                                <th>Status</th>
-                                <th>Priority</th>
-                                <th>Campaign</th>
-                                <th>Agent</th>
-                                <th>Updated</th>
-                                <th>Output</th>
+                                <th>Tác vụ</th>
+                                <th>Loại</th>
+                                <th>Trạng thái</th>
+                                <th>Ưu tiên</th>
+                                <th>Chiến dịch</th>
+                                <th>Người xử lý</th>
+                                <th>Cập nhật</th>
+                                <th>Kết quả</th>
                                 <th>Thao tác</th>
                             </tr>
                         </thead>
@@ -520,8 +523,8 @@ export function AgentJobsWorkbench() {
                                     <td>{job.priority}</td>
                                     <td>{job.campaign_id || "Chưa có"}</td>
                                     <td>
-                                        {job.assigned_agent || "Chưa assign"}
-                                        <span>{job.claimed_by ? `claimed: ${job.claimed_by}` : "chưa claim"}</span>
+                                        {job.assigned_agent || "Chưa giao"}
+                                        <span>{job.claimed_by ? `đã nhận: ${job.claimed_by}` : "chưa nhận"}</span>
                                     </td>
                                     <td>{formatDateTime(job.updated_at)}</td>
                                     <td>{job.error || job.reason || summarizeJson(job.output)}</td>
@@ -532,69 +535,69 @@ export function AgentJobsWorkbench() {
                                                 icon={<ClipboardCheck size={14} aria-hidden="true" />}
                                                 onClick={() => void claimJob(job.job_id)}
                                                 disabled={busy === `claim:${job.job_id}` || job.status !== "queued"}
-                                                aria-label={`Claim job ${job.job_id}`}
+                                                aria-label={`Nhận việc ${job.job_id}`}
                                             >
-                                                Claim
+                                                Nhận
                                             </Button>
                                             <Button
                                                 className="compact-button"
                                                 icon={<CheckCircle2 size={14} aria-hidden="true" />}
                                                 onClick={() => void completeJob(job.job_id)}
                                                 disabled={busy === `complete:${job.job_id}`}
-                                                aria-label={`Complete job ${job.job_id}`}
+                                                aria-label={`Hoàn tất việc ${job.job_id}`}
                                             >
-                                                Complete
+                                                Hoàn tất
                                             </Button>
                                             <Button
                                                 className="compact-button"
                                                 icon={<XCircle size={14} aria-hidden="true" />}
                                                 onClick={() => void markJob(job.job_id, "fail")}
                                                 disabled={busy === `fail:${job.job_id}`}
-                                                aria-label={`Fail job ${job.job_id}`}
+                                                aria-label={`Đánh dấu lỗi ${job.job_id}`}
                                             >
-                                                Fail
+                                                Lỗi
                                             </Button>
                                             <Button
                                                 className="compact-button"
                                                 icon={<Ban size={14} aria-hidden="true" />}
                                                 onClick={() => void markJob(job.job_id, "block")}
                                                 disabled={busy === `block:${job.job_id}`}
-                                                aria-label={`Block job ${job.job_id}`}
+                                                aria-label={`Chặn việc ${job.job_id}`}
                                             >
-                                                Block
+                                                Chặn
                                             </Button>
                                             <Button
                                                 className="compact-button"
                                                 icon={<Ban size={14} aria-hidden="true" />}
                                                 onClick={() => void markJob(job.job_id, "cancel")}
                                                 disabled={busy === `cancel:${job.job_id}`}
-                                                aria-label={`Cancel job ${job.job_id}`}
+                                                aria-label={`Hủy việc ${job.job_id}`}
                                             >
-                                                Cancel
+                                                Hủy
                                             </Button>
                                             <Button
                                                 className="compact-button"
                                                 icon={<RotateCcw size={14} aria-hidden="true" />}
                                                 onClick={() => void requeueJob(job.job_id)}
                                                 disabled={busy === `requeue:${job.job_id}`}
-                                                aria-label={`Requeue job ${job.job_id}`}
+                                                aria-label={`Chạy lại việc ${job.job_id}`}
                                             >
-                                                Requeue
+                                                Chạy lại
                                             </Button>
                                             <Button
                                                 className="compact-button"
                                                 icon={<Eye size={14} aria-hidden="true" />}
                                                 onClick={() => void openJobDetail(job.job_id)}
                                                 disabled={busy === `detail:${job.job_id}`}
-                                                aria-label={`Mở detail job ${job.job_id}`}
+                                                aria-label={`Xem chi tiết việc ${job.job_id}`}
                                             >
-                                                Detail
+                                                Chi tiết
                                             </Button>
                                             <Button
                                                 className="compact-button"
                                                 icon={<Code2 size={14} aria-hidden="true" />}
                                                 onClick={() => setSelectedJobId(job.job_id)}
-                                                aria-label={`Xem JSON job ${job.job_id}`}
+                                                aria-label={`Xem JSON việc ${job.job_id}`}
                                             >
                                                 JSON
                                             </Button>
@@ -604,18 +607,18 @@ export function AgentJobsWorkbench() {
                             ))}
                             {!filteredJobs.length ? (
                                 <tr>
-                                    <td colSpan={9}>Không có agent job phù hợp.</td>
+                                    <td colSpan={9}>Không có tác vụ phù hợp.</td>
                                 </tr>
                             ) : null}
                         </tbody>
                     </table>
                 </TableWrap>
                 <div className="queue-json-panel">
-                    <h3>JSON agent job</h3>
+                    <h3>JSON tác vụ</h3>
                     {selectedJob ? (
                         <pre>{JSON.stringify(selectedJob, null, 2)}</pre>
                     ) : (
-                        <p className="muted-text">Chọn JSON ở một job để kiểm input/output, dependency và action liên quan.</p>
+                        <p className="muted-text">Chọn JSON ở một tác vụ để kiểm dữ liệu vào, kết quả và thao tác liên quan.</p>
                     )}
                 </div>
             </Panel>

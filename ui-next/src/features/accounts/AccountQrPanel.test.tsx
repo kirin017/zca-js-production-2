@@ -33,7 +33,7 @@ afterEach(() => {
 });
 
 describe("AccountQrPanel", () => {
-    it("does not start QR relogin until the operator confirms", async () => {
+    it("does not start QR login refresh until the operator confirms", async () => {
         vi.stubGlobal("EventSource", MockEventSource);
         const user = userEvent.setup();
 
@@ -41,11 +41,11 @@ describe("AccountQrPanel", () => {
 
         expect(MockEventSource.instances).toHaveLength(0);
 
-        await user.click(screen.getByRole("button", { name: "Chuẩn bị QR relogin" }));
+        await user.click(screen.getByRole("button", { name: "Chuẩn bị QR đăng nhập lại" }));
         expect(MockEventSource.instances).toHaveLength(0);
-        expect(screen.getByText(/QR relogin chỉ bắt đầu sau xác nhận/i)).toBeInTheDocument();
+        expect(screen.getByText(/QR đăng nhập lại chỉ bắt đầu sau xác nhận/i)).toBeInTheDocument();
 
-        await user.click(screen.getByRole("button", { name: "Bắt đầu QR relogin" }));
+        await user.click(screen.getByRole("button", { name: "Bắt đầu QR đăng nhập lại" }));
         expect(MockEventSource.instances).toHaveLength(1);
         expect(MockEventSource.instances[0].url).toBe(
             "/accounts/bot1/login/qr?proxyUrl=http%3A%2F%2Fproxy.local%3A8080",
@@ -59,13 +59,13 @@ describe("AccountQrPanel", () => {
 
         render(<AccountQrPanel accountId="bot1" onDone={onDone} />);
 
-        await user.click(screen.getByRole("button", { name: "Chuẩn bị QR relogin" }));
-        await user.click(screen.getByRole("button", { name: "Bắt đầu QR relogin" }));
+        await user.click(screen.getByRole("button", { name: "Chuẩn bị QR đăng nhập lại" }));
+        await user.click(screen.getByRole("button", { name: "Bắt đầu QR đăng nhập lại" }));
 
         act(() => {
-            MockEventSource.instances[0].emit("qr", { image: "data:image/png;base64,abc" });
+            MockEventSource.instances[0].emit("qr", { image: "abc" });
         });
-        expect(screen.getByRole("img", { name: /QR relogin/i })).toHaveAttribute(
+        expect(screen.getByRole("img", { name: /QR đăng nhập lại/i })).toHaveAttribute(
             "src",
             "data:image/png;base64,abc",
         );

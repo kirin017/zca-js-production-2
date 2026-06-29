@@ -1,0 +1,37 @@
+- generic [active] [ref=e1]:
+  - banner [ref=e2]:
+    - generic [ref=e3]:
+      - generic [ref=e4]: Z
+      - generic [ref=e5]:
+        - generic [ref=e6]: Bảng điều khiển ZCA
+        - generic [ref=e7]: Quản lý tài khoản, AI và quy trình CRM
+    - generic [ref=e8]: Online
+  - generic [ref=e10]:
+    - complementary [ref=e11]:
+      - generic [ref=e12]:
+        - generic [ref=e13]: Tài khoản
+        - button "+ Đăng nhập" [ref=e14] [cursor=pointer]
+      - generic [ref=e15]:
+        - generic [ref=e16] [cursor=pointer]
+        - generic [ref=e25] [cursor=pointer]
+        - generic [ref=e35] [cursor=pointer]
+        - generic [ref=e45] [cursor=pointer]
+        - generic [ref=e55] [cursor=pointer]
+        - generic [ref=e65] [cursor=pointer]
+      - button "Proxy ▼" [ref=e76] [cursor=pointer]:
+        - generic [ref=e77]: 🌐 Proxy
+        - generic [ref=e78]: ▼
+      - button "↻ Làm mới tài khoản" [ref=e80] [cursor=pointer]
+    - main [ref=e81]:
+      - generic [ref=e82]:
+        - button "Tài khoản" [ref=e83] [cursor=pointer]
+        - button "AI" [ref=e84] [cursor=pointer]
+        - button "Tin nhắn" [ref=e85] [cursor=pointer]
+        - button "Chiến dịch" [ref=e86] [cursor=pointer]
+        - button "Sự kiện" [ref=e87] [cursor=pointer]
+      - text: Mở
+      - generic [ref=e88]:
+        - generic [ref=e89]
+        - generic [ref=e102]: Chọn tài khoản để xem trạng thái và dữ liệu đồng bộ.
+        - generic [ref=e103]
+      - text: Mở Mở

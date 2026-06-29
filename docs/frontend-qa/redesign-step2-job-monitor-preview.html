@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Redesign Step 2 — Job Monitor (preview)</title>
+<style>
+  :root{color-scheme:dark;--app-bg:#09090b;--surface:#121418;--surface-raised:#181b21;--surface-elevated:#20242c;--border-soft:rgba(255,255,255,.08);--border-strong:rgba(255,255,255,.14);--text-strong:#f8fafc;--text:#d6dee8;--text-muted:#9aa6b5;--text-subtle:#697586;--primary:#3b82f6;--primary-hover:#60a5fa;--radius-sm:8px;--radius-md:12px;--focus-ring:0 0 0 3px rgba(59,130,246,.25);--status-ok:#22c55e;--status-running:#38bdf8;--status-warn:#f59e0b;--status-error:#f43f5e;--status-idle:#8b95a5;--status-ok-soft:rgba(34,197,94,.14);--status-running-soft:rgba(56,189,248,.16);--status-warn-soft:rgba(245,158,11,.15);--status-error-soft:rgba(244,63,94,.15);--status-idle-soft:rgba(139,149,165,.14);}
+  body{font-family:Inter,"Segoe UI",system-ui,sans-serif;background:var(--app-bg);color:var(--text);margin:0;padding:24px;}
+  .phase1-card{background:var(--surface);border:1px solid var(--border-soft);border-radius:var(--radius-md);padding:16px;margin-bottom:16px;}
+  .phase1-card-hd{display:flex;align-items:flex-start;gap:12px;margin-bottom:12px;}
+  .phase1-card-hd h3{margin:0;font-size:14px;font-weight:600;color:var(--text-strong);}
+  .campaign-card-subtitle{margin:4px 0 0;font-size:12px;color:var(--text-muted);}
+  .ml-auto{margin-left:auto;}
+  .zc-dot{--c:var(--status-idle);display:inline-block;width:8px;height:8px;border-radius:999px;background:var(--c);box-shadow:0 0 0 3px color-mix(in srgb,var(--c) 22%,transparent);flex-shrink:0;}
+  .zc-dot--ok{--c:var(--status-ok);}.zc-dot--running{--c:var(--status-running);animation:zcPulse 1.4s ease-in-out infinite;}.zc-dot--warn{--c:var(--status-warn);}.zc-dot--error{--c:var(--status-error);}.zc-dot--idle{--c:var(--status-idle);}
+  @keyframes zcPulse{0%,100%{box-shadow:0 0 0 2px color-mix(in srgb,var(--c) 36%,transparent);}50%{box-shadow:0 0 0 6px color-mix(in srgb,var(--c) 0%,transparent);}}
+  .zc-badge{--c:var(--status-idle);--bg:var(--status-idle-soft);display:inline-flex;align-items:center;gap:5px;padding:2px 9px;border-radius:999px;font-size:11.5px;font-weight:600;line-height:1.4;color:var(--c);background:var(--bg);border:1px solid color-mix(in srgb,var(--c) 32%,transparent);white-space:nowrap;}
+  .zc-badge::before{content:"";width:6px;height:6px;border-radius:999px;background:var(--c);flex-shrink:0;}
+  .zc-badge--ok{--c:var(--status-ok);--bg:var(--status-ok-soft);}.zc-badge--running{--c:var(--status-running);--bg:var(--status-running-soft);}.zc-badge--warn{--c:var(--status-warn);--bg:var(--status-warn-soft);}.zc-badge--error{--c:var(--status-error);--bg:var(--status-error-soft);}.zc-badge--idle{--c:var(--status-idle);--bg:var(--status-idle-soft);}
+  .job-kpi-strip{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;padding:4px 0 2px;}
+  .job-kpi{--c:var(--status-idle);display:flex;flex-direction:column;gap:2px;padding:12px 14px;text-align:left;border:1px solid var(--border-soft);border-left:3px solid var(--c);border-radius:var(--radius-md);background:var(--surface-raised);cursor:pointer;}
+  .job-kpi:hover{background:var(--surface-elevated);}
+  .job-kpi.is-active{box-shadow:var(--focus-ring);border-color:var(--c);}
+  .job-kpi--ok{--c:var(--status-ok);}.job-kpi--running{--c:var(--status-running);}.job-kpi--warn{--c:var(--status-warn);}.job-kpi--error{--c:var(--status-error);}.job-kpi--idle{--c:var(--status-idle);}
+  .job-kpi__label{display:flex;align-items:center;gap:7px;font-size:11.5px;color:var(--text-muted);}
+  .job-kpi__value{font-size:26px;font-weight:750;color:var(--text-strong);line-height:1.1;font-variant-numeric:tabular-nums;}
+  .job-kpi__value.is-zero{color:var(--text-subtle);}
+  .job-kpi__meta{font-size:11px;color:var(--text-subtle);}
+  .job-autorefresh{display:inline-flex;align-items:center;gap:7px;font-size:12px;color:var(--text-muted);cursor:pointer;}
+  table{width:100%;border-collapse:collapse;font-size:12.5px;}
+  thead th{position:sticky;top:0;background:var(--surface-elevated);color:var(--text-muted);text-align:left;font-weight:600;font-size:11px;text-transform:uppercase;letter-spacing:.04em;padding:9px 10px;border-bottom:1px solid var(--border-soft);}
+  tbody td{padding:9px 10px;border-bottom:1px solid var(--border-soft);color:var(--text);}
+  tbody tr:hover{background:var(--surface-raised);}
+  .mono{font-family:'Consolas','Courier New',monospace;}
+  .text-cyan{color:#7dd3fc;}.text-sub{color:var(--text-subtle);}
+  .phase1-btn{padding:3px 10px;border-radius:6px;border:1px solid var(--border-strong);background:transparent;color:var(--text);font-size:11.5px;cursor:pointer;}
+  .phase1-btn:hover{background:var(--surface-elevated);}
+  .row-error{background:rgba(244,63,94,.07);}
+  .row-stale{background:rgba(245,158,11,.07);}
+</style></head>
+<body>
+<div class="phase1-card">
+  <div class="phase1-card-hd">
+    <div><h3>Job monitor — hàng đợi thao tác</h3><p class="campaign-card-subtitle">Tổng quan trạng thái job theo thời gian thực. Bấm một ô để lọc nhanh.</p></div>
+    <label class="job-autorefresh ml-auto"><input type="checkbox" checked/><span>Tự cập nhật (5s)</span><span class="zc-dot zc-dot--running"></span></label>
+  </div>
+  <div class="job-kpi-strip">
+    <button class="job-kpi job-kpi--idle"><span class="job-kpi__label"><span class="zc-dot zc-dot--idle"></span>Đang chờ</span><span class="job-kpi__value">128</span><span class="job-kpi__meta">86 chờ + 42 đã duyệt</span></button>
+    <button class="job-kpi job-kpi--running is-active"><span class="job-kpi__label"><span class="zc-dot zc-dot--running"></span>Đang chạy</span><span class="job-kpi__value">3</span><span class="job-kpi__meta">Đang gửi lần lượt</span></button>
+    <button class="job-kpi job-kpi--ok"><span class="job-kpi__label"><span class="zc-dot zc-dot--ok"></span>Thành công</span><span class="job-kpi__value">512</span><span class="job-kpi__meta">Đã hoàn tất</span></button>
+    <button class="job-kpi job-kpi--error"><span class="job-kpi__label"><span class="zc-dot zc-dot--error"></span>Lỗi / bị chặn</span><span class="job-kpi__value">14</span><span class="job-kpi__meta">9 lỗi + 5 chặn</span></button>
+  </div>
+</div>
+
+<div class="phase1-card">
+  <div class="phase1-card-hd"><div><h3>Hàng đợi thao tác</h3><p class="campaign-card-subtitle">Lọc đang bật: Đang chạy. Bấm lại ô KPI để bỏ lọc.</p></div></div>
+  <table>
+    <thead><tr><th>ID thao tác</th><th>Loại</th><th>Chiến dịch</th><th>Tài khoản</th><th>Mục tiêu</th><th>Trạng thái</th><th>Cập nhật</th><th>Thao tác</th></tr></thead>
+    <tbody>
+      <tr><td class="mono text-cyan">act_8af0c1</td><td>invite_group</td><td class="mono">invite_pull_june</td><td>Bếp Yêu Thương<div class="mono text-sub" style="font-size:11px">6387582905…</div></td><td>group<div class="mono text-sub" style="font-size:11px">4213078906…</div></td><td><span class="zc-badge zc-badge--running">Đang chạy</span></td><td class="text-sub">17:42:10</td><td><button class="phase1-btn">Chạy</button> <button class="phase1-btn">JSON</button></td></tr>
+      <tr><td class="mono text-cyan">act_8af0c2</td><td>send_message</td><td class="mono">message_campaign_jun</td><td>Shop Khỏe Mỗi Ngày<div class="mono text-sub" style="font-size:11px">4213008906…</div></td><td>user<div class="mono text-sub" style="font-size:11px">9091122334…</div></td><td><span class="zc-badge zc-badge--running">Đang chạy</span></td><td class="text-sub">17:42:08</td><td><button class="phase1-btn">Chạy</button> <button class="phase1-btn">JSON</button></td></tr>
+      <tr class="row-stale"><td class="mono text-cyan">act_8af0b7</td><td>send_message</td><td class="mono">message_campaign_jun</td><td>Shop Khỏe Mỗi Ngày</td><td>user<div class="mono text-sub" style="font-size:11px">8810233445…</div></td><td><span class="zc-badge zc-badge--running">Đang chạy</span><div style="font-size:11px;color:var(--status-warn);margin-top:3px">chạy quá lâu</div></td><td class="text-sub">17:26:55</td><td><button class="phase1-btn">Chạy</button> <button class="phase1-btn">JSON</button></td></tr>
+      <tr class="row-error"><td class="mono text-cyan">act_8ae9f2</td><td>invite_group</td><td class="mono">invite_pull_june</td><td>CSKH Muôn Ngàn</td><td>group<div class="mono text-sub" style="font-size:11px">4213078906…</div></td><td><span class="zc-badge zc-badge--error">Lỗi</span></td><td class="text-sub">17:20:01</td><td><button class="phase1-btn">Chạy lại</button> <button class="phase1-btn">JSON</button></td></tr>
+      <tr><td class="mono text-cyan">act_8ae8aa</td><td>send_message</td><td class="mono">message_campaign_jun</td><td>Bếp Yêu Thương</td><td>user</td><td><span class="zc-badge zc-badge--idle">Đã duyệt</span></td><td class="text-sub">17:18:30</td><td><button class="phase1-btn">Chạy</button> <button class="phase1-btn">JSON</button></td></tr>
+      <tr><td class="mono text-cyan">act_8ae701</td><td>send_message</td><td class="mono">message_campaign_jun</td><td>Bếp Yêu Thương</td><td>user</td><td><span class="zc-badge zc-badge--ok">Thành công</span></td><td class="text-sub">17:15:12</td><td><button class="phase1-btn">Chạy</button> <button class="phase1-btn">JSON</button></td></tr>
+    </tbody>
+  </table>
+</div>
+</body></html>

@@ -22,6 +22,13 @@ function parseEventData(event: MessageEvent): Record<string, unknown> {
     }
 }
 
+function normalizeQrImageSrc(image: unknown) {
+    if (typeof image !== "string") return undefined;
+    const value = image.trim();
+    if (!value) return undefined;
+    return value.startsWith("data:image/") ? value : `data:image/png;base64,${value}`;
+}
+
 export function AccountQrPanel({
     mode = "relogin",
     accountId,
@@ -32,7 +39,7 @@ export function AccountQrPanel({
 }: AccountQrPanelProps) {
     const [state, setState] = useState<QrPanelState>("idle");
     const isLogin = mode === "login";
-    const [message, setMessage] = useState(isLogin ? "QR đăng nhập chưa bắt đầu." : "QR relogin chưa bắt đầu.");
+    const [message, setMessage] = useState(isLogin ? "QR đăng nhập chưa bắt đầu." : "QR đăng nhập lại chưa bắt đầu.");
     const [qrImage, setQrImage] = useState<string | undefined>();
     const sourceRef = useRef<EventSource | undefined>(undefined);
 
@@ -57,7 +64,7 @@ export function AccountQrPanel({
 
         if (!isLogin && !accountId) {
             setState("error");
-            setMessage("Thiếu account id để QR relogin.");
+            setMessage("Thiếu mã tài khoản để đăng nhập lại bằng QR.");
             return;
         }
 
@@ -68,8 +75,8 @@ export function AccountQrPanel({
 
         source.addEventListener("qr", (event) => {
             const data = parseEventData(event as MessageEvent);
-            setQrImage(typeof data.image === "string" ? data.image : undefined);
-            setMessage(isLogin ? "Quét QR bằng tài khoản cần thêm." : "Quét QR bằng đúng tài khoản cần relogin.");
+            setQrImage(normalizeQrImageSrc(data.image));
+            setMessage(isLogin ? "Quét QR bằng tài khoản cần thêm." : "Quét QR bằng đúng tài khoản cần đăng nhập lại.");
         });
         source.addEventListener("scanned", () => setMessage("QR đã được quét. Chờ xác nhận trên thiết bị."));
         source.addEventListener("expired", () => {
@@ -88,7 +95,7 @@ export function AccountQrPanel({
             setMessage(
                 typeof data.error === "string"
                     ? data.error
-                    : isLogin ? "QR đăng nhập thất bại." : "QR relogin thất bại.",
+                    : isLogin ? "QR đăng nhập thất bại." : "QR đăng nhập lại thất bại.",
             );
             closeSource(source);
         });
@@ -110,7 +117,7 @@ export function AccountQrPanel({
             setMessage(
                 isLogin
                     ? "Mất kết nối QR đăng nhập. Bấm chuẩn bị để thử lại."
-                    : "Mất kết nối QR relogin. Bấm chuẩn bị để thử lại.",
+                    : "Mất kết nối QR đăng nhập lại. Bấm chuẩn bị để thử lại.",
             );
             closeSource(source);
         };
@@ -118,18 +125,18 @@ export function AccountQrPanel({
 
     return (
         <Panel
-            title={isLogin ? "QR đăng nhập tài khoản mới" : "QR relogin"}
+            title={isLogin ? "QR đăng nhập tài khoản mới" : "QR đăng nhập lại"}
             description={
                 isLogin
-                    ? "Thêm tài khoản trực tiếp trong UI mới; QR chỉ mở sau xác nhận."
+                    ? "Thêm tài khoản trực tiếp tại đây; QR chỉ mở sau xác nhận."
                     : "Không tự khởi động QR khi mở tab."
             }
         >
             <div className="form-stack account-qr-panel">
                 <div className={state === "error" ? "validation-danger" : "account-state"}>{message}</div>
-                {isLogin && proxyOptions ? (
+                {proxyOptions ? (
                     <label>
-                        Proxy cho QR đăng nhập
+                        {isLogin ? "Proxy cho QR đăng nhập" : "Proxy cho QR đăng nhập lại"}
                         <select value={proxyUrl ?? ""} onChange={(event) => onProxyUrlChange?.(event.target.value)}>
                             <option value="">Không dùng proxy</option>
                             {proxyOptions.map((option) => (
@@ -144,14 +151,14 @@ export function AccountQrPanel({
                     <div className="validation-danger">
                         {isLogin
                             ? "QR đăng nhập chỉ bắt đầu sau xác nhận. Hãy dùng đúng thiết bị và tài khoản cần thêm."
-                            : "QR relogin chỉ bắt đầu sau xác nhận. Hãy dùng đúng thiết bị và tài khoản tương ứng."}
+                            : "QR đăng nhập lại chỉ bắt đầu sau xác nhận. Hãy dùng đúng thiết bị và tài khoản tương ứng."}
                     </div>
                 ) : null}
                 {qrImage ? (
                     <img
                         className="account-qr-image"
                         src={qrImage}
-                        alt={isLogin ? "QR đăng nhập tài khoản mới" : `QR relogin cho ${accountId}`}
+                        alt={isLogin ? "QR đăng nhập tài khoản mới" : `QR đăng nhập lại cho ${accountId}`}
                     />
                 ) : null}
                 <div className="button-row">
@@ -161,10 +168,10 @@ export function AccountQrPanel({
                             sourceRef.current?.close();
                             setQrImage(undefined);
                             setState("confirming");
-                            setMessage(isLogin ? "Sẵn sàng tạo QR đăng nhập." : "Sẵn sàng tạo QR relogin.");
+                            setMessage(isLogin ? "Sẵn sàng tạo QR đăng nhập." : "Sẵn sàng tạo QR đăng nhập lại.");
                         }}
                     >
-                        {isLogin ? "Chuẩn bị QR đăng nhập" : "Chuẩn bị QR relogin"}
+                        {isLogin ? "Chuẩn bị QR đăng nhập" : "Chuẩn bị QR đăng nhập lại"}
                     </Button>
                     <Button
                         type="button"
@@ -172,7 +179,7 @@ export function AccountQrPanel({
                         disabled={state !== "confirming" && state !== "error"}
                         onClick={startStream}
                     >
-                        {isLogin ? "Bắt đầu QR đăng nhập" : "Bắt đầu QR relogin"}
+                        {isLogin ? "Bắt đầu QR đăng nhập" : "Bắt đầu QR đăng nhập lại"}
                     </Button>
                 </div>
             </div>

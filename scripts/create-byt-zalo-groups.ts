@@ -87,7 +87,7 @@ type Checkpoint = {
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const repoRoot = join(__dirname, "..");
 const workbookPath = join(repoRoot, "BYT_TỔNG HỢP GR ZALO & MÔ TẢ, QUY ĐỊNH GR_2805.xlsx");
-const storePath = join(repoRoot, "server", "data", "store.json");
+const storePath = getStringArg("--store", join(repoRoot, "server", "data", "store.sqlite"))!;
 const outputDir = join(repoRoot, "outputs");
 const checkpointPath = join(outputDir, "byt-zalo-groups-2805-checkpoint.json");
 
@@ -148,6 +148,23 @@ function assert(condition: unknown, message: string): asserts condition {
 }
 
 async function loadStore() {
+    if (storePath.endsWith(".sqlite")) {
+        if (!existsSync(storePath)) throw new Error(`SQLite store not found: ${storePath}`);
+        const { DatabaseSync } = await import("node:sqlite");
+        const db = new DatabaseSync(storePath);
+        try {
+            const rows = db.prepare(`
+                SELECT collection, value_json
+                FROM store_collections
+                ORDER BY collection
+            `).all() as Array<{ collection: string; value_json: string }>;
+            if (!rows.length) throw new Error(`SQLite store has no store_collections rows: ${storePath}`);
+            return Object.fromEntries(rows.map((row) => [row.collection, JSON.parse(row.value_json)])) as StoreData;
+        } finally {
+            db.close();
+        }
+    }
+
     const raw = await fs.readFile(storePath, "utf-8");
     return JSON.parse(raw) as StoreData;
 }

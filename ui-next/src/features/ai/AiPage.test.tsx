@@ -39,6 +39,11 @@ function chatEventStream(events: unknown[]) {
 
 const account = { accountId: "bot1", displayName: "Bot One", active: true, ownId: "111" };
 
+async function openAi(user: ReturnType<typeof userEvent.setup>) {
+    await user.click(screen.getByText("Nâng cao"));
+    await user.click(await screen.findByRole("button", { name: "Thiết lập AI" }));
+}
+
 afterEach(() => {
     vi.restoreAllMocks();
     vi.unstubAllGlobals();
@@ -79,7 +84,7 @@ describe("AiPage", () => {
 
         const user = userEvent.setup();
         render(<App />);
-        await user.click(screen.getByRole("button", { name: "AI" }));
+        await openAi(user);
 
         expect(await screen.findByRole("heading", { name: "AI Operations" })).toBeInTheDocument();
         expect(screen.queryByRole("heading", { name: "Module đang được chuẩn bị" })).not.toBeInTheDocument();
@@ -135,7 +140,7 @@ describe("AiPage", () => {
 
         const user = userEvent.setup();
         render(<App />);
-        await user.click(screen.getByRole("button", { name: "AI" }));
+        await openAi(user);
 
         await screen.findByRole("heading", { name: "AI Operations" });
         await user.selectOptions(screen.getByLabelText(/Provider/i), "openai");
@@ -198,7 +203,7 @@ describe("AiPage", () => {
 
         const user = userEvent.setup();
         render(<App />);
-        await user.click(screen.getByRole("button", { name: "AI" }));
+        await openAi(user);
 
         await screen.findByRole("heading", { name: "AI Operations" });
         fireEvent.change(screen.getByLabelText(/Chat prompt/i), { target: { value: "Gui tin cho nhom" } });
@@ -263,7 +268,7 @@ describe("AiPage", () => {
 
         const user = userEvent.setup();
         render(<App />);
-        await user.click(screen.getByRole("button", { name: "AI" }));
+        await openAi(user);
 
         await screen.findByRole("heading", { name: "AI Operations" });
         fireEvent.change(screen.getByLabelText(/Chat prompt/i), { target: { value: "Tong ket buoi live" } });
@@ -324,7 +329,7 @@ describe("AiPage", () => {
 
         const user = userEvent.setup();
         render(<App />);
-        await user.click(screen.getByRole("button", { name: "AI" }));
+        await openAi(user);
 
         await screen.findByRole("heading", { name: "AI Operations" });
         fireEvent.change(screen.getByLabelText(/Chat prompt/i), { target: { value: "Lay danh sach nhom" } });
@@ -373,7 +378,7 @@ describe("AiPage", () => {
 
         const user = userEvent.setup();
         const firstRender = render(<App />);
-        await user.click(screen.getByRole("button", { name: "AI" }));
+        await openAi(user);
 
         await screen.findByRole("heading", { name: "AI Operations" });
         fireEvent.change(screen.getByLabelText(/Chat prompt/i), { target: { value: "Remember this" } });
@@ -384,7 +389,7 @@ describe("AiPage", () => {
 
         firstRender.unmount();
         render(<App />);
-        await user.click(screen.getByRole("button", { name: "AI" }));
+        await openAi(user);
 
         expect(await screen.findByText("Persisted answer")).toBeInTheDocument();
 
@@ -459,7 +464,7 @@ describe("AiPage", () => {
 
         const user = userEvent.setup();
         render(<App />);
-        await user.click(screen.getByRole("button", { name: "AI" }));
+        await openAi(user);
 
         await screen.findByRole("heading", { name: "AI Operations" });
         expect(screen.getByRole("button", { name: /Launch content plan/i })).toBeInTheDocument();
@@ -529,7 +534,7 @@ describe("AiPage", () => {
 
         const user = userEvent.setup();
         render(<App />);
-        await user.click(screen.getByRole("button", { name: "AI" }));
+        await openAi(user);
 
         await screen.findByRole("heading", { name: "AI Operations" });
         expect(screen.getByText("Saved answer")).toBeInTheDocument();
@@ -619,7 +624,7 @@ describe("AiPage", () => {
 
         const user = userEvent.setup();
         render(<App />);
-        await user.click(screen.getByRole("button", { name: "AI" }));
+        await openAi(user);
 
         await screen.findByRole("heading", { name: "AI Operations" });
         expect(screen.getByLabelText(/HTTP Referer/i)).toHaveValue("http://localhost:3324");
@@ -683,7 +688,7 @@ describe("AiPage", () => {
 
         const user = userEvent.setup();
         render(<App />);
-        await user.click(screen.getByRole("button", { name: "AI" }));
+        await openAi(user);
 
         expect(await screen.findByText(/9 requests total/i)).toBeInTheDocument();
         expect(fetchMock.mock.calls.some(([url]) => String(url) === "/ui/llm/usage/reset")).toBe(false);
@@ -761,7 +766,7 @@ describe("AiPage", () => {
 
         const user = userEvent.setup();
         render(<App />);
-        await user.click(screen.getByRole("button", { name: "AI" }));
+        await openAi(user);
 
         await screen.findByRole("heading", { name: "AI Operations" });
         expect(screen.getByText("Provider breakdown")).toBeInTheDocument();
@@ -818,7 +823,7 @@ describe("AiPage", () => {
 
         const user = userEvent.setup();
         render(<App />);
-        await user.click(screen.getByRole("button", { name: "AI" }));
+        await openAi(user);
 
         await screen.findByRole("heading", { name: "AI Operations" });
         expect(fetchMock.mock.calls.some(([url]) => String(url) === "/ui/llm/openrouter/key")).toBe(false);
@@ -887,7 +892,7 @@ describe("AiPage", () => {
 
         const user = userEvent.setup();
         render(<App />);
-        await user.click(screen.getByRole("button", { name: "AI" }));
+        await openAi(user);
 
         await screen.findByRole("heading", { name: "AI Operations" });
         expect(screen.queryByRole("link", { name: /Advanced MCP in UI cũ/i })).not.toBeInTheDocument();

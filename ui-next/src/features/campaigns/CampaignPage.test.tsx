@@ -87,7 +87,7 @@ describe("CampaignPage", () => {
         render(<CampaignPage />);
         const goalGrid = screen.getByLabelText("Mục tiêu chiến dịch");
         const cards = within(goalGrid).getAllByRole("button", {
-            name: /Nhóm|Nguồn nhóm|Khách SĐT|Kéo thành viên|Mời nhóm|Kết bạn|Đăng bài|Nhắn tin|Tài khoản|CRM|Agent jobs|Hàng đợi/i,
+            name: /Nhóm|Nguồn nhóm|Khách SĐT|Kéo thành viên|Mời nhóm|Kết bạn|Đăng bài|Nhắn tin|Tài khoản|CRM|Tác vụ tự động|Hàng đợi/i,
         });
 
         expect(cards.map((card) => card.textContent)).toEqual([
@@ -101,7 +101,7 @@ describe("CampaignPage", () => {
             expect.stringContaining("Nhắn tin"),
             expect.stringContaining("Tài khoản"),
             expect.stringContaining("CRM"),
-            expect.stringContaining("Agent jobs"),
+            expect.stringContaining("Tác vụ tự động"),
             expect.stringContaining("Hàng đợi"),
         ]);
     });
@@ -323,19 +323,20 @@ describe("CampaignPage", () => {
 
         render(<CampaignPage />);
 
-        const dashboard = await screen.findByLabelText("Tổng quan Phase 1");
+        const dashboard = await screen.findByLabelText("Tổng quan Sales");
         expect(within(dashboard).getByText("3 tài khoản")).toBeInTheDocument();
-        expect(within(dashboard).getByText("1 risk")).toBeInTheDocument();
+        expect(within(dashboard).getByText("1 cần chú ý")).toBeInTheDocument();
         expect(within(dashboard).getByText("12 SĐT")).toBeInTheDocument();
         expect(within(dashboard).getByText("7 đã dò")).toBeInTheDocument();
         expect(within(dashboard).getByText("42 thành viên")).toBeInTheDocument();
-        expect(within(dashboard).getByText("9 action")).toBeInTheDocument();
-        expect(within(dashboard).getByText("4 queued")).toBeInTheDocument();
+        expect(within(dashboard).getByText("9 thao tác")).toBeInTheDocument();
+        expect(within(dashboard).getByText("4 chờ duyệt")).toBeInTheDocument();
+        expect(within(dashboard).getByText("2 đã duyệt")).toBeInTheDocument();
         expect(within(dashboard).getByText("2 lỗi/chặn")).toBeInTheDocument();
-        expect(within(dashboard).getByText("2 job chờ")).toBeInTheDocument();
+        expect(within(dashboard).getByText("2 chờ chạy")).toBeInTheDocument();
         expect(within(dashboard).getByText("1 đang chạy")).toBeInTheDocument();
         expect(within(dashboard).getByText("3 inbox mới")).toBeInTheDocument();
-        expect(within(dashboard).getByText("1 quá SLA")).toBeInTheDocument();
+        expect(within(dashboard).getByText("1 quá hạn")).toBeInTheDocument();
         expect(fetchMock.mock.calls.some(([url]) => String(url).includes("/run-next"))).toBe(false);
         expect(fetchMock.mock.calls.some(([, init]) => init?.method && init.method !== "GET")).toBe(false);
     });
@@ -389,31 +390,31 @@ describe("CampaignPage", () => {
         const user = userEvent.setup();
         render(<CampaignPage />);
 
-        await user.click(screen.getByRole("button", { name: /Agent jobs/i }));
+        await user.click(screen.getByRole("button", { name: /Tác vụ tự động/i }));
 
-        expect(await screen.findByRole("heading", { name: "Agent jobs" })).toBeInTheDocument();
+        expect(await screen.findByRole("heading", { name: "Tác vụ tự động" })).toBeInTheDocument();
         expect(screen.getByText("job_generate_1")).toBeInTheDocument();
         expect(screen.getAllByText("generate_content").length).toBeGreaterThan(0);
         expect(fetchMock.mock.calls.filter(([url]) => String(url) === "/phase1/agent-jobs/claim")).toHaveLength(0);
         expect(fetchMock.mock.calls.filter(([url]) => String(url).includes("/complete"))).toHaveLength(0);
 
-        fireEvent.change(screen.getByLabelText("Agent ID thao tác"), { target: { value: "agent_mkt" } });
-        await user.click(screen.getByRole("button", { name: "Claim job job_generate_1" }));
+        fireEvent.change(screen.getByLabelText("Người xử lý"), { target: { value: "agent_mkt" } });
+        await user.click(screen.getByRole("button", { name: "Nhận việc job_generate_1" }));
 
-        expect(await screen.findByText("Đã claim job_generate_1 cho agent_mkt.")).toBeInTheDocument();
+        expect(await screen.findByText("Đã nhận job_generate_1 cho agent_mkt.")).toBeInTheDocument();
         expect(screen.getAllByText("running").length).toBeGreaterThan(0);
 
-        fireEvent.change(screen.getByLabelText("Agent output JSON"), { target: { value: '{"saved":3}' } });
-        fireEvent.change(screen.getByLabelText("Agent action IDs"), { target: { value: "act_post_1" } });
-        await user.click(screen.getByRole("button", { name: "Complete job job_generate_1" }));
+        fireEvent.change(screen.getByLabelText("Kết quả JSON"), { target: { value: '{"saved":3}' } });
+        fireEvent.change(screen.getByLabelText("Mã thao tác liên quan"), { target: { value: "act_post_1" } });
+        await user.click(screen.getByRole("button", { name: "Hoàn tất việc job_generate_1" }));
 
         expect(await screen.findByText("Đã hoàn tất job_generate_1.")).toBeInTheDocument();
         expect(screen.getAllByText("success").length).toBeGreaterThan(0);
 
-        fireEvent.change(screen.getByLabelText("Requeue priority"), { target: { value: "60" } });
-        fireEvent.change(screen.getByLabelText("Requeue assigned agent"), { target: { value: "agent_ops" } });
-        fireEvent.change(screen.getByLabelText("Agent reason/error note"), { target: { value: "Retry sheet fixed" } });
-        await user.click(screen.getByRole("button", { name: "Requeue job job_generate_1" }));
+        fireEvent.change(screen.getByLabelText("Độ ưu tiên khi chạy lại"), { target: { value: "60" } });
+        fireEvent.change(screen.getByLabelText("Giao lại cho"), { target: { value: "agent_ops" } });
+        fireEvent.change(screen.getByLabelText("Ghi chú hoặc lỗi"), { target: { value: "Retry sheet fixed" } });
+        await user.click(screen.getByRole("button", { name: "Chạy lại việc job_generate_1" }));
 
         expect(await screen.findByText("Đã đưa lại job_generate_1 vào hàng đợi.")).toBeInTheDocument();
         expect(screen.getAllByText("queued").length).toBeGreaterThan(0);
@@ -457,12 +458,12 @@ describe("CampaignPage", () => {
         const user = userEvent.setup();
         render(<CampaignPage />);
 
-        await user.click(screen.getByRole("button", { name: /Agent jobs/i }));
+        await user.click(screen.getByRole("button", { name: /Tác vụ tự động/i }));
         expect(await screen.findByText("job/detail")).toBeInTheDocument();
 
-        await user.click(screen.getByRole("button", { name: "Mở detail job job/detail" }));
+        await user.click(screen.getByRole("button", { name: "Xem chi tiết việc job/detail" }));
 
-        expect(await screen.findByText("Đã tải detail job job/detail.")).toBeInTheDocument();
+        expect(await screen.findByText("Đã tải chi tiết job/detail.")).toBeInTheDocument();
         expect(screen.getByText(/detail route/i)).toBeInTheDocument();
         expect(screen.getByText(/act_post_1/i)).toBeInTheDocument();
         expect(fetchMock.mock.calls.filter(([url]) => String(url) === "/phase1/agent-jobs/job%2Fdetail")).toHaveLength(1);

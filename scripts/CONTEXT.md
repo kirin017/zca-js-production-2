@@ -22,7 +22,7 @@ covers generated files, static/local checks, exports, examples, and credentialed
 - **static check script**: A script that asserts route/store/UI helper behavior without authenticating to Zalo.
 - **credentialed integration script**: A script under `test/` that needs real cookies/IMEI/user agent.
 - **DATA_DIR isolation**: Test pattern that points server store writes at a temporary directory.
-- **group member export**: CSV export from `server/data/store.json` group candidates and scanned members.
+- **group member export**: CSV export from `server/data/store.sqlite` group candidates and scanned members.
 
 ## Key Flows
 

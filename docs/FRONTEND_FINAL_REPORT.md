@@ -4,6 +4,93 @@ Current source of truth: use the latest dated section first. Older sections are 
 browser evidence has been moved to `docs/archive/frontend-qa-legacy/` so `docs/frontend-qa/` can hold only current QA
 artifacts.
 
+## UI Next Sales Mode
+
+Date: 2026-06-28
+
+## Request Summary
+
+Make the web app easier for Sales/Marketing operators who are not technical users by changing confusing technical
+wording, making the default navigation focus on daily work, and moving lower-level controls behind an advanced area.
+
+## Implementation Summary
+
+-   Added a default Sales Mode navigation model: `Chiến dịch`, `Tin nhắn`, and `Tài khoản` stay visible as the primary
+    workflow; `Thiết lập AI`, `Theo dõi hệ thống`, and `Công cụ kỹ thuật` now sit under `Nâng cao`.
+-   Reworded the application shell from technical console language to operator language, including the brand, selected
+    account strip, readiness badge, and account shortcut.
+-   Reworked Campaign dashboard labels so Sales users see business workflow terms such as `Hàng chờ gửi`,
+    `Tác vụ tự động`, `Tin nhắn & nhắc việc`, and `Giai đoạn khách`.
+-   Updated account management wording around login status, QR relogin, cookie login, proxies, snapshots, bot runtime,
+    MCP tools, and safe account actions.
+-   Renamed the Agent Jobs workbench surface to `Tác vụ tự động` and changed the common controls to operator-facing
+    verbs such as `Nhận`, `Hoàn tất`, and `Chạy lại`.
+-   Reframed the tools page as `Công cụ kỹ thuật` inside the advanced area while keeping API details available for
+    technical operators.
+
+## Files Changed
+
+-   `docs/superpowers/specs/2026-06-28-sales-mode-design.md`
+-   `docs/FRONTEND_AUDIT.md`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+-   `ui-next/src/app/routes.ts`
+-   `ui-next/src/app/shell/AppShell.tsx`
+-   `ui-next/src/styles.css`
+-   `ui-next/src/features/campaigns/CampaignPage.tsx`
+-   `ui-next/src/features/campaigns/GoalCards.tsx`
+-   `ui-next/src/features/campaigns/workbenches/AgentJobsWorkbench.tsx`
+-   `ui-next/src/features/accounts/accountHubModel.ts`
+-   `ui-next/src/features/accounts/AccountsPage.tsx`
+-   `ui-next/src/features/accounts/AccountQrPanel.tsx`
+-   `ui-next/src/features/tools/ToolsPage.tsx`
+-   `ui-next/src/app/App.test.tsx`
+-   `ui-next/src/app/AppFallback.test.tsx`
+-   `ui-next/src/features/accounts/AccountsPage.test.tsx`
+-   `ui-next/src/features/accounts/AccountQrPanel.test.tsx`
+-   `ui-next/src/features/campaigns/CampaignPage.test.tsx`
+-   `ui-next/src/features/campaigns/workbenches/AgentJobsWorkbench.test.tsx`
+-   `ui-next/src/features/tools/ToolsPage.test.tsx`
+-   `ui-next/src/features/ai/AiPage.test.tsx`
+-   `ui-next/src/features/events/EventsPage.test.tsx`
+
+## Validation Status
+
+-   `npm --prefix ui-next test -- App.test.tsx`: passed.
+-   `npm --prefix ui-next test -- CampaignPage.test.tsx`: passed.
+-   `npm --prefix ui-next test -- AccountsPage.test.tsx AccountQrPanel.test.tsx accountHubModel.test.ts`: passed.
+-   `npm --prefix ui-next test -- CampaignPage.test.tsx AgentJobsWorkbench.test.tsx`: passed.
+-   `npm --prefix ui-next test -- ToolsPage.test.tsx`: passed.
+-   `npm --prefix ui-next test -- AiPage.test.tsx`: passed.
+-   `npm --prefix ui-next test -- EventsPage.test.tsx`: passed.
+-   `npm --prefix ui-next test -- AppFallback.test.tsx`: passed.
+-   `npm --prefix ui-next test`: passed with 36 test files and 339 tests.
+-   `npm --prefix ui-next run build`: passed. Vite still reports the existing chunk-size warning for the main bundle.
+-   `bun run build`: passed.
+-   `bun run lint`: passed.
+
+## Browser QA Evidence
+
+-   Route checked: `http://localhost:3324/ui-next`.
+-   The local server on port `3324` was already running, so it was not restarted. `/ui-next` served the rebuilt UI.
+-   Desktop 1440x1000: verified the primary navigation only exposes Sales workflows by default, the `Nâng cao` menu
+    contains technical routes, and account/runtime status labels use operator wording.
+-   Mobile 390x844: verified the navigation stacks without visible overlap and the advanced menu remains reachable.
+-   Screenshots:
+    -   `docs/frontend-qa/sales-mode-desktop-1440.png`
+    -   `docs/frontend-qa/sales-mode-advanced-menu-desktop-1440.png`
+    -   `docs/frontend-qa/sales-mode-mobile-390.png`
+    -   `docs/frontend-qa/sales-mode-advanced-menu-mobile-390.png`
+
+## Known Limitations
+
+-   Deep technical workflows still intentionally expose backend concepts such as API method names, JSON payloads, and
+    raw job/status identifiers where operators need exact system detail or where changing terms would risk breaking
+    existing workflows.
+-   The Vite main bundle still exceeds the default 500 kB warning threshold; this was already present and should be
+    handled as a separate code-splitting or bundle-budget task.
+-   This slice improves wording and navigation only. It does not change campaign execution, account login behavior,
+    message sending, queue processing, or Zalo API integration logic.
+
 ## Message Thread Identity Labels
 
 Date: 2026-06-28
@@ -69,6 +156,128 @@ Fix the message inbox so chat boxes show Zalo names or group names instead of on
 -   Resolving names requires an active logged-in account session. If Zalo hides a profile, the user is not reachable, or
     group info is unavailable, the UI will keep showing `Chưa rõ tên · UID ...`.
 -   Browser QA used mocked Zalo API responses and did not send real messages or call live Zalo profile/group APIs.
+
+## UI Next QR Login Fix
+
+Date: 2026-06-27
+
+## Request Summary
+
+Fix the `/ui-next` QR Login flow so operators can generate a visible QR code from the new account console.
+
+## Implementation Summary
+
+-   Normalized account QR images in the backend SSE route so `qr` events now send browser-ready data URLs.
+-   Added matching QR image normalization in `AccountQrPanel` to tolerate either raw base64 or complete data URLs.
+-   Added a 30 second pre-QR generation timeout so stalled upstream/proxy requests surface as QR errors before scan
+    waiting begins.
+-   Preserved the existing two-step QR start flow, scan callbacks, and credential save path.
+
+## Files Changed
+
+-   `server/src/routes/accounts.ts`
+-   `ui-next/src/features/accounts/AccountQrPanel.tsx`
+-   `ui-next/src/features/accounts/AccountQrPanel.test.tsx`
+-   `docs/FRONTEND_AUDIT.md`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+-   `docs/frontend-qa/ui-next-qr-login-fixed-desktop-1440.png`
+-   `docs/frontend-qa/ui-next-qr-login-fixed-tablet-768.png`
+-   `docs/frontend-qa/ui-next-qr-login-fixed-mobile-390.png`
+
+## Validation Status
+
+-   Targeted account tests passed with `npm run test -- AccountQrPanel.test.tsx AccountsPage.test.tsx`.
+-   Real backend SSE route checked with Node `fetch` streaming against
+    `http://localhost:3324/accounts/login/qr`; it emitted `event: qr` with `image` starting
+    `data:image/png;base64,`, image length `22214`, and token length `82`.
+-   Full UI Next tests: `npm run test` from `ui-next/` passed with 36 files and 337 tests.
+-   UI Next build/typecheck: `npm run build` from `ui-next/` passed. Vite reported the existing chunk-size warning.
+-   Repo lint: `bun run lint` passed.
+-   Repo typecheck: `bun run build:esm` passed.
+-   Repo build: `bun run build` passed.
+
+## Browser QA Evidence
+
+-   Route checked: `http://localhost:3324/ui-next`.
+-   Browser QA mocked `EventSource` to emit a raw base64 QR payload, then verified `AccountQrPanel` rendered it as an
+    `<img>` data URL.
+-   Viewports checked:
+    -   Desktop 1440x900.
+    -   Tablet 768x1024.
+    -   Mobile 390x844.
+-   Screenshot evidence:
+    -   `docs/frontend-qa/ui-next-qr-login-fixed-desktop-1440.png`
+    -   `docs/frontend-qa/ui-next-qr-login-fixed-tablet-768.png`
+    -   `docs/frontend-qa/ui-next-qr-login-fixed-mobile-390.png`
+
+## Known Limitations
+
+-   Browser QA did not complete a real Zalo device scan or login confirmation. The verified scope is QR generation,
+    SSE delivery, image rendering, and error handling before scan wait.
+-   Native browser `EventSource` automation was unreliable in Playwright for this local SSE path, so real SSE delivery
+    was verified with `curl` and responsive image rendering was verified with a mocked browser event.
+
+## UI Next Login Proxy Parity
+
+Date: 2026-06-27
+
+## Request Summary
+
+Make `/ui-next` login and proxy workflows usable like the legacy `/ui` console, especially QR relogin with a selectable
+proxy for offline stored accounts.
+
+## Implementation Summary
+
+-   Reused the `AccountQrPanel` proxy selector for both new-account QR login and QR relogin.
+-   Added relogin proxy state in `AccountsPage`, defaulting to the selected account's current/stored proxy.
+-   Operators can now choose no proxy or any saved proxy before starting QR relogin.
+-   QR relogin still uses the existing two-step safety gate and does not open EventSource until explicit confirmation.
+-   Account context and readiness overview refresh after relogin completes.
+
+## Files Changed
+
+-   `ui-next/src/features/accounts/AccountQrPanel.tsx`
+-   `ui-next/src/features/accounts/AccountsPage.tsx`
+-   `ui-next/src/features/accounts/AccountsPage.test.tsx`
+-   `docs/FRONTEND_AUDIT.md`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+-   `docs/frontend-qa/ui-next-login-proxy-parity-desktop-1440.png`
+-   `docs/frontend-qa/ui-next-login-proxy-parity-tablet-768.png`
+-   `docs/frontend-qa/ui-next-login-proxy-parity-mobile-390.png`
+
+## Validation Status
+
+-   Targeted tests: `npm run test -- AccountsPage.test.tsx AccountQrPanel.test.tsx` passed with 2 files and 18 tests.
+-   Full UI Next tests: `npm run test` from `ui-next/` passed with 36 files and 337 tests.
+-   UI Next build/typecheck: `npm run build` from `ui-next/` passed. Vite reported the existing chunk-size warning.
+-   Repo lint: `bun run lint` passed.
+-   Repo typecheck: `bun run build:esm` passed.
+-   Repo build: `bun run build` passed.
+
+## Browser QA Evidence
+
+-   Route checked: `http://localhost:3324/ui-next`.
+-   Active server during QA: port `3324`.
+-   Browser QA opened `Tài khoản`, selected an offline account, selected a saved proxy in `Proxy cho QR relogin`, then
+    clicked `Chuẩn bị QR relogin` and `Bắt đầu QR relogin`.
+-   `EventSource` was mocked in the browser page so no real QR/Zalo login was triggered during QA.
+-   Verified the QR relogin URL included the selected proxy:
+    `/accounts/201717167719575333/login/qr?proxyUrl=http%3A%2F%2Fmobi4%3Atanlong04%40proxy.longnguyenrealtortx.asia%3A8003`.
+-   Console errors and page errors: 0.
+-   Viewport overflow checks:
+    -   Desktop 1440x900: no horizontal overflow.
+    -   Tablet 768x1024: no horizontal overflow.
+    -   Mobile 390x844: no horizontal overflow.
+-   Screenshot evidence:
+    -   `docs/frontend-qa/ui-next-login-proxy-parity-desktop-1440.png`
+    -   `docs/frontend-qa/ui-next-login-proxy-parity-tablet-768.png`
+    -   `docs/frontend-qa/ui-next-login-proxy-parity-mobile-390.png`
+
+## Known Limitations
+
+-   Browser QA intentionally mocked `EventSource`, so it verified UI behavior and generated QR URL without opening a real
+    Zalo QR session. A real scan still requires an operator-owned Zalo device.
+
 ## UI Next Post Copy Saved Content
 
 Date: 2026-06-26
@@ -616,7 +825,6 @@ Queue Workbench.
 -   This slice only surfaces issue hints in the table; it does not add notifications, SLA escalation, or automatic queue
     remediation.
 
-
 ## UI Next Queue Auto-Refresh Cadence
 
 Date: 2026-06-25
@@ -936,7 +1144,6 @@ mounted under `/phase1`.
 
 -   This slice fixes route integration only; it does not redesign the Account profile panel.
 
-
 ## UI Next Queue Auto Refresh
 
 Date: 2026-06-25
@@ -994,7 +1201,6 @@ Phase 1 Queue Workbench.
 ## Known Limitations
 
 -   The interval is fixed at 15 seconds and does not yet expose a user-selectable polling cadence.
-
 
 ## UI Next Saved Event CRM Sync
 
@@ -1057,7 +1263,6 @@ event to ZaloCRM directly from the saved-events list.
 
 -   Sync status is inline and per event, but the list does not refresh a CRM URL returned by an external CRM response.
 -   Bulk sync and filtering remain out of scope.
-
 
 ## UI Next Saved Conversation Events
 
@@ -2866,54 +3071,54 @@ group members.
 
 ## Implementation Summary
 
-- Added a typed API helper for `POST /phase1/group-members/enrich-gender`.
-- Added `Dò thử giới tính` and `Cập nhật giới tính` controls to the scanned-member section in `GroupsWorkbench`.
-- Reused the existing account field and group-member filter so enrichment stays tied to the selected source group.
-- Reloaded the member table after update mode so operators can verify enriched `gender` values.
-- Kept the dry-run/update distinction visible because update mode uses `getUserInfo` through the backend.
+-   Added a typed API helper for `POST /phase1/group-members/enrich-gender`.
+-   Added `Dò thử giới tính` and `Cập nhật giới tính` controls to the scanned-member section in `GroupsWorkbench`.
+-   Reused the existing account field and group-member filter so enrichment stays tied to the selected source group.
+-   Reloaded the member table after update mode so operators can verify enriched `gender` values.
+-   Kept the dry-run/update distinction visible because update mode uses `getUserInfo` through the backend.
 
 ## Files Changed
 
-- `ui-next/src/features/campaigns/CampaignPage.test.tsx`
-- `ui-next/src/features/campaigns/campaignApi.ts`
-- `ui-next/src/features/campaigns/campaignApi.test.ts`
-- `ui-next/src/features/campaigns/campaignTypes.ts`
-- `ui-next/src/features/campaigns/workbenches/GroupsWorkbench.tsx`
-- `docs/FRONTEND_AUDIT.md`
-- `docs/FRONTEND_FINAL_REPORT.md`
-- `docs/frontend-qa/ui-next-group-gender-desktop-1440.png`
-- `docs/frontend-qa/ui-next-group-gender-tablet-768.png`
-- `docs/frontend-qa/ui-next-group-gender-mobile-390.png`
+-   `ui-next/src/features/campaigns/CampaignPage.test.tsx`
+-   `ui-next/src/features/campaigns/campaignApi.ts`
+-   `ui-next/src/features/campaigns/campaignApi.test.ts`
+-   `ui-next/src/features/campaigns/campaignTypes.ts`
+-   `ui-next/src/features/campaigns/workbenches/GroupsWorkbench.tsx`
+-   `docs/FRONTEND_AUDIT.md`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+-   `docs/frontend-qa/ui-next-group-gender-desktop-1440.png`
+-   `docs/frontend-qa/ui-next-group-gender-tablet-768.png`
+-   `docs/frontend-qa/ui-next-group-gender-mobile-390.png`
 
 ## Validation Status
 
-- TDD failed first because `campaignApi.enrichGroupMemberGender` did not exist.
-- TDD failed first because Campaign `Nhóm` had no `Giới hạn giới tính` controls.
-- Focused API and Campaign gender-enrichment regressions passed.
-- Full UI Next tests passed with 29 files and 214 tests.
-- `npm --prefix ui-next run build` passed, including UI Next typecheck.
-- `bun run lint` passed.
-- `bun run build` passed.
+-   TDD failed first because `campaignApi.enrichGroupMemberGender` did not exist.
+-   TDD failed first because Campaign `Nhóm` had no `Giới hạn giới tính` controls.
+-   Focused API and Campaign gender-enrichment regressions passed.
+-   Full UI Next tests passed with 29 files and 214 tests.
+-   `npm --prefix ui-next run build` passed, including UI Next typecheck.
+-   `bun run lint` passed.
+-   `bun run build` passed.
 
 ## Browser QA Evidence
 
-- Route checked: `http://localhost:3324/ui-next`.
-- Playwright MCP route-mocked `group-candidates`, `group-candidates/progress`, `group-members`,
-  and `group-members/enrich-gender`.
-- Browser QA exercised dry-run enrichment, update enrichment, member-table reload, and desktop/tablet/mobile rendering.
-- No real `getUserInfo`, queue run, or Zalo send action occurred during browser QA.
-- Desktop, tablet, and mobile checks rendered without console errors or page-level horizontal overflow.
-- Screenshot evidence:
-  - `docs/frontend-qa/ui-next-group-gender-desktop-1440.png`
-  - `docs/frontend-qa/ui-next-group-gender-tablet-768.png`
-  - `docs/frontend-qa/ui-next-group-gender-mobile-390.png`
+-   Route checked: `http://localhost:3324/ui-next`.
+-   Playwright MCP route-mocked `group-candidates`, `group-candidates/progress`, `group-members`,
+    and `group-members/enrich-gender`.
+-   Browser QA exercised dry-run enrichment, update enrichment, member-table reload, and desktop/tablet/mobile rendering.
+-   No real `getUserInfo`, queue run, or Zalo send action occurred during browser QA.
+-   Desktop, tablet, and mobile checks rendered without console errors or page-level horizontal overflow.
+-   Screenshot evidence:
+    -   `docs/frontend-qa/ui-next-group-gender-desktop-1440.png`
+    -   `docs/frontend-qa/ui-next-group-gender-tablet-768.png`
+    -   `docs/frontend-qa/ui-next-group-gender-mobile-390.png`
 
 ## Known Limitations
 
-- Update mode still requires an active account session with `getUserInfo`; browser QA used route mocks and did not call
-  the real Zalo API.
-- Salutation-aware outreach actions remain separate workflows and are not triggered from the gender controls.
-- Candidate/member tables keep the existing internal horizontal scroll pattern on narrow mobile screens.
+-   Update mode still requires an active account session with `getUserInfo`; browser QA used route mocks and did not call
+    the real Zalo API.
+-   Salutation-aware outreach actions remain separate workflows and are not triggered from the gender controls.
+-   Candidate/member tables keep the existing internal horizontal scroll pattern on narrow mobile screens.
 
 ## UI Next Group Candidate Scoring
 
@@ -2926,53 +3131,53 @@ workbench.
 
 ## Implementation Summary
 
-- Added a typed API helper for `POST /phase1/group-candidates/:groupId/score`.
-- Added scoring controls to `GroupsWorkbench` for group ID/link, activity score, leader score, pain score, duplicate
-  penalty, and recommended action.
-- Updated the visible candidate row after a successful score update.
-- Kept the workflow side-effect safe: scoring does not call Queue run or Zalo execution routes.
+-   Added a typed API helper for `POST /phase1/group-candidates/:groupId/score`.
+-   Added scoring controls to `GroupsWorkbench` for group ID/link, activity score, leader score, pain score, duplicate
+    penalty, and recommended action.
+-   Updated the visible candidate row after a successful score update.
+-   Kept the workflow side-effect safe: scoring does not call Queue run or Zalo execution routes.
 
 ## Files Changed
 
-- `ui-next/src/features/campaigns/CampaignPage.test.tsx`
-- `ui-next/src/features/campaigns/campaignApi.ts`
-- `ui-next/src/features/campaigns/campaignApi.test.ts`
-- `ui-next/src/features/campaigns/campaignTypes.ts`
-- `ui-next/src/features/campaigns/workbenches/GroupsWorkbench.tsx`
-- `docs/FRONTEND_AUDIT.md`
-- `docs/FRONTEND_FINAL_REPORT.md`
-- `docs/frontend-qa/ui-next-group-score-desktop-1440.png`
-- `docs/frontend-qa/ui-next-group-score-tablet-768.png`
-- `docs/frontend-qa/ui-next-group-score-mobile-390.png`
+-   `ui-next/src/features/campaigns/CampaignPage.test.tsx`
+-   `ui-next/src/features/campaigns/campaignApi.ts`
+-   `ui-next/src/features/campaigns/campaignApi.test.ts`
+-   `ui-next/src/features/campaigns/campaignTypes.ts`
+-   `ui-next/src/features/campaigns/workbenches/GroupsWorkbench.tsx`
+-   `docs/FRONTEND_AUDIT.md`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+-   `docs/frontend-qa/ui-next-group-score-desktop-1440.png`
+-   `docs/frontend-qa/ui-next-group-score-tablet-768.png`
+-   `docs/frontend-qa/ui-next-group-score-mobile-390.png`
 
 ## Validation Status
 
-- TDD failed first because `campaignApi.scoreGroupCandidate` did not exist.
-- TDD failed first because Campaign `Nhóm` had no `Nhóm cần chấm điểm` scoring controls.
-- Focused API and Campaign scoring regressions passed.
-- Full UI Next tests passed with 29 files and 212 tests.
-- `npm --prefix ui-next run build` passed, including UI Next typecheck.
-- `bun run lint` passed.
-- `bun run build` passed.
+-   TDD failed first because `campaignApi.scoreGroupCandidate` did not exist.
+-   TDD failed first because Campaign `Nhóm` had no `Nhóm cần chấm điểm` scoring controls.
+-   Focused API and Campaign scoring regressions passed.
+-   Full UI Next tests passed with 29 files and 212 tests.
+-   `npm --prefix ui-next run build` passed, including UI Next typecheck.
+-   `bun run lint` passed.
+-   `bun run build` passed.
 
 ## Browser QA Evidence
 
-- Route checked: `http://localhost:3324/ui-next`.
-- Playwright MCP route-mocked `group-candidates`, `group-candidates/progress`, and
-  `group-candidates/:groupId/score`.
-- Browser QA exercised scoring form fill, POST payload verification, visible candidate score/status/action update, and
-  desktop/tablet/mobile rendering.
-- No queue run or Zalo API execution occurred during browser QA.
-- Desktop, tablet, and mobile checks rendered without console errors or page-level horizontal overflow.
-- Screenshot evidence:
-  - `docs/frontend-qa/ui-next-group-score-desktop-1440.png`
-  - `docs/frontend-qa/ui-next-group-score-tablet-768.png`
-  - `docs/frontend-qa/ui-next-group-score-mobile-390.png`
+-   Route checked: `http://localhost:3324/ui-next`.
+-   Playwright MCP route-mocked `group-candidates`, `group-candidates/progress`, and
+    `group-candidates/:groupId/score`.
+-   Browser QA exercised scoring form fill, POST payload verification, visible candidate score/status/action update, and
+    desktop/tablet/mobile rendering.
+-   No queue run or Zalo API execution occurred during browser QA.
+-   Desktop, tablet, and mobile checks rendered without console errors or page-level horizontal overflow.
+-   Screenshot evidence:
+    -   `docs/frontend-qa/ui-next-group-score-desktop-1440.png`
+    -   `docs/frontend-qa/ui-next-group-score-tablet-768.png`
+    -   `docs/frontend-qa/ui-next-group-score-mobile-390.png`
 
 ## Known Limitations
 
-- Scoring is manual and uses the existing backend formula; this slice does not add automated scoring or scoring history.
-- Candidate/member tables keep the existing internal horizontal scroll pattern on narrow mobile screens.
+-   Scoring is manual and uses the existing backend formula; this slice does not add automated scoring or scoring history.
+-   Candidate/member tables keep the existing internal horizontal scroll pattern on narrow mobile screens.
 
 ## UI Next Group Members Read-only
 
@@ -2985,50 +3190,50 @@ group members.
 
 ## Implementation Summary
 
-- Added a typed API helper for `GET /phase1/group-members` with optional `group_id` filtering.
-- Added a scanned-member section to `GroupsWorkbench` with group filter, member search, load button, and member table.
-- Kept this slice read-only; no gender enrichment, message, friend-request, invite, or run action is triggered.
-- Reused existing Campaign table and form patterns.
+-   Added a typed API helper for `GET /phase1/group-members` with optional `group_id` filtering.
+-   Added a scanned-member section to `GroupsWorkbench` with group filter, member search, load button, and member table.
+-   Kept this slice read-only; no gender enrichment, message, friend-request, invite, or run action is triggered.
+-   Reused existing Campaign table and form patterns.
 
 ## Files Changed
 
-- `ui-next/src/features/campaigns/CampaignPage.test.tsx`
-- `ui-next/src/features/campaigns/campaignApi.ts`
-- `ui-next/src/features/campaigns/campaignApi.test.ts`
-- `ui-next/src/features/campaigns/campaignTypes.ts`
-- `ui-next/src/features/campaigns/workbenches/GroupsWorkbench.tsx`
-- `docs/FRONTEND_AUDIT.md`
-- `docs/FRONTEND_FINAL_REPORT.md`
-- `docs/frontend-qa/ui-next-group-members-desktop-1440.png`
-- `docs/frontend-qa/ui-next-group-members-tablet-768.png`
-- `docs/frontend-qa/ui-next-group-members-mobile-390.png`
+-   `ui-next/src/features/campaigns/CampaignPage.test.tsx`
+-   `ui-next/src/features/campaigns/campaignApi.ts`
+-   `ui-next/src/features/campaigns/campaignApi.test.ts`
+-   `ui-next/src/features/campaigns/campaignTypes.ts`
+-   `ui-next/src/features/campaigns/workbenches/GroupsWorkbench.tsx`
+-   `docs/FRONTEND_AUDIT.md`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+-   `docs/frontend-qa/ui-next-group-members-desktop-1440.png`
+-   `docs/frontend-qa/ui-next-group-members-tablet-768.png`
+-   `docs/frontend-qa/ui-next-group-members-mobile-390.png`
 
 ## Validation Status
 
-- TDD failed first because `campaignApi.groupMembers` did not exist.
-- TDD failed first because Campaign `Nhóm` had no `Nhóm đã quét` member-list controls.
-- Focused API and Campaign member-list regressions passed.
-- Full UI Next tests passed with 29 files and 210 tests.
-- `npm --prefix ui-next run build` passed, including UI Next typecheck.
-- `bun run lint` passed.
-- `bun run build` passed.
+-   TDD failed first because `campaignApi.groupMembers` did not exist.
+-   TDD failed first because Campaign `Nhóm` had no `Nhóm đã quét` member-list controls.
+-   Focused API and Campaign member-list regressions passed.
+-   Full UI Next tests passed with 29 files and 210 tests.
+-   `npm --prefix ui-next run build` passed, including UI Next typecheck.
+-   `bun run lint` passed.
+-   `bun run build` passed.
 
 ## Browser QA Evidence
 
-- Route checked: `http://localhost:3324/ui-next`.
-- Playwright MCP route-mocked `group-candidates`, `group-candidates/progress`, and `group-members`.
-- Browser QA exercised member load for `group_abc`, client-side search filtering, and read-only table rendering.
-- No real group scan, gender enrichment, queue run, or Zalo API execution occurred during browser QA.
-- Desktop, tablet, and mobile checks rendered without console errors or page-level horizontal overflow.
-- Screenshot evidence:
-  - `docs/frontend-qa/ui-next-group-members-desktop-1440.png`
-  - `docs/frontend-qa/ui-next-group-members-tablet-768.png`
-  - `docs/frontend-qa/ui-next-group-members-mobile-390.png`
+-   Route checked: `http://localhost:3324/ui-next`.
+-   Playwright MCP route-mocked `group-candidates`, `group-candidates/progress`, and `group-members`.
+-   Browser QA exercised member load for `group_abc`, client-side search filtering, and read-only table rendering.
+-   No real group scan, gender enrichment, queue run, or Zalo API execution occurred during browser QA.
+-   Desktop, tablet, and mobile checks rendered without console errors or page-level horizontal overflow.
+-   Screenshot evidence:
+    -   `docs/frontend-qa/ui-next-group-members-desktop-1440.png`
+    -   `docs/frontend-qa/ui-next-group-members-tablet-768.png`
+    -   `docs/frontend-qa/ui-next-group-members-mobile-390.png`
 
 ## Known Limitations
 
-- Gender enrichment and member-to-message/friend/group-invite shortcuts remain legacy workflows to integrate later.
-- Member tables keep the existing internal horizontal scroll pattern on narrow mobile screens.
+-   Gender enrichment and member-to-message/friend/group-invite shortcuts remain legacy workflows to integrate later.
+-   Member tables keep the existing internal horizontal scroll pattern on narrow mobile screens.
 
 ## UI Next Group Member Scan Queue
 
@@ -3041,62 +3246,62 @@ the `Nhóm` workbench.
 
 ## Implementation Summary
 
-- Added a typed API helper for `POST /phase1/group-candidates/:groupId/scan-members`.
-- Extended `GroupsWorkbench` with scan group ID/link, max member count, and join-before-scan controls.
-- Forced `run:false` so the workbench only creates a queued `scan_group_member` action; real scan/join execution stays
-  in Queue.
-- Added Queue handoff filtered to the returned campaign, `scan_group_member`, and returned status.
-- Kept the controls inside the existing Campaign form/grid and `inline-checkbox` patterns.
+-   Added a typed API helper for `POST /phase1/group-candidates/:groupId/scan-members`.
+-   Extended `GroupsWorkbench` with scan group ID/link, max member count, and join-before-scan controls.
+-   Forced `run:false` so the workbench only creates a queued `scan_group_member` action; real scan/join execution stays
+    in Queue.
+-   Added Queue handoff filtered to the returned campaign, `scan_group_member`, and returned status.
+-   Kept the controls inside the existing Campaign form/grid and `inline-checkbox` patterns.
 
 ## Files Changed
 
-- `ui-next/src/features/campaigns/CampaignPage.test.tsx`
-- `ui-next/src/features/campaigns/campaignApi.ts`
-- `ui-next/src/features/campaigns/campaignApi.test.ts`
-- `ui-next/src/features/campaigns/campaignTypes.ts`
-- `ui-next/src/features/campaigns/workbenches/GroupsWorkbench.tsx`
-- `docs/FRONTEND_AUDIT.md`
-- `docs/FRONTEND_FINAL_REPORT.md`
-- `docs/frontend-qa/ui-next-group-scan-form-desktop-1440.png`
-- `docs/frontend-qa/ui-next-group-scan-form-tablet-768.png`
-- `docs/frontend-qa/ui-next-group-scan-form-mobile-390.png`
-- `docs/frontend-qa/ui-next-group-scan-desktop-1440.png`
-- `docs/frontend-qa/ui-next-group-scan-tablet-768.png`
-- `docs/frontend-qa/ui-next-group-scan-mobile-390.png`
+-   `ui-next/src/features/campaigns/CampaignPage.test.tsx`
+-   `ui-next/src/features/campaigns/campaignApi.ts`
+-   `ui-next/src/features/campaigns/campaignApi.test.ts`
+-   `ui-next/src/features/campaigns/campaignTypes.ts`
+-   `ui-next/src/features/campaigns/workbenches/GroupsWorkbench.tsx`
+-   `docs/FRONTEND_AUDIT.md`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+-   `docs/frontend-qa/ui-next-group-scan-form-desktop-1440.png`
+-   `docs/frontend-qa/ui-next-group-scan-form-tablet-768.png`
+-   `docs/frontend-qa/ui-next-group-scan-form-mobile-390.png`
+-   `docs/frontend-qa/ui-next-group-scan-desktop-1440.png`
+-   `docs/frontend-qa/ui-next-group-scan-tablet-768.png`
+-   `docs/frontend-qa/ui-next-group-scan-mobile-390.png`
 
 ## Validation Status
 
-- TDD failed first because `campaignApi.scanGroupMembers` did not exist.
-- TDD failed first because Campaign `Nhóm` had no `Nhóm cần quét` scan controls.
-- Focused API and Campaign scan-queue regressions passed.
-- Full UI Next tests passed with 29 files and 208 tests.
-- `npm --prefix ui-next run build` passed, including UI Next typecheck.
-- `bun run lint` passed.
-- `bun run build` passed.
-- `GET http://localhost:3324/ui-next` returned 200 on the already-running main server.
+-   TDD failed first because `campaignApi.scanGroupMembers` did not exist.
+-   TDD failed first because Campaign `Nhóm` had no `Nhóm cần quét` scan controls.
+-   Focused API and Campaign scan-queue regressions passed.
+-   Full UI Next tests passed with 29 files and 208 tests.
+-   `npm --prefix ui-next run build` passed, including UI Next typecheck.
+-   `bun run lint` passed.
+-   `bun run build` passed.
+-   `GET http://localhost:3324/ui-next` returned 200 on the already-running main server.
 
 ## Browser QA Evidence
 
-- Route checked: `http://localhost:3324/ui-next`.
-- Playwright MCP route-mocked `group-candidates`, `group-candidates/progress`,
-  `group-candidates/:groupId/scan-members`, and `action-queue`.
-- Browser QA exercised scan form fill, `scan_group_member` queue creation with `run:false`, Queue handoff, and filtering
-  to `campaign_id=groups_june`, `type=scan_group_member`, `status=queued`.
-- No real group scan, group join, queue run, or Zalo API execution occurred during browser QA.
-- Desktop, tablet, and mobile checks rendered without console errors or page-level horizontal overflow.
-- Screenshot evidence:
-  - `docs/frontend-qa/ui-next-group-scan-form-desktop-1440.png`
-  - `docs/frontend-qa/ui-next-group-scan-form-tablet-768.png`
-  - `docs/frontend-qa/ui-next-group-scan-form-mobile-390.png`
-  - `docs/frontend-qa/ui-next-group-scan-desktop-1440.png`
-  - `docs/frontend-qa/ui-next-group-scan-tablet-768.png`
-  - `docs/frontend-qa/ui-next-group-scan-mobile-390.png`
+-   Route checked: `http://localhost:3324/ui-next`.
+-   Playwright MCP route-mocked `group-candidates`, `group-candidates/progress`,
+    `group-candidates/:groupId/scan-members`, and `action-queue`.
+-   Browser QA exercised scan form fill, `scan_group_member` queue creation with `run:false`, Queue handoff, and filtering
+    to `campaign_id=groups_june`, `type=scan_group_member`, `status=queued`.
+-   No real group scan, group join, queue run, or Zalo API execution occurred during browser QA.
+-   Desktop, tablet, and mobile checks rendered without console errors or page-level horizontal overflow.
+-   Screenshot evidence:
+    -   `docs/frontend-qa/ui-next-group-scan-form-desktop-1440.png`
+    -   `docs/frontend-qa/ui-next-group-scan-form-tablet-768.png`
+    -   `docs/frontend-qa/ui-next-group-scan-form-mobile-390.png`
+    -   `docs/frontend-qa/ui-next-group-scan-desktop-1440.png`
+    -   `docs/frontend-qa/ui-next-group-scan-tablet-768.png`
+    -   `docs/frontend-qa/ui-next-group-scan-mobile-390.png`
 
 ## Known Limitations
 
-- This slice queues member scans for review only; it intentionally does not run real scans or join groups.
-- Member table browsing and gender enrichment remain legacy workflows to integrate in a later slice.
-- Candidate and Queue tables keep the existing internal horizontal scroll pattern on narrow mobile screens.
+-   This slice queues member scans for review only; it intentionally does not run real scans or join groups.
+-   Member table browsing and gender enrichment remain legacy workflows to integrate in a later slice.
+-   Candidate and Queue tables keep the existing internal horizontal scroll pattern on narrow mobile screens.
 
 ## UI Next Groups Import/Inspect
 
@@ -3109,61 +3314,61 @@ Continue integrating legacy Campaign operations into `/ui-next` by adding the ol
 
 ## Implementation Summary
 
-- Added a new Campaign goal: `Nhóm`.
-- Added typed API helpers for group candidates, group scan progress, group link import, and group inspect queue.
-- Added `GroupsWorkbench` for group links, account ID, campaign ID, source ID, keywords, pain signals, inspection
-  limit, import, and queue inspection.
-- Forced `run: false` from the UI so the workbench queues `inspect_group` actions but cannot run real group inspection.
-- Added a Queue handoff button filtered to the returned campaign, `inspect_group`, and returned status.
+-   Added a new Campaign goal: `Nhóm`.
+-   Added typed API helpers for group candidates, group scan progress, group link import, and group inspect queue.
+-   Added `GroupsWorkbench` for group links, account ID, campaign ID, source ID, keywords, pain signals, inspection
+    limit, import, and queue inspection.
+-   Forced `run: false` from the UI so the workbench queues `inspect_group` actions but cannot run real group inspection.
+-   Added a Queue handoff button filtered to the returned campaign, `inspect_group`, and returned status.
 
 ## Files Changed
 
-- `ui-next/src/features/campaigns/CampaignPage.tsx`
-- `ui-next/src/features/campaigns/CampaignPage.test.tsx`
-- `ui-next/src/features/campaigns/GoalCards.tsx`
-- `ui-next/src/features/campaigns/campaignApi.ts`
-- `ui-next/src/features/campaigns/campaignApi.test.ts`
-- `ui-next/src/features/campaigns/campaignTypes.ts`
-- `ui-next/src/features/campaigns/workbenches/GroupsWorkbench.tsx`
-- `docs/FRONTEND_AUDIT.md`
-- `docs/FRONTEND_FINAL_REPORT.md`
-- `docs/frontend-qa/ui-next-groups-desktop-1440.png`
-- `docs/frontend-qa/ui-next-groups-tablet-768.png`
-- `docs/frontend-qa/ui-next-groups-mobile-390.png`
+-   `ui-next/src/features/campaigns/CampaignPage.tsx`
+-   `ui-next/src/features/campaigns/CampaignPage.test.tsx`
+-   `ui-next/src/features/campaigns/GoalCards.tsx`
+-   `ui-next/src/features/campaigns/campaignApi.ts`
+-   `ui-next/src/features/campaigns/campaignApi.test.ts`
+-   `ui-next/src/features/campaigns/campaignTypes.ts`
+-   `ui-next/src/features/campaigns/workbenches/GroupsWorkbench.tsx`
+-   `docs/FRONTEND_AUDIT.md`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+-   `docs/frontend-qa/ui-next-groups-desktop-1440.png`
+-   `docs/frontend-qa/ui-next-groups-tablet-768.png`
+-   `docs/frontend-qa/ui-next-groups-mobile-390.png`
 
 ## Validation Status
 
-- TDD failed first because `campaignApi.importGroupCandidates` and `campaignApi.inspectGroupCandidates` did not exist.
-- TDD failed first because Campaign had no `Nhóm` goal/workbench.
-- Focused group candidate API regressions passed.
-- Focused Campaign group import/inspect workflow regression passed.
-- Full UI Next tests passed with 29 files and 206 tests.
-- `npm --prefix ui-next run build` passed, including UI Next typecheck.
-- `bun run lint` passed.
-- `bun run build` passed.
-- `GET http://localhost:3324/ui-next` returned 200.
+-   TDD failed first because `campaignApi.importGroupCandidates` and `campaignApi.inspectGroupCandidates` did not exist.
+-   TDD failed first because Campaign had no `Nhóm` goal/workbench.
+-   Focused group candidate API regressions passed.
+-   Focused Campaign group import/inspect workflow regression passed.
+-   Full UI Next tests passed with 29 files and 206 tests.
+-   `npm --prefix ui-next run build` passed, including UI Next typecheck.
+-   `bun run lint` passed.
+-   `bun run build` passed.
+-   `GET http://localhost:3324/ui-next` returned 200.
 
 ## Browser QA Evidence
 
-- Route checked: `http://localhost:3324/ui-next?qa=groups-2026-06-24&v=groups-import-inspect`.
-- Playwright MCP route-mocked `group-candidates`, `group-candidates/progress`, `group-candidates/import`,
-  `group-candidates/inspect`, and `action-queue`.
-- Browser QA exercised `Nhóm` form fill, link import, `inspect_group` queue creation with `run:false`, Queue handoff,
-  and filtering to `campaign_id=groups_june`, `type=inspect_group`, `status=queued`.
-- No real group candidate was written and no real Zalo inspect action was run during browser QA.
-- Desktop, tablet, and mobile screenshots rendered without console errors or horizontal page overflow.
-- Screenshot evidence:
-  - `docs/frontend-qa/ui-next-groups-desktop-1440.png`
-  - `docs/frontend-qa/ui-next-groups-tablet-768.png`
-  - `docs/frontend-qa/ui-next-groups-mobile-390.png`
+-   Route checked: `http://localhost:3324/ui-next?qa=groups-2026-06-24&v=groups-import-inspect`.
+-   Playwright MCP route-mocked `group-candidates`, `group-candidates/progress`, `group-candidates/import`,
+    `group-candidates/inspect`, and `action-queue`.
+-   Browser QA exercised `Nhóm` form fill, link import, `inspect_group` queue creation with `run:false`, Queue handoff,
+    and filtering to `campaign_id=groups_june`, `type=inspect_group`, `status=queued`.
+-   No real group candidate was written and no real Zalo inspect action was run during browser QA.
+-   Desktop, tablet, and mobile screenshots rendered without console errors or horizontal page overflow.
+-   Screenshot evidence:
+    -   `docs/frontend-qa/ui-next-groups-desktop-1440.png`
+    -   `docs/frontend-qa/ui-next-groups-tablet-768.png`
+    -   `docs/frontend-qa/ui-next-groups-mobile-390.png`
 
 ## Known Limitations
 
-- This slice intentionally covers safe group intake and inspection queueing only. Member scan/conversion, joining before
-  scan, gender enrichment, and manual group scoring remain legacy workflows to integrate separately with stricter
-  side-effect controls.
-- The candidate list uses the existing Campaign table wrapper pattern on mobile, so non-primary columns are available
-  through horizontal table scroll rather than stacked cards.
+-   This slice intentionally covers safe group intake and inspection queueing only. Member scan/conversion, joining before
+    scan, gender enrichment, and manual group scoring remain legacy workflows to integrate separately with stricter
+    side-effect controls.
+-   The candidate list uses the existing Campaign table wrapper pattern on mobile, so non-primary columns are available
+    through horizontal table scroll rather than stacked cards.
 
 ## UI Next Friend Request Queue
 
@@ -3176,62 +3381,62 @@ safe preview-and-queue screen.
 
 ## Implementation Summary
 
-- Added a new Campaign goal: `Kết bạn`.
-- Added typed API helpers for `GET /phase1/friend-requests/stats` and `POST /phase1/friend-requests/batch`.
-- Added `FriendRequestWorkbench` for account ID, scanned group ID, manual UIDs, limit, delay, jitter, campaign ID,
-  optional friend-request message, dry-run preview, and queue creation.
-- Forced `run: false` from the UI so the workbench can create approved `send_friend_request` queue actions but cannot
-  execute real sends.
-- Added a queue handoff button that opens `Hàng đợi/Kiểm lỗi` filtered to the returned campaign,
-  `send_friend_request`, and returned status.
-- Replaced the mobile stats table with compact account cards to avoid clipped table headers on 390px screens.
+-   Added a new Campaign goal: `Kết bạn`.
+-   Added typed API helpers for `GET /phase1/friend-requests/stats` and `POST /phase1/friend-requests/batch`.
+-   Added `FriendRequestWorkbench` for account ID, scanned group ID, manual UIDs, limit, delay, jitter, campaign ID,
+    optional friend-request message, dry-run preview, and queue creation.
+-   Forced `run: false` from the UI so the workbench can create approved `send_friend_request` queue actions but cannot
+    execute real sends.
+-   Added a queue handoff button that opens `Hàng đợi/Kiểm lỗi` filtered to the returned campaign,
+    `send_friend_request`, and returned status.
+-   Replaced the mobile stats table with compact account cards to avoid clipped table headers on 390px screens.
 
 ## Files Changed
 
-- `ui-next/src/features/campaigns/CampaignPage.tsx`
-- `ui-next/src/features/campaigns/CampaignPage.test.tsx`
-- `ui-next/src/features/campaigns/GoalCards.tsx`
-- `ui-next/src/features/campaigns/campaignApi.ts`
-- `ui-next/src/features/campaigns/campaignApi.test.ts`
-- `ui-next/src/features/campaigns/campaignTypes.ts`
-- `ui-next/src/features/campaigns/workbenches/FriendRequestWorkbench.tsx`
-- `ui-next/src/styles.css`
-- `docs/FRONTEND_AUDIT.md`
-- `docs/FRONTEND_FINAL_REPORT.md`
-- `docs/frontend-qa/ui-next-friend-requests-desktop-1440.png`
-- `docs/frontend-qa/ui-next-friend-requests-tablet-768.png`
-- `docs/frontend-qa/ui-next-friend-requests-mobile-390.png`
+-   `ui-next/src/features/campaigns/CampaignPage.tsx`
+-   `ui-next/src/features/campaigns/CampaignPage.test.tsx`
+-   `ui-next/src/features/campaigns/GoalCards.tsx`
+-   `ui-next/src/features/campaigns/campaignApi.ts`
+-   `ui-next/src/features/campaigns/campaignApi.test.ts`
+-   `ui-next/src/features/campaigns/campaignTypes.ts`
+-   `ui-next/src/features/campaigns/workbenches/FriendRequestWorkbench.tsx`
+-   `ui-next/src/styles.css`
+-   `docs/FRONTEND_AUDIT.md`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+-   `docs/frontend-qa/ui-next-friend-requests-desktop-1440.png`
+-   `docs/frontend-qa/ui-next-friend-requests-tablet-768.png`
+-   `docs/frontend-qa/ui-next-friend-requests-mobile-390.png`
 
 ## Validation Status
 
-- TDD failed first because `campaignApi.friendRequestBatch` did not exist.
-- TDD failed first because Campaign had no `Kết bạn` goal/workbench.
-- Focused friend-request API regression passed.
-- Focused Campaign friend-request workflow regression passed.
-- Full UI Next tests passed with 29 files and 203 tests.
-- `npm --prefix ui-next run build` passed, including UI Next typecheck.
-- `bun run lint` passed.
-- `bun run build` passed.
-- `GET http://localhost:3324/ui-next` returned 200.
+-   TDD failed first because `campaignApi.friendRequestBatch` did not exist.
+-   TDD failed first because Campaign had no `Kết bạn` goal/workbench.
+-   Focused friend-request API regression passed.
+-   Focused Campaign friend-request workflow regression passed.
+-   Full UI Next tests passed with 29 files and 203 tests.
+-   `npm --prefix ui-next run build` passed, including UI Next typecheck.
+-   `bun run lint` passed.
+-   `bun run build` passed.
+-   `GET http://localhost:3324/ui-next` returned 200.
 
 ## Browser QA Evidence
 
-- Route checked: `http://localhost:3324/ui-next?qa=friend-requests-2026-06-24&v=friend-action-grid`.
-- Playwright MCP route-mocked `friend-requests/stats`, `friend-requests/batch`, and `action-queue`.
-- Browser QA exercised `Kết bạn` form fill, dry-run preview, queue creation with `run:false`, Queue handoff, and queue
-  filtering to `campaign_id=friend_june`, `type=send_friend_request`, `status=approved`.
-- No real friend request was queued or sent during browser QA.
-- Desktop, tablet, and mobile screenshots rendered without console errors or horizontal page overflow.
-- Screenshot evidence:
-  - `docs/frontend-qa/ui-next-friend-requests-desktop-1440.png`
-  - `docs/frontend-qa/ui-next-friend-requests-tablet-768.png`
-  - `docs/frontend-qa/ui-next-friend-requests-mobile-390.png`
+-   Route checked: `http://localhost:3324/ui-next?qa=friend-requests-2026-06-24&v=friend-action-grid`.
+-   Playwright MCP route-mocked `friend-requests/stats`, `friend-requests/batch`, and `action-queue`.
+-   Browser QA exercised `Kết bạn` form fill, dry-run preview, queue creation with `run:false`, Queue handoff, and queue
+    filtering to `campaign_id=friend_june`, `type=send_friend_request`, `status=approved`.
+-   No real friend request was queued or sent during browser QA.
+-   Desktop, tablet, and mobile screenshots rendered without console errors or horizontal page overflow.
+-   Screenshot evidence:
+    -   `docs/frontend-qa/ui-next-friend-requests-desktop-1440.png`
+    -   `docs/frontend-qa/ui-next-friend-requests-tablet-768.png`
+    -   `docs/frontend-qa/ui-next-friend-requests-mobile-390.png`
 
 ## Known Limitations
 
-- Browser QA used mocked route responses for safety. It validates UI behavior and request shape, while real backend
-  credential/session behavior remains covered by the existing server routes and should only be exercised on an approved
-  campaign run.
+-   Browser QA used mocked route responses for safety. It validates UI behavior and request shape, while real backend
+    credential/session behavior remains covered by the existing server routes and should only be exercised on an approved
+    campaign run.
 
 ## UI Next Group Invite Queue
 
@@ -3244,63 +3449,63 @@ as a safe preview-and-queue screen.
 
 ## Implementation Summary
 
-- Added a new Campaign goal: `Mời nhóm`.
-- Added typed API helpers for `GET /phase1/group-invites/stats?limit=100` and
-  `POST /phase1/group-invites/batch`.
-- Added `GroupInviteWorkbench` for account ID, target group ID, optional scanned source group, manual UIDs, limit,
-  delay, jitter, campaign ID, dry-run preview, and queue creation.
-- Forced `run: false` from the UI so the workbench creates approved `invite_group` queue actions but does not execute
-  real invites.
-- Added a queue handoff button that opens `Hàng đợi/Kiểm lỗi` filtered to the returned campaign, `invite_group`, and
-  returned status.
+-   Added a new Campaign goal: `Mời nhóm`.
+-   Added typed API helpers for `GET /phase1/group-invites/stats?limit=100` and
+    `POST /phase1/group-invites/batch`.
+-   Added `GroupInviteWorkbench` for account ID, target group ID, optional scanned source group, manual UIDs, limit,
+    delay, jitter, campaign ID, dry-run preview, and queue creation.
+-   Forced `run: false` from the UI so the workbench creates approved `invite_group` queue actions but does not execute
+    real invites.
+-   Added a queue handoff button that opens `Hàng đợi/Kiểm lỗi` filtered to the returned campaign, `invite_group`, and
+    returned status.
 
 ## Files Changed
 
-- `ui-next/src/features/campaigns/CampaignPage.tsx`
-- `ui-next/src/features/campaigns/CampaignPage.test.tsx`
-- `ui-next/src/features/campaigns/GoalCards.tsx`
-- `ui-next/src/features/campaigns/campaignApi.ts`
-- `ui-next/src/features/campaigns/campaignApi.test.ts`
-- `ui-next/src/features/campaigns/campaignTypes.ts`
-- `ui-next/src/features/campaigns/workbenches/GroupInviteWorkbench.tsx`
-- `docs/FRONTEND_AUDIT.md`
-- `docs/FRONTEND_FINAL_REPORT.md`
-- `docs/frontend-qa/ui-next-group-invites-desktop-1440.png`
-- `docs/frontend-qa/ui-next-group-invites-tablet-768.png`
-- `docs/frontend-qa/ui-next-group-invites-mobile-390.png`
+-   `ui-next/src/features/campaigns/CampaignPage.tsx`
+-   `ui-next/src/features/campaigns/CampaignPage.test.tsx`
+-   `ui-next/src/features/campaigns/GoalCards.tsx`
+-   `ui-next/src/features/campaigns/campaignApi.ts`
+-   `ui-next/src/features/campaigns/campaignApi.test.ts`
+-   `ui-next/src/features/campaigns/campaignTypes.ts`
+-   `ui-next/src/features/campaigns/workbenches/GroupInviteWorkbench.tsx`
+-   `docs/FRONTEND_AUDIT.md`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+-   `docs/frontend-qa/ui-next-group-invites-desktop-1440.png`
+-   `docs/frontend-qa/ui-next-group-invites-tablet-768.png`
+-   `docs/frontend-qa/ui-next-group-invites-mobile-390.png`
 
 ## Validation Status
 
-- TDD failed first because `campaignApi.groupInviteBatch` did not exist.
-- TDD failed first because Campaign had no `Mời nhóm` goal/workbench.
-- Focused group invite API regression passed.
-- Focused Campaign group invite workflow regression passed.
-- Campaign feature tests passed with 9 files and 68 tests.
-- Full UI Next tests passed with 29 files and 201 tests.
-- `npm --prefix ui-next run build` passed, including UI Next typecheck.
-- `bun run lint` passed.
-- `bun run build` passed.
-- `GET http://localhost:3324/ui-next` returned 200.
+-   TDD failed first because `campaignApi.groupInviteBatch` did not exist.
+-   TDD failed first because Campaign had no `Mời nhóm` goal/workbench.
+-   Focused group invite API regression passed.
+-   Focused Campaign group invite workflow regression passed.
+-   Campaign feature tests passed with 9 files and 68 tests.
+-   Full UI Next tests passed with 29 files and 201 tests.
+-   `npm --prefix ui-next run build` passed, including UI Next typecheck.
+-   `bun run lint` passed.
+-   `bun run build` passed.
+-   `GET http://localhost:3324/ui-next` returned 200.
 
 ## Browser QA Evidence
 
-- Route checked: `http://localhost:3324/ui-next?qa=group-invites-2026-06-24`.
-- Browser MCP opened `/ui-next`, selected `Mời nhóm`, and captured desktop, tablet, and mobile screenshots.
-- The goal card, form labels, primary buttons, stats badges, and recent `invite_group` table rendered on 1440x900,
-  768x1024, and 390x844.
-- No real group invite was sent during browser QA. Route side-effect safety is covered by automated tests that fail if
-  the workflow calls `run-next` or sends `run: true`.
-- Screenshot evidence:
-  - `docs/frontend-qa/ui-next-group-invites-desktop-1440.png`
-  - `docs/frontend-qa/ui-next-group-invites-tablet-768.png`
-  - `docs/frontend-qa/ui-next-group-invites-mobile-390.png`
+-   Route checked: `http://localhost:3324/ui-next?qa=group-invites-2026-06-24`.
+-   Browser MCP opened `/ui-next`, selected `Mời nhóm`, and captured desktop, tablet, and mobile screenshots.
+-   The goal card, form labels, primary buttons, stats badges, and recent `invite_group` table rendered on 1440x900,
+    768x1024, and 390x844.
+-   No real group invite was sent during browser QA. Route side-effect safety is covered by automated tests that fail if
+    the workflow calls `run-next` or sends `run: true`.
+-   Screenshot evidence:
+    -   `docs/frontend-qa/ui-next-group-invites-desktop-1440.png`
+    -   `docs/frontend-qa/ui-next-group-invites-tablet-768.png`
+    -   `docs/frontend-qa/ui-next-group-invites-mobile-390.png`
 
 ## Known Limitations
 
-- Browser MCP in this session did not expose route interception or console inspection, so side-effect and console checks
-  are covered by automated tests and build/lint rather than a live intercepted browser run.
-- The recent invite table can be wider than the mobile viewport and relies on the existing table wrapper scrolling
-  pattern used by the rest of Campaign.
+-   Browser MCP in this session did not expose route interception or console inspection, so side-effect and console checks
+    are covered by automated tests and build/lint rather than a live intercepted browser run.
+-   The recent invite table can be wider than the mobile viewport and relies on the existing table wrapper scrolling
+    pattern used by the rest of Campaign.
 
 ## UI Next Source Group Bulk Import
 
@@ -3313,59 +3518,59 @@ group batches without switching back to the old console.
 
 ## Implementation Summary
 
-- Added a typed `campaignApi.importSourceGroups()` wrapper for `POST /phase1/invite-source-groups/import`.
-- Added an `Import nhóm nguồn` CSV/TSV/JSON paste block to `Chiến dịch -> Nguồn nhóm`.
-- Normalized pasted `source_group_link` values into backend `source_link` values before import.
-- Updated the one-by-one source group form to send `source_link`, while still rendering either `source_link` or legacy
-  `source_group_link` in the table.
-- Kept the workflow review-only: the import UI updates source metadata and does not generate candidates, create queue
-  actions, approve, run, send messages, or post content.
+-   Added a typed `campaignApi.importSourceGroups()` wrapper for `POST /phase1/invite-source-groups/import`.
+-   Added an `Import nhóm nguồn` CSV/TSV/JSON paste block to `Chiến dịch -> Nguồn nhóm`.
+-   Normalized pasted `source_group_link` values into backend `source_link` values before import.
+-   Updated the one-by-one source group form to send `source_link`, while still rendering either `source_link` or legacy
+    `source_group_link` in the table.
+-   Kept the workflow review-only: the import UI updates source metadata and does not generate candidates, create queue
+    actions, approve, run, send messages, or post content.
 
 ## Files Changed
 
-- `ui-next/src/features/campaigns/campaignApi.ts`
-- `ui-next/src/features/campaigns/campaignTypes.ts`
-- `ui-next/src/features/campaigns/campaignApi.test.ts`
-- `ui-next/src/features/campaigns/workbenches/SourceGroupsWorkbench.tsx`
-- `ui-next/src/features/campaigns/workbenches/SourceGroupsWorkbench.test.tsx`
-- `docs/FRONTEND_AUDIT.md`
-- `docs/FRONTEND_FINAL_REPORT.md`
-- `docs/frontend-qa/ui-next-source-group-bulk-import-desktop-1440.png`
-- `docs/frontend-qa/ui-next-source-group-bulk-import-tablet-768.png`
-- `docs/frontend-qa/ui-next-source-group-bulk-import-mobile-390.png`
+-   `ui-next/src/features/campaigns/campaignApi.ts`
+-   `ui-next/src/features/campaigns/campaignTypes.ts`
+-   `ui-next/src/features/campaigns/campaignApi.test.ts`
+-   `ui-next/src/features/campaigns/workbenches/SourceGroupsWorkbench.tsx`
+-   `ui-next/src/features/campaigns/workbenches/SourceGroupsWorkbench.test.tsx`
+-   `docs/FRONTEND_AUDIT.md`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+-   `docs/frontend-qa/ui-next-source-group-bulk-import-desktop-1440.png`
+-   `docs/frontend-qa/ui-next-source-group-bulk-import-tablet-768.png`
+-   `docs/frontend-qa/ui-next-source-group-bulk-import-mobile-390.png`
 
 ## Validation Status
 
-- TDD failed first because `campaignApi.importSourceGroups` did not exist.
-- TDD failed first for the workbench because the `Dữ liệu nhóm nguồn CSV/TSV/JSON` import control did not exist.
-- TDD failed first for the manual source form because it posted `source_group_link` instead of backend `source_link`.
-- Focused source group workbench tests passed with 1 file and 5 tests.
-- Campaign feature tests passed with 9 files and 66 tests.
-- Full UI Next tests passed with 29 files and 199 tests.
-- `npm --prefix ui-next run build` passed, including UI Next typecheck.
-- `bun run lint` passed.
-- `bun run build` passed.
-- `GET http://localhost:3324/ui-next` returned 200, and the live route loaded in browser MCP.
+-   TDD failed first because `campaignApi.importSourceGroups` did not exist.
+-   TDD failed first for the workbench because the `Dữ liệu nhóm nguồn CSV/TSV/JSON` import control did not exist.
+-   TDD failed first for the manual source form because it posted `source_group_link` instead of backend `source_link`.
+-   Focused source group workbench tests passed with 1 file and 5 tests.
+-   Campaign feature tests passed with 9 files and 66 tests.
+-   Full UI Next tests passed with 29 files and 199 tests.
+-   `npm --prefix ui-next run build` passed, including UI Next typecheck.
+-   `bun run lint` passed.
+-   `bun run build` passed.
+-   `GET http://localhost:3324/ui-next` returned 200, and the live route loaded in browser MCP.
 
 ## Browser QA Evidence
 
-- Route checked: `http://localhost:3324/ui-next`.
-- Visual evidence covers the Source Groups import block after a mocked import at 1440x900, 768x1024, and 390x844.
-- Screenshot review confirmed the import textarea, button, success status, review counters, and source table render on
-  desktop, tablet, and mobile without visible horizontal overflow.
-- Side-effect safety is covered by route-mocked workbench tests that fail if source import calls invite candidate,
-  action queue, or run-next routes.
-- Screenshot evidence:
-  - `docs/frontend-qa/ui-next-source-group-bulk-import-desktop-1440.png`
-  - `docs/frontend-qa/ui-next-source-group-bulk-import-tablet-768.png`
-  - `docs/frontend-qa/ui-next-source-group-bulk-import-mobile-390.png`
+-   Route checked: `http://localhost:3324/ui-next`.
+-   Visual evidence covers the Source Groups import block after a mocked import at 1440x900, 768x1024, and 390x844.
+-   Screenshot review confirmed the import textarea, button, success status, review counters, and source table render on
+    desktop, tablet, and mobile without visible horizontal overflow.
+-   Side-effect safety is covered by route-mocked workbench tests that fail if source import calls invite candidate,
+    action queue, or run-next routes.
+-   Screenshot evidence:
+    -   `docs/frontend-qa/ui-next-source-group-bulk-import-desktop-1440.png`
+    -   `docs/frontend-qa/ui-next-source-group-bulk-import-tablet-768.png`
+    -   `docs/frontend-qa/ui-next-source-group-bulk-import-mobile-390.png`
 
 ## Known Limitations
 
-- Browser MCP in this session exposed navigation/snapshot/screenshot only, so console and network side-effect assertions
-  are recorded through automated tests rather than a live browser route interceptor.
-- The import UI intentionally stores/reviews source groups only. Candidate generation and queue execution remain in the
-  existing explicit campaign workflows.
+-   Browser MCP in this session exposed navigation/snapshot/screenshot only, so console and network side-effect assertions
+    are recorded through automated tests rather than a live browser route interceptor.
+-   The import UI intentionally stores/reviews source groups only. Candidate generation and queue execution remain in the
+    existing explicit campaign workflows.
 
 ## UI Next Proxy Shortcut
 
@@ -3378,51 +3583,51 @@ the actual proxy workflow in Account Operations.
 
 ## Implementation Summary
 
-- The shell proxy shortcut now switches to the `Tài khoản` route.
-- Added a stable `account-proxy-panel` focus target around the `Proxy tài khoản` panel.
-- The shortcut scrolls and focuses the proxy panel after route render.
-- Added a visible focus outline for the proxy target.
-- Added an App shell regression test proving the shortcut opens Account Operations and does not show the old UI link.
+-   The shell proxy shortcut now switches to the `Tài khoản` route.
+-   Added a stable `account-proxy-panel` focus target around the `Proxy tài khoản` panel.
+-   The shortcut scrolls and focuses the proxy panel after route render.
+-   Added a visible focus outline for the proxy target.
+-   Added an App shell regression test proving the shortcut opens Account Operations and does not show the old UI link.
 
 ## Files Changed
 
-- `ui-next/src/app/App.test.tsx`
-- `ui-next/src/app/shell/AppShell.tsx`
-- `ui-next/src/features/accounts/AccountsPage.tsx`
-- `ui-next/src/shared/ui/Panel.tsx`
-- `ui-next/src/styles.css`
-- `docs/FRONTEND_AUDIT.md`
-- `docs/FRONTEND_FINAL_REPORT.md`
-- `docs/frontend-qa/ui-next-proxy-shortcut-desktop-1440.png`
-- `docs/frontend-qa/ui-next-proxy-shortcut-tablet-768.png`
-- `docs/frontend-qa/ui-next-proxy-shortcut-mobile-390.png`
+-   `ui-next/src/app/App.test.tsx`
+-   `ui-next/src/app/shell/AppShell.tsx`
+-   `ui-next/src/features/accounts/AccountsPage.tsx`
+-   `ui-next/src/shared/ui/Panel.tsx`
+-   `ui-next/src/styles.css`
+-   `docs/FRONTEND_AUDIT.md`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+-   `docs/frontend-qa/ui-next-proxy-shortcut-desktop-1440.png`
+-   `docs/frontend-qa/ui-next-proxy-shortcut-tablet-768.png`
+-   `docs/frontend-qa/ui-next-proxy-shortcut-mobile-390.png`
 
 ## Validation Status
 
-- TDD failed first because clicking `Proxy & thiết lập` kept the app on Campaigns.
-- Focused App shell tests passed with 1 file and 6 tests.
-- Focused Account page tests passed with 1 file and 11 tests.
-- Full UI Next tests passed with 29 files and 196 tests.
-- `npm --prefix ui-next run build` passed, including UI Next typecheck.
-- `bun run lint` passed.
-- `bun run build:esm` passed.
-- `bun run build` passed.
-- Browser QA passed at 1440x900, 768x1024, and 390x844 against `http://localhost:3324/ui-next`.
+-   TDD failed first because clicking `Proxy & thiết lập` kept the app on Campaigns.
+-   Focused App shell tests passed with 1 file and 6 tests.
+-   Focused Account page tests passed with 1 file and 11 tests.
+-   Full UI Next tests passed with 29 files and 196 tests.
+-   `npm --prefix ui-next run build` passed, including UI Next typecheck.
+-   `bun run lint` passed.
+-   `bun run build:esm` passed.
+-   `bun run build` passed.
+-   Browser QA passed at 1440x900, 768x1024, and 390x844 against `http://localhost:3324/ui-next`.
 
 ## Browser QA Evidence
 
-- Route checked: `http://localhost:3324/ui-next?qa=proxy-shortcut-2026-06-24-v2`.
-- Clicked `Proxy & thiết lập`, verified active nav changed to `Tài khoản`, the proxy panel was focused, no proxy write
-  request was made, no horizontal overflow appeared, and console warnings/errors were zero.
-- Screenshot evidence:
-  - `docs/frontend-qa/ui-next-proxy-shortcut-desktop-1440.png`
-  - `docs/frontend-qa/ui-next-proxy-shortcut-tablet-768.png`
-  - `docs/frontend-qa/ui-next-proxy-shortcut-mobile-390.png`
+-   Route checked: `http://localhost:3324/ui-next?qa=proxy-shortcut-2026-06-24-v2`.
+-   Clicked `Proxy & thiết lập`, verified active nav changed to `Tài khoản`, the proxy panel was focused, no proxy write
+    request was made, no horizontal overflow appeared, and console warnings/errors were zero.
+-   Screenshot evidence:
+    -   `docs/frontend-qa/ui-next-proxy-shortcut-desktop-1440.png`
+    -   `docs/frontend-qa/ui-next-proxy-shortcut-tablet-768.png`
+    -   `docs/frontend-qa/ui-next-proxy-shortcut-mobile-390.png`
 
 ## Known Limitations
 
-- The shortcut is navigation-only; applying, removing, adding, or deleting proxies still requires the existing explicit
-  buttons in Account Operations.
+-   The shortcut is navigation-only; applying, removing, adding, or deleting proxies still requires the existing explicit
+    buttons in Account Operations.
 
 ## UI Next Messages CRM Save
 
@@ -3435,51 +3640,51 @@ workflow to the Messages screen.
 
 ## Implementation Summary
 
-- Added typed helpers for saving a Phase 1 Zalo conversation event and syncing that saved event to ZaloCRM.
-- Messages workspace now shows an explicit `Lưu CRM` action after a conversation is selected.
-- The action saves the latest thread message, falls back to the conversation latest message, and shows success/error
-  state inline.
-- Missing `ZALOCRM_BASE_URL` is treated as a successful local save with a clear "CRM chưa cấu hình" message.
-- Added tests proving no Phase 1/CRM request is sent before the operator clicks `Lưu CRM`.
+-   Added typed helpers for saving a Phase 1 Zalo conversation event and syncing that saved event to ZaloCRM.
+-   Messages workspace now shows an explicit `Lưu CRM` action after a conversation is selected.
+-   The action saves the latest thread message, falls back to the conversation latest message, and shows success/error
+    state inline.
+-   Missing `ZALOCRM_BASE_URL` is treated as a successful local save with a clear "CRM chưa cấu hình" message.
+-   Added tests proving no Phase 1/CRM request is sent before the operator clicks `Lưu CRM`.
 
 ## Files Changed
 
-- `ui-next/src/features/messages/messageTypes.ts`
-- `ui-next/src/features/messages/messagesApi.ts`
-- `ui-next/src/features/messages/messagesApi.test.ts`
-- `ui-next/src/features/messages/MessagesPage.tsx`
-- `ui-next/src/features/messages/MessagesPage.test.tsx`
-- `docs/FRONTEND_AUDIT.md`
-- `docs/FRONTEND_FINAL_REPORT.md`
-- `docs/frontend-qa/ui-next-messages-crm-save-desktop-1440.png`
-- `docs/frontend-qa/ui-next-messages-crm-save-tablet-768.png`
-- `docs/frontend-qa/ui-next-messages-crm-save-mobile-390.png`
+-   `ui-next/src/features/messages/messageTypes.ts`
+-   `ui-next/src/features/messages/messagesApi.ts`
+-   `ui-next/src/features/messages/messagesApi.test.ts`
+-   `ui-next/src/features/messages/MessagesPage.tsx`
+-   `ui-next/src/features/messages/MessagesPage.test.tsx`
+-   `docs/FRONTEND_AUDIT.md`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+-   `docs/frontend-qa/ui-next-messages-crm-save-desktop-1440.png`
+-   `docs/frontend-qa/ui-next-messages-crm-save-tablet-768.png`
+-   `docs/frontend-qa/ui-next-messages-crm-save-mobile-390.png`
 
 ## Validation Status
 
-- TDD failed first because `saveConversationEvent` was missing and the page had no `Lưu CRM` button.
-- Focused Messages tests passed with 2 files and 27 tests.
-- Full UI Next tests passed with 29 files and 195 tests.
-- `npm --prefix ui-next run build` passed, including UI Next typecheck.
-- `bun run lint` passed.
-- `bun run build:esm` passed.
-- `bun run build` passed.
-- Browser QA passed at 1440x900, 768x1024, and 390x844 against `http://localhost:3324/ui-next`.
+-   TDD failed first because `saveConversationEvent` was missing and the page had no `Lưu CRM` button.
+-   Focused Messages tests passed with 2 files and 27 tests.
+-   Full UI Next tests passed with 29 files and 195 tests.
+-   `npm --prefix ui-next run build` passed, including UI Next typecheck.
+-   `bun run lint` passed.
+-   `bun run build:esm` passed.
+-   `bun run build` passed.
+-   Browser QA passed at 1440x900, 768x1024, and 390x844 against `http://localhost:3324/ui-next`.
 
 ## Browser QA Evidence
 
-- Route checked: `http://localhost:3324/ui-next?qa=messages-crm-save-2026-06-24-v2` -> Tin nhắn.
-- Verified all-account/all-status filter, selected a real saved group conversation, confirmed the `Lưu CRM` action is
-  visible, checked no horizontal overflow at all required viewports, and found no console warnings/errors.
-- Screenshot evidence:
-  - `docs/frontend-qa/ui-next-messages-crm-save-desktop-1440.png`
-  - `docs/frontend-qa/ui-next-messages-crm-save-tablet-768.png`
-  - `docs/frontend-qa/ui-next-messages-crm-save-mobile-390.png`
+-   Route checked: `http://localhost:3324/ui-next?qa=messages-crm-save-2026-06-24-v2` -> Tin nhắn.
+-   Verified all-account/all-status filter, selected a real saved group conversation, confirmed the `Lưu CRM` action is
+    visible, checked no horizontal overflow at all required viewports, and found no console warnings/errors.
+-   Screenshot evidence:
+    -   `docs/frontend-qa/ui-next-messages-crm-save-desktop-1440.png`
+    -   `docs/frontend-qa/ui-next-messages-crm-save-tablet-768.png`
+    -   `docs/frontend-qa/ui-next-messages-crm-save-mobile-390.png`
 
 ## Known Limitations
 
-- Browser QA did not click `Lưu CRM` against live data to avoid writing a real Phase 1/CRM event; the full click path
-  and request bodies are covered by automated tests.
+-   Browser QA did not click `Lưu CRM` against live data to avoid writing a real Phase 1/CRM event; the full click path
+    and request bodies are covered by automated tests.
 
 ## UI Next Account Readiness Board
 
@@ -3492,49 +3697,49 @@ board into Account Operations.
 
 ## Implementation Summary
 
-- Added typed account overview support for `GET /ui/accounts/manage`.
-- Account Operations now loads a team-level `Account readiness board` when opened.
-- Each card shows account condition, friend/group snapshot counts, Zalo MCP tool count, PayOS MCP tool count, and bot
-  runtime state.
-- Added explicit `Làm mới readiness` and `Xem ...` actions.
-- Reused existing panel, badge, button, and account-state patterns with responsive board CSS.
+-   Added typed account overview support for `GET /ui/accounts/manage`.
+-   Account Operations now loads a team-level `Account readiness board` when opened.
+-   Each card shows account condition, friend/group snapshot counts, Zalo MCP tool count, PayOS MCP tool count, and bot
+    runtime state.
+-   Added explicit `Làm mới readiness` and `Xem ...` actions.
+-   Reused existing panel, badge, button, and account-state patterns with responsive board CSS.
 
 ## Files Changed
 
-- `ui-next/src/features/accounts/accountOperationsApi.ts`
-- `ui-next/src/features/accounts/AccountsPage.tsx`
-- `ui-next/src/features/accounts/AccountsPage.test.tsx`
-- `ui-next/src/styles.css`
-- `docs/FRONTEND_AUDIT.md`
-- `docs/FRONTEND_FINAL_REPORT.md`
-- `docs/frontend-qa/ui-next-account-readiness-board-desktop-1440.png`
-- `docs/frontend-qa/ui-next-account-readiness-board-tablet-768.png`
-- `docs/frontend-qa/ui-next-account-readiness-board-mobile-390.png`
+-   `ui-next/src/features/accounts/accountOperationsApi.ts`
+-   `ui-next/src/features/accounts/AccountsPage.tsx`
+-   `ui-next/src/features/accounts/AccountsPage.test.tsx`
+-   `ui-next/src/styles.css`
+-   `docs/FRONTEND_AUDIT.md`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+-   `docs/frontend-qa/ui-next-account-readiness-board-desktop-1440.png`
+-   `docs/frontend-qa/ui-next-account-readiness-board-tablet-768.png`
+-   `docs/frontend-qa/ui-next-account-readiness-board-mobile-390.png`
 
 ## Validation Status
 
-- TDD failed first because Account Operations had no `Account readiness board` heading.
-- Focused Account test passed with 1 file and 11 tests.
-- Full UI Next tests passed with 29 files and 193 tests.
-- `npm --prefix ui-next run build` passed, including UI Next typecheck.
-- `bun run lint` passed.
-- `bun run build` passed.
-- Browser QA passed at 1440x900, 768x1024, and 390x844 against `http://localhost:3324/ui-next`.
+-   TDD failed first because Account Operations had no `Account readiness board` heading.
+-   Focused Account test passed with 1 file and 11 tests.
+-   Full UI Next tests passed with 29 files and 193 tests.
+-   `npm --prefix ui-next run build` passed, including UI Next typecheck.
+-   `bun run lint` passed.
+-   `bun run build` passed.
+-   Browser QA passed at 1440x900, 768x1024, and 390x844 against `http://localhost:3324/ui-next`.
 
 ## Browser QA Evidence
 
-- Route checked: `http://localhost:3324/ui-next?qa=account-readiness-board-2026-06-24` -> Tài khoản.
-- Verified real overview data for 4 accounts, stable card wrapping, no horizontal overflow, and no console
-  warnings/errors.
-- Screenshot evidence:
-  - `docs/frontend-qa/ui-next-account-readiness-board-desktop-1440.png`
-  - `docs/frontend-qa/ui-next-account-readiness-board-tablet-768.png`
-  - `docs/frontend-qa/ui-next-account-readiness-board-mobile-390.png`
+-   Route checked: `http://localhost:3324/ui-next?qa=account-readiness-board-2026-06-24` -> Tài khoản.
+-   Verified real overview data for 4 accounts, stable card wrapping, no horizontal overflow, and no console
+    warnings/errors.
+-   Screenshot evidence:
+    -   `docs/frontend-qa/ui-next-account-readiness-board-desktop-1440.png`
+    -   `docs/frontend-qa/ui-next-account-readiness-board-tablet-768.png`
+    -   `docs/frontend-qa/ui-next-account-readiness-board-mobile-390.png`
 
 ## Known Limitations
 
-- The board is read-only apart from selecting an account and refreshing. Bot/proxy/QR actions remain in the existing
-  dedicated Account Operations panels to preserve confirmation boundaries.
+-   The board is read-only apart from selecting an account and refreshing. Bot/proxy/QR actions remain in the existing
+    dedicated Account Operations panels to preserve confirmation boundaries.
 
 ## UI Next Account Friend Removal
 
@@ -3547,50 +3752,50 @@ out of the old account workflow.
 
 ## Implementation Summary
 
-- Added a typed `removeFriend()` account operation for `POST /ui/accounts/manage/:accountId/friends/remove`.
-- Account Operations now shows a guarded `Loại bạn ...` action for each previewed saved friend after snapshot load.
-- Added a second-step confirmation before the destructive POST is sent.
-- Refreshes the preview snapshot from the backend response after removal.
-- Removes the `Mở workflow tài khoản trong UI cũ` link from the Account safe-actions panel.
-- Reused existing card, button, danger, and validation styles; added responsive row rules so friend actions stack on
-  mobile.
+-   Added a typed `removeFriend()` account operation for `POST /ui/accounts/manage/:accountId/friends/remove`.
+-   Account Operations now shows a guarded `Loại bạn ...` action for each previewed saved friend after snapshot load.
+-   Added a second-step confirmation before the destructive POST is sent.
+-   Refreshes the preview snapshot from the backend response after removal.
+-   Removes the `Mở workflow tài khoản trong UI cũ` link from the Account safe-actions panel.
+-   Reused existing card, button, danger, and validation styles; added responsive row rules so friend actions stack on
+    mobile.
 
 ## Files Changed
 
-- `ui-next/src/features/accounts/accountOperationsApi.ts`
-- `ui-next/src/features/accounts/AccountsPage.tsx`
-- `ui-next/src/features/accounts/AccountsPage.test.tsx`
-- `ui-next/src/styles.css`
-- `docs/FRONTEND_AUDIT.md`
-- `docs/FRONTEND_FINAL_REPORT.md`
-- `docs/frontend-qa/ui-next-account-friend-remove-desktop-1440.png`
-- `docs/frontend-qa/ui-next-account-friend-remove-tablet-768.png`
-- `docs/frontend-qa/ui-next-account-friend-remove-mobile-390.png`
+-   `ui-next/src/features/accounts/accountOperationsApi.ts`
+-   `ui-next/src/features/accounts/AccountsPage.tsx`
+-   `ui-next/src/features/accounts/AccountsPage.test.tsx`
+-   `ui-next/src/styles.css`
+-   `docs/FRONTEND_AUDIT.md`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+-   `docs/frontend-qa/ui-next-account-friend-remove-desktop-1440.png`
+-   `docs/frontend-qa/ui-next-account-friend-remove-tablet-768.png`
+-   `docs/frontend-qa/ui-next-account-friend-remove-mobile-390.png`
 
 ## Validation Status
 
-- TDD failed first because the loaded snapshot rendered friends but had no `Loại bạn ...` action.
-- Focused Account test passed with 1 file and 10 tests.
-- Full UI Next tests passed with 29 files and 192 tests.
-- `npm --prefix ui-next run build` passed, including UI Next typecheck.
-- `bun run lint` passed.
-- `bun run build` passed.
-- Browser QA passed at 1440x900, 768x1024, and 390x844 against `http://localhost:3324/ui-next`.
+-   TDD failed first because the loaded snapshot rendered friends but had no `Loại bạn ...` action.
+-   Focused Account test passed with 1 file and 10 tests.
+-   Full UI Next tests passed with 29 files and 192 tests.
+-   `npm --prefix ui-next run build` passed, including UI Next typecheck.
+-   `bun run lint` passed.
+-   `bun run build` passed.
+-   Browser QA passed at 1440x900, 768x1024, and 390x844 against `http://localhost:3324/ui-next`.
 
 ## Browser QA Evidence
 
-- Route checked: `http://localhost:3324/ui-next` -> Tài khoản.
-- Verified saved snapshot load, visible friend removal actions, second-step confirmation, cancel path, no account
-  legacy workflow link, no horizontal overflow, and no console warnings/errors.
-- Screenshot evidence:
-  - `docs/frontend-qa/ui-next-account-friend-remove-desktop-1440.png`
-  - `docs/frontend-qa/ui-next-account-friend-remove-tablet-768.png`
-  - `docs/frontend-qa/ui-next-account-friend-remove-mobile-390.png`
+-   Route checked: `http://localhost:3324/ui-next` -> Tài khoản.
+-   Verified saved snapshot load, visible friend removal actions, second-step confirmation, cancel path, no account
+    legacy workflow link, no horizontal overflow, and no console warnings/errors.
+-   Screenshot evidence:
+    -   `docs/frontend-qa/ui-next-account-friend-remove-desktop-1440.png`
+    -   `docs/frontend-qa/ui-next-account-friend-remove-tablet-768.png`
+    -   `docs/frontend-qa/ui-next-account-friend-remove-mobile-390.png`
 
 ## Known Limitations
 
-- Browser QA did not click `Xác nhận loại ...` against live Zalo data; the destructive POST path is covered by the
-  mocked automated test.
+-   Browser QA did not click `Xác nhận loại ...` against live Zalo data; the destructive POST path is covered by the
+    mocked automated test.
 
 ## UI Next Events ZaloCRM Readiness
 
@@ -3603,50 +3808,50 @@ fallback with live ZaloCRM readiness details from the existing backend config ro
 
 ## Implementation Summary
 
-- Added `getZaloCrmConfig()` for `GET /phase1/zalo-crm/config`.
-- Events Monitor now loads CRM readiness when the page opens.
-- Added a `ZaloCRM readiness` card showing base URL status, sync path, mock mode, auth header readiness, and timeout.
-- Added explicit `Refresh CRM readiness`.
-- Removed the `Advanced listener in UI cũ` fallback link from Events Monitor.
+-   Added `getZaloCrmConfig()` for `GET /phase1/zalo-crm/config`.
+-   Events Monitor now loads CRM readiness when the page opens.
+-   Added a `ZaloCRM readiness` card showing base URL status, sync path, mock mode, auth header readiness, and timeout.
+-   Added explicit `Refresh CRM readiness`.
+-   Removed the `Advanced listener in UI cũ` fallback link from Events Monitor.
 
 ## Files Changed
 
-- `ui-next/src/features/events/eventsApi.ts`
-- `ui-next/src/features/events/eventsApi.test.ts`
-- `ui-next/src/features/events/EventsPage.tsx`
-- `ui-next/src/features/events/EventsPage.test.tsx`
-- `ui-next/src/styles.css`
-- `docs/FRONTEND_AUDIT.md`
-- `docs/FRONTEND_FINAL_REPORT.md`
-- `docs/frontend-qa/ui-next-events-crm-readiness-desktop-1440.png`
-- `docs/frontend-qa/ui-next-events-crm-readiness-tablet-768.png`
-- `docs/frontend-qa/ui-next-events-crm-readiness-mobile-390.png`
+-   `ui-next/src/features/events/eventsApi.ts`
+-   `ui-next/src/features/events/eventsApi.test.ts`
+-   `ui-next/src/features/events/EventsPage.tsx`
+-   `ui-next/src/features/events/EventsPage.test.tsx`
+-   `ui-next/src/styles.css`
+-   `docs/FRONTEND_AUDIT.md`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+-   `docs/frontend-qa/ui-next-events-crm-readiness-desktop-1440.png`
+-   `docs/frontend-qa/ui-next-events-crm-readiness-tablet-768.png`
+-   `docs/frontend-qa/ui-next-events-crm-readiness-mobile-390.png`
 
 ## Validation Status
 
-- TDD failed first because Events Monitor did not render `ZaloCRM readiness`.
-- Focused Events tests passed with 2 files and 10 tests.
-- Full UI Next tests passed with 29 files and 191 tests.
-- `npm --prefix ui-next run typecheck` passed.
-- `npm --prefix ui-next run build` passed.
-- `bun run lint` passed.
-- `bun run build` passed.
-- Browser QA passed at 1440x900, 768x1024, and 390x844 against `http://localhost:3324/ui-next`.
+-   TDD failed first because Events Monitor did not render `ZaloCRM readiness`.
+-   Focused Events tests passed with 2 files and 10 tests.
+-   Full UI Next tests passed with 29 files and 191 tests.
+-   `npm --prefix ui-next run typecheck` passed.
+-   `npm --prefix ui-next run build` passed.
+-   `bun run lint` passed.
+-   `bun run build` passed.
+-   Browser QA passed at 1440x900, 768x1024, and 390x844 against `http://localhost:3324/ui-next`.
 
 ## Browser QA Evidence
 
-- Route checked: `http://localhost:3324/ui-next?qa=events-crm-readiness-2026-06-24` -> Sự kiện.
-- Verified CRM readiness card, sync path display, refresh action, no `Advanced listener in UI cũ` link, no horizontal
-  overflow, mobile key-value stacking, and no console errors or warnings.
-- Screenshot evidence:
-  - `docs/frontend-qa/ui-next-events-crm-readiness-desktop-1440.png`
-  - `docs/frontend-qa/ui-next-events-crm-readiness-tablet-768.png`
-  - `docs/frontend-qa/ui-next-events-crm-readiness-mobile-390.png`
+-   Route checked: `http://localhost:3324/ui-next?qa=events-crm-readiness-2026-06-24` -> Sự kiện.
+-   Verified CRM readiness card, sync path display, refresh action, no `Advanced listener in UI cũ` link, no horizontal
+    overflow, mobile key-value stacking, and no console errors or warnings.
+-   Screenshot evidence:
+    -   `docs/frontend-qa/ui-next-events-crm-readiness-desktop-1440.png`
+    -   `docs/frontend-qa/ui-next-events-crm-readiness-tablet-768.png`
+    -   `docs/frontend-qa/ui-next-events-crm-readiness-mobile-390.png`
 
 ## Known Limitations
 
-- This slice surfaces readiness only. It does not edit ZaloCRM environment variables or run a real CRM sync during
-  browser QA.
+-   This slice surfaces readiness only. It does not edit ZaloCRM environment variables or run a real CRM sync during
+    browser QA.
 
 ## UI Next Tools Write Method Confirmation
 
@@ -3659,50 +3864,50 @@ only after explicit operator confirmation.
 
 ## Implementation Summary
 
-- Replaced the write-method legacy block with a guarded confirmation flow in API & Tools Hub.
-- Added a labeled `Write confirmation` input and a separate danger action for `Run confirmed write method`.
-- Requires `RUN WRITE METHOD` before enabling the write action.
-- Resets the confirmation when the method, account, or args JSON changes.
-- Reuses the existing API method response, history, and dataset-preview pipeline after confirmed execution.
+-   Replaced the write-method legacy block with a guarded confirmation flow in API & Tools Hub.
+-   Added a labeled `Write confirmation` input and a separate danger action for `Run confirmed write method`.
+-   Requires `RUN WRITE METHOD` before enabling the write action.
+-   Resets the confirmation when the method, account, or args JSON changes.
+-   Reuses the existing API method response, history, and dataset-preview pipeline after confirmed execution.
 
 ## Files Changed
 
-- `ui-next/src/features/tools/ToolsPage.tsx`
-- `ui-next/src/features/tools/ToolsPage.test.tsx`
-- `ui-next/src/styles.css`
-- `docs/FRONTEND_AUDIT.md`
-- `docs/FRONTEND_FINAL_REPORT.md`
-- `docs/frontend-qa/ui-next-tools-write-confirm-desktop-1440.png`
-- `docs/frontend-qa/ui-next-tools-write-confirm-tablet-768.png`
-- `docs/frontend-qa/ui-next-tools-write-confirm-mobile-390.png`
+-   `ui-next/src/features/tools/ToolsPage.tsx`
+-   `ui-next/src/features/tools/ToolsPage.test.tsx`
+-   `ui-next/src/styles.css`
+-   `docs/FRONTEND_AUDIT.md`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+-   `docs/frontend-qa/ui-next-tools-write-confirm-desktop-1440.png`
+-   `docs/frontend-qa/ui-next-tools-write-confirm-tablet-768.png`
+-   `docs/frontend-qa/ui-next-tools-write-confirm-mobile-390.png`
 
 ## Validation Status
 
-- TDD failed first because `sendMessage` still showed the old blocked copy and no confirmed write action existed.
-- Focused Tools test passed with 1 file and 16 tests.
-- Full UI Next tests passed with 29 files and 189 tests.
-- `npm --prefix ui-next run typecheck` passed.
-- `npm --prefix ui-next run build` passed.
-- `bun run lint` passed.
-- `bun run build` passed.
-- Browser QA passed at 1440x900, 768x1024, and 390x844 against `http://localhost:3324/ui-next`.
+-   TDD failed first because `sendMessage` still showed the old blocked copy and no confirmed write action existed.
+-   Focused Tools test passed with 1 file and 16 tests.
+-   Full UI Next tests passed with 29 files and 189 tests.
+-   `npm --prefix ui-next run typecheck` passed.
+-   `npm --prefix ui-next run build` passed.
+-   `bun run lint` passed.
+-   `bun run build` passed.
+-   Browser QA passed at 1440x900, 768x1024, and 390x844 against `http://localhost:3324/ui-next`.
 
 ## Browser QA Evidence
 
-- Route checked: `http://localhost:3324/ui-next` -> API/Công cụ -> `sendMessage`.
-- Verified write warning copy, labeled confirmation input, read-only button disabled for write methods, write button
-  disabled before confirmation and enabled after `RUN WRITE METHOD`.
-- Verified no horizontal overflow, no visible text clipping/overlap, mobile action buttons full-width, and no console
-  errors or warnings.
-- Screenshot evidence:
-  - `docs/frontend-qa/ui-next-tools-write-confirm-desktop-1440.png`
-  - `docs/frontend-qa/ui-next-tools-write-confirm-tablet-768.png`
-  - `docs/frontend-qa/ui-next-tools-write-confirm-mobile-390.png`
+-   Route checked: `http://localhost:3324/ui-next` -> API/Công cụ -> `sendMessage`.
+-   Verified write warning copy, labeled confirmation input, read-only button disabled for write methods, write button
+    disabled before confirmation and enabled after `RUN WRITE METHOD`.
+-   Verified no horizontal overflow, no visible text clipping/overlap, mobile action buttons full-width, and no console
+    errors or warnings.
+-   Screenshot evidence:
+    -   `docs/frontend-qa/ui-next-tools-write-confirm-desktop-1440.png`
+    -   `docs/frontend-qa/ui-next-tools-write-confirm-tablet-768.png`
+    -   `docs/frontend-qa/ui-next-tools-write-confirm-mobile-390.png`
 
 ## Known Limitations
 
-- Browser QA did not click the final write execution button because the running server had live Zalo accounts selected.
-  Confirmed execution is covered by the mocked Vitest regression.
+-   Browser QA did not click the final write execution button because the running server had live Zalo accounts selected.
+    Confirmed execution is covered by the mocked Vitest regression.
 
 ## UI Next AI MCP Session Controls
 
@@ -3715,54 +3920,54 @@ screen and into AI Operations.
 
 ## Implementation Summary
 
-- Added typed AI API wrappers for Zalo MCP status/connect/disconnect and PayOS MCP status/connect/disconnect.
-- AI Operations now loads Zalo MCP and PayOS MCP readiness separately.
-- Replaced the `Advanced MCP in UI cũ` link with explicit session cards for the selected account's Zalo MCP and global
-  PayOS MCP.
-- Connect/disconnect actions refresh MCP readiness and update the page status message after each operation.
-- Standardized AI status metric cards to match the Events/Tools dashboard cards.
-- Added responsive MCP session card behavior so tablet/mobile layouts stack cleanly.
+-   Added typed AI API wrappers for Zalo MCP status/connect/disconnect and PayOS MCP status/connect/disconnect.
+-   AI Operations now loads Zalo MCP and PayOS MCP readiness separately.
+-   Replaced the `Advanced MCP in UI cũ` link with explicit session cards for the selected account's Zalo MCP and global
+    PayOS MCP.
+-   Connect/disconnect actions refresh MCP readiness and update the page status message after each operation.
+-   Standardized AI status metric cards to match the Events/Tools dashboard cards.
+-   Added responsive MCP session card behavior so tablet/mobile layouts stack cleanly.
 
 ## Files Changed
 
-- `ui-next/src/features/ai/aiApi.ts`
-- `ui-next/src/features/ai/aiApi.test.ts`
-- `ui-next/src/features/ai/aiTypes.ts`
-- `ui-next/src/features/ai/AiPage.tsx`
-- `ui-next/src/features/ai/AiPage.test.tsx`
-- `ui-next/src/styles.css`
-- `docs/FRONTEND_AUDIT.md`
-- `docs/FRONTEND_FINAL_REPORT.md`
-- `docs/frontend-qa/ui-next-ai-mcp-desktop-1440.png`
-- `docs/frontend-qa/ui-next-ai-mcp-tablet-768.png`
-- `docs/frontend-qa/ui-next-ai-mcp-mobile-390.png`
+-   `ui-next/src/features/ai/aiApi.ts`
+-   `ui-next/src/features/ai/aiApi.test.ts`
+-   `ui-next/src/features/ai/aiTypes.ts`
+-   `ui-next/src/features/ai/AiPage.tsx`
+-   `ui-next/src/features/ai/AiPage.test.tsx`
+-   `ui-next/src/styles.css`
+-   `docs/FRONTEND_AUDIT.md`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+-   `docs/frontend-qa/ui-next-ai-mcp-desktop-1440.png`
+-   `docs/frontend-qa/ui-next-ai-mcp-tablet-768.png`
+-   `docs/frontend-qa/ui-next-ai-mcp-mobile-390.png`
 
 ## Validation Status
 
-- TDD failed first because the AI API MCP methods and AI page MCP controls did not exist.
-- Focused AI tests passed with 2 files and 13 tests.
-- Full UI Next tests passed with 29 files and 189 tests.
-- `npm --prefix ui-next run build` passed during implementation and after responsive fixes.
-- `bun run lint` passed.
-- `bun run build` passed.
-- Browser QA passed at 1440x900, 768x1024, and 390x844 against `http://localhost:3324/ui-next` with mocked MCP routes,
-  no horizontal page overflow, and no console warnings/errors.
+-   TDD failed first because the AI API MCP methods and AI page MCP controls did not exist.
+-   Focused AI tests passed with 2 files and 13 tests.
+-   Full UI Next tests passed with 29 files and 189 tests.
+-   `npm --prefix ui-next run build` passed during implementation and after responsive fixes.
+-   `bun run lint` passed.
+-   `bun run build` passed.
+-   Browser QA passed at 1440x900, 768x1024, and 390x844 against `http://localhost:3324/ui-next` with mocked MCP routes,
+    no horizontal page overflow, and no console warnings/errors.
 
 ## Browser QA Evidence
 
-- Route checked: `http://localhost:3324/ui-next?qa=ai-mcp-final2-*` -> AI Operations.
-- Verified no `Advanced MCP in UI cũ` link, Zalo MCP connect/disconnect for `bot1`, PayOS MCP connect/disconnect,
-  refreshed tool counts, styled AI metric cards, and stacked MCP cards on tablet/mobile.
-- Screenshot evidence:
-  - `docs/frontend-qa/ui-next-ai-mcp-desktop-1440.png`
-  - `docs/frontend-qa/ui-next-ai-mcp-tablet-768.png`
-  - `docs/frontend-qa/ui-next-ai-mcp-mobile-390.png`
+-   Route checked: `http://localhost:3324/ui-next?qa=ai-mcp-final2-*` -> AI Operations.
+-   Verified no `Advanced MCP in UI cũ` link, Zalo MCP connect/disconnect for `bot1`, PayOS MCP connect/disconnect,
+    refreshed tool counts, styled AI metric cards, and stacked MCP cards on tablet/mobile.
+-   Screenshot evidence:
+    -   `docs/frontend-qa/ui-next-ai-mcp-desktop-1440.png`
+    -   `docs/frontend-qa/ui-next-ai-mcp-tablet-768.png`
+    -   `docs/frontend-qa/ui-next-ai-mcp-mobile-390.png`
 
 ## Known Limitations
 
-- Browser QA used mocked MCP endpoints to avoid launching real Zalo/PayOS MCP sessions.
-- PayOS status endpoint can attempt backend bootstrap when configured; this slice exposes the controls but does not
-  change backend MCP lifecycle behavior.
+-   Browser QA used mocked MCP endpoints to avoid launching real Zalo/PayOS MCP sessions.
+-   PayOS status endpoint can attempt backend bootstrap when configured; this slice exposes the controls but does not
+    change backend MCP lifecycle behavior.
 
 ## UI Next New Account QR Login
 
@@ -3775,55 +3980,55 @@ with QR login directly in the new Account Operations hub.
 
 ## Implementation Summary
 
-- Added `buildNewAccountQrLoginUrl()` for `/accounts/login/qr` with optional proxy query support.
-- Extended `AccountQrPanel` with `login` and `relogin` modes while preserving confirm-before-stream behavior.
-- Added a new-account QR login panel above the account list, including saved proxy selection.
-- Refreshes the account list after a successful QR login and selects the returned account ID when available.
-- Updated empty-account shell copy to point operators to the new QR login panel instead of `/ui` legacy login.
+-   Added `buildNewAccountQrLoginUrl()` for `/accounts/login/qr` with optional proxy query support.
+-   Extended `AccountQrPanel` with `login` and `relogin` modes while preserving confirm-before-stream behavior.
+-   Added a new-account QR login panel above the account list, including saved proxy selection.
+-   Refreshes the account list after a successful QR login and selects the returned account ID when available.
+-   Updated empty-account shell copy to point operators to the new QR login panel instead of `/ui` legacy login.
 
 ## Files Changed
 
-- `ui-next/src/app/App.test.tsx`
-- `ui-next/src/app/shell/AppShell.tsx`
-- `ui-next/src/features/accounts/accountOperationsApi.ts`
-- `ui-next/src/features/accounts/accountOperationsApi.test.ts`
-- `ui-next/src/features/accounts/AccountQrPanel.tsx`
-- `ui-next/src/features/accounts/AccountQrPanel.test.tsx`
-- `ui-next/src/features/accounts/AccountsPage.tsx`
-- `ui-next/src/features/accounts/AccountsPage.test.tsx`
-- `docs/FRONTEND_AUDIT.md`
-- `docs/FRONTEND_FINAL_REPORT.md`
-- `docs/frontend-qa/ui-next-account-qr-login-desktop-1440.png`
-- `docs/frontend-qa/ui-next-account-qr-login-tablet-768.png`
-- `docs/frontend-qa/ui-next-account-qr-login-mobile-390.png`
+-   `ui-next/src/app/App.test.tsx`
+-   `ui-next/src/app/shell/AppShell.tsx`
+-   `ui-next/src/features/accounts/accountOperationsApi.ts`
+-   `ui-next/src/features/accounts/accountOperationsApi.test.ts`
+-   `ui-next/src/features/accounts/AccountQrPanel.tsx`
+-   `ui-next/src/features/accounts/AccountQrPanel.test.tsx`
+-   `ui-next/src/features/accounts/AccountsPage.tsx`
+-   `ui-next/src/features/accounts/AccountsPage.test.tsx`
+-   `docs/FRONTEND_AUDIT.md`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+-   `docs/frontend-qa/ui-next-account-qr-login-desktop-1440.png`
+-   `docs/frontend-qa/ui-next-account-qr-login-tablet-768.png`
+-   `docs/frontend-qa/ui-next-account-qr-login-mobile-390.png`
 
 ## Validation Status
 
-- TDD failed first because the new QR URL builder, login-mode panel, Accounts page panel, and empty-account copy did
-  not exist.
-- Focused account/app tests passed with 4 files and 25 tests.
-- Full UI Next tests passed with 29 files and 187 tests.
-- `npm --prefix ui-next run build` passed.
-- `bun run lint` passed.
-- `bun run build` passed.
-- Browser QA passed at 1440x900, 768x1024, and 390x844 against a temporary server on
-  `http://localhost:3340/ui-next` with no horizontal page overflow.
+-   TDD failed first because the new QR URL builder, login-mode panel, Accounts page panel, and empty-account copy did
+    not exist.
+-   Focused account/app tests passed with 4 files and 25 tests.
+-   Full UI Next tests passed with 29 files and 187 tests.
+-   `npm --prefix ui-next run build` passed.
+-   `bun run lint` passed.
+-   `bun run build` passed.
+-   Browser QA passed at 1440x900, 768x1024, and 390x844 against a temporary server on
+    `http://localhost:3340/ui-next` with no horizontal page overflow.
 
 ## Browser QA Evidence
 
-- Route checked: `http://localhost:3340/ui-next?qa=account-qr-login-*` -> Account Operations.
-- Verified saved proxy selection, confirm gate, EventSource URL
-  `/accounts/login/qr?proxyUrl=http%3A%2F%2Fproxy.qa%3A8080`, QR image render, success message, and updated
-  empty-account guidance.
-- Screenshot evidence:
-  - `docs/frontend-qa/ui-next-account-qr-login-desktop-1440.png`
-  - `docs/frontend-qa/ui-next-account-qr-login-tablet-768.png`
-  - `docs/frontend-qa/ui-next-account-qr-login-mobile-390.png`
+-   Route checked: `http://localhost:3340/ui-next?qa=account-qr-login-*` -> Account Operations.
+-   Verified saved proxy selection, confirm gate, EventSource URL
+    `/accounts/login/qr?proxyUrl=http%3A%2F%2Fproxy.qa%3A8080`, QR image render, success message, and updated
+    empty-account guidance.
+-   Screenshot evidence:
+    -   `docs/frontend-qa/ui-next-account-qr-login-desktop-1440.png`
+    -   `docs/frontend-qa/ui-next-account-qr-login-tablet-768.png`
+    -   `docs/frontend-qa/ui-next-account-qr-login-mobile-390.png`
 
 ## Known Limitations
 
-- Browser QA uses a mocked EventSource and does not scan a real Zalo QR code.
-- The legacy account workflow link remains available for advanced account operations that are still outside this slice.
+-   Browser QA uses a mocked EventSource and does not scan a real Zalo QR code.
+-   The legacy account workflow link remains available for advanced account operations that are still outside this slice.
 
 ## UI Next Queue Action Edit
 
@@ -3836,55 +4041,55 @@ run.
 
 ## Implementation Summary
 
-- Added `PATCH /phase1/action-queue/:actionId` for `queued` and `approved` actions only.
-- Restricted edits to account, campaign, template, target, and JSON payload fields; unsupported fields such as `status`
-  return 400.
-- Recomputed `content_hash` after edits while preserving action type, status, timestamps, and approval/run flow.
-- Added `campaignApi.updateAction()` and the `ActionQueueUpdateRequest` type.
-- Added an inline QueueWorkbench edit panel with labeled fields, JSON payload validation, and row refresh after save.
-- Kept the operation review-only: saving an edit does not approve, run, send, invite, or post.
+-   Added `PATCH /phase1/action-queue/:actionId` for `queued` and `approved` actions only.
+-   Restricted edits to account, campaign, template, target, and JSON payload fields; unsupported fields such as `status`
+    return 400.
+-   Recomputed `content_hash` after edits while preserving action type, status, timestamps, and approval/run flow.
+-   Added `campaignApi.updateAction()` and the `ActionQueueUpdateRequest` type.
+-   Added an inline QueueWorkbench edit panel with labeled fields, JSON payload validation, and row refresh after save.
+-   Kept the operation review-only: saving an edit does not approve, run, send, invite, or post.
 
 ## Files Changed
 
-- `server/src/routes/zalo-phase1.ts`
-- `scripts/check-action-queue-routes.ts`
-- `ui-next/src/features/campaigns/campaignApi.ts`
-- `ui-next/src/features/campaigns/campaignApi.test.ts`
-- `ui-next/src/features/campaigns/campaignTypes.ts`
-- `ui-next/src/features/campaigns/workbenches/QueueWorkbench.tsx`
-- `ui-next/src/features/campaigns/workbenches/QueueWorkbench.test.tsx`
-- `ui-next/src/styles.css`
-- `docs/FRONTEND_AUDIT.md`
-- `docs/FRONTEND_FINAL_REPORT.md`
-- `docs/frontend-qa/ui-next-queue-action-edit-desktop-1440.png`
-- `docs/frontend-qa/ui-next-queue-action-edit-tablet-768.png`
-- `docs/frontend-qa/ui-next-queue-action-edit-mobile-390.png`
+-   `server/src/routes/zalo-phase1.ts`
+-   `scripts/check-action-queue-routes.ts`
+-   `ui-next/src/features/campaigns/campaignApi.ts`
+-   `ui-next/src/features/campaigns/campaignApi.test.ts`
+-   `ui-next/src/features/campaigns/campaignTypes.ts`
+-   `ui-next/src/features/campaigns/workbenches/QueueWorkbench.tsx`
+-   `ui-next/src/features/campaigns/workbenches/QueueWorkbench.test.tsx`
+-   `ui-next/src/styles.css`
+-   `docs/FRONTEND_AUDIT.md`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+-   `docs/frontend-qa/ui-next-queue-action-edit-desktop-1440.png`
+-   `docs/frontend-qa/ui-next-queue-action-edit-tablet-768.png`
+-   `docs/frontend-qa/ui-next-queue-action-edit-mobile-390.png`
 
 ## Validation Status
 
-- TDD failed first because `campaignApi.updateAction`, `PATCH /phase1/action-queue/:id`, and the QueueWorkbench edit
-  controls did not exist.
-- Focused campaign tests passed with 2 files and 20 tests.
-- `node --experimental-strip-types scripts/check-action-queue-routes.ts` passed and covered create, queued edit,
-  approved edit, unsupported `status` edit 400, and missing action 404.
-- `npm --prefix ui-next run build` passed.
-- Browser QA passed at 1440x900, 768x1024, and 390x844 against a temporary server on
-  `http://localhost:3339/ui-next` with no horizontal page overflow and no console warnings/errors.
+-   TDD failed first because `campaignApi.updateAction`, `PATCH /phase1/action-queue/:id`, and the QueueWorkbench edit
+    controls did not exist.
+-   Focused campaign tests passed with 2 files and 20 tests.
+-   `node --experimental-strip-types scripts/check-action-queue-routes.ts` passed and covered create, queued edit,
+    approved edit, unsupported `status` edit 400, and missing action 404.
+-   `npm --prefix ui-next run build` passed.
+-   Browser QA passed at 1440x900, 768x1024, and 390x844 against a temporary server on
+    `http://localhost:3339/ui-next` with no horizontal page overflow and no console warnings/errors.
 
 ## Browser QA Evidence
 
-- Route checked: `http://localhost:3339/ui-next?qa=queue-action-edit-final-*` -> Campaign -> Hàng đợi/Kiểm lỗi.
-- Verified seeded queued action load, edit panel open, account/campaign/template/target/payload edit, save, live API
-  persistence, unchanged `queued` status, and no approve/run call in the UI workflow.
-- Screenshot evidence:
-  - `docs/frontend-qa/ui-next-queue-action-edit-desktop-1440.png`
-  - `docs/frontend-qa/ui-next-queue-action-edit-tablet-768.png`
-  - `docs/frontend-qa/ui-next-queue-action-edit-mobile-390.png`
+-   Route checked: `http://localhost:3339/ui-next?qa=queue-action-edit-final-*` -> Campaign -> Hàng đợi/Kiểm lỗi.
+-   Verified seeded queued action load, edit panel open, account/campaign/template/target/payload edit, save, live API
+    persistence, unchanged `queued` status, and no approve/run call in the UI workflow.
+-   Screenshot evidence:
+    -   `docs/frontend-qa/ui-next-queue-action-edit-desktop-1440.png`
+    -   `docs/frontend-qa/ui-next-queue-action-edit-tablet-768.png`
+    -   `docs/frontend-qa/ui-next-queue-action-edit-mobile-390.png`
 
 ## Known Limitations
 
-- Reviewers can now correct individual queued/approved actions before execution.
-- Bulk editing, action-type-specific form helpers, and retry/requeue flows remain out of scope for this slice.
+-   Reviewers can now correct individual queued/approved actions before execution.
+-   Bulk editing, action-type-specific form helpers, and retry/requeue flows remain out of scope for this slice.
 
 ## UI Next Content Library Edit
 
@@ -3897,55 +4102,55 @@ inside `/ui-next` before queueing a real group post.
 
 ## Implementation Summary
 
-- Added `PATCH /content-review/library/:id` to update saved content review items while preserving source excerpt,
-  source row, content id, and original `saved_at`.
-- Added validation for missing items, empty request bodies, and empty required fields such as generated content.
-- Added `campaignApi.updateContentReviewItem()` and the `ContentReviewLibraryUpdate` type.
-- Added an inline saved-content edit form in Campaign -> Đăng bài with fields for date, time, group, link, audience
-  note, generated content, and review note.
-- Kept the operation review-only: saving a library edit does not create, approve, run, or post queue actions.
+-   Added `PATCH /content-review/library/:id` to update saved content review items while preserving source excerpt,
+    source row, content id, and original `saved_at`.
+-   Added validation for missing items, empty request bodies, and empty required fields such as generated content.
+-   Added `campaignApi.updateContentReviewItem()` and the `ContentReviewLibraryUpdate` type.
+-   Added an inline saved-content edit form in Campaign -> Đăng bài with fields for date, time, group, link, audience
+    note, generated content, and review note.
+-   Kept the operation review-only: saving a library edit does not create, approve, run, or post queue actions.
 
 ## Files Changed
 
-- `server/src/routes/content-review.ts`
-- `scripts/check-content-review-routes.ts`
-- `ui-next/src/features/campaigns/campaignApi.ts`
-- `ui-next/src/features/campaigns/campaignApi.test.ts`
-- `ui-next/src/features/campaigns/campaignTypes.ts`
-- `ui-next/src/features/campaigns/workbenches/PostWorkbench.tsx`
-- `ui-next/src/features/campaigns/workbenches/PostWorkbench.test.tsx`
-- `ui-next/src/styles.css`
-- `docs/FRONTEND_AUDIT.md`
-- `docs/FRONTEND_FINAL_REPORT.md`
-- `docs/frontend-qa/ui-next-content-library-edit-desktop-1440.png`
-- `docs/frontend-qa/ui-next-content-library-edit-tablet-768.png`
-- `docs/frontend-qa/ui-next-content-library-edit-mobile-390.png`
+-   `server/src/routes/content-review.ts`
+-   `scripts/check-content-review-routes.ts`
+-   `ui-next/src/features/campaigns/campaignApi.ts`
+-   `ui-next/src/features/campaigns/campaignApi.test.ts`
+-   `ui-next/src/features/campaigns/campaignTypes.ts`
+-   `ui-next/src/features/campaigns/workbenches/PostWorkbench.tsx`
+-   `ui-next/src/features/campaigns/workbenches/PostWorkbench.test.tsx`
+-   `ui-next/src/styles.css`
+-   `docs/FRONTEND_AUDIT.md`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+-   `docs/frontend-qa/ui-next-content-library-edit-desktop-1440.png`
+-   `docs/frontend-qa/ui-next-content-library-edit-tablet-768.png`
+-   `docs/frontend-qa/ui-next-content-library-edit-mobile-390.png`
 
 ## Validation Status
 
-- TDD failed first because `campaignApi.updateContentReviewItem`, `PATCH /content-review/library/:id`, and the saved
-  content edit controls did not exist.
-- Focused campaign tests passed with 2 files and 30 tests.
-- `node --experimental-strip-types scripts/check-content-review-routes.ts` passed and covered finalize, library update,
-  empty generated content 400, missing content 404, and library listing.
-- `npm --prefix ui-next run build` passed.
-- Browser QA passed at 1440x900, 768x1024, and 390x844 against a temporary server on
-  `http://localhost:3338/ui-next` with no horizontal page overflow and no console warnings/errors.
+-   TDD failed first because `campaignApi.updateContentReviewItem`, `PATCH /content-review/library/:id`, and the saved
+    content edit controls did not exist.
+-   Focused campaign tests passed with 2 files and 30 tests.
+-   `node --experimental-strip-types scripts/check-content-review-routes.ts` passed and covered finalize, library update,
+    empty generated content 400, missing content 404, and library listing.
+-   `npm --prefix ui-next run build` passed.
+-   Browser QA passed at 1440x900, 768x1024, and 390x844 against a temporary server on
+    `http://localhost:3338/ui-next` with no horizontal page overflow and no console warnings/errors.
 
 ## Browser QA Evidence
 
-- Route checked: `http://localhost:3338/ui-next?qa=content-library-edit-*` -> Campaign -> `Đăng bài`.
-- Verified saved content library load, edit form open, date/time/group/link/audience/content/note edit, save, live API
-  persistence, and refreshed schedule row.
-- Screenshot evidence:
-  - `docs/frontend-qa/ui-next-content-library-edit-desktop-1440.png`
-  - `docs/frontend-qa/ui-next-content-library-edit-tablet-768.png`
-  - `docs/frontend-qa/ui-next-content-library-edit-mobile-390.png`
+-   Route checked: `http://localhost:3338/ui-next?qa=content-library-edit-*` -> Campaign -> `Đăng bài`.
+-   Verified saved content library load, edit form open, date/time/group/link/audience/content/note edit, save, live API
+    persistence, and refreshed schedule row.
+-   Screenshot evidence:
+    -   `docs/frontend-qa/ui-next-content-library-edit-desktop-1440.png`
+    -   `docs/frontend-qa/ui-next-content-library-edit-tablet-768.png`
+    -   `docs/frontend-qa/ui-next-content-library-edit-mobile-390.png`
 
 ## Known Limitations
 
-- Marketing can now correct saved generated posts before queueing them.
-- Bulk editing, per-item approval status labels, and calendar-style drag scheduling remain out of scope for this slice.
+-   Marketing can now correct saved generated posts before queueing them.
+-   Bulk editing, per-item approval status labels, and calendar-style drag scheduling remain out of scope for this slice.
 
 ## UI Next Tools Shared Dataset Column Management
 
@@ -3958,55 +4163,55 @@ before Marketing saves the server-backed review copy.
 
 ## Implementation Summary
 
-- Extended `PATCH /ui/tools/datasets/:id` to accept validated `columns` updates with the saved row set.
-- Added `toolsApi.updateSharedDatasetStructure()` for column-and-row saves.
-- Added labeled column draft controls in the shared review table for rename, add, and remove actions.
-- Preserved draft row values when renaming columns through the UI and normalized column names before persistence.
-- Kept persistence explicit through `Save shared rows`; column edits do not create queue actions, sends, invites, or
-  posts.
+-   Extended `PATCH /ui/tools/datasets/:id` to accept validated `columns` updates with the saved row set.
+-   Added `toolsApi.updateSharedDatasetStructure()` for column-and-row saves.
+-   Added labeled column draft controls in the shared review table for rename, add, and remove actions.
+-   Preserved draft row values when renaming columns through the UI and normalized column names before persistence.
+-   Kept persistence explicit through `Save shared rows`; column edits do not create queue actions, sends, invites, or
+    posts.
 
 ## Files Changed
 
-- `server/src/routes/tool-datasets.ts`
-- `scripts/check-ui-tool-datasets-routes.ts`
-- `ui-next/src/features/tools/ToolsPage.tsx`
-- `ui-next/src/features/tools/ToolsPage.test.tsx`
-- `ui-next/src/features/tools/toolsApi.ts`
-- `ui-next/src/features/tools/toolsApi.test.ts`
-- `ui-next/src/styles.css`
-- `docs/FRONTEND_AUDIT.md`
-- `docs/FRONTEND_FINAL_REPORT.md`
-- `docs/frontend-qa/ui-next-tools-shared-dataset-column-manage-desktop-1440.png`
-- `docs/frontend-qa/ui-next-tools-shared-dataset-column-manage-tablet-768.png`
-- `docs/frontend-qa/ui-next-tools-shared-dataset-column-manage-mobile-390.png`
+-   `server/src/routes/tool-datasets.ts`
+-   `scripts/check-ui-tool-datasets-routes.ts`
+-   `ui-next/src/features/tools/ToolsPage.tsx`
+-   `ui-next/src/features/tools/ToolsPage.test.tsx`
+-   `ui-next/src/features/tools/toolsApi.ts`
+-   `ui-next/src/features/tools/toolsApi.test.ts`
+-   `ui-next/src/styles.css`
+-   `docs/FRONTEND_AUDIT.md`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+-   `docs/frontend-qa/ui-next-tools-shared-dataset-column-manage-desktop-1440.png`
+-   `docs/frontend-qa/ui-next-tools-shared-dataset-column-manage-tablet-768.png`
+-   `docs/frontend-qa/ui-next-tools-shared-dataset-column-manage-mobile-390.png`
 
 ## Validation Status
 
-- TDD failed first because `toolsApi.updateSharedDatasetStructure`, shared column labels, and route column persistence
-  did not exist.
-- Focused Tools tests passed with 2 files and 25 tests.
-- `node --experimental-strip-types scripts/check-ui-tool-datasets-routes.ts` passed and covered column updates,
-  invalid empty columns 400, row edit, row count changes, rename, delete, missing-id delete 404, and invalid publish
-  payload 400.
-- `npm --prefix ui-next run build` passed.
-- Browser QA passed at 1440x900, 768x1024, and 390x844 against a temporary live server on
-  `http://localhost:3337/ui-next` with no horizontal page overflow and no console warnings/errors.
+-   TDD failed first because `toolsApi.updateSharedDatasetStructure`, shared column labels, and route column persistence
+    did not exist.
+-   Focused Tools tests passed with 2 files and 25 tests.
+-   `node --experimental-strip-types scripts/check-ui-tool-datasets-routes.ts` passed and covered column updates,
+    invalid empty columns 400, row edit, row count changes, rename, delete, missing-id delete 404, and invalid publish
+    payload 400.
+-   `npm --prefix ui-next run build` passed.
+-   Browser QA passed at 1440x900, 768x1024, and 390x844 against a temporary live server on
+    `http://localhost:3337/ui-next` with no horizontal page overflow and no console warnings/errors.
 
 ## Browser QA Evidence
 
-- Route checked: `http://localhost:3337/ui-next?qa=shared-dataset-column-manage-*` -> `API/Công cụ`.
-- Verified shared dataset refresh, column rename, column remove, column add, cell editing in the new column, save, and
-  live route persistence.
-- Screenshot evidence:
-  - `docs/frontend-qa/ui-next-tools-shared-dataset-column-manage-desktop-1440.png`
-  - `docs/frontend-qa/ui-next-tools-shared-dataset-column-manage-tablet-768.png`
-  - `docs/frontend-qa/ui-next-tools-shared-dataset-column-manage-mobile-390.png`
+-   Route checked: `http://localhost:3337/ui-next?qa=shared-dataset-column-manage-*` -> `API/Công cụ`.
+-   Verified shared dataset refresh, column rename, column remove, column add, cell editing in the new column, save, and
+    live route persistence.
+-   Screenshot evidence:
+    -   `docs/frontend-qa/ui-next-tools-shared-dataset-column-manage-desktop-1440.png`
+    -   `docs/frontend-qa/ui-next-tools-shared-dataset-column-manage-tablet-768.png`
+    -   `docs/frontend-qa/ui-next-tools-shared-dataset-column-manage-mobile-390.png`
 
 ## Known Limitations
 
-- The shared review workspace can now edit existing values, add/remove rows, rename/add/remove columns, rename
-  datasets, delete datasets, and export CSV.
-- Approving, scheduling, or posting content from this workspace remains out of scope for this slice.
+-   The shared review workspace can now edit existing values, add/remove rows, rename/add/remove columns, rename
+    datasets, delete datasets, and export CSV.
+-   Approving, scheduling, or posting content from this workspace remains out of scope for this slice.
 
 Date: 2026-06-23
 
@@ -4021,51 +4226,51 @@ Marketing saves the shared review copy.
 
 ## Implementation Summary
 
-- Added `Add shared row` to append a blank draft row using the active shared dataset columns.
-- Added per-row `Remove shared row N` controls in the editable shared dataset table.
-- Kept persistence explicit through the existing `Save shared rows` action and `PATCH /ui/tools/datasets/:id`.
-- Prevented removing the final row so the UI respects backend non-empty rows validation.
-- Made the row action column sticky and wider so delete controls remain visible in the mobile table.
-- Extended the route smoke to verify increasing and decreasing shared row counts persists.
+-   Added `Add shared row` to append a blank draft row using the active shared dataset columns.
+-   Added per-row `Remove shared row N` controls in the editable shared dataset table.
+-   Kept persistence explicit through the existing `Save shared rows` action and `PATCH /ui/tools/datasets/:id`.
+-   Prevented removing the final row so the UI respects backend non-empty rows validation.
+-   Made the row action column sticky and wider so delete controls remain visible in the mobile table.
+-   Extended the route smoke to verify increasing and decreasing shared row counts persists.
 
 ## Files Changed
 
-- `scripts/check-ui-tool-datasets-routes.ts`
-- `ui-next/src/features/tools/ToolsPage.tsx`
-- `ui-next/src/features/tools/ToolsPage.test.tsx`
-- `ui-next/src/styles.css`
-- `docs/FRONTEND_AUDIT.md`
-- `docs/FRONTEND_FINAL_REPORT.md`
-- `docs/frontend-qa/ui-next-tools-shared-dataset-row-manage-desktop-1440.png`
-- `docs/frontend-qa/ui-next-tools-shared-dataset-row-manage-tablet-768.png`
-- `docs/frontend-qa/ui-next-tools-shared-dataset-row-manage-mobile-390.png`
+-   `scripts/check-ui-tool-datasets-routes.ts`
+-   `ui-next/src/features/tools/ToolsPage.tsx`
+-   `ui-next/src/features/tools/ToolsPage.test.tsx`
+-   `ui-next/src/styles.css`
+-   `docs/FRONTEND_AUDIT.md`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+-   `docs/frontend-qa/ui-next-tools-shared-dataset-row-manage-desktop-1440.png`
+-   `docs/frontend-qa/ui-next-tools-shared-dataset-row-manage-tablet-768.png`
+-   `docs/frontend-qa/ui-next-tools-shared-dataset-row-manage-mobile-390.png`
 
 ## Validation Status
 
-- TDD failed first because `Remove shared row 1` and `Add shared row` did not exist in the shared review table.
-- Focused Tools tests passed with 2 files and 23 tests.
-- `node --experimental-strip-types scripts/check-ui-tool-datasets-routes.ts` passed and covered row edit, row count
-  increase, row count decrease, empty rows 400, rename, delete, missing-id delete 404, and invalid publish payload 400.
-- `npm --prefix ui-next run build` passed.
-- Browser QA passed at 1440x900, 768x1024, and 390x844 against a temporary live server on
-  `http://localhost:3336/ui-next` with no horizontal page overflow, no console warnings/errors, and sticky remove
-  buttons visible in the viewport.
+-   TDD failed first because `Remove shared row 1` and `Add shared row` did not exist in the shared review table.
+-   Focused Tools tests passed with 2 files and 23 tests.
+-   `node --experimental-strip-types scripts/check-ui-tool-datasets-routes.ts` passed and covered row edit, row count
+    increase, row count decrease, empty rows 400, rename, delete, missing-id delete 404, and invalid publish payload 400.
+-   `npm --prefix ui-next run build` passed.
+-   Browser QA passed at 1440x900, 768x1024, and 390x844 against a temporary live server on
+    `http://localhost:3336/ui-next` with no horizontal page overflow, no console warnings/errors, and sticky remove
+    buttons visible in the viewport.
 
 ## Browser QA Evidence
 
-- Route checked: `http://localhost:3336/ui-next?qa=shared-dataset-row-manage-sticky-*` -> `API/Công cụ`.
-- Verified shared dataset refresh, row remove, row add, cell editing on the new row, save, live route persistence, and
-  mobile sticky action visibility.
-- Screenshot evidence:
-  - `docs/frontend-qa/ui-next-tools-shared-dataset-row-manage-desktop-1440.png`
-  - `docs/frontend-qa/ui-next-tools-shared-dataset-row-manage-tablet-768.png`
-  - `docs/frontend-qa/ui-next-tools-shared-dataset-row-manage-mobile-390.png`
+-   Route checked: `http://localhost:3336/ui-next?qa=shared-dataset-row-manage-sticky-*` -> `API/Công cụ`.
+-   Verified shared dataset refresh, row remove, row add, cell editing on the new row, save, live route persistence, and
+    mobile sticky action visibility.
+-   Screenshot evidence:
+    -   `docs/frontend-qa/ui-next-tools-shared-dataset-row-manage-desktop-1440.png`
+    -   `docs/frontend-qa/ui-next-tools-shared-dataset-row-manage-tablet-768.png`
+    -   `docs/frontend-qa/ui-next-tools-shared-dataset-row-manage-mobile-390.png`
 
 ## Known Limitations
 
-- The shared review workspace can now edit existing values, add/remove rows, rename datasets, delete datasets, and
-  export CSV.
-- Editing columns and approving or posting content from this workspace remain out of scope for this slice.
+-   The shared review workspace can now edit existing values, add/remove rows, rename datasets, delete datasets, and
+    export CSV.
+-   Editing columns and approving or posting content from this workspace remain out of scope for this slice.
 
 ## UI Next Tools Shared Dataset Row Edit
 
@@ -4078,55 +4283,55 @@ datasets so Marketing can correct review data before using it for real schedulin
 
 ## Implementation Summary
 
-- Extended `PATCH /ui/tools/datasets/:id` to accept non-empty `rows` updates in addition to title updates.
-- Preserved the original dataset columns when saving row edits and added `updatedAt` on row changes.
-- Added `toolsApi.updateSharedDatasetRows()`.
-- Added labeled editable cell inputs in the active shared dataset preview and a disabled-until-dirty `Save shared rows`
-  action.
-- Added stable input styling inside the shared dataset table so desktop, tablet, and mobile layouts stay contained.
+-   Extended `PATCH /ui/tools/datasets/:id` to accept non-empty `rows` updates in addition to title updates.
+-   Preserved the original dataset columns when saving row edits and added `updatedAt` on row changes.
+-   Added `toolsApi.updateSharedDatasetRows()`.
+-   Added labeled editable cell inputs in the active shared dataset preview and a disabled-until-dirty `Save shared rows`
+    action.
+-   Added stable input styling inside the shared dataset table so desktop, tablet, and mobile layouts stay contained.
 
 ## Files Changed
 
-- `server/src/routes/tool-datasets.ts`
-- `scripts/check-ui-tool-datasets-routes.ts`
-- `ui-next/src/features/tools/ToolsPage.tsx`
-- `ui-next/src/features/tools/ToolsPage.test.tsx`
-- `ui-next/src/features/tools/toolsApi.ts`
-- `ui-next/src/features/tools/toolsApi.test.ts`
-- `ui-next/src/styles.css`
-- `docs/FRONTEND_AUDIT.md`
-- `docs/FRONTEND_FINAL_REPORT.md`
-- `docs/frontend-qa/ui-next-tools-shared-dataset-row-edit-desktop-1440.png`
-- `docs/frontend-qa/ui-next-tools-shared-dataset-row-edit-tablet-768.png`
-- `docs/frontend-qa/ui-next-tools-shared-dataset-row-edit-mobile-390.png`
+-   `server/src/routes/tool-datasets.ts`
+-   `scripts/check-ui-tool-datasets-routes.ts`
+-   `ui-next/src/features/tools/ToolsPage.tsx`
+-   `ui-next/src/features/tools/ToolsPage.test.tsx`
+-   `ui-next/src/features/tools/toolsApi.ts`
+-   `ui-next/src/features/tools/toolsApi.test.ts`
+-   `ui-next/src/styles.css`
+-   `docs/FRONTEND_AUDIT.md`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+-   `docs/frontend-qa/ui-next-tools-shared-dataset-row-edit-desktop-1440.png`
+-   `docs/frontend-qa/ui-next-tools-shared-dataset-row-edit-tablet-768.png`
+-   `docs/frontend-qa/ui-next-tools-shared-dataset-row-edit-mobile-390.png`
 
 ## Validation Status
 
-- TDD failed first because row PATCH, `toolsApi.updateSharedDatasetRows`, and the editable shared table UI did not yet
-  exist.
-- Focused Tools tests passed with 2 files and 22 tests.
-- `node --experimental-strip-types scripts/check-ui-tool-datasets-routes.ts` passed and covered publish, rename,
-  persisted row edits, empty rows 400, delete, missing-id delete 404, and invalid payload 400.
-- `npm --prefix ui-next run build` passed.
-- Browser QA passed at 1440x900, 768x1024, and 390x844 against a temporary live server on
-  `http://localhost:3335/ui-next` with no horizontal page overflow and no console warnings/errors.
-- Live dataset route confirmed the edited row persisted with `firstRowName: Lead Mobile 45044`.
+-   TDD failed first because row PATCH, `toolsApi.updateSharedDatasetRows`, and the editable shared table UI did not yet
+    exist.
+-   Focused Tools tests passed with 2 files and 22 tests.
+-   `node --experimental-strip-types scripts/check-ui-tool-datasets-routes.ts` passed and covered publish, rename,
+    persisted row edits, empty rows 400, delete, missing-id delete 404, and invalid payload 400.
+-   `npm --prefix ui-next run build` passed.
+-   Browser QA passed at 1440x900, 768x1024, and 390x844 against a temporary live server on
+    `http://localhost:3335/ui-next` with no horizontal page overflow and no console warnings/errors.
+-   Live dataset route confirmed the edited row persisted with `firstRowName: Lead Mobile 45044`.
 
 ## Browser QA Evidence
 
-- Route checked: `http://localhost:3335/ui-next?qa=shared-dataset-row-edit-*` -> `API/Công cụ`.
-- Verified shared dataset refresh, editable cell labels, disabled save before changes, enabled save after typing, success
-  message, persisted edited value, and responsive containment.
-- Screenshot evidence:
-  - `docs/frontend-qa/ui-next-tools-shared-dataset-row-edit-desktop-1440.png`
-  - `docs/frontend-qa/ui-next-tools-shared-dataset-row-edit-tablet-768.png`
-  - `docs/frontend-qa/ui-next-tools-shared-dataset-row-edit-mobile-390.png`
+-   Route checked: `http://localhost:3335/ui-next?qa=shared-dataset-row-edit-*` -> `API/Công cụ`.
+-   Verified shared dataset refresh, editable cell labels, disabled save before changes, enabled save after typing, success
+    message, persisted edited value, and responsive containment.
+-   Screenshot evidence:
+    -   `docs/frontend-qa/ui-next-tools-shared-dataset-row-edit-desktop-1440.png`
+    -   `docs/frontend-qa/ui-next-tools-shared-dataset-row-edit-tablet-768.png`
+    -   `docs/frontend-qa/ui-next-tools-shared-dataset-row-edit-mobile-390.png`
 
 ## Known Limitations
 
-- The shared review workspace can now edit existing cell values, rename datasets, delete datasets, and export CSV.
-- Adding/removing rows, editing columns, and approving or posting content from this workspace remain out of scope for
-  this slice.
+-   The shared review workspace can now edit existing cell values, rename datasets, delete datasets, and export CSV.
+-   Adding/removing rows, editing columns, and approving or posting content from this workspace remain out of scope for
+    this slice.
 
 ## UI Next Tools Shared Dataset Rename
 
@@ -4139,62 +4344,62 @@ workspace so Marketing can label review batches clearly.
 
 ## Implementation Summary
 
-- Added `PATCH /ui/tools/datasets/:id` for title-only shared dataset updates.
-- Added validation for empty titles and missing dataset ids.
-- Added `updatedAt` metadata for renamed shared datasets while preserving rows, columns, account metadata, and
-  `publishedAt`.
-- Added `toolsApi.renameSharedDataset()`.
-- Added a labeled `Shared dataset title` input and `Rename shared dataset` action to the active shared dataset preview.
-- Added responsive styling so the title input and rename button wrap cleanly on mobile.
+-   Added `PATCH /ui/tools/datasets/:id` for title-only shared dataset updates.
+-   Added validation for empty titles and missing dataset ids.
+-   Added `updatedAt` metadata for renamed shared datasets while preserving rows, columns, account metadata, and
+    `publishedAt`.
+-   Added `toolsApi.renameSharedDataset()`.
+-   Added a labeled `Shared dataset title` input and `Rename shared dataset` action to the active shared dataset preview.
+-   Added responsive styling so the title input and rename button wrap cleanly on mobile.
 
 ## Files Changed
 
-- `server/src/routes/tool-datasets.ts`
-- `scripts/check-ui-tool-datasets-routes.ts`
-- `ui-next/src/features/tools/ToolsPage.tsx`
-- `ui-next/src/features/tools/ToolsPage.test.tsx`
-- `ui-next/src/features/tools/toolsApi.ts`
-- `ui-next/src/features/tools/toolsApi.test.ts`
-- `ui-next/src/styles.css`
-- `docs/FRONTEND_AUDIT.md`
-- `docs/FRONTEND_FINAL_REPORT.md`
-- `docs/frontend-qa/ui-next-tools-shared-dataset-rename-desktop-1440.png`
-- `docs/frontend-qa/ui-next-tools-shared-dataset-rename-tablet-768.png`
-- `docs/frontend-qa/ui-next-tools-shared-dataset-rename-mobile-390.png`
+-   `server/src/routes/tool-datasets.ts`
+-   `scripts/check-ui-tool-datasets-routes.ts`
+-   `ui-next/src/features/tools/ToolsPage.tsx`
+-   `ui-next/src/features/tools/ToolsPage.test.tsx`
+-   `ui-next/src/features/tools/toolsApi.ts`
+-   `ui-next/src/features/tools/toolsApi.test.ts`
+-   `ui-next/src/styles.css`
+-   `docs/FRONTEND_AUDIT.md`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+-   `docs/frontend-qa/ui-next-tools-shared-dataset-rename-desktop-1440.png`
+-   `docs/frontend-qa/ui-next-tools-shared-dataset-rename-tablet-768.png`
+-   `docs/frontend-qa/ui-next-tools-shared-dataset-rename-mobile-390.png`
 
 ## Validation Status
 
-- TDD failed first because `PATCH /ui/tools/datasets/:id`, `toolsApi.renameSharedDataset`, and the UI title input/action
-  did not exist.
-- Focused Tools tests passed with 2 files and 20 tests.
-- Full `ui-next` tests passed with 29 files and 174 tests.
-- `node --experimental-strip-types scripts/check-ui-tool-datasets-routes.ts` passed and covered publish, rename,
-  persisted renamed title, empty-title 400, delete, missing-id delete 404, and invalid payload 400.
-- `npm --prefix ui-next run build` passed after fixing the mock type to include optional `updatedAt`.
-- `bun run lint` passed.
-- `bun run build` passed and regenerated `src/apis.ts`/`dist`.
-- The route check and lint were rerun after the root build and passed.
-- Temporary live server check on `http://127.0.0.1:3335/ui/tools/datasets` published a record, renamed it, and confirmed
-  `ListedTitle: Phone Leads Route Renamed`.
-- Browser QA passed at 1440x900, 768x1024, and 390x844 with no horizontal page overflow and no console warnings/errors.
+-   TDD failed first because `PATCH /ui/tools/datasets/:id`, `toolsApi.renameSharedDataset`, and the UI title input/action
+    did not exist.
+-   Focused Tools tests passed with 2 files and 20 tests.
+-   Full `ui-next` tests passed with 29 files and 174 tests.
+-   `node --experimental-strip-types scripts/check-ui-tool-datasets-routes.ts` passed and covered publish, rename,
+    persisted renamed title, empty-title 400, delete, missing-id delete 404, and invalid payload 400.
+-   `npm --prefix ui-next run build` passed after fixing the mock type to include optional `updatedAt`.
+-   `bun run lint` passed.
+-   `bun run build` passed and regenerated `src/apis.ts`/`dist`.
+-   The route check and lint were rerun after the root build and passed.
+-   Temporary live server check on `http://127.0.0.1:3335/ui/tools/datasets` published a record, renamed it, and confirmed
+    `ListedTitle: Phone Leads Route Renamed`.
+-   Browser QA passed at 1440x900, 768x1024, and 390x844 with no horizontal page overflow and no console warnings/errors.
 
 ## Browser QA Evidence
 
-- Route checked on a temporary server: `http://127.0.0.1:3335/ui-next?qa=shared-dataset-rename-*` -> `API/Công cụ`.
-- The current Playwright browser context still had a stale page-level fetch mock for `/ui/tools/datasets`, so visual QA
-  used a page-local mock with the same list and patch response contract while the live PATCH route was verified
-  separately by shell.
-- Verified shared dataset refresh, title input, disabled rename before title change, enabled rename after typing, success
-  message, updated title in list/preview, and responsive wrapping.
-- Screenshot evidence:
-  - `docs/frontend-qa/ui-next-tools-shared-dataset-rename-desktop-1440.png`
-  - `docs/frontend-qa/ui-next-tools-shared-dataset-rename-tablet-768.png`
-  - `docs/frontend-qa/ui-next-tools-shared-dataset-rename-mobile-390.png`
+-   Route checked on a temporary server: `http://127.0.0.1:3335/ui-next?qa=shared-dataset-rename-*` -> `API/Công cụ`.
+-   The current Playwright browser context still had a stale page-level fetch mock for `/ui/tools/datasets`, so visual QA
+    used a page-local mock with the same list and patch response contract while the live PATCH route was verified
+    separately by shell.
+-   Verified shared dataset refresh, title input, disabled rename before title change, enabled rename after typing, success
+    message, updated title in list/preview, and responsive wrapping.
+-   Screenshot evidence:
+    -   `docs/frontend-qa/ui-next-tools-shared-dataset-rename-desktop-1440.png`
+    -   `docs/frontend-qa/ui-next-tools-shared-dataset-rename-tablet-768.png`
+    -   `docs/frontend-qa/ui-next-tools-shared-dataset-rename-mobile-390.png`
 
 ## Known Limitations
 
-- Shared dataset metadata can now be renamed, but row/cell editing is still intentionally out of scope for this review
-  workspace.
+-   Shared dataset metadata can now be renamed, but row/cell editing is still intentionally out of scope for this review
+    workspace.
 
 ## UI Next Tools Shared Dataset Delete
 
@@ -4207,60 +4412,60 @@ review workspace after Marketing has checked them.
 
 ## Implementation Summary
 
-- Added `DELETE /ui/tools/datasets/:id`, including a 404 response when the dataset id is not found.
-- Added `toolsApi.deleteSharedDataset()` for the shared dataset delete endpoint.
-- Added a `Delete shared dataset` danger action in `Shared review datasets`.
-- Updated UI state so the deleted shared record disappears immediately and the panel returns to the empty state when the
-  last shared dataset is removed.
-- Kept the workflow review-maintenance only. It does not approve, run, send, invite, post, or create queue actions.
+-   Added `DELETE /ui/tools/datasets/:id`, including a 404 response when the dataset id is not found.
+-   Added `toolsApi.deleteSharedDataset()` for the shared dataset delete endpoint.
+-   Added a `Delete shared dataset` danger action in `Shared review datasets`.
+-   Updated UI state so the deleted shared record disappears immediately and the panel returns to the empty state when the
+    last shared dataset is removed.
+-   Kept the workflow review-maintenance only. It does not approve, run, send, invite, post, or create queue actions.
 
 ## Files Changed
 
-- `server/src/routes/tool-datasets.ts`
-- `scripts/check-ui-tool-datasets-routes.ts`
-- `ui-next/src/features/tools/ToolsPage.tsx`
-- `ui-next/src/features/tools/ToolsPage.test.tsx`
-- `ui-next/src/features/tools/toolsApi.ts`
-- `ui-next/src/features/tools/toolsApi.test.ts`
-- `docs/FRONTEND_AUDIT.md`
-- `docs/FRONTEND_FINAL_REPORT.md`
-- `docs/frontend-qa/ui-next-tools-shared-dataset-delete-desktop-1440.png`
-- `docs/frontend-qa/ui-next-tools-shared-dataset-delete-tablet-768.png`
-- `docs/frontend-qa/ui-next-tools-shared-dataset-delete-mobile-390.png`
+-   `server/src/routes/tool-datasets.ts`
+-   `scripts/check-ui-tool-datasets-routes.ts`
+-   `ui-next/src/features/tools/ToolsPage.tsx`
+-   `ui-next/src/features/tools/ToolsPage.test.tsx`
+-   `ui-next/src/features/tools/toolsApi.ts`
+-   `ui-next/src/features/tools/toolsApi.test.ts`
+-   `docs/FRONTEND_AUDIT.md`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+-   `docs/frontend-qa/ui-next-tools-shared-dataset-delete-desktop-1440.png`
+-   `docs/frontend-qa/ui-next-tools-shared-dataset-delete-tablet-768.png`
+-   `docs/frontend-qa/ui-next-tools-shared-dataset-delete-mobile-390.png`
 
 ## Validation Status
 
-- TDD failed first because `DELETE /ui/tools/datasets/:id`, `toolsApi.deleteSharedDataset`, and the UI delete button did
-  not exist.
-- Focused Tools tests passed with 2 files and 18 tests.
-- Full `ui-next` tests passed with 29 files and 172 tests.
-- `node --experimental-strip-types scripts/check-ui-tool-datasets-routes.ts` passed and covered publish, list, delete,
-  empty list after delete, missing-id 404, and invalid payload 400.
-- `npm --prefix ui-next run build` passed after the implementation.
-- `bun run lint` passed.
-- `bun run build` passed and regenerated `src/apis.ts`/`dist`.
-- The route check and lint were rerun after the root build and passed.
-- Temporary live server check on `http://127.0.0.1:3335/ui/tools/datasets` deleted the seeded record and returned count
-  `Before: 1`, `After: 0`.
-- Browser QA passed at 1440x900, 768x1024, and 390x844 with no horizontal page overflow and no console warnings/errors.
+-   TDD failed first because `DELETE /ui/tools/datasets/:id`, `toolsApi.deleteSharedDataset`, and the UI delete button did
+    not exist.
+-   Focused Tools tests passed with 2 files and 18 tests.
+-   Full `ui-next` tests passed with 29 files and 172 tests.
+-   `node --experimental-strip-types scripts/check-ui-tool-datasets-routes.ts` passed and covered publish, list, delete,
+    empty list after delete, missing-id 404, and invalid payload 400.
+-   `npm --prefix ui-next run build` passed after the implementation.
+-   `bun run lint` passed.
+-   `bun run build` passed and regenerated `src/apis.ts`/`dist`.
+-   The route check and lint were rerun after the root build and passed.
+-   Temporary live server check on `http://127.0.0.1:3335/ui/tools/datasets` deleted the seeded record and returned count
+    `Before: 1`, `After: 0`.
+-   Browser QA passed at 1440x900, 768x1024, and 390x844 with no horizontal page overflow and no console warnings/errors.
 
 ## Browser QA Evidence
 
-- Route checked on a temporary server: `http://127.0.0.1:3335/ui-next?qa=shared-dataset-delete-*` -> `API/Công cụ`.
-- The current Playwright browser context had a stale page-level fetch mock for `/ui/tools/datasets`, so visual QA used a
-  page-local mock with the same `{ ok: true, data }` and delete response contract while the live route was verified
-  separately by shell.
-- Verified shared dataset refresh, selected dataset preview, `Delete shared dataset`, success message, empty state after
-  deleting the last record, and responsive action wrapping.
-- Screenshot evidence:
-  - `docs/frontend-qa/ui-next-tools-shared-dataset-delete-desktop-1440.png`
-  - `docs/frontend-qa/ui-next-tools-shared-dataset-delete-tablet-768.png`
-  - `docs/frontend-qa/ui-next-tools-shared-dataset-delete-mobile-390.png`
+-   Route checked on a temporary server: `http://127.0.0.1:3335/ui-next?qa=shared-dataset-delete-*` -> `API/Công cụ`.
+-   The current Playwright browser context had a stale page-level fetch mock for `/ui/tools/datasets`, so visual QA used a
+    page-local mock with the same `{ ok: true, data }` and delete response contract while the live route was verified
+    separately by shell.
+-   Verified shared dataset refresh, selected dataset preview, `Delete shared dataset`, success message, empty state after
+    deleting the last record, and responsive action wrapping.
+-   Screenshot evidence:
+    -   `docs/frontend-qa/ui-next-tools-shared-dataset-delete-desktop-1440.png`
+    -   `docs/frontend-qa/ui-next-tools-shared-dataset-delete-tablet-768.png`
+    -   `docs/frontend-qa/ui-next-tools-shared-dataset-delete-mobile-390.png`
 
 ## Known Limitations
 
-- Shared datasets can now be listed, previewed, downloaded, published, and deleted. Server-side edit/rename remains a
-  follow-up parity item.
+-   Shared datasets can now be listed, previewed, downloaded, published, and deleted. Server-side edit/rename remains a
+    follow-up parity item.
 
 ## UI Next Tools Shared Dataset Review
 
@@ -4273,54 +4478,54 @@ server-backed Tools review workspace.
 
 ## Implementation Summary
 
-- Added `toolsApi.sharedDatasets()` for `GET /ui/tools/datasets`.
-- Added a `Shared review datasets` panel in Tools with explicit refresh, server dataset list, selected dataset preview,
-  and CSV download.
-- Updated Vite dev proxy so `/ui/tools/*` routes work when running `npm --prefix ui-next run dev`.
-- Added a runtime guard so non-array shared dataset payloads render an empty state instead of crashing the Tools module.
-- Kept the surface review-only. It does not approve, run, send, invite, post, create queue actions, or delete shared
-  server records.
+-   Added `toolsApi.sharedDatasets()` for `GET /ui/tools/datasets`.
+-   Added a `Shared review datasets` panel in Tools with explicit refresh, server dataset list, selected dataset preview,
+    and CSV download.
+-   Updated Vite dev proxy so `/ui/tools/*` routes work when running `npm --prefix ui-next run dev`.
+-   Added a runtime guard so non-array shared dataset payloads render an empty state instead of crashing the Tools module.
+-   Kept the surface review-only. It does not approve, run, send, invite, post, create queue actions, or delete shared
+    server records.
 
 ## Files Changed
 
-- `ui-next/src/features/tools/ToolsPage.tsx`
-- `ui-next/src/features/tools/ToolsPage.test.tsx`
-- `ui-next/src/features/tools/toolsApi.ts`
-- `ui-next/src/features/tools/toolsApi.test.ts`
-- `ui-next/src/test/viteConfig.test.ts`
-- `ui-next/vite.config.ts`
-- `docs/FRONTEND_AUDIT.md`
-- `docs/FRONTEND_FINAL_REPORT.md`
-- `docs/frontend-qa/ui-next-tools-shared-datasets-review-desktop-1440.png`
-- `docs/frontend-qa/ui-next-tools-shared-datasets-review-tablet-768.png`
-- `docs/frontend-qa/ui-next-tools-shared-datasets-review-mobile-390.png`
+-   `ui-next/src/features/tools/ToolsPage.tsx`
+-   `ui-next/src/features/tools/ToolsPage.test.tsx`
+-   `ui-next/src/features/tools/toolsApi.ts`
+-   `ui-next/src/features/tools/toolsApi.test.ts`
+-   `ui-next/src/test/viteConfig.test.ts`
+-   `ui-next/vite.config.ts`
+-   `docs/FRONTEND_AUDIT.md`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+-   `docs/frontend-qa/ui-next-tools-shared-datasets-review-desktop-1440.png`
+-   `docs/frontend-qa/ui-next-tools-shared-datasets-review-tablet-768.png`
+-   `docs/frontend-qa/ui-next-tools-shared-datasets-review-mobile-390.png`
 
 ## Validation Status
 
-- TDD failed first because `toolsApi.sharedDatasets`, `Refresh shared datasets`, and `/ui/tools` Vite proxy did not
-  exist.
-- Added and failed a crash-guard test with `TypeError: sharedDatasets.find is not a function`, then normalized non-array
-  responses and passed it.
-- Focused Tools/config tests passed with 3 files and 17 tests.
-- Full `ui-next` tests passed with 29 files and 170 tests.
-- `npm --prefix ui-next run build` passed after the final guard change.
-- Server QA route `GET http://localhost:3335/ui/tools/datasets` returned `{ ok: true, data: [...] }`.
-- Browser QA passed on the production bundle at 1440x900, 768x1024, and 390x844 with no horizontal page overflow and no
-  console warnings/errors.
+-   TDD failed first because `toolsApi.sharedDatasets`, `Refresh shared datasets`, and `/ui/tools` Vite proxy did not
+    exist.
+-   Added and failed a crash-guard test with `TypeError: sharedDatasets.find is not a function`, then normalized non-array
+    responses and passed it.
+-   Focused Tools/config tests passed with 3 files and 17 tests.
+-   Full `ui-next` tests passed with 29 files and 170 tests.
+-   `npm --prefix ui-next run build` passed after the final guard change.
+-   Server QA route `GET http://localhost:3335/ui/tools/datasets` returned `{ ok: true, data: [...] }`.
+-   Browser QA passed on the production bundle at 1440x900, 768x1024, and 390x844 with no horizontal page overflow and no
+    console warnings/errors.
 
 ## Browser QA Evidence
 
-- Route checked on a temporary server: `http://localhost:3335/ui-next?qa=shared-datasets-*` -> `API/Công cụ`.
-- Verified malformed shared dataset response guard, valid shared dataset refresh, active list row, preview table,
-  download action visibility, and internal table scroll on mobile.
-- Screenshot evidence:
-  - `docs/frontend-qa/ui-next-tools-shared-datasets-review-desktop-1440.png`
-  - `docs/frontend-qa/ui-next-tools-shared-datasets-review-tablet-768.png`
-  - `docs/frontend-qa/ui-next-tools-shared-datasets-review-mobile-390.png`
+-   Route checked on a temporary server: `http://localhost:3335/ui-next?qa=shared-datasets-*` -> `API/Công cụ`.
+-   Verified malformed shared dataset response guard, valid shared dataset refresh, active list row, preview table,
+    download action visibility, and internal table scroll on mobile.
+-   Screenshot evidence:
+    -   `docs/frontend-qa/ui-next-tools-shared-datasets-review-desktop-1440.png`
+    -   `docs/frontend-qa/ui-next-tools-shared-datasets-review-tablet-768.png`
+    -   `docs/frontend-qa/ui-next-tools-shared-datasets-review-mobile-390.png`
 
 ## Known Limitations
 
-- Shared datasets can be listed, previewed, and downloaded, but there is no server-side delete/edit flow yet.
+-   Shared datasets can be listed, previewed, and downloaded, but there is no server-side delete/edit flow yet.
 
 ## UI Next Tools Shared Dataset Publish
 
@@ -4333,55 +4538,55 @@ dataset to a shared server-backed review workspace for team handoff.
 
 ## Implementation Summary
 
-- Added `POST /ui/tools/datasets` and `GET /ui/tools/datasets`.
-- Persisted shared Tools datasets in `DATA_DIR/ui-tool-datasets.json`, separate from the main store schema.
-- Added `Publish shared dataset` to the Local datasets panel when a dataset is selected.
-- Reused the existing local dataset shape, table extraction, and row/column limits.
-- Kept the action review-only. Publishing a dataset does not approve, run, send, invite, or post anything.
+-   Added `POST /ui/tools/datasets` and `GET /ui/tools/datasets`.
+-   Persisted shared Tools datasets in `DATA_DIR/ui-tool-datasets.json`, separate from the main store schema.
+-   Added `Publish shared dataset` to the Local datasets panel when a dataset is selected.
+-   Reused the existing local dataset shape, table extraction, and row/column limits.
+-   Kept the action review-only. Publishing a dataset does not approve, run, send, invite, or post anything.
 
 ## Files Changed
 
-- `server/src/app.ts`
-- `server/src/routes/tool-datasets.ts`
-- `scripts/check-ui-tool-datasets-routes.ts`
-- `ui-next/src/features/tools/ToolsPage.tsx`
-- `ui-next/src/features/tools/ToolsPage.test.tsx`
-- `ui-next/src/features/tools/toolsApi.ts`
-- `ui-next/src/features/tools/toolsApi.test.ts`
-- `docs/FRONTEND_AUDIT.md`
-- `docs/FRONTEND_FINAL_REPORT.md`
-- `docs/frontend-qa/ui-next-tools-shared-dataset-publish-desktop-1440.png`
-- `docs/frontend-qa/ui-next-tools-shared-dataset-publish-tablet-768.png`
-- `docs/frontend-qa/ui-next-tools-shared-dataset-publish-mobile-390.png`
+-   `server/src/app.ts`
+-   `server/src/routes/tool-datasets.ts`
+-   `scripts/check-ui-tool-datasets-routes.ts`
+-   `ui-next/src/features/tools/ToolsPage.tsx`
+-   `ui-next/src/features/tools/ToolsPage.test.tsx`
+-   `ui-next/src/features/tools/toolsApi.ts`
+-   `ui-next/src/features/tools/toolsApi.test.ts`
+-   `docs/FRONTEND_AUDIT.md`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+-   `docs/frontend-qa/ui-next-tools-shared-dataset-publish-desktop-1440.png`
+-   `docs/frontend-qa/ui-next-tools-shared-dataset-publish-tablet-768.png`
+-   `docs/frontend-qa/ui-next-tools-shared-dataset-publish-mobile-390.png`
 
 ## Validation Status
 
-- TDD checks failed first because `toolsApi.publishDataset`, `Publish shared dataset`, and `/ui/tools/datasets` did not
-  exist, then passed after implementation.
-- Focused Tools tests passed with 2 files and 13 tests.
-- Full `ui-next` tests passed with 28 files and 166 tests.
-- UI Next build/typecheck passed.
-- `node --experimental-strip-types scripts/check-ui-tool-datasets-routes.ts` passed; Node printed its existing
-  experimental SQLite warning while importing the app.
-- `bun run vercel:build-server`, `bun run build`, and `bun run lint` passed when run sequentially. A parallel lint/build
-  attempt failed earlier because `bun run build` deletes `dist`; the sequential rerun is the authoritative result.
-- Browser QA passed at 1440x900, 768x1024, and 390x844 with no horizontal page overflow and no console warnings/errors.
+-   TDD checks failed first because `toolsApi.publishDataset`, `Publish shared dataset`, and `/ui/tools/datasets` did not
+    exist, then passed after implementation.
+-   Focused Tools tests passed with 2 files and 13 tests.
+-   Full `ui-next` tests passed with 28 files and 166 tests.
+-   UI Next build/typecheck passed.
+-   `node --experimental-strip-types scripts/check-ui-tool-datasets-routes.ts` passed; Node printed its existing
+    experimental SQLite warning while importing the app.
+-   `bun run vercel:build-server`, `bun run build`, and `bun run lint` passed when run sequentially. A parallel lint/build
+    attempt failed earlier because `bun run build` deletes `dist`; the sequential rerun is the authoritative result.
+-   Browser QA passed at 1440x900, 768x1024, and 390x844 with no horizontal page overflow and no console warnings/errors.
 
 ## Browser QA Evidence
 
-- Route checked on a temporary current-code server: `http://localhost:3335/ui-next?qa=tools-shared-dataset-publish-*`
-  -> `API/Công cụ`.
-- Seeded one local dataset, clicked `Publish shared dataset`, and verified `GET /ui/tools/datasets` returned the
-  persisted shared dataset with phone `0901000001`.
-- Screenshot evidence:
-  - `docs/frontend-qa/ui-next-tools-shared-dataset-publish-desktop-1440.png`
-  - `docs/frontend-qa/ui-next-tools-shared-dataset-publish-tablet-768.png`
-  - `docs/frontend-qa/ui-next-tools-shared-dataset-publish-mobile-390.png`
+-   Route checked on a temporary current-code server: `http://localhost:3335/ui-next?qa=tools-shared-dataset-publish-*`
+    -> `API/Công cụ`.
+-   Seeded one local dataset, clicked `Publish shared dataset`, and verified `GET /ui/tools/datasets` returned the
+    persisted shared dataset with phone `0901000001`.
+-   Screenshot evidence:
+    -   `docs/frontend-qa/ui-next-tools-shared-dataset-publish-desktop-1440.png`
+    -   `docs/frontend-qa/ui-next-tools-shared-dataset-publish-tablet-768.png`
+    -   `docs/frontend-qa/ui-next-tools-shared-dataset-publish-mobile-390.png`
 
 ## Known Limitations
 
-- UI Next can publish shared datasets but does not yet list/open shared datasets from the server. That is the next
-  parity step for team review.
+-   UI Next can publish shared datasets but does not yet list/open shared datasets from the server. That is the next
+    parity step for team review.
 
 ## UI Next Tools Phase 1 Quick Loaders
 
@@ -4394,48 +4599,48 @@ beside the action queue loader.
 
 ## Implementation Summary
 
-- Added `Khách SĐT`, `Nhóm ứng viên`, `Thành viên nhóm`, and `Sự kiện hội thoại` loaders to the Tools Local datasets
-  panel.
-- Reused the same read-only `GET /phase1/*` dataset API wrapper and local dataset workspace introduced for action
-  queue.
-- The Phase 1 loader set now covers the legacy `/ui` Data quick loaders: phone leads, group candidates, group members,
-  action queue, and conversation events.
-- Kept the change review-only. The loaders do not create, approve, run, send, or post anything.
+-   Added `Khách SĐT`, `Nhóm ứng viên`, `Thành viên nhóm`, and `Sự kiện hội thoại` loaders to the Tools Local datasets
+    panel.
+-   Reused the same read-only `GET /phase1/*` dataset API wrapper and local dataset workspace introduced for action
+    queue.
+-   The Phase 1 loader set now covers the legacy `/ui` Data quick loaders: phone leads, group candidates, group members,
+    action queue, and conversation events.
+-   Kept the change review-only. The loaders do not create, approve, run, send, or post anything.
 
 ## Files Changed
 
-- `ui-next/src/features/tools/ToolsPage.tsx`
-- `ui-next/src/features/tools/ToolsPage.test.tsx`
-- `docs/FRONTEND_AUDIT.md`
-- `docs/FRONTEND_FINAL_REPORT.md`
-- `docs/frontend-qa/ui-next-tools-phase1-all-datasets-desktop-1440.png`
-- `docs/frontend-qa/ui-next-tools-phase1-all-datasets-tablet-768.png`
-- `docs/frontend-qa/ui-next-tools-phase1-all-datasets-mobile-390.png`
+-   `ui-next/src/features/tools/ToolsPage.tsx`
+-   `ui-next/src/features/tools/ToolsPage.test.tsx`
+-   `docs/FRONTEND_AUDIT.md`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+-   `docs/frontend-qa/ui-next-tools-phase1-all-datasets-desktop-1440.png`
+-   `docs/frontend-qa/ui-next-tools-phase1-all-datasets-tablet-768.png`
+-   `docs/frontend-qa/ui-next-tools-phase1-all-datasets-mobile-390.png`
 
 ## Validation Status
 
-- TDD check failed first because `Load Phase 1 phone leads dataset` did not exist, then passed after implementation.
-- Focused Tools tests passed with 1 file and 8 tests.
-- Full `ui-next` tests passed with 28 files and 164 tests.
-- UI Next build/typecheck passed.
-- Browser QA passed at 1440x900, 768x1024, and 390x844 with no horizontal page overflow.
-- Browser console capture returned `0` warnings/errors during the five-loader workflow.
+-   TDD check failed first because `Load Phase 1 phone leads dataset` did not exist, then passed after implementation.
+-   Focused Tools tests passed with 1 file and 8 tests.
+-   Full `ui-next` tests passed with 28 files and 164 tests.
+-   UI Next build/typecheck passed.
+-   Browser QA passed at 1440x900, 768x1024, and 390x844 with no horizontal page overflow.
+-   Browser console capture returned `0` warnings/errors during the five-loader workflow.
 
 ## Browser QA Evidence
 
-- Route checked: `http://localhost:3324/ui-next?qa=tools-phase1-all-datasets-*` -> `API/Công cụ`.
-- Runtime mock returned one row for each Phase 1 dataset endpoint because the existing Playwright context already had
-  prior QA fetch mocks installed.
-- Verified five loader buttons, success message for `Sự kiện hội thoại`, five saved local datasets, representative
-  dataset values in `zca_ui_next_tools_datasets_v1`, responsive button wrapping, and table preview scroll behavior.
-- Screenshot evidence:
-  - `docs/frontend-qa/ui-next-tools-phase1-all-datasets-desktop-1440.png`
-  - `docs/frontend-qa/ui-next-tools-phase1-all-datasets-tablet-768.png`
-  - `docs/frontend-qa/ui-next-tools-phase1-all-datasets-mobile-390.png`
+-   Route checked: `http://localhost:3324/ui-next?qa=tools-phase1-all-datasets-*` -> `API/Công cụ`.
+-   Runtime mock returned one row for each Phase 1 dataset endpoint because the existing Playwright context already had
+    prior QA fetch mocks installed.
+-   Verified five loader buttons, success message for `Sự kiện hội thoại`, five saved local datasets, representative
+    dataset values in `zca_ui_next_tools_datasets_v1`, responsive button wrapping, and table preview scroll behavior.
+-   Screenshot evidence:
+    -   `docs/frontend-qa/ui-next-tools-phase1-all-datasets-desktop-1440.png`
+    -   `docs/frontend-qa/ui-next-tools-phase1-all-datasets-tablet-768.png`
+    -   `docs/frontend-qa/ui-next-tools-phase1-all-datasets-mobile-390.png`
 
 ## Known Limitations
 
-- The quick loaders are still browser-local datasets. Shared/backend dataset storage remains a separate parity item.
+-   The quick loaders are still browser-local datasets. Shared/backend dataset storage remains a separate parity item.
 
 ## UI Next Tools Phase 1 Dataset Loader
 
@@ -4448,49 +4653,49 @@ action queue data so Marketing can review queued actions from the Tools dataset 
 
 ## Implementation Summary
 
-- Added a Phase 1 dataset loader section to the Local datasets panel.
-- Added `Hàng đợi thao tác`, backed by `GET /phase1/action-queue`.
-- Reused the existing dataset normalization, localStorage persistence, preview table, CSV download, and delete flow.
-- Kept the new loader read-only and client-side; it does not create, approve, or run queue actions.
-- Adjusted the saved probe dataset title so row counts are not duplicated in the dataset list.
+-   Added a Phase 1 dataset loader section to the Local datasets panel.
+-   Added `Hàng đợi thao tác`, backed by `GET /phase1/action-queue`.
+-   Reused the existing dataset normalization, localStorage persistence, preview table, CSV download, and delete flow.
+-   Kept the new loader read-only and client-side; it does not create, approve, or run queue actions.
+-   Adjusted the saved probe dataset title so row counts are not duplicated in the dataset list.
 
 ## Files Changed
 
-- `ui-next/src/features/tools/ToolsPage.tsx`
-- `ui-next/src/features/tools/toolsApi.ts`
-- `ui-next/src/features/tools/ToolsPage.test.tsx`
-- `ui-next/src/styles.css`
-- `docs/FRONTEND_AUDIT.md`
-- `docs/FRONTEND_FINAL_REPORT.md`
-- `docs/frontend-qa/ui-next-tools-phase1-action-queue-desktop-1440.png`
-- `docs/frontend-qa/ui-next-tools-phase1-action-queue-tablet-768.png`
-- `docs/frontend-qa/ui-next-tools-phase1-action-queue-mobile-390.png`
+-   `ui-next/src/features/tools/ToolsPage.tsx`
+-   `ui-next/src/features/tools/toolsApi.ts`
+-   `ui-next/src/features/tools/ToolsPage.test.tsx`
+-   `ui-next/src/styles.css`
+-   `docs/FRONTEND_AUDIT.md`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+-   `docs/frontend-qa/ui-next-tools-phase1-action-queue-desktop-1440.png`
+-   `docs/frontend-qa/ui-next-tools-phase1-action-queue-tablet-768.png`
+-   `docs/frontend-qa/ui-next-tools-phase1-action-queue-mobile-390.png`
 
 ## Validation Status
 
-- TDD check failed first because `Load Phase 1 action queue dataset` did not exist, then passed after implementation.
-- Focused Tools tests passed with 1 file and 7 tests.
-- Full `ui-next` tests passed with 28 files and 163 tests.
-- UI Next build/typecheck passed.
-- Browser QA passed at 1440x900, 768x1024, and 390x844 with no horizontal page overflow.
-- Browser console capture returned `0` warnings/errors during the Tools action queue loader workflow.
+-   TDD check failed first because `Load Phase 1 action queue dataset` did not exist, then passed after implementation.
+-   Focused Tools tests passed with 1 file and 7 tests.
+-   Full `ui-next` tests passed with 28 files and 163 tests.
+-   UI Next build/typecheck passed.
+-   Browser QA passed at 1440x900, 768x1024, and 390x844 with no horizontal page overflow.
+-   Browser console capture returned `0` warnings/errors during the Tools action queue loader workflow.
 
 ## Browser QA Evidence
 
-- Route checked: `http://localhost:3324/ui-next?qa=tools-phase1-action-queue-*` -> `API/Công cụ`.
-- Runtime mock returned one action queue row for `GET /phase1/action-queue` because the existing Playwright context had
-  a prior fetch mock installed.
-- Verified loader success message, `Hàng đợi thao tác` dataset row, `action_id` table column, `act_browser_qa_1` cell,
-  and `zca_ui_next_tools_datasets_v1` persistence.
-- Screenshot evidence:
-  - `docs/frontend-qa/ui-next-tools-phase1-action-queue-desktop-1440.png`
-  - `docs/frontend-qa/ui-next-tools-phase1-action-queue-tablet-768.png`
-  - `docs/frontend-qa/ui-next-tools-phase1-action-queue-mobile-390.png`
+-   Route checked: `http://localhost:3324/ui-next?qa=tools-phase1-action-queue-*` -> `API/Công cụ`.
+-   Runtime mock returned one action queue row for `GET /phase1/action-queue` because the existing Playwright context had
+    a prior fetch mock installed.
+-   Verified loader success message, `Hàng đợi thao tác` dataset row, `action_id` table column, `act_browser_qa_1` cell,
+    and `zca_ui_next_tools_datasets_v1` persistence.
+-   Screenshot evidence:
+    -   `docs/frontend-qa/ui-next-tools-phase1-action-queue-desktop-1440.png`
+    -   `docs/frontend-qa/ui-next-tools-phase1-action-queue-tablet-768.png`
+    -   `docs/frontend-qa/ui-next-tools-phase1-action-queue-mobile-390.png`
 
 ## Known Limitations
 
-- This slice only adds the Phase 1 action queue loader. Legacy quick loaders for phone leads, group candidates, group
-  members, and conversation events remain follow-up parity work.
+-   This slice only adds the Phase 1 action queue loader. Legacy quick loaders for phone leads, group candidates, group
+    members, and conversation events remain follow-up parity work.
 
 ## UI Next Tools Dataset Delete
 
@@ -4503,44 +4708,44 @@ clearing browser storage manually.
 
 ## Implementation Summary
 
-- Added `Delete selected dataset` to the Local datasets panel.
-- Deleting removes only the active dataset from `zca_ui_next_tools_datasets_v1`.
-- After deleting the last dataset, the panel returns to the empty state and hides CSV download.
-- Reused the existing destructive button variant and local dataset persistence helpers.
+-   Added `Delete selected dataset` to the Local datasets panel.
+-   Deleting removes only the active dataset from `zca_ui_next_tools_datasets_v1`.
+-   After deleting the last dataset, the panel returns to the empty state and hides CSV download.
+-   Reused the existing destructive button variant and local dataset persistence helpers.
 
 ## Files Changed
 
-- `ui-next/src/features/tools/ToolsPage.tsx`
-- `ui-next/src/features/tools/ToolsPage.test.tsx`
-- `docs/FRONTEND_AUDIT.md`
-- `docs/FRONTEND_FINAL_REPORT.md`
-- `docs/frontend-qa/ui-next-tools-dataset-delete-desktop-1440.png`
-- `docs/frontend-qa/ui-next-tools-dataset-delete-tablet-768.png`
-- `docs/frontend-qa/ui-next-tools-dataset-delete-mobile-390.png`
+-   `ui-next/src/features/tools/ToolsPage.tsx`
+-   `ui-next/src/features/tools/ToolsPage.test.tsx`
+-   `docs/FRONTEND_AUDIT.md`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+-   `docs/frontend-qa/ui-next-tools-dataset-delete-desktop-1440.png`
+-   `docs/frontend-qa/ui-next-tools-dataset-delete-tablet-768.png`
+-   `docs/frontend-qa/ui-next-tools-dataset-delete-mobile-390.png`
 
 ## Validation Status
 
-- TDD check failed first because `Delete selected dataset` did not exist, then passed after implementation.
-- Focused Tools tests passed with 1 file and 6 tests.
-- Full `ui-next` tests passed with 28 files and 162 tests.
-- UI-next build/typecheck passed.
-- Browser QA passed at 1440x900, 768x1024, and 390x844 with no horizontal overflow.
-- Browser QA verified delete button visibility, dataset empty state after deletion, localStorage value `[]`, hidden CSV
-  download button, and `0` console/page errors.
+-   TDD check failed first because `Delete selected dataset` did not exist, then passed after implementation.
+-   Focused Tools tests passed with 1 file and 6 tests.
+-   Full `ui-next` tests passed with 28 files and 162 tests.
+-   UI-next build/typecheck passed.
+-   Browser QA passed at 1440x900, 768x1024, and 390x844 with no horizontal overflow.
+-   Browser QA verified delete button visibility, dataset empty state after deletion, localStorage value `[]`, hidden CSV
+    download button, and `0` console/page errors.
 
 ## Browser QA Evidence
 
-- Route checked: `http://localhost:3324/ui-next?qa=tools-dataset-delete-*` -> `API/Công cụ`.
-- Runtime mock intercepted `GET /accounts`, `GET /openapi.json`, `GET /method-status`, `GET /ui/mcp/status`, and
-  `POST /api/bot-ai/getAllGroups`.
-- Screenshot evidence:
-  - `docs/frontend-qa/ui-next-tools-dataset-delete-desktop-1440.png`
-  - `docs/frontend-qa/ui-next-tools-dataset-delete-tablet-768.png`
-  - `docs/frontend-qa/ui-next-tools-dataset-delete-mobile-390.png`
+-   Route checked: `http://localhost:3324/ui-next?qa=tools-dataset-delete-*` -> `API/Công cụ`.
+-   Runtime mock intercepted `GET /accounts`, `GET /openapi.json`, `GET /method-status`, `GET /ui/mcp/status`, and
+    `POST /api/bot-ai/getAllGroups`.
+-   Screenshot evidence:
+    -   `docs/frontend-qa/ui-next-tools-dataset-delete-desktop-1440.png`
+    -   `docs/frontend-qa/ui-next-tools-dataset-delete-tablet-768.png`
+    -   `docs/frontend-qa/ui-next-tools-dataset-delete-mobile-390.png`
 
 ## Known Limitations
 
-- Dataset deletion is still browser-local. Shared/backend dataset persistence remains a separate legacy parity item.
+-   Dataset deletion is still browser-local. Shared/backend dataset persistence remains a separate legacy parity item.
 
 ## UI Next Tools Local Datasets
 
@@ -4553,54 +4758,54 @@ local datasets for Marketing review/export.
 
 ## Implementation Summary
 
-- Added table extraction for array/object probe responses in Tools.
-- Added `Save response as dataset` after successful read-only probes.
-- Persisted local datasets under `zca_ui_next_tools_datasets_v1`.
-- Added a Local datasets panel with saved dataset list, row/column preview, and CSV download.
-- Added local-calendar CSV filename formatting so Vietnam early-morning saves do not download with the previous UTC
-  date.
-- Adjusted the Tools tablet breakpoint so dataset previews do not become cramped at 768px.
+-   Added table extraction for array/object probe responses in Tools.
+-   Added `Save response as dataset` after successful read-only probes.
+-   Persisted local datasets under `zca_ui_next_tools_datasets_v1`.
+-   Added a Local datasets panel with saved dataset list, row/column preview, and CSV download.
+-   Added local-calendar CSV filename formatting so Vietnam early-morning saves do not download with the previous UTC
+    date.
+-   Adjusted the Tools tablet breakpoint so dataset previews do not become cramped at 768px.
 
 ## Files Changed
 
-- `ui-next/src/features/tools/ToolsPage.tsx`
-- `ui-next/src/features/tools/ToolsPage.test.tsx`
-- `ui-next/src/styles.css`
-- `docs/FRONTEND_AUDIT.md`
-- `docs/FRONTEND_FINAL_REPORT.md`
-- `docs/frontend-qa/ui-next-tools-datasets-desktop-1440.png`
-- `docs/frontend-qa/ui-next-tools-datasets-tablet-768.png`
-- `docs/frontend-qa/ui-next-tools-datasets-mobile-390.png`
+-   `ui-next/src/features/tools/ToolsPage.tsx`
+-   `ui-next/src/features/tools/ToolsPage.test.tsx`
+-   `ui-next/src/styles.css`
+-   `docs/FRONTEND_AUDIT.md`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+-   `docs/frontend-qa/ui-next-tools-datasets-desktop-1440.png`
+-   `docs/frontend-qa/ui-next-tools-datasets-tablet-768.png`
+-   `docs/frontend-qa/ui-next-tools-datasets-mobile-390.png`
 
 ## Validation Status
 
-- TDD check failed first because the Tools UI did not expose probe rows or dataset saving, then passed after
-  implementation.
-- Timezone regression test failed first because CSV naming used the UTC ISO date, then passed after adding local-date
-  formatting.
-- Focused Tools tests passed with 1 file and 6 tests.
-- Full `ui-next` tests passed with 28 files and 162 tests.
-- UI-next build/typecheck passed.
-- Browser QA passed at 1440x900, 768x1024, and 390x844 with no horizontal overflow.
-- Browser console/page-error capture returned `0` warnings/errors during the mocked Tools dataset workflow.
+-   TDD check failed first because the Tools UI did not expose probe rows or dataset saving, then passed after
+    implementation.
+-   Timezone regression test failed first because CSV naming used the UTC ISO date, then passed after adding local-date
+    formatting.
+-   Focused Tools tests passed with 1 file and 6 tests.
+-   Full `ui-next` tests passed with 28 files and 162 tests.
+-   UI-next build/typecheck passed.
+-   Browser QA passed at 1440x900, 768x1024, and 390x844 with no horizontal overflow.
+-   Browser console/page-error capture returned `0` warnings/errors during the mocked Tools dataset workflow.
 
 ## Browser QA Evidence
 
-- Route checked: `http://localhost:3324/ui-next?qa=tools-datasets-*` -> `API/Công cụ`.
-- Runtime mock intercepted `GET /accounts`, `GET /openapi.json`, `GET /method-status`, `GET /ui/mcp/status`, and
-  `POST /api/bot-ai/getAllGroups`.
-- Verified dataset rows: `Group 1`, `Group 2`, `group_name`.
-- Verified localStorage contained `Group 2`.
-- Verified CSV download filename: `getAllGroups-2026-06-24.csv`.
-- Screenshot evidence:
-  - `docs/frontend-qa/ui-next-tools-datasets-desktop-1440.png`
-  - `docs/frontend-qa/ui-next-tools-datasets-tablet-768.png`
-  - `docs/frontend-qa/ui-next-tools-datasets-mobile-390.png`
+-   Route checked: `http://localhost:3324/ui-next?qa=tools-datasets-*` -> `API/Công cụ`.
+-   Runtime mock intercepted `GET /accounts`, `GET /openapi.json`, `GET /method-status`, `GET /ui/mcp/status`, and
+    `POST /api/bot-ai/getAllGroups`.
+-   Verified dataset rows: `Group 1`, `Group 2`, `group_name`.
+-   Verified localStorage contained `Group 2`.
+-   Verified CSV download filename: `getAllGroups-2026-06-24.csv`.
+-   Screenshot evidence:
+    -   `docs/frontend-qa/ui-next-tools-datasets-desktop-1440.png`
+    -   `docs/frontend-qa/ui-next-tools-datasets-tablet-768.png`
+    -   `docs/frontend-qa/ui-next-tools-datasets-mobile-390.png`
 
 ## Known Limitations
 
-- This slice saves generic tabular read-only probe responses locally in the browser. It does not yet replace the full
-  legacy Data module's richer dataset detection, MCP-origin labeling, or backend/shared dataset persistence.
+-   This slice saves generic tabular read-only probe responses locally in the browser. It does not yet replace the full
+    legacy Data module's richer dataset detection, MCP-origin labeling, or backend/shared dataset persistence.
 
 ## UI Next AI Chat History
 
@@ -4613,47 +4818,47 @@ and adding a clear action.
 
 ## Implementation Summary
 
-- Added localStorage persistence for UI Next AI chat messages under `zca-ui-next-ai-chat-v1`.
-- Scoped stored chat messages by selected `accountId`.
-- Restored stored messages when the selected account becomes available.
-- Added `Clear chat` to remove chat messages, tool events, and the account's stored history.
-- Kept storage client-side only; no backend chat history route was added.
+-   Added localStorage persistence for UI Next AI chat messages under `zca-ui-next-ai-chat-v1`.
+-   Scoped stored chat messages by selected `accountId`.
+-   Restored stored messages when the selected account becomes available.
+-   Added `Clear chat` to remove chat messages, tool events, and the account's stored history.
+-   Kept storage client-side only; no backend chat history route was added.
 
 ## Files Changed
 
-- `ui-next/src/features/ai/AiPage.tsx`
-- `ui-next/src/features/ai/AiPage.test.tsx`
-- `docs/FRONTEND_AUDIT.md`
-- `docs/FRONTEND_FINAL_REPORT.md`
-- `docs/frontend-qa/ui-next-ai-chat-history-desktop-1440.png`
-- `docs/frontend-qa/ui-next-ai-chat-history-tablet-768.png`
-- `docs/frontend-qa/ui-next-ai-chat-history-mobile-390.png`
+-   `ui-next/src/features/ai/AiPage.tsx`
+-   `ui-next/src/features/ai/AiPage.test.tsx`
+-   `docs/FRONTEND_AUDIT.md`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+-   `docs/frontend-qa/ui-next-ai-chat-history-desktop-1440.png`
+-   `docs/frontend-qa/ui-next-ai-chat-history-tablet-768.png`
+-   `docs/frontend-qa/ui-next-ai-chat-history-mobile-390.png`
 
 ## Validation Status
 
-- TDD check failed first because chat history was not stored, then passed after implementation.
-- Focused AI page tests passed with 1 file and 7 tests.
-- Full `ui-next` tests passed with 28 files and 160 tests.
-- UI-next build/typecheck passed.
-- Repo lint and full repo build passed.
-- Browser QA passed at 1440x900, 768x1024, and 390x844.
-- Browser QA verified mocked chat answer persisted to localStorage, restored after route remount, and was removed by
-  `Clear chat`, with no horizontal overflow, no clipped buttons, and console warnings/errors at `0`.
+-   TDD check failed first because chat history was not stored, then passed after implementation.
+-   Focused AI page tests passed with 1 file and 7 tests.
+-   Full `ui-next` tests passed with 28 files and 160 tests.
+-   UI-next build/typecheck passed.
+-   Repo lint and full repo build passed.
+-   Browser QA passed at 1440x900, 768x1024, and 390x844.
+-   Browser QA verified mocked chat answer persisted to localStorage, restored after route remount, and was removed by
+    `Clear chat`, with no horizontal overflow, no clipped buttons, and console warnings/errors at `0`.
 
 ## Browser QA Evidence
 
-- Route checked: `http://localhost:3324/ui-next?qa=ai-chat-history-*` -> `AI`.
-- Runtime mock intercepted `GET /ui/llm/config`, `GET /ui/llm/usage?limit=50`, `GET /ui/mcp/status`, and `POST
-  /ui/chat`.
-- Verified answer: `Persisted answer`.
-- Screenshot evidence:
-  - `docs/frontend-qa/ui-next-ai-chat-history-desktop-1440.png`
-  - `docs/frontend-qa/ui-next-ai-chat-history-tablet-768.png`
-  - `docs/frontend-qa/ui-next-ai-chat-history-mobile-390.png`
+-   Route checked: `http://localhost:3324/ui-next?qa=ai-chat-history-*` -> `AI`.
+-   Runtime mock intercepted `GET /ui/llm/config`, `GET /ui/llm/usage?limit=50`, `GET /ui/mcp/status`, and `POST
+/ui/chat`.
+-   Verified answer: `Persisted answer`.
+-   Screenshot evidence:
+    -   `docs/frontend-qa/ui-next-ai-chat-history-desktop-1440.png`
+    -   `docs/frontend-qa/ui-next-ai-chat-history-tablet-768.png`
+    -   `docs/frontend-qa/ui-next-ai-chat-history-mobile-390.png`
 
 ## Known Limitations
 
-- This is a lightweight per-account smoke-chat history, not the full legacy multi-session chat history panel.
+-   This is a lightweight per-account smoke-chat history, not the full legacy multi-session chat history panel.
 
 ## UI Next AI Chat Tool Events
 
@@ -4666,49 +4871,49 @@ Continue integrating legacy AI chat diagnostics into `/ui-next` by showing tool 
 
 ## Implementation Summary
 
-- Added a `Tool events` timeline to Chat smoke.
-- Captured `tool_call`, `tool_result`, and `error` events from the existing streamed chat response.
-- Rendered event type, tool name, JSON payload/result, and duration.
-- Cleared stale tool events before each new chat send.
-- Kept the change display-only; no direct tool execution UI was added.
+-   Added a `Tool events` timeline to Chat smoke.
+-   Captured `tool_call`, `tool_result`, and `error` events from the existing streamed chat response.
+-   Rendered event type, tool name, JSON payload/result, and duration.
+-   Cleared stale tool events before each new chat send.
+-   Kept the change display-only; no direct tool execution UI was added.
 
 ## Files Changed
 
-- `ui-next/src/features/ai/AiPage.tsx`
-- `ui-next/src/features/ai/AiPage.test.tsx`
-- `ui-next/src/styles.css`
-- `docs/FRONTEND_AUDIT.md`
-- `docs/FRONTEND_FINAL_REPORT.md`
-- `docs/frontend-qa/ui-next-ai-tool-events-desktop-1440.png`
-- `docs/frontend-qa/ui-next-ai-tool-events-tablet-768.png`
-- `docs/frontend-qa/ui-next-ai-tool-events-mobile-390.png`
+-   `ui-next/src/features/ai/AiPage.tsx`
+-   `ui-next/src/features/ai/AiPage.test.tsx`
+-   `ui-next/src/styles.css`
+-   `docs/FRONTEND_AUDIT.md`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+-   `docs/frontend-qa/ui-next-ai-tool-events-desktop-1440.png`
+-   `docs/frontend-qa/ui-next-ai-tool-events-tablet-768.png`
+-   `docs/frontend-qa/ui-next-ai-tool-events-mobile-390.png`
 
 ## Validation Status
 
-- TDD check failed first because `Tool events` was not rendered, then passed after implementation.
-- Focused AI page tests passed with 1 file and 6 tests.
-- Full `ui-next` tests passed with 28 files and 159 tests.
-- UI-next build/typecheck passed after fixing the missing `AiChatEvent` type import.
-- Repo lint and full repo build passed.
-- Browser QA passed at 1440x900, 768x1024, and 390x844.
-- Browser QA verified mocked `tool_call` and `tool_result` stream events rendered `sendMessage`, `group-1`, `ok`, and
-  `33ms`, with no horizontal overflow, no clipped buttons, and console warnings/errors at `0`.
+-   TDD check failed first because `Tool events` was not rendered, then passed after implementation.
+-   Focused AI page tests passed with 1 file and 6 tests.
+-   Full `ui-next` tests passed with 28 files and 159 tests.
+-   UI-next build/typecheck passed after fixing the missing `AiChatEvent` type import.
+-   Repo lint and full repo build passed.
+-   Browser QA passed at 1440x900, 768x1024, and 390x844.
+-   Browser QA verified mocked `tool_call` and `tool_result` stream events rendered `sendMessage`, `group-1`, `ok`, and
+    `33ms`, with no horizontal overflow, no clipped buttons, and console warnings/errors at `0`.
 
 ## Browser QA Evidence
 
-- Route checked: `http://localhost:3324/ui-next?qa=ai-tool-events-*` -> `AI`.
-- Runtime mock intercepted `GET /ui/llm/config`, `GET /ui/llm/usage?limit=50`, `GET /ui/mcp/status`, and `POST
-  /ui/chat`.
-- Verified message: `Da gui tin nhan.`.
-- Screenshot evidence:
-  - `docs/frontend-qa/ui-next-ai-tool-events-desktop-1440.png`
-  - `docs/frontend-qa/ui-next-ai-tool-events-tablet-768.png`
-  - `docs/frontend-qa/ui-next-ai-tool-events-mobile-390.png`
+-   Route checked: `http://localhost:3324/ui-next?qa=ai-tool-events-*` -> `AI`.
+-   Runtime mock intercepted `GET /ui/llm/config`, `GET /ui/llm/usage?limit=50`, `GET /ui/mcp/status`, and `POST
+/ui/chat`.
+-   Verified message: `Da gui tin nhan.`.
+-   Screenshot evidence:
+    -   `docs/frontend-qa/ui-next-ai-tool-events-desktop-1440.png`
+    -   `docs/frontend-qa/ui-next-ai-tool-events-tablet-768.png`
+    -   `docs/frontend-qa/ui-next-ai-tool-events-mobile-390.png`
 
 ## Known Limitations
 
-- The timeline shows events from the current chat run only; persistent multi-session chat history remains a separate
-  legacy parity item.
+-   The timeline shows events from the current chat run only; persistent multi-session chat history remains a separate
+    legacy parity item.
 
 ## UI Next AI OpenRouter Advanced Config
 
@@ -4721,50 +4926,50 @@ Operations.
 
 ## Implementation Summary
 
-- Added Provider config controls for HTTP Referer, App title, OpenRouter order, OpenRouter only, fallback, data
-  collection, require parameters, and ZDR.
-- Loaded existing advanced config from `GET /ui/llm/config`.
-- Saved advanced config through the existing `PUT /ui/llm/config` path.
-- Parsed comma-separated provider lists into arrays and preserved explicit boolean routing flags.
-- Kept browser QA writes mocked so the real LLM config was not changed.
+-   Added Provider config controls for HTTP Referer, App title, OpenRouter order, OpenRouter only, fallback, data
+    collection, require parameters, and ZDR.
+-   Loaded existing advanced config from `GET /ui/llm/config`.
+-   Saved advanced config through the existing `PUT /ui/llm/config` path.
+-   Parsed comma-separated provider lists into arrays and preserved explicit boolean routing flags.
+-   Kept browser QA writes mocked so the real LLM config was not changed.
 
 ## Files Changed
 
-- `ui-next/src/features/ai/AiPage.tsx`
-- `ui-next/src/features/ai/AiPage.test.tsx`
-- `ui-next/src/styles.css`
-- `docs/FRONTEND_AUDIT.md`
-- `docs/FRONTEND_FINAL_REPORT.md`
-- `docs/frontend-qa/ui-next-ai-openrouter-advanced-desktop-1440.png`
-- `docs/frontend-qa/ui-next-ai-openrouter-advanced-tablet-768.png`
-- `docs/frontend-qa/ui-next-ai-openrouter-advanced-mobile-390.png`
+-   `ui-next/src/features/ai/AiPage.tsx`
+-   `ui-next/src/features/ai/AiPage.test.tsx`
+-   `ui-next/src/styles.css`
+-   `docs/FRONTEND_AUDIT.md`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+-   `docs/frontend-qa/ui-next-ai-openrouter-advanced-desktop-1440.png`
+-   `docs/frontend-qa/ui-next-ai-openrouter-advanced-tablet-768.png`
+-   `docs/frontend-qa/ui-next-ai-openrouter-advanced-mobile-390.png`
 
 ## Validation Status
 
-- TDD check failed first because advanced OpenRouter labels were missing, then passed after implementation.
-- Focused AI page tests passed with 1 file and 5 tests.
-- Full `ui-next` tests passed with 28 files and 158 tests.
-- UI-next build/typecheck passed.
-- Repo lint and full repo build passed.
-- Browser QA passed at 1440x900, 768x1024, and 390x844.
-- Browser QA verified the saved payload contained `referer`, `appTitle`, `openRouter.order`, `openRouter.only`,
-  `allowFallbacks`, `dataCollection`, `requireParameters`, and `zdr`, with no horizontal overflow, no clipped buttons,
-  and console warnings/errors at `0`.
+-   TDD check failed first because advanced OpenRouter labels were missing, then passed after implementation.
+-   Focused AI page tests passed with 1 file and 5 tests.
+-   Full `ui-next` tests passed with 28 files and 158 tests.
+-   UI-next build/typecheck passed.
+-   Repo lint and full repo build passed.
+-   Browser QA passed at 1440x900, 768x1024, and 390x844.
+-   Browser QA verified the saved payload contained `referer`, `appTitle`, `openRouter.order`, `openRouter.only`,
+    `allowFallbacks`, `dataCollection`, `requireParameters`, and `zdr`, with no horizontal overflow, no clipped buttons,
+    and console warnings/errors at `0`.
 
 ## Browser QA Evidence
 
-- Route checked: `http://localhost:3324/ui-next?qa=openrouter-advanced-*` -> `AI`.
-- Runtime mock intercepted `GET/PUT /ui/llm/config`, `GET /ui/llm/usage?limit=50`, and `GET /ui/mcp/status`.
-- Verified saved values: `https://mkt.example`, `Marketing Bot`, `openai, anthropic`, `allow`, `requireParameters:
-  true`, `zdr: false`.
-- Screenshot evidence:
-  - `docs/frontend-qa/ui-next-ai-openrouter-advanced-desktop-1440.png`
-  - `docs/frontend-qa/ui-next-ai-openrouter-advanced-tablet-768.png`
-  - `docs/frontend-qa/ui-next-ai-openrouter-advanced-mobile-390.png`
+-   Route checked: `http://localhost:3324/ui-next?qa=openrouter-advanced-*` -> `AI`.
+-   Runtime mock intercepted `GET/PUT /ui/llm/config`, `GET /ui/llm/usage?limit=50`, and `GET /ui/mcp/status`.
+-   Verified saved values: `https://mkt.example`, `Marketing Bot`, `openai, anthropic`, `allow`, `requireParameters:
+true`, `zdr: false`.
+-   Screenshot evidence:
+    -   `docs/frontend-qa/ui-next-ai-openrouter-advanced-desktop-1440.png`
+    -   `docs/frontend-qa/ui-next-ai-openrouter-advanced-tablet-768.png`
+    -   `docs/frontend-qa/ui-next-ai-openrouter-advanced-mobile-390.png`
 
 ## Known Limitations
 
-- The backend preserves stored `referer` and `appTitle` when blank strings are submitted, matching legacy behavior.
+-   The backend preserves stored `referer` and `appTitle` when blank strings are submitted, matching legacy behavior.
 
 ## UI Next AI OpenRouter Key Usage
 
@@ -4777,52 +4982,52 @@ AI Operations usage panel.
 
 ## Implementation Summary
 
-- Added `aiApi.openRouterKeyUsage()` for `GET /ui/llm/openrouter/key`.
-- Added a manual `Refresh key usage` action to the Usage & readiness panel.
-- Rendered legacy key usage fields for label, usage, daily/monthly usage, limit remaining, and limit reset.
-- Kept the action explicit: opening AI Operations does not call the OpenRouter key endpoint.
-- Added a clear empty state when OpenRouter returns no usage fields.
+-   Added `aiApi.openRouterKeyUsage()` for `GET /ui/llm/openrouter/key`.
+-   Added a manual `Refresh key usage` action to the Usage & readiness panel.
+-   Rendered legacy key usage fields for label, usage, daily/monthly usage, limit remaining, and limit reset.
+-   Kept the action explicit: opening AI Operations does not call the OpenRouter key endpoint.
+-   Added a clear empty state when OpenRouter returns no usage fields.
 
 ## Files Changed
 
-- `ui-next/src/features/ai/aiApi.ts`
-- `ui-next/src/features/ai/aiApi.test.ts`
-- `ui-next/src/features/ai/aiTypes.ts`
-- `ui-next/src/features/ai/AiPage.tsx`
-- `ui-next/src/features/ai/AiPage.test.tsx`
-- `ui-next/src/styles.css`
-- `docs/FRONTEND_AUDIT.md`
-- `docs/FRONTEND_FINAL_REPORT.md`
-- `docs/frontend-qa/ui-next-ai-openrouter-key-desktop-1440.png`
-- `docs/frontend-qa/ui-next-ai-openrouter-key-tablet-768.png`
-- `docs/frontend-qa/ui-next-ai-openrouter-key-mobile-390.png`
+-   `ui-next/src/features/ai/aiApi.ts`
+-   `ui-next/src/features/ai/aiApi.test.ts`
+-   `ui-next/src/features/ai/aiTypes.ts`
+-   `ui-next/src/features/ai/AiPage.tsx`
+-   `ui-next/src/features/ai/AiPage.test.tsx`
+-   `ui-next/src/styles.css`
+-   `docs/FRONTEND_AUDIT.md`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+-   `docs/frontend-qa/ui-next-ai-openrouter-key-desktop-1440.png`
+-   `docs/frontend-qa/ui-next-ai-openrouter-key-tablet-768.png`
+-   `docs/frontend-qa/ui-next-ai-openrouter-key-mobile-390.png`
 
 ## Validation Status
 
-- TDD check failed first because `aiApi.openRouterKeyUsage()` and `Refresh key usage` did not exist, then passed after
-  implementation.
-- Focused AI tests passed with 2 files and 8 tests.
-- Full `ui-next` tests passed with 28 files and 157 tests.
-- UI-next build/typecheck passed.
-- Repo lint and full repo build passed.
-- Browser QA passed at 1440x900, 768x1024, and 390x844.
-- Browser QA verified no automatic OpenRouter key fetch on page open, explicit refresh loaded mocked usage fields, no
-  horizontal overflow appeared, no buttons were clipped, and console warnings/errors were `0`.
+-   TDD check failed first because `aiApi.openRouterKeyUsage()` and `Refresh key usage` did not exist, then passed after
+    implementation.
+-   Focused AI tests passed with 2 files and 8 tests.
+-   Full `ui-next` tests passed with 28 files and 157 tests.
+-   UI-next build/typecheck passed.
+-   Repo lint and full repo build passed.
+-   Browser QA passed at 1440x900, 768x1024, and 390x844.
+-   Browser QA verified no automatic OpenRouter key fetch on page open, explicit refresh loaded mocked usage fields, no
+    horizontal overflow appeared, no buttons were clipped, and console warnings/errors were `0`.
 
 ## Browser QA Evidence
 
-- Route checked: `http://localhost:3324/ui-next?qa=openrouter-key-*` -> `AI`.
-- Runtime mock intercepted `GET /ui/llm/openrouter/key` in `window.fetch` before the manual refresh click.
-- Verified fields: `marketing-key`, `Limit remaining`, `12345`.
-- Screenshot evidence:
-  - `docs/frontend-qa/ui-next-ai-openrouter-key-desktop-1440.png`
-  - `docs/frontend-qa/ui-next-ai-openrouter-key-tablet-768.png`
-  - `docs/frontend-qa/ui-next-ai-openrouter-key-mobile-390.png`
+-   Route checked: `http://localhost:3324/ui-next?qa=openrouter-key-*` -> `AI`.
+-   Runtime mock intercepted `GET /ui/llm/openrouter/key` in `window.fetch` before the manual refresh click.
+-   Verified fields: `marketing-key`, `Limit remaining`, `12345`.
+-   Screenshot evidence:
+    -   `docs/frontend-qa/ui-next-ai-openrouter-key-desktop-1440.png`
+    -   `docs/frontend-qa/ui-next-ai-openrouter-key-tablet-768.png`
+    -   `docs/frontend-qa/ui-next-ai-openrouter-key-mobile-390.png`
 
 ## Known Limitations
 
-- This displays provider-side key usage returned by OpenRouter; when OpenRouter returns an empty payload, UI Next shows
-  an empty state instead of inferred usage.
+-   This displays provider-side key usage returned by OpenRouter; when OpenRouter returns an empty payload, UI Next shows
+    an empty state instead of inferred usage.
 
 ## UI Next AI Usage Reset
 
@@ -4835,54 +5040,54 @@ Operations.
 
 ## Implementation Summary
 
-- Added `Reset usage` to the Usage & readiness panel.
-- Added a confirmation panel before calling `POST /ui/llm/usage/reset`.
-- Updated usage counters from the reset response.
-- Kept the action explicit: opening AI Operations and clicking the first reset button do not call the reset route.
+-   Added `Reset usage` to the Usage & readiness panel.
+-   Added a confirmation panel before calling `POST /ui/llm/usage/reset`.
+-   Updated usage counters from the reset response.
+-   Kept the action explicit: opening AI Operations and clicking the first reset button do not call the reset route.
 
 ## Files Changed
 
-- `ui-next/src/features/ai/AiPage.tsx`
-- `ui-next/src/features/ai/AiPage.test.tsx`
-- `ui-next/src/styles.css`
-- `docs/FRONTEND_AUDIT.md`
-- `docs/FRONTEND_FINAL_REPORT.md`
-- `docs/frontend-qa/ui-next-ai-usage-reset-desktop-1440.png`
-- `docs/frontend-qa/ui-next-ai-usage-reset-tablet-768.png`
-- `docs/frontend-qa/ui-next-ai-usage-reset-mobile-390.png`
+-   `ui-next/src/features/ai/AiPage.tsx`
+-   `ui-next/src/features/ai/AiPage.test.tsx`
+-   `ui-next/src/styles.css`
+-   `docs/FRONTEND_AUDIT.md`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+-   `docs/frontend-qa/ui-next-ai-usage-reset-desktop-1440.png`
+-   `docs/frontend-qa/ui-next-ai-usage-reset-tablet-768.png`
+-   `docs/frontend-qa/ui-next-ai-usage-reset-mobile-390.png`
 
 ## Validation Status
 
-- TDD check failed first because `Reset usage` did not exist, then passed after implementation.
-- Focused usage reset test passed with 1 test.
-- Full AI tests passed with 2 files and 7 tests.
-- Full `ui-next` tests passed with 28 files and 156 tests.
-- UI-next build/typecheck passed.
-- Repo lint and full repo build passed.
-- Browser QA passed at 1440x900, 768x1024, and 390x844.
-- Browser QA verified opening AI Operations did not call usage reset, clicking `Reset usage` opened a confirmation without
-  calling reset, clicking `Xác nhận reset usage` created exactly one `POST /ui/llm/usage/reset`, counters updated to
-  zero, no horizontal overflow appeared, and console warnings/errors were `0`.
+-   TDD check failed first because `Reset usage` did not exist, then passed after implementation.
+-   Focused usage reset test passed with 1 test.
+-   Full AI tests passed with 2 files and 7 tests.
+-   Full `ui-next` tests passed with 28 files and 156 tests.
+-   UI-next build/typecheck passed.
+-   Repo lint and full repo build passed.
+-   Browser QA passed at 1440x900, 768x1024, and 390x844.
+-   Browser QA verified opening AI Operations did not call usage reset, clicking `Reset usage` opened a confirmation without
+    calling reset, clicking `Xác nhận reset usage` created exactly one `POST /ui/llm/usage/reset`, counters updated to
+    zero, no horizontal overflow appeared, and console warnings/errors were `0`.
 
 ## Browser QA Evidence
 
-- Route checked: `http://localhost:3324/ui-next?qa=ai-usage-reset-2026-06-24-rerun` -> `AI`.
-- Runtime mock intercepted:
-  - `GET /accounts`
-  - `GET /ui/llm/config`
-  - `GET /ui/llm/usage?limit=50`
-  - `GET /ui/mcp/status`
-  - `POST /ui/llm/usage/reset`
-- Verified message: `Usage counters reset.`.
-- Screenshot evidence:
-  - `docs/frontend-qa/ui-next-ai-usage-reset-desktop-1440.png`
-  - `docs/frontend-qa/ui-next-ai-usage-reset-tablet-768.png`
-  - `docs/frontend-qa/ui-next-ai-usage-reset-mobile-390.png`
+-   Route checked: `http://localhost:3324/ui-next?qa=ai-usage-reset-2026-06-24-rerun` -> `AI`.
+-   Runtime mock intercepted:
+    -   `GET /accounts`
+    -   `GET /ui/llm/config`
+    -   `GET /ui/llm/usage?limit=50`
+    -   `GET /ui/mcp/status`
+    -   `POST /ui/llm/usage/reset`
+-   Verified message: `Usage counters reset.`.
+-   Screenshot evidence:
+    -   `docs/frontend-qa/ui-next-ai-usage-reset-desktop-1440.png`
+    -   `docs/frontend-qa/ui-next-ai-usage-reset-tablet-768.png`
+    -   `docs/frontend-qa/ui-next-ai-usage-reset-mobile-390.png`
 
 ## Known Limitations
 
-- This resets the local LLM usage counters returned by `/ui/llm/usage/reset`; it does not reset provider-side billing or
-  external account usage.
+-   This resets the local LLM usage counters returned by `/ui/llm/usage/reset`; it does not reset provider-side billing or
+    external account usage.
 
 ## UI Next Events Manual ZaloCRM Sync
 
@@ -4895,52 +5100,52 @@ Phase 1 event ID to ZaloCRM from Events Monitor.
 
 ## Implementation Summary
 
-- Added a manual `Event ID CRM` + `Account ID CRM` form to the Events listener control panel.
-- Reused `syncListenerEventToCrm` for `POST /phase1/zalo-crm/sync-conversation`.
-- Defaulted the manual account ID to the selected account while allowing edits for historical events.
-- Kept the action explicit: opening Events Monitor does not call the CRM sync route.
-- Preserved the existing per-event save/sync flow for live listener cards.
+-   Added a manual `Event ID CRM` + `Account ID CRM` form to the Events listener control panel.
+-   Reused `syncListenerEventToCrm` for `POST /phase1/zalo-crm/sync-conversation`.
+-   Defaulted the manual account ID to the selected account while allowing edits for historical events.
+-   Kept the action explicit: opening Events Monitor does not call the CRM sync route.
+-   Preserved the existing per-event save/sync flow for live listener cards.
 
 ## Files Changed
 
-- `ui-next/src/features/events/EventsPage.tsx`
-- `ui-next/src/features/events/EventsPage.test.tsx`
-- `ui-next/src/styles.css`
-- `docs/FRONTEND_AUDIT.md`
-- `docs/FRONTEND_FINAL_REPORT.md`
-- `docs/frontend-qa/ui-next-events-manual-crm-sync-desktop-1440.png`
-- `docs/frontend-qa/ui-next-events-manual-crm-sync-tablet-768.png`
-- `docs/frontend-qa/ui-next-events-manual-crm-sync-mobile-390.png`
+-   `ui-next/src/features/events/EventsPage.tsx`
+-   `ui-next/src/features/events/EventsPage.test.tsx`
+-   `ui-next/src/styles.css`
+-   `docs/FRONTEND_AUDIT.md`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+-   `docs/frontend-qa/ui-next-events-manual-crm-sync-desktop-1440.png`
+-   `docs/frontend-qa/ui-next-events-manual-crm-sync-tablet-768.png`
+-   `docs/frontend-qa/ui-next-events-manual-crm-sync-mobile-390.png`
 
 ## Validation Status
 
-- TDD check failed first because the manual CRM sync fields did not exist, then passed after implementation.
-- Focused manual CRM sync test passed with 1 test.
-- Full Events tests passed with 2 files and 8 tests.
-- Full `ui-next` tests passed with 28 files and 155 tests.
-- UI-next build/typecheck passed.
-- Repo lint and full repo build passed.
-- Browser QA passed at 1440x900, 768x1024, and 390x844.
-- Browser QA verified opening Events Monitor did not call CRM sync, account ID defaulted to the selected account, entering
-  an event ID and clicking `Đồng bộ CRM thủ công` created exactly one `POST /phase1/zalo-crm/sync-conversation`, no
-  horizontal overflow appeared, and console warnings/errors were `0`.
+-   TDD check failed first because the manual CRM sync fields did not exist, then passed after implementation.
+-   Focused manual CRM sync test passed with 1 test.
+-   Full Events tests passed with 2 files and 8 tests.
+-   Full `ui-next` tests passed with 28 files and 155 tests.
+-   UI-next build/typecheck passed.
+-   Repo lint and full repo build passed.
+-   Browser QA passed at 1440x900, 768x1024, and 390x844.
+-   Browser QA verified opening Events Monitor did not call CRM sync, account ID defaulted to the selected account, entering
+    an event ID and clicking `Đồng bộ CRM thủ công` created exactly one `POST /phase1/zalo-crm/sync-conversation`, no
+    horizontal overflow appeared, and console warnings/errors were `0`.
 
 ## Browser QA Evidence
 
-- Route checked: `http://localhost:3324/ui-next?qa=events-manual-crm-sync-2026-06-24` -> `Sự kiện`.
-- Runtime mock intercepted:
-  - `GET /accounts`
-  - `POST /phase1/zalo-crm/sync-conversation`
-- Verified message: `Đã đồng bộ CRM thủ công: evt_manual_browser`.
-- Screenshot evidence:
-  - `docs/frontend-qa/ui-next-events-manual-crm-sync-desktop-1440.png`
-  - `docs/frontend-qa/ui-next-events-manual-crm-sync-tablet-768.png`
-  - `docs/frontend-qa/ui-next-events-manual-crm-sync-mobile-390.png`
+-   Route checked: `http://localhost:3324/ui-next?qa=events-manual-crm-sync-2026-06-24` -> `Sự kiện`.
+-   Runtime mock intercepted:
+    -   `GET /accounts`
+    -   `POST /phase1/zalo-crm/sync-conversation`
+-   Verified message: `Đã đồng bộ CRM thủ công: evt_manual_browser`.
+-   Screenshot evidence:
+    -   `docs/frontend-qa/ui-next-events-manual-crm-sync-desktop-1440.png`
+    -   `docs/frontend-qa/ui-next-events-manual-crm-sync-tablet-768.png`
+    -   `docs/frontend-qa/ui-next-events-manual-crm-sync-mobile-390.png`
 
 ## Known Limitations
 
-- `/phase1/zalo-crm/sync-conversation` still depends on backend CRM environment configuration. Without
-  `ZALOCRM_BASE_URL`, the backend returns 424 unless mock sync is explicitly allowed.
+-   `/phase1/zalo-crm/sync-conversation` still depends on backend CRM environment configuration. Without
+    `ZALOCRM_BASE_URL`, the backend returns 424 unless mock sync is explicitly allowed.
 
 ## UI Next Tools Zalo MCP Controls
 
@@ -4953,63 +5158,63 @@ selected account from API/Công cụ.
 
 ## Implementation Summary
 
-- Added `connectMcp` for `POST /ui/mcp/connect`.
-- Added `disconnectMcp` for `DELETE /ui/mcp/disconnect/:id`.
-- Added a selected-account Zalo MCP control card and explicit connect/disconnect action in the existing `MCP tools`
-  panel.
-- Refreshed MCP status and tool list after connect/disconnect.
-- Kept the action explicit: opening API/Công cụ does not auto-connect or auto-disconnect MCP.
-- Kept arbitrary direct MCP tool execution out of scope because the legacy UI does not expose a safe direct operator
-  route for it.
+-   Added `connectMcp` for `POST /ui/mcp/connect`.
+-   Added `disconnectMcp` for `DELETE /ui/mcp/disconnect/:id`.
+-   Added a selected-account Zalo MCP control card and explicit connect/disconnect action in the existing `MCP tools`
+    panel.
+-   Refreshed MCP status and tool list after connect/disconnect.
+-   Kept the action explicit: opening API/Công cụ does not auto-connect or auto-disconnect MCP.
+-   Kept arbitrary direct MCP tool execution out of scope because the legacy UI does not expose a safe direct operator
+    route for it.
 
 ## Files Changed
 
-- `ui-next/src/features/tools/toolsApi.ts`
-- `ui-next/src/features/tools/toolsApi.test.ts`
-- `ui-next/src/features/tools/toolsTypes.ts`
-- `ui-next/src/features/tools/ToolsPage.tsx`
-- `ui-next/src/features/tools/ToolsPage.test.tsx`
-- `ui-next/src/styles.css`
-- `docs/FRONTEND_AUDIT.md`
-- `docs/FRONTEND_FINAL_REPORT.md`
-- `docs/frontend-qa/ui-next-tools-mcp-controls-desktop-1440.png`
-- `docs/frontend-qa/ui-next-tools-mcp-controls-tablet-768.png`
-- `docs/frontend-qa/ui-next-tools-mcp-controls-mobile-390.png`
+-   `ui-next/src/features/tools/toolsApi.ts`
+-   `ui-next/src/features/tools/toolsApi.test.ts`
+-   `ui-next/src/features/tools/toolsTypes.ts`
+-   `ui-next/src/features/tools/ToolsPage.tsx`
+-   `ui-next/src/features/tools/ToolsPage.test.tsx`
+-   `ui-next/src/styles.css`
+-   `docs/FRONTEND_AUDIT.md`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+-   `docs/frontend-qa/ui-next-tools-mcp-controls-desktop-1440.png`
+-   `docs/frontend-qa/ui-next-tools-mcp-controls-tablet-768.png`
+-   `docs/frontend-qa/ui-next-tools-mcp-controls-mobile-390.png`
 
 ## Validation Status
 
-- TDD check failed first because `connectMcp`, `disconnectMcp`, and the Tools MCP buttons did not exist, then passed
-  after implementation.
-- Focused MCP controls tests passed with 2 tests.
-- Full Tools tests passed with 2 files and 7 tests.
-- Full `ui-next` tests passed with 28 files and 154 tests.
-- UI-next build/typecheck passed.
-- Repo lint and full repo build passed.
-- Browser QA passed at 1440x900, 768x1024, and 390x844.
-- Browser QA verified opening API/Công cụ did not auto-connect or auto-disconnect MCP, `Connect MCP` created exactly one
-  `POST /ui/mcp/connect` with the selected account, MCP tools reloaded after connect, `Disconnect MCP` created exactly
-  one `DELETE /ui/mcp/disconnect/:id`, no horizontal overflow appeared, and console warnings/errors were `0`.
+-   TDD check failed first because `connectMcp`, `disconnectMcp`, and the Tools MCP buttons did not exist, then passed
+    after implementation.
+-   Focused MCP controls tests passed with 2 tests.
+-   Full Tools tests passed with 2 files and 7 tests.
+-   Full `ui-next` tests passed with 28 files and 154 tests.
+-   UI-next build/typecheck passed.
+-   Repo lint and full repo build passed.
+-   Browser QA passed at 1440x900, 768x1024, and 390x844.
+-   Browser QA verified opening API/Công cụ did not auto-connect or auto-disconnect MCP, `Connect MCP` created exactly one
+    `POST /ui/mcp/connect` with the selected account, MCP tools reloaded after connect, `Disconnect MCP` created exactly
+    one `DELETE /ui/mcp/disconnect/:id`, no horizontal overflow appeared, and console warnings/errors were `0`.
 
 ## Browser QA Evidence
 
-- Route checked: `http://localhost:3324/ui-next?qa=tools-mcp-controls-2026-06-24` -> `API/Công cụ`.
-- Runtime mock intercepted:
-  - `GET /accounts`
-  - `GET /openapi.json`
-  - `GET /method-status`
-  - `GET /ui/mcp/status`
-  - `GET /ui/mcp/tools?accountId=bot-tools`
-  - `POST /ui/mcp/connect`
-  - `DELETE /ui/mcp/disconnect/bot-tools`
-- Verified messages: `Connected MCP for bot-tools with 1 tool.` and `Disconnected MCP for bot-tools.`.
-- Screenshot evidence:
-  - `docs/frontend-qa/ui-next-tools-mcp-controls-desktop-1440.png`
-  - `docs/frontend-qa/ui-next-tools-mcp-controls-tablet-768.png`
-  - `docs/frontend-qa/ui-next-tools-mcp-controls-mobile-390.png`
+-   Route checked: `http://localhost:3324/ui-next?qa=tools-mcp-controls-2026-06-24` -> `API/Công cụ`.
+-   Runtime mock intercepted:
+    -   `GET /accounts`
+    -   `GET /openapi.json`
+    -   `GET /method-status`
+    -   `GET /ui/mcp/status`
+    -   `GET /ui/mcp/tools?accountId=bot-tools`
+    -   `POST /ui/mcp/connect`
+    -   `DELETE /ui/mcp/disconnect/bot-tools`
+-   Verified messages: `Connected MCP for bot-tools with 1 tool.` and `Disconnected MCP for bot-tools.`.
+-   Screenshot evidence:
+    -   `docs/frontend-qa/ui-next-tools-mcp-controls-desktop-1440.png`
+    -   `docs/frontend-qa/ui-next-tools-mcp-controls-tablet-768.png`
+    -   `docs/frontend-qa/ui-next-tools-mcp-controls-mobile-390.png`
 
 ## Known Limitations
 
-- This slice connects/disconnects and lists Zalo MCP tools only. It does not add arbitrary MCP tool execution.
+-   This slice connects/disconnects and lists Zalo MCP tools only. It does not add arbitrary MCP tool execution.
 
 ## UI Next Events ZaloCRM Sync
 
@@ -5022,57 +5227,57 @@ events into ZaloCRM from Events Monitor.
 
 ## Implementation Summary
 
-- Added `syncListenerEventToCrm` for `POST /phase1/zalo-crm/sync-conversation`.
-- Added per-event `Đồng bộ CRM` actions for business listener events.
-- Kept the CRM action disabled until `Lưu Phase 1` returns a saved `event_id` and `account_id`.
-- Kept the action explicit: incoming SSE events do not auto-save, auto-sync, enqueue, send, or run anything.
-- System events such as `ready`, `ping`, `connected`, `disconnected`, and `error` stay display-only.
+-   Added `syncListenerEventToCrm` for `POST /phase1/zalo-crm/sync-conversation`.
+-   Added per-event `Đồng bộ CRM` actions for business listener events.
+-   Kept the CRM action disabled until `Lưu Phase 1` returns a saved `event_id` and `account_id`.
+-   Kept the action explicit: incoming SSE events do not auto-save, auto-sync, enqueue, send, or run anything.
+-   System events such as `ready`, `ping`, `connected`, `disconnected`, and `error` stay display-only.
 
 ## Files Changed
 
-- `ui-next/src/features/events/eventsApi.ts`
-- `ui-next/src/features/events/eventsApi.test.ts`
-- `ui-next/src/features/events/EventsPage.tsx`
-- `ui-next/src/features/events/EventsPage.test.tsx`
-- `docs/FRONTEND_AUDIT.md`
-- `docs/FRONTEND_FINAL_REPORT.md`
-- `docs/frontend-qa/ui-next-events-crm-sync-desktop-1440.png`
-- `docs/frontend-qa/ui-next-events-crm-sync-tablet-768.png`
-- `docs/frontend-qa/ui-next-events-crm-sync-mobile-390.png`
+-   `ui-next/src/features/events/eventsApi.ts`
+-   `ui-next/src/features/events/eventsApi.test.ts`
+-   `ui-next/src/features/events/EventsPage.tsx`
+-   `ui-next/src/features/events/EventsPage.test.tsx`
+-   `docs/FRONTEND_AUDIT.md`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+-   `docs/frontend-qa/ui-next-events-crm-sync-desktop-1440.png`
+-   `docs/frontend-qa/ui-next-events-crm-sync-tablet-768.png`
+-   `docs/frontend-qa/ui-next-events-crm-sync-mobile-390.png`
 
 ## Validation Status
 
-- TDD check failed first because `syncListenerEventToCrm` and the `Đồng bộ CRM` button did not exist, then passed after
-  implementation.
-- Focused Events CRM sync tests passed with 2 tests.
-- Full Events tests passed with 2 files and 7 tests.
-- Full `ui-next` tests passed with 28 files and 152 tests.
-- UI-next build/typecheck passed.
-- Repo lint and full repo build passed.
-- Browser QA passed at 1440x900, 768x1024, and 390x844.
-- Browser QA verified an incoming `group_event` did not auto-save or auto-sync, `Lưu Phase 1` created exactly one POST,
-  `Đồng bộ CRM` stayed disabled until the saved event returned, CRM sync created exactly one POST with `event_id` and
-  `account_id`, system event `ready` did not expose save/sync actions, no horizontal overflow appeared, and console
-  warnings/errors were `0`.
+-   TDD check failed first because `syncListenerEventToCrm` and the `Đồng bộ CRM` button did not exist, then passed after
+    implementation.
+-   Focused Events CRM sync tests passed with 2 tests.
+-   Full Events tests passed with 2 files and 7 tests.
+-   Full `ui-next` tests passed with 28 files and 152 tests.
+-   UI-next build/typecheck passed.
+-   Repo lint and full repo build passed.
+-   Browser QA passed at 1440x900, 768x1024, and 390x844.
+-   Browser QA verified an incoming `group_event` did not auto-save or auto-sync, `Lưu Phase 1` created exactly one POST,
+    `Đồng bộ CRM` stayed disabled until the saved event returned, CRM sync created exactly one POST with `event_id` and
+    `account_id`, system event `ready` did not expose save/sync actions, no horizontal overflow appeared, and console
+    warnings/errors were `0`.
 
 ## Browser QA Evidence
 
-- Route checked: `http://localhost:3324/ui-next?qa=events-crm-sync-2026-06-24` -> `Sự kiện`.
-- Runtime mock intercepted:
-  - `GET /accounts`
-  - `new EventSource("/api/bot-events/listen")`
-  - `POST /phase1/webhooks/zalo-event`
-  - `POST /phase1/zalo-crm/sync-conversation`
-- Verified messages: `Đã lưu Phase 1: evt_saved_browser` and `Đã đồng bộ CRM: evt_saved_browser`.
-- Screenshot evidence:
-  - `docs/frontend-qa/ui-next-events-crm-sync-desktop-1440.png`
-  - `docs/frontend-qa/ui-next-events-crm-sync-tablet-768.png`
-  - `docs/frontend-qa/ui-next-events-crm-sync-mobile-390.png`
+-   Route checked: `http://localhost:3324/ui-next?qa=events-crm-sync-2026-06-24` -> `Sự kiện`.
+-   Runtime mock intercepted:
+    -   `GET /accounts`
+    -   `new EventSource("/api/bot-events/listen")`
+    -   `POST /phase1/webhooks/zalo-event`
+    -   `POST /phase1/zalo-crm/sync-conversation`
+-   Verified messages: `Đã lưu Phase 1: evt_saved_browser` and `Đã đồng bộ CRM: evt_saved_browser`.
+-   Screenshot evidence:
+    -   `docs/frontend-qa/ui-next-events-crm-sync-desktop-1440.png`
+    -   `docs/frontend-qa/ui-next-events-crm-sync-tablet-768.png`
+    -   `docs/frontend-qa/ui-next-events-crm-sync-mobile-390.png`
 
 ## Known Limitations
 
-- `/phase1/zalo-crm/sync-conversation` still depends on backend CRM environment configuration. Without
-  `ZALOCRM_BASE_URL`, the backend returns 424 unless mock sync is explicitly allowed.
+-   `/phase1/zalo-crm/sync-conversation` still depends on backend CRM environment configuration. Without
+    `ZALOCRM_BASE_URL`, the backend returns 424 unless mock sync is explicitly allowed.
 
 ## UI Next Events Phase1 Save
 
@@ -5085,54 +5290,54 @@ Phase 1 from Events Monitor.
 
 ## Implementation Summary
 
-- Added `saveListenerEventToPhase1` for `POST /phase1/webhooks/zalo-event`.
-- Added per-event `Lưu Phase 1` actions for business listener events.
-- Normalized account, event type, thread ID/type, direction, message text, and raw payload using the legacy fallback keys.
-- Kept the action explicit: incoming SSE events do not auto-save, auto-sync CRM, enqueue, send, or run anything.
-- System events such as `ready`, `ping`, `connected`, `disconnected`, and `error` stay display-only.
+-   Added `saveListenerEventToPhase1` for `POST /phase1/webhooks/zalo-event`.
+-   Added per-event `Lưu Phase 1` actions for business listener events.
+-   Normalized account, event type, thread ID/type, direction, message text, and raw payload using the legacy fallback keys.
+-   Kept the action explicit: incoming SSE events do not auto-save, auto-sync CRM, enqueue, send, or run anything.
+-   System events such as `ready`, `ping`, `connected`, `disconnected`, and `error` stay display-only.
 
 ## Files Changed
 
-- `ui-next/src/features/events/eventsApi.ts`
-- `ui-next/src/features/events/eventsApi.test.ts`
-- `ui-next/src/features/events/EventsPage.tsx`
-- `ui-next/src/features/events/EventsPage.test.tsx`
-- `ui-next/src/styles.css`
-- `docs/FRONTEND_AUDIT.md`
-- `docs/FRONTEND_FINAL_REPORT.md`
-- `docs/frontend-qa/ui-next-events-phase1-save-desktop-1440.png`
-- `docs/frontend-qa/ui-next-events-phase1-save-tablet-768.png`
-- `docs/frontend-qa/ui-next-events-phase1-save-mobile-390.png`
+-   `ui-next/src/features/events/eventsApi.ts`
+-   `ui-next/src/features/events/eventsApi.test.ts`
+-   `ui-next/src/features/events/EventsPage.tsx`
+-   `ui-next/src/features/events/EventsPage.test.tsx`
+-   `ui-next/src/styles.css`
+-   `docs/FRONTEND_AUDIT.md`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+-   `docs/frontend-qa/ui-next-events-phase1-save-desktop-1440.png`
+-   `docs/frontend-qa/ui-next-events-phase1-save-tablet-768.png`
+-   `docs/frontend-qa/ui-next-events-phase1-save-mobile-390.png`
 
 ## Validation Status
 
-- TDD check failed first because `eventsApi` and `Lưu Phase 1` did not exist, then passed after implementation.
-- Focused Events Phase 1 save tests passed with 2 tests.
-- Full Events tests passed with 2 files and 5 tests.
-- Full `ui-next` tests passed with 28 files and 150 tests.
-- UI-next build/typecheck passed.
-- Repo lint and full repo build passed.
-- Browser QA passed at 1440x900, 768x1024, and 390x844.
-- Browser QA verified an incoming `group_event` did not auto-save, `Lưu Phase 1` created exactly one POST, the payload
-  included `account_id`, `event_type`, `thread_id`, `thread_type`, `direction`, and `message_text`, system event `ready`
-  did not expose a save action, no horizontal overflow appeared, and console warnings/errors were `0`.
+-   TDD check failed first because `eventsApi` and `Lưu Phase 1` did not exist, then passed after implementation.
+-   Focused Events Phase 1 save tests passed with 2 tests.
+-   Full Events tests passed with 2 files and 5 tests.
+-   Full `ui-next` tests passed with 28 files and 150 tests.
+-   UI-next build/typecheck passed.
+-   Repo lint and full repo build passed.
+-   Browser QA passed at 1440x900, 768x1024, and 390x844.
+-   Browser QA verified an incoming `group_event` did not auto-save, `Lưu Phase 1` created exactly one POST, the payload
+    included `account_id`, `event_type`, `thread_id`, `thread_type`, `direction`, and `message_text`, system event `ready`
+    did not expose a save action, no horizontal overflow appeared, and console warnings/errors were `0`.
 
 ## Browser QA Evidence
 
-- Route checked: `http://localhost:3324/ui-next?qa=events-phase1-save-2026-06-24` -> `Sự kiện`.
-- Runtime mock intercepted:
-  - `GET /accounts`
-  - `new EventSource("/api/bot-events/listen")`
-  - `POST /phase1/webhooks/zalo-event`
-- Verified saved message: `Đã lưu Phase 1: evt_saved_browser`.
-- Screenshot evidence:
-  - `docs/frontend-qa/ui-next-events-phase1-save-desktop-1440.png`
-  - `docs/frontend-qa/ui-next-events-phase1-save-tablet-768.png`
-  - `docs/frontend-qa/ui-next-events-phase1-save-mobile-390.png`
+-   Route checked: `http://localhost:3324/ui-next?qa=events-phase1-save-2026-06-24` -> `Sự kiện`.
+-   Runtime mock intercepted:
+    -   `GET /accounts`
+    -   `new EventSource("/api/bot-events/listen")`
+    -   `POST /phase1/webhooks/zalo-event`
+-   Verified saved message: `Đã lưu Phase 1: evt_saved_browser`.
+-   Screenshot evidence:
+    -   `docs/frontend-qa/ui-next-events-phase1-save-desktop-1440.png`
+    -   `docs/frontend-qa/ui-next-events-phase1-save-tablet-768.png`
+    -   `docs/frontend-qa/ui-next-events-phase1-save-mobile-390.png`
 
 ## Known Limitations
 
-- This slice saves listener events into Phase 1 only. It does not automatically run the legacy ZaloCRM sync action.
+-   This slice saves listener events into Phase 1 only. It does not automatically run the legacy ZaloCRM sync action.
 
 ## UI Next Messages Editable AI Instruction
 
@@ -5145,52 +5350,52 @@ generating a reply suggestion.
 
 ## Implementation Summary
 
-- Added a `Hướng dẫn AI` textarea to the selected-conversation draft composer.
-- Seeded the field with the conservative default: `Trả lời ngắn, lịch sự, không chốt đơn.`
-- Passed the edited instruction into `suggestMessageReply`.
-- Preserved the review-only flow: suggestion fills the draft editor, but does not save, send, run, or enqueue anything.
+-   Added a `Hướng dẫn AI` textarea to the selected-conversation draft composer.
+-   Seeded the field with the conservative default: `Trả lời ngắn, lịch sự, không chốt đơn.`
+-   Passed the edited instruction into `suggestMessageReply`.
+-   Preserved the review-only flow: suggestion fills the draft editor, but does not save, send, run, or enqueue anything.
 
 ## Files Changed
 
-- `ui-next/src/features/messages/DraftComposerPanel.tsx`
-- `ui-next/src/features/messages/DraftComposerPanel.test.tsx`
-- `ui-next/src/features/messages/MessagesPage.tsx`
-- `ui-next/src/features/messages/MessagesPage.test.tsx`
-- `docs/FRONTEND_AUDIT.md`
-- `docs/FRONTEND_FINAL_REPORT.md`
-- `docs/frontend-qa/ui-next-messages-ai-instruction-desktop-1440.png`
-- `docs/frontend-qa/ui-next-messages-ai-instruction-tablet-768.png`
-- `docs/frontend-qa/ui-next-messages-ai-instruction-mobile-390.png`
+-   `ui-next/src/features/messages/DraftComposerPanel.tsx`
+-   `ui-next/src/features/messages/DraftComposerPanel.test.tsx`
+-   `ui-next/src/features/messages/MessagesPage.tsx`
+-   `ui-next/src/features/messages/MessagesPage.test.tsx`
+-   `docs/FRONTEND_AUDIT.md`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+-   `docs/frontend-qa/ui-next-messages-ai-instruction-desktop-1440.png`
+-   `docs/frontend-qa/ui-next-messages-ai-instruction-tablet-768.png`
+-   `docs/frontend-qa/ui-next-messages-ai-instruction-mobile-390.png`
 
 ## Validation Status
 
-- TDD check failed first because `Hướng dẫn AI` did not exist, then passed after implementation.
-- Focused editable AI tests passed with 2 tests.
-- Message tests passed with 5 files and 38 tests.
-- Full `ui-next` tests passed with 27 files and 148 tests.
-- UI-next build/typecheck passed.
-- Repo lint and full repo build passed.
-- Browser QA passed at 1440x900, 768x1024, and 390x844.
-- Browser QA verified the custom instruction was sent in the `/ai-suggest` request body, the returned text filled the
-  draft editor, save/send counters stayed `0`, no horizontal overflow appeared, and console warnings/errors were `0`.
+-   TDD check failed first because `Hướng dẫn AI` did not exist, then passed after implementation.
+-   Focused editable AI tests passed with 2 tests.
+-   Message tests passed with 5 files and 38 tests.
+-   Full `ui-next` tests passed with 27 files and 148 tests.
+-   UI-next build/typecheck passed.
+-   Repo lint and full repo build passed.
+-   Browser QA passed at 1440x900, 768x1024, and 390x844.
+-   Browser QA verified the custom instruction was sent in the `/ai-suggest` request body, the returned text filled the
+    draft editor, save/send counters stayed `0`, no horizontal overflow appeared, and console warnings/errors were `0`.
 
 ## Browser QA Evidence
 
-- Route checked: `http://localhost:3324/ui-next?qa=messages-ai-instruction-2026-06-24` -> `Tin nhắn`.
-- Custom instruction checked: `Nhấn mạnh còn hàng, hẹn MKT kiểm tra trước khi đăng`.
-- Verified counters after the explicit click:
-  - `suggestCalls: 1`
-  - `saveCalls: 0`
-  - `sendCalls: 0`
-- Screenshot evidence:
-  - `docs/frontend-qa/ui-next-messages-ai-instruction-desktop-1440.png`
-  - `docs/frontend-qa/ui-next-messages-ai-instruction-tablet-768.png`
-  - `docs/frontend-qa/ui-next-messages-ai-instruction-mobile-390.png`
+-   Route checked: `http://localhost:3324/ui-next?qa=messages-ai-instruction-2026-06-24` -> `Tin nhắn`.
+-   Custom instruction checked: `Nhấn mạnh còn hàng, hẹn MKT kiểm tra trước khi đăng`.
+-   Verified counters after the explicit click:
+    -   `suggestCalls: 1`
+    -   `saveCalls: 0`
+    -   `sendCalls: 0`
+-   Screenshot evidence:
+    -   `docs/frontend-qa/ui-next-messages-ai-instruction-desktop-1440.png`
+    -   `docs/frontend-qa/ui-next-messages-ai-instruction-tablet-768.png`
+    -   `docs/frontend-qa/ui-next-messages-ai-instruction-mobile-390.png`
 
 ## Known Limitations
 
-- The instruction is per composer session and resets on conversation change. This slice does not persist per-group or
-  per-campaign prompt presets.
+-   The instruction is per composer session and resets on conversation change. This slice does not persist per-group or
+    per-campaign prompt presets.
 
 ## UI Next Messages AI Draft Suggestion
 
@@ -5203,61 +5408,61 @@ inside the saved-draft review flow.
 
 ## Implementation Summary
 
-- Added `suggestMessageReply` for `POST /messages/:accountId/thread/:threadType/:threadId/ai-suggest`.
-- Added an explicit `Gợi ý AI` button to the draft composer.
-- The suggestion fills the draft textarea and shows a review reminder.
-- Suggestion does not save the draft, send a real message, or create any queue action.
-- Existing manual template, save draft, and delete draft controls remain unchanged.
+-   Added `suggestMessageReply` for `POST /messages/:accountId/thread/:threadType/:threadId/ai-suggest`.
+-   Added an explicit `Gợi ý AI` button to the draft composer.
+-   The suggestion fills the draft textarea and shows a review reminder.
+-   Suggestion does not save the draft, send a real message, or create any queue action.
+-   Existing manual template, save draft, and delete draft controls remain unchanged.
 
 ## Files Changed
 
-- `ui-next/src/features/messages/messageTypes.ts`
-- `ui-next/src/features/messages/messagesApi.ts`
-- `ui-next/src/features/messages/messagesApi.test.ts`
-- `ui-next/src/features/messages/DraftComposerPanel.tsx`
-- `ui-next/src/features/messages/MessagesPage.tsx`
-- `ui-next/src/features/messages/MessagesPage.test.tsx`
-- `docs/FRONTEND_AUDIT.md`
-- `docs/FRONTEND_FINAL_REPORT.md`
-- `docs/frontend-qa/ui-next-messages-ai-draft-desktop-1440.png`
-- `docs/frontend-qa/ui-next-messages-ai-draft-tablet-768.png`
-- `docs/frontend-qa/ui-next-messages-ai-draft-mobile-390.png`
+-   `ui-next/src/features/messages/messageTypes.ts`
+-   `ui-next/src/features/messages/messagesApi.ts`
+-   `ui-next/src/features/messages/messagesApi.test.ts`
+-   `ui-next/src/features/messages/DraftComposerPanel.tsx`
+-   `ui-next/src/features/messages/MessagesPage.tsx`
+-   `ui-next/src/features/messages/MessagesPage.test.tsx`
+-   `docs/FRONTEND_AUDIT.md`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+-   `docs/frontend-qa/ui-next-messages-ai-draft-desktop-1440.png`
+-   `docs/frontend-qa/ui-next-messages-ai-draft-tablet-768.png`
+-   `docs/frontend-qa/ui-next-messages-ai-draft-mobile-390.png`
 
 ## Validation Status
 
-- TDD check failed first because `suggestMessageReply` and `Gợi ý AI` did not exist, then passed after implementation.
-- Focused AI tests passed with 2 tests.
-- Focused message/app tests passed with 6 files and 41 tests.
-- Full `ui-next` tests passed with 27 files and 147 tests.
-- UI-next build/typecheck passed.
-- Repo lint and full repo build passed.
-- Browser QA passed at 1440x900, 768x1024, and 390x844.
-- Browser QA verified zero AI suggestion calls before the explicit click, exactly one AI suggestion call after the
-  click, zero draft save calls, zero send/run calls, no horizontal overflow, and zero console warnings/errors.
+-   TDD check failed first because `suggestMessageReply` and `Gợi ý AI` did not exist, then passed after implementation.
+-   Focused AI tests passed with 2 tests.
+-   Focused message/app tests passed with 6 files and 41 tests.
+-   Full `ui-next` tests passed with 27 files and 147 tests.
+-   UI-next build/typecheck passed.
+-   Repo lint and full repo build passed.
+-   Browser QA passed at 1440x900, 768x1024, and 390x844.
+-   Browser QA verified zero AI suggestion calls before the explicit click, exactly one AI suggestion call after the
+    click, zero draft save calls, zero send/run calls, no horizontal overflow, and zero console warnings/errors.
 
 ## Browser QA Evidence
 
-- Route checked: `http://localhost:3324/ui-next?qa=messages-ai-draft-2026-06-24` -> `Tin nhắn`.
-- Runtime mock intercepted:
-  - `GET /messages/inbox/conversations?...`
-  - `GET /messages/:accountId/thread/user/u1`
-  - `GET /messages/drafts/:accountId/user/u1`
-  - `POST /messages/:accountId/thread/user/u1/ai-suggest`
-- Verified states:
-  - `Gợi ý AI` appears only after selecting a conversation.
-  - textarea is filled with `Em chào chị, bên em còn hàng và có thể tư vấn thêm ạ.`
-  - success reminder says the operator should check before saving.
-  - request body used `Trả lời ngắn, lịch sự, không chốt đơn.`
-  - save and send counters stayed `0`.
-- Screenshot evidence:
-  - `docs/frontend-qa/ui-next-messages-ai-draft-desktop-1440.png`
-  - `docs/frontend-qa/ui-next-messages-ai-draft-tablet-768.png`
-  - `docs/frontend-qa/ui-next-messages-ai-draft-mobile-390.png`
+-   Route checked: `http://localhost:3324/ui-next?qa=messages-ai-draft-2026-06-24` -> `Tin nhắn`.
+-   Runtime mock intercepted:
+    -   `GET /messages/inbox/conversations?...`
+    -   `GET /messages/:accountId/thread/user/u1`
+    -   `GET /messages/drafts/:accountId/user/u1`
+    -   `POST /messages/:accountId/thread/user/u1/ai-suggest`
+-   Verified states:
+    -   `Gợi ý AI` appears only after selecting a conversation.
+    -   textarea is filled with `Em chào chị, bên em còn hàng và có thể tư vấn thêm ạ.`
+    -   success reminder says the operator should check before saving.
+    -   request body used `Trả lời ngắn, lịch sự, không chốt đơn.`
+    -   save and send counters stayed `0`.
+-   Screenshot evidence:
+    -   `docs/frontend-qa/ui-next-messages-ai-draft-desktop-1440.png`
+    -   `docs/frontend-qa/ui-next-messages-ai-draft-tablet-768.png`
+    -   `docs/frontend-qa/ui-next-messages-ai-draft-mobile-390.png`
 
 ## Known Limitations
 
-- The default instruction is fixed in this slice. Operators can edit the generated text before saving, but there is no
-  custom prompt field yet.
+-   The default instruction is fixed in this slice. Operators can edit the generated text before saving, but there is no
+    custom prompt field yet.
 
 ## UI Next Account Snapshot Detail
 
@@ -5270,57 +5475,57 @@ snapshots before exporting.
 
 ## Implementation Summary
 
-- Added `accountOperationsApi.detail` for read-only `GET /ui/accounts/manage/:accountId`.
-- Added `Tải snapshot đã lưu` to the account sync panel; it does not run during render.
-- Rendered saved friends/groups totals plus a small preview list for snapshot contents.
-- Kept credentialed sync, export downloads, bot controls, and QR relogin as separate explicit actions.
-- Added responsive snapshot summary/list styles for desktop, tablet, and mobile layouts.
+-   Added `accountOperationsApi.detail` for read-only `GET /ui/accounts/manage/:accountId`.
+-   Added `Tải snapshot đã lưu` to the account sync panel; it does not run during render.
+-   Rendered saved friends/groups totals plus a small preview list for snapshot contents.
+-   Kept credentialed sync, export downloads, bot controls, and QR relogin as separate explicit actions.
+-   Added responsive snapshot summary/list styles for desktop, tablet, and mobile layouts.
 
 ## Files Changed
 
-- `ui-next/src/features/accounts/accountOperationsApi.ts`
-- `ui-next/src/features/accounts/accountOperationsApi.test.ts`
-- `ui-next/src/features/accounts/AccountsPage.tsx`
-- `ui-next/src/features/accounts/AccountsPage.test.tsx`
-- `ui-next/src/styles.css`
-- `docs/FRONTEND_AUDIT.md`
-- `docs/FRONTEND_FINAL_REPORT.md`
-- `docs/frontend-qa/ui-next-account-snapshot-detail-desktop-1440.png`
-- `docs/frontend-qa/ui-next-account-snapshot-detail-tablet-768.png`
-- `docs/frontend-qa/ui-next-account-snapshot-detail-mobile-390.png`
+-   `ui-next/src/features/accounts/accountOperationsApi.ts`
+-   `ui-next/src/features/accounts/accountOperationsApi.test.ts`
+-   `ui-next/src/features/accounts/AccountsPage.tsx`
+-   `ui-next/src/features/accounts/AccountsPage.test.tsx`
+-   `ui-next/src/styles.css`
+-   `docs/FRONTEND_AUDIT.md`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+-   `docs/frontend-qa/ui-next-account-snapshot-detail-desktop-1440.png`
+-   `docs/frontend-qa/ui-next-account-snapshot-detail-tablet-768.png`
+-   `docs/frontend-qa/ui-next-account-snapshot-detail-mobile-390.png`
 
 ## Validation Status
 
-- TDD check failed first because `accountOperationsApi.detail` and `Tải snapshot đã lưu` did not exist, then passed
-  after implementation.
-- Focused account tests passed with 7 files and 34 tests.
-- Full `ui-next` tests passed with 27 files and 145 tests.
-- UI-next build/typecheck passed.
-- Repo lint and full repo build passed.
-- Browser QA passed at 1440x900, 768x1024, and 390x844.
-- Browser QA verified no saved snapshot detail request before the explicit click, one detail request after the click,
-  zero export calls, no horizontal overflow, and zero console warnings/errors.
-- Post-build smoke also verified mocked credential strings from the legacy detail payload were not rendered.
+-   TDD check failed first because `accountOperationsApi.detail` and `Tải snapshot đã lưu` did not exist, then passed
+    after implementation.
+-   Focused account tests passed with 7 files and 34 tests.
+-   Full `ui-next` tests passed with 27 files and 145 tests.
+-   UI-next build/typecheck passed.
+-   Repo lint and full repo build passed.
+-   Browser QA passed at 1440x900, 768x1024, and 390x844.
+-   Browser QA verified no saved snapshot detail request before the explicit click, one detail request after the click,
+    zero export calls, no horizontal overflow, and zero console warnings/errors.
+-   Post-build smoke also verified mocked credential strings from the legacy detail payload were not rendered.
 
 ## Browser QA Evidence
 
-- Route checked: `http://localhost:3324/ui-next?qa=account-snapshot-detail-2026-06-24` -> `Tài khoản`.
-- Runtime mock intercepted only `GET /ui/accounts/manage/:accountId` after the explicit click.
-- Verified text:
-  - `12 bạn bè đã lưu`
-  - `4 nhóm đã lưu`
-  - `Nguyen Van A`
-  - `Nhom Ban Si`
-  - `120 thành viên`
-- Screenshot evidence:
-  - `docs/frontend-qa/ui-next-account-snapshot-detail-desktop-1440.png`
-  - `docs/frontend-qa/ui-next-account-snapshot-detail-tablet-768.png`
-  - `docs/frontend-qa/ui-next-account-snapshot-detail-mobile-390.png`
+-   Route checked: `http://localhost:3324/ui-next?qa=account-snapshot-detail-2026-06-24` -> `Tài khoản`.
+-   Runtime mock intercepted only `GET /ui/accounts/manage/:accountId` after the explicit click.
+-   Verified text:
+    -   `12 bạn bè đã lưu`
+    -   `4 nhóm đã lưu`
+    -   `Nguyen Van A`
+    -   `Nhom Ban Si`
+    -   `120 thành viên`
+-   Screenshot evidence:
+    -   `docs/frontend-qa/ui-next-account-snapshot-detail-desktop-1440.png`
+    -   `docs/frontend-qa/ui-next-account-snapshot-detail-tablet-768.png`
+    -   `docs/frontend-qa/ui-next-account-snapshot-detail-mobile-390.png`
 
 ## Known Limitations
 
-- The preview intentionally shows only the first few saved friends/groups. Full snapshot review still uses CSV/JSON
-  export links.
+-   The preview intentionally shows only the first few saved friends/groups. Full snapshot review still uses CSV/JSON
+    export links.
 
 ## UI Next Account Snapshot Export
 
@@ -5332,75 +5537,75 @@ Continue integrating legacy account operations into `/ui-next` by exposing backe
 
 ## Implementation Summary
 
-- Added `buildAccountExportUrl` for `/ui/accounts/manage/:accountId/export?target=friends|groups&format=csv|json`.
-- Added a `Xuất dữ liệu` panel to `AccountsPage` with explicit friends/groups CSV and JSON links.
-- Kept backend snapshot export separate from the existing local account summary JSON export.
-- Ensured the export route is not fetched on render; the route is reached only if the operator clicks a download link.
-- Added responsive grid styles for the four export actions.
-- Tightened an existing account summary test to wait for loaded account data instead of the static page heading.
+-   Added `buildAccountExportUrl` for `/ui/accounts/manage/:accountId/export?target=friends|groups&format=csv|json`.
+-   Added a `Xuất dữ liệu` panel to `AccountsPage` with explicit friends/groups CSV and JSON links.
+-   Kept backend snapshot export separate from the existing local account summary JSON export.
+-   Ensured the export route is not fetched on render; the route is reached only if the operator clicks a download link.
+-   Added responsive grid styles for the four export actions.
+-   Tightened an existing account summary test to wait for loaded account data instead of the static page heading.
 
 ## Files Changed
 
-- `ui-next/src/features/accounts/accountOperationsApi.ts`
-- `ui-next/src/features/accounts/accountOperationsApi.test.ts`
-- `ui-next/src/features/accounts/AccountsPage.tsx`
-- `ui-next/src/features/accounts/AccountsPage.test.tsx`
-- `ui-next/src/styles.css`
-- `docs/FRONTEND_AUDIT.md`
-- `docs/FRONTEND_FINAL_REPORT.md`
-- `docs/frontend-qa/ui-next-account-export-desktop-1440.png`
-- `docs/frontend-qa/ui-next-account-export-tablet-768.png`
-- `docs/frontend-qa/ui-next-account-export-mobile-390.png`
+-   `ui-next/src/features/accounts/accountOperationsApi.ts`
+-   `ui-next/src/features/accounts/accountOperationsApi.test.ts`
+-   `ui-next/src/features/accounts/AccountsPage.tsx`
+-   `ui-next/src/features/accounts/AccountsPage.test.tsx`
+-   `ui-next/src/styles.css`
+-   `docs/FRONTEND_AUDIT.md`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+-   `docs/frontend-qa/ui-next-account-export-desktop-1440.png`
+-   `docs/frontend-qa/ui-next-account-export-tablet-768.png`
+-   `docs/frontend-qa/ui-next-account-export-mobile-390.png`
 
 ## Validation Status
 
-- TDD check failed first because `buildAccountExportUrl` and the `Xuất dữ liệu` panel did not exist, then passed after
-  implementation.
-- Full `ui-next` tests passed with 27 files and 143 tests.
-- UI-next build/typecheck, repo lint, and full repo build passed.
-- Main server on `http://localhost:3324` was already serving `/ui-next` with HTTP 200.
-- Browser QA mocked `/accounts`, `/proxies`, and guarded the export route to prove it was not called during render.
-- Desktop 1440x900, tablet 768x1024, and mobile 390x844 passed with no page-level horizontal overflow or clipped text.
+-   TDD check failed first because `buildAccountExportUrl` and the `Xuất dữ liệu` panel did not exist, then passed after
+    implementation.
+-   Full `ui-next` tests passed with 27 files and 143 tests.
+-   UI-next build/typecheck, repo lint, and full repo build passed.
+-   Main server on `http://localhost:3324` was already serving `/ui-next` with HTTP 200.
+-   Browser QA mocked `/accounts`, `/proxies`, and guarded the export route to prove it was not called during render.
+-   Desktop 1440x900, tablet 768x1024, and mobile 390x844 passed with no page-level horizontal overflow or clipped text.
 
 ## Commands Run And Results
 
-- `npm --prefix ui-next run test -- src/features/accounts/accountOperationsApi.test.ts src/features/accounts/AccountsPage.test.tsx -t "export"`:
-  failed first, then passed.
-- `npm --prefix ui-next run test -- src/features/accounts src/app/App.test.tsx`: passed, 7 files and 32 tests.
-- `npm --prefix ui-next run test`: passed, 27 files and 143 tests.
-- `npm --prefix ui-next run build`: passed.
-- `bun run lint`: passed.
-- `bun run build`: passed; regenerated `src/apis.ts`.
+-   `npm --prefix ui-next run test -- src/features/accounts/accountOperationsApi.test.ts src/features/accounts/AccountsPage.test.tsx -t "export"`:
+    failed first, then passed.
+-   `npm --prefix ui-next run test -- src/features/accounts src/app/App.test.tsx`: passed, 7 files and 32 tests.
+-   `npm --prefix ui-next run test`: passed, 27 files and 143 tests.
+-   `npm --prefix ui-next run build`: passed.
+-   `bun run lint`: passed.
+-   `bun run build`: passed; regenerated `src/apis.ts`.
 
 ## Browser QA Evidence
 
-- Route checked: `http://localhost:3324/ui-next?qa=account-export-2026-06-24` -> `Tài khoản`.
-- Mocked routes only:
-  - `GET /accounts`
-  - `GET /proxies`
-  - guarded `/ui/accounts/manage/:accountId/export?...` to count accidental calls
-- Verified states:
-  - `Xuất dữ liệu` panel visible
-  - `Xuất bạn bè CSV` href was `/ui/accounts/manage/bot-active/export?target=friends&format=csv`
-  - `Xuất nhóm JSON` href was `/ui/accounts/manage/bot-active/export?target=groups&format=json`
-  - export route call count stayed `0` during render
-  - console warnings/errors: `0`
-- Screenshot evidence:
-  - `docs/frontend-qa/ui-next-account-export-desktop-1440.png`
-  - `docs/frontend-qa/ui-next-account-export-tablet-768.png`
-  - `docs/frontend-qa/ui-next-account-export-mobile-390.png`
+-   Route checked: `http://localhost:3324/ui-next?qa=account-export-2026-06-24` -> `Tài khoản`.
+-   Mocked routes only:
+    -   `GET /accounts`
+    -   `GET /proxies`
+    -   guarded `/ui/accounts/manage/:accountId/export?...` to count accidental calls
+-   Verified states:
+    -   `Xuất dữ liệu` panel visible
+    -   `Xuất bạn bè CSV` href was `/ui/accounts/manage/bot-active/export?target=friends&format=csv`
+    -   `Xuất nhóm JSON` href was `/ui/accounts/manage/bot-active/export?target=groups&format=json`
+    -   export route call count stayed `0` during render
+    -   console warnings/errors: `0`
+-   Screenshot evidence:
+    -   `docs/frontend-qa/ui-next-account-export-desktop-1440.png`
+    -   `docs/frontend-qa/ui-next-account-export-tablet-768.png`
+    -   `docs/frontend-qa/ui-next-account-export-mobile-390.png`
 
 ## Accessibility And Production Checks
 
-- Export actions are semantic links with visible text and download icons.
-- Links wrap to one column on mobile and retain tap-sized dimensions.
-- No real export download, QR scan, bot action, or credentialed Zalo API call was run during automated QA.
+-   Export actions are semantic links with visible text and download icons.
+-   Links wrap to one column on mobile and retain tap-sized dimensions.
+-   No real export download, QR scan, bot action, or credentialed Zalo API call was run during automated QA.
 
 ## Known Limitations
 
-- Backend export still requires synced friends/groups data; if the snapshot is missing, the existing backend route
-  returns its current error message.
-- This slice exposes downloads only; it does not render the full friend/group table in UI Next.
+-   Backend export still requires synced friends/groups data; if the snapshot is missing, the existing backend route
+    returns its current error message.
+-   This slice exposes downloads only; it does not render the full friend/group table in UI Next.
 
 ## UI Next Account Bot Runtime
 
@@ -5413,84 +5618,84 @@ operations hub.
 
 ## Implementation Summary
 
-- Added typed wrappers for `/ui/accounts/manage/:accountId/bot/start`, `/bot/stop`, and `/bot/logs`.
-- Extended account summaries with optional bot runtime state from `/accounts`.
-- Added a `Bot runtime` panel to `AccountsPage` with explicit load logs, start bot, stop bot, and clear logs actions.
-- Rendered bot metrics, current running state, and recent log rows with level, event, timestamp, thread context, and
-  message.
-- Kept all bot runtime mutations and log fetching behind operator clicks; opening the page or selecting an account does
-  not call bot routes.
-- Disabled bot start for offline accounts and kept errors inline in the panel description.
+-   Added typed wrappers for `/ui/accounts/manage/:accountId/bot/start`, `/bot/stop`, and `/bot/logs`.
+-   Extended account summaries with optional bot runtime state from `/accounts`.
+-   Added a `Bot runtime` panel to `AccountsPage` with explicit load logs, start bot, stop bot, and clear logs actions.
+-   Rendered bot metrics, current running state, and recent log rows with level, event, timestamp, thread context, and
+    message.
+-   Kept all bot runtime mutations and log fetching behind operator clicks; opening the page or selecting an account does
+    not call bot routes.
+-   Disabled bot start for offline accounts and kept errors inline in the panel description.
 
 ## Files Changed
 
-- `ui-next/src/features/accounts/accountTypes.ts`
-- `ui-next/src/features/accounts/accountOperationsApi.ts`
-- `ui-next/src/features/accounts/accountOperationsApi.test.ts`
-- `ui-next/src/features/accounts/AccountsPage.tsx`
-- `ui-next/src/features/accounts/AccountsPage.test.tsx`
-- `ui-next/src/styles.css`
-- `docs/FRONTEND_AUDIT.md`
-- `docs/FRONTEND_FINAL_REPORT.md`
-- `docs/frontend-qa/ui-next-account-bot-desktop-1440.png`
-- `docs/frontend-qa/ui-next-account-bot-tablet-768.png`
-- `docs/frontend-qa/ui-next-account-bot-mobile-390.png`
+-   `ui-next/src/features/accounts/accountTypes.ts`
+-   `ui-next/src/features/accounts/accountOperationsApi.ts`
+-   `ui-next/src/features/accounts/accountOperationsApi.test.ts`
+-   `ui-next/src/features/accounts/AccountsPage.tsx`
+-   `ui-next/src/features/accounts/AccountsPage.test.tsx`
+-   `ui-next/src/styles.css`
+-   `docs/FRONTEND_AUDIT.md`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+-   `docs/frontend-qa/ui-next-account-bot-desktop-1440.png`
+-   `docs/frontend-qa/ui-next-account-bot-tablet-768.png`
+-   `docs/frontend-qa/ui-next-account-bot-mobile-390.png`
 
 ## Validation Status
 
-- TDD check failed first because `accountOperationsApi.startBot` and the `Bot runtime` panel did not exist, then passed
-  after implementation.
-- Full `ui-next` tests passed with 27 files and 141 tests.
-- UI-next build/typecheck, repo lint, and full repo build passed.
-- Main server on `http://localhost:3324` was already serving `/ui-next` with HTTP 200.
-- Browser QA mocked `/accounts`, `/proxies`, and the bot runtime routes, then exercised
-  `Tài khoản -> Bot runtime`.
-- Browser QA confirmed bot route call counts stayed `0` until explicit clicks, then each route was called exactly once.
-- Desktop 1440x900, tablet 768x1024, and mobile 390x844 passed with no page-level horizontal overflow or clipped text.
+-   TDD check failed first because `accountOperationsApi.startBot` and the `Bot runtime` panel did not exist, then passed
+    after implementation.
+-   Full `ui-next` tests passed with 27 files and 141 tests.
+-   UI-next build/typecheck, repo lint, and full repo build passed.
+-   Main server on `http://localhost:3324` was already serving `/ui-next` with HTTP 200.
+-   Browser QA mocked `/accounts`, `/proxies`, and the bot runtime routes, then exercised
+    `Tài khoản -> Bot runtime`.
+-   Browser QA confirmed bot route call counts stayed `0` until explicit clicks, then each route was called exactly once.
+-   Desktop 1440x900, tablet 768x1024, and mobile 390x844 passed with no page-level horizontal overflow or clipped text.
 
 ## Commands Run And Results
 
-- `npm --prefix ui-next run test -- src/features/accounts/accountOperationsApi.test.ts src/features/accounts/AccountsPage.test.tsx -t "bot runtime"`:
-  failed first, then passed.
-- `npm --prefix ui-next run test -- src/features/accounts src/app/App.test.tsx`: passed, 7 files and 30 tests.
-- `npm --prefix ui-next run test`: passed, 27 files and 141 tests.
-- `npm --prefix ui-next run build`: passed.
-- `bun run lint`: passed.
-- `bun run build`: passed; regenerated `src/apis.ts`.
+-   `npm --prefix ui-next run test -- src/features/accounts/accountOperationsApi.test.ts src/features/accounts/AccountsPage.test.tsx -t "bot runtime"`:
+    failed first, then passed.
+-   `npm --prefix ui-next run test -- src/features/accounts src/app/App.test.tsx`: passed, 7 files and 30 tests.
+-   `npm --prefix ui-next run test`: passed, 27 files and 141 tests.
+-   `npm --prefix ui-next run build`: passed.
+-   `bun run lint`: passed.
+-   `bun run build`: passed; regenerated `src/apis.ts`.
 
 ## Browser QA Evidence
 
-- Route checked: `http://localhost:3324/ui-next?qa=account-bot-2026-06-24` -> `Tài khoản`.
-- Mocked routes only:
-  - `GET /accounts`
-  - `GET /proxies`
-  - `GET/DELETE /ui/accounts/manage/:accountId/bot/logs`
-  - `POST /ui/accounts/manage/:accountId/bot/start`
-  - `POST /ui/accounts/manage/:accountId/bot/stop`
-- Verified states:
-  - `Bot runtime` panel visible
-  - bot routes not called before explicit clicks
-  - log message `Đã phản hồi khách hàng` visible after `Tải log bot`
-  - running badge `Đang chạy` visible after `Bật bot`
-  - stopped message visible after `Dừng bot`
-  - empty log state visible after `Xóa log bot`
-  - console warnings/errors: `0`
-- Screenshot evidence:
-  - `docs/frontend-qa/ui-next-account-bot-desktop-1440.png`
-  - `docs/frontend-qa/ui-next-account-bot-tablet-768.png`
-  - `docs/frontend-qa/ui-next-account-bot-mobile-390.png`
+-   Route checked: `http://localhost:3324/ui-next?qa=account-bot-2026-06-24` -> `Tài khoản`.
+-   Mocked routes only:
+    -   `GET /accounts`
+    -   `GET /proxies`
+    -   `GET/DELETE /ui/accounts/manage/:accountId/bot/logs`
+    -   `POST /ui/accounts/manage/:accountId/bot/start`
+    -   `POST /ui/accounts/manage/:accountId/bot/stop`
+-   Verified states:
+    -   `Bot runtime` panel visible
+    -   bot routes not called before explicit clicks
+    -   log message `Đã phản hồi khách hàng` visible after `Tải log bot`
+    -   running badge `Đang chạy` visible after `Bật bot`
+    -   stopped message visible after `Dừng bot`
+    -   empty log state visible after `Xóa log bot`
+    -   console warnings/errors: `0`
+-   Screenshot evidence:
+    -   `docs/frontend-qa/ui-next-account-bot-desktop-1440.png`
+    -   `docs/frontend-qa/ui-next-account-bot-tablet-768.png`
+    -   `docs/frontend-qa/ui-next-account-bot-mobile-390.png`
 
 ## Accessibility And Production Checks
 
-- Bot controls are semantic buttons with icons and visible text.
-- Bot metrics and log rows wrap long text and collapse to one column on mobile.
-- Start is disabled for offline accounts.
-- No real bot start, bot stop, QR scan, or credentialed Zalo API call was run during automated QA.
+-   Bot controls are semantic buttons with icons and visible text.
+-   Bot metrics and log rows wrap long text and collapse to one column on mobile.
+-   Start is disabled for offline accounts.
+-   No real bot start, bot stop, QR scan, or credentialed Zalo API call was run during automated QA.
 
 ## Known Limitations
 
-- Real bot behavior still depends on active account sessions and the existing backend bot runtime.
-- Bot logs are loaded only when the operator clicks `Tải log bot`; no polling was added in this slice.
+-   Real bot behavior still depends on active account sessions and the existing backend bot runtime.
+-   Bot logs are loaded only when the operator clicks `Tải log bot`; no polling was added in this slice.
 
 ## UI Next Account Snapshot Sync
 
@@ -5503,82 +5708,82 @@ status, friends, and groups.
 
 ## Implementation Summary
 
-- Added a typed `/ui/accounts/manage/:accountId/sync` wrapper with API/MCP source and status/friends/groups targets.
-- Added a `Đồng bộ dữ liệu` panel to `AccountsPage` with source selection, target checkboxes, and one explicit sync
-  button.
-- Rendered the returned status message plus synced friends/groups totals in the account operations hub.
-- Kept credential-sensitive sync work behind an operator click; selecting an account or rendering the page does not
-  call sync.
-- Added responsive styles for sync target controls and result cards.
+-   Added a typed `/ui/accounts/manage/:accountId/sync` wrapper with API/MCP source and status/friends/groups targets.
+-   Added a `Đồng bộ dữ liệu` panel to `AccountsPage` with source selection, target checkboxes, and one explicit sync
+    button.
+-   Rendered the returned status message plus synced friends/groups totals in the account operations hub.
+-   Kept credential-sensitive sync work behind an operator click; selecting an account or rendering the page does not
+    call sync.
+-   Added responsive styles for sync target controls and result cards.
 
 ## Files Changed
 
-- `ui-next/src/features/accounts/accountOperationsApi.ts`
-- `ui-next/src/features/accounts/accountOperationsApi.test.ts`
-- `ui-next/src/features/accounts/AccountsPage.tsx`
-- `ui-next/src/features/accounts/AccountsPage.test.tsx`
-- `ui-next/src/styles.css`
-- `docs/FRONTEND_AUDIT.md`
-- `docs/FRONTEND_FINAL_REPORT.md`
-- `docs/frontend-qa/ui-next-account-sync-desktop-1440.png`
-- `docs/frontend-qa/ui-next-account-sync-tablet-768.png`
-- `docs/frontend-qa/ui-next-account-sync-mobile-390.png`
+-   `ui-next/src/features/accounts/accountOperationsApi.ts`
+-   `ui-next/src/features/accounts/accountOperationsApi.test.ts`
+-   `ui-next/src/features/accounts/AccountsPage.tsx`
+-   `ui-next/src/features/accounts/AccountsPage.test.tsx`
+-   `ui-next/src/styles.css`
+-   `docs/FRONTEND_AUDIT.md`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+-   `docs/frontend-qa/ui-next-account-sync-desktop-1440.png`
+-   `docs/frontend-qa/ui-next-account-sync-tablet-768.png`
+-   `docs/frontend-qa/ui-next-account-sync-mobile-390.png`
 
 ## Validation Status
 
-- TDD check failed first because `accountOperationsApi.syncAccount` and the `Đồng bộ dữ liệu` panel did not exist,
-  then passed after implementation.
-- Full `ui-next` tests passed with 27 files and 139 tests.
-- UI-next build/typecheck, repo lint, and full repo build passed.
-- Main server on `http://localhost:3324` was already serving `/ui-next` with HTTP 200.
-- Browser QA mocked `/accounts`, `/proxies`, and `/ui/accounts/manage/:accountId/sync`, then exercised
-  `Tài khoản -> Đồng bộ dữ liệu`.
-- Browser QA confirmed sync call count stayed `0` until the explicit `Đồng bộ snapshot` click and became `1` after
-  click.
-- Desktop 1440x900, tablet 768x1024, and mobile 390x844 passed with no page-level horizontal overflow or clipped text.
+-   TDD check failed first because `accountOperationsApi.syncAccount` and the `Đồng bộ dữ liệu` panel did not exist,
+    then passed after implementation.
+-   Full `ui-next` tests passed with 27 files and 139 tests.
+-   UI-next build/typecheck, repo lint, and full repo build passed.
+-   Main server on `http://localhost:3324` was already serving `/ui-next` with HTTP 200.
+-   Browser QA mocked `/accounts`, `/proxies`, and `/ui/accounts/manage/:accountId/sync`, then exercised
+    `Tài khoản -> Đồng bộ dữ liệu`.
+-   Browser QA confirmed sync call count stayed `0` until the explicit `Đồng bộ snapshot` click and became `1` after
+    click.
+-   Desktop 1440x900, tablet 768x1024, and mobile 390x844 passed with no page-level horizontal overflow or clipped text.
 
 ## Commands Run And Results
 
-- `npm --prefix ui-next run test -- src/features/accounts/accountOperationsApi.test.ts src/features/accounts/AccountsPage.test.tsx -t "syncs"`:
-  failed first, then passed.
-- `npm --prefix ui-next run test -- src/features/accounts src/app/App.test.tsx`: passed, 7 files and 28 tests.
-- `npm --prefix ui-next run test`: passed, 27 files and 139 tests.
-- `npm --prefix ui-next run build`: passed.
-- `bun run lint`: passed.
-- `bun run build`: passed; regenerated `src/apis.ts`.
+-   `npm --prefix ui-next run test -- src/features/accounts/accountOperationsApi.test.ts src/features/accounts/AccountsPage.test.tsx -t "syncs"`:
+    failed first, then passed.
+-   `npm --prefix ui-next run test -- src/features/accounts src/app/App.test.tsx`: passed, 7 files and 28 tests.
+-   `npm --prefix ui-next run test`: passed, 27 files and 139 tests.
+-   `npm --prefix ui-next run build`: passed.
+-   `bun run lint`: passed.
+-   `bun run build`: passed; regenerated `src/apis.ts`.
 
 ## Browser QA Evidence
 
-- Route checked: `http://localhost:3324/ui-next?qa=account-sync-2026-06-24` -> `Tài khoản`.
-- Mocked routes only:
-  - `GET /accounts`
-  - `GET /proxies`
-  - `POST /ui/accounts/manage/:accountId/sync`
-- Verified states:
-  - `Đồng bộ dữ liệu` panel visible
-  - sync route not called before explicit click
-  - status message `Tài khoản hoạt động bình thường` visible after click
-  - totals `12 bạn bè` and `4 nhóm` visible after click
-  - console warnings/errors: `0`
-- Screenshot evidence:
-  - `docs/frontend-qa/ui-next-account-sync-desktop-1440.png`
-  - `docs/frontend-qa/ui-next-account-sync-tablet-768.png`
-  - `docs/frontend-qa/ui-next-account-sync-mobile-390.png`
+-   Route checked: `http://localhost:3324/ui-next?qa=account-sync-2026-06-24` -> `Tài khoản`.
+-   Mocked routes only:
+    -   `GET /accounts`
+    -   `GET /proxies`
+    -   `POST /ui/accounts/manage/:accountId/sync`
+-   Verified states:
+    -   `Đồng bộ dữ liệu` panel visible
+    -   sync route not called before explicit click
+    -   status message `Tài khoản hoạt động bình thường` visible after click
+    -   totals `12 bạn bè` and `4 nhóm` visible after click
+    -   console warnings/errors: `0`
+-   Screenshot evidence:
+    -   `docs/frontend-qa/ui-next-account-sync-desktop-1440.png`
+    -   `docs/frontend-qa/ui-next-account-sync-tablet-768.png`
+    -   `docs/frontend-qa/ui-next-account-sync-mobile-390.png`
 
 ## Accessibility And Production Checks
 
-- Source selector and sync target checkboxes use native labeled controls.
-- Sync action is a semantic button with icon and visible text.
-- Result cards wrap long status text and collapse to one column on mobile.
-- The browser skill's Node runtime was not exposed in this session, so visual QA used Playwright MCP fallback.
-- No credentialed Zalo API call, QR scan, or real account sync was run during automated QA.
+-   Source selector and sync target checkboxes use native labeled controls.
+-   Sync action is a semantic button with icon and visible text.
+-   Result cards wrap long status text and collapse to one column on mobile.
+-   The browser skill's Node runtime was not exposed in this session, so visual QA used Playwright MCP fallback.
+-   No credentialed Zalo API call, QR scan, or real account sync was run during automated QA.
 
 ## Known Limitations
 
-- Real account sync still depends on stored credentials and the backend's existing API/MCP behavior; backend errors are
-  shown inline in the panel.
-- The UI displays the latest snapshot returned in the current session; durable snapshot persistence remains backend
-  responsibility.
+-   Real account sync still depends on stored credentials and the backend's existing API/MCP behavior; backend errors are
+    shown inline in the panel.
+-   The UI displays the latest snapshot returned in the current session; durable snapshot persistence remains backend
+    responsibility.
 
 ## UI Next Account Proxy Management
 
@@ -5591,77 +5796,77 @@ new `Tài khoản` hub.
 
 ## Implementation Summary
 
-- Added typed wrappers for `/proxies` list/add/delete and `/ui/accounts/manage/:accountId/proxy` apply/remove.
-- Added a `Proxy tài khoản` panel to `AccountsPage` with saved proxy selection, add/delete controls, apply proxy, and
-  clear proxy actions.
-- Kept proxy application explicit; no apply-proxy or credential-sensitive route is called on page render.
-- Kept QR relogin available as the fallback when stored cookies cannot apply a proxy.
-- Added responsive styles for the proxy selector, saved proxy rows, and add-proxy form.
+-   Added typed wrappers for `/proxies` list/add/delete and `/ui/accounts/manage/:accountId/proxy` apply/remove.
+-   Added a `Proxy tài khoản` panel to `AccountsPage` with saved proxy selection, add/delete controls, apply proxy, and
+    clear proxy actions.
+-   Kept proxy application explicit; no apply-proxy or credential-sensitive route is called on page render.
+-   Kept QR relogin available as the fallback when stored cookies cannot apply a proxy.
+-   Added responsive styles for the proxy selector, saved proxy rows, and add-proxy form.
 
 ## Files Changed
 
-- `ui-next/src/features/accounts/accountOperationsApi.ts`
-- `ui-next/src/features/accounts/accountOperationsApi.test.ts`
-- `ui-next/src/features/accounts/AccountsPage.tsx`
-- `ui-next/src/features/accounts/AccountsPage.test.tsx`
-- `ui-next/src/styles.css`
-- `docs/FRONTEND_AUDIT.md`
-- `docs/FRONTEND_FINAL_REPORT.md`
-- `docs/frontend-qa/ui-next-account-proxy-desktop-1440.png`
-- `docs/frontend-qa/ui-next-account-proxy-tablet-768.png`
-- `docs/frontend-qa/ui-next-account-proxy-mobile-390.png`
+-   `ui-next/src/features/accounts/accountOperationsApi.ts`
+-   `ui-next/src/features/accounts/accountOperationsApi.test.ts`
+-   `ui-next/src/features/accounts/AccountsPage.tsx`
+-   `ui-next/src/features/accounts/AccountsPage.test.tsx`
+-   `ui-next/src/styles.css`
+-   `docs/FRONTEND_AUDIT.md`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+-   `docs/frontend-qa/ui-next-account-proxy-desktop-1440.png`
+-   `docs/frontend-qa/ui-next-account-proxy-tablet-768.png`
+-   `docs/frontend-qa/ui-next-account-proxy-mobile-390.png`
 
 ## Validation Status
 
-- TDD check failed first because `accountOperationsApi.listProxies` and the proxy panel did not exist, then passed
-  after implementation.
-- Full `ui-next` tests passed with 27 files and 137 tests.
-- UI-next build/typecheck, repo lint, and full repo build passed.
-- Main server on `http://localhost:3324` was already listening; `/ui-next`, `/accounts`, and `/proxies` returned 200.
-- Browser QA mocked `/accounts`, `/proxies`, and `/ui/accounts/manage/:accountId/proxy`, then exercised
-  `Tài khoản -> Proxy tài khoản`: list saved proxy, add proxy, select saved proxy, and apply proxy.
-- Browser QA confirmed apply-proxy was not called before the explicit `Áp dụng proxy` click.
-- Desktop 1440x900, tablet 768x1024, and mobile 390x844 passed with no page-level horizontal overflow.
+-   TDD check failed first because `accountOperationsApi.listProxies` and the proxy panel did not exist, then passed
+    after implementation.
+-   Full `ui-next` tests passed with 27 files and 137 tests.
+-   UI-next build/typecheck, repo lint, and full repo build passed.
+-   Main server on `http://localhost:3324` was already listening; `/ui-next`, `/accounts`, and `/proxies` returned 200.
+-   Browser QA mocked `/accounts`, `/proxies`, and `/ui/accounts/manage/:accountId/proxy`, then exercised
+    `Tài khoản -> Proxy tài khoản`: list saved proxy, add proxy, select saved proxy, and apply proxy.
+-   Browser QA confirmed apply-proxy was not called before the explicit `Áp dụng proxy` click.
+-   Desktop 1440x900, tablet 768x1024, and mobile 390x844 passed with no page-level horizontal overflow.
 
 ## Commands Run And Results
 
-- `npm --prefix ui-next run test -- src/features/accounts/accountOperationsApi.test.ts src/features/accounts/AccountsPage.test.tsx -t "proxy|proxies"`: failed first, then passed.
-- `npm --prefix ui-next run test -- src/features/accounts src/app/App.test.tsx`: passed, 7 files and 26 tests.
-- `npm --prefix ui-next run test`: passed, 27 files and 137 tests.
-- `npm --prefix ui-next run build`: passed.
-- `bun run lint`: passed.
-- `bun run build`: passed; regenerated `src/apis.ts`.
+-   `npm --prefix ui-next run test -- src/features/accounts/accountOperationsApi.test.ts src/features/accounts/AccountsPage.test.tsx -t "proxy|proxies"`: failed first, then passed.
+-   `npm --prefix ui-next run test -- src/features/accounts src/app/App.test.tsx`: passed, 7 files and 26 tests.
+-   `npm --prefix ui-next run test`: passed, 27 files and 137 tests.
+-   `npm --prefix ui-next run build`: passed.
+-   `bun run lint`: passed.
+-   `bun run build`: passed; regenerated `src/apis.ts`.
 
 ## Browser QA Evidence
 
-- Route checked: `http://localhost:3324/ui-next?qa=account-proxy-2026-06-24` -> `Tài khoản`.
-- Mocked routes only:
-  - `GET /accounts`
-  - `GET/POST/DELETE /proxies`
-  - `POST /ui/accounts/manage/:accountId/proxy`
-- Verified states:
-  - saved proxy row visible
-  - add-proxy success message visible
-  - apply-proxy success message visible
-  - apply-proxy call count stayed `0` until the explicit apply click
-  - console warnings/errors: `0`
-- Screenshot evidence:
-  - `docs/frontend-qa/ui-next-account-proxy-desktop-1440.png`
-  - `docs/frontend-qa/ui-next-account-proxy-tablet-768.png`
-  - `docs/frontend-qa/ui-next-account-proxy-mobile-390.png`
+-   Route checked: `http://localhost:3324/ui-next?qa=account-proxy-2026-06-24` -> `Tài khoản`.
+-   Mocked routes only:
+    -   `GET /accounts`
+    -   `GET/POST/DELETE /proxies`
+    -   `POST /ui/accounts/manage/:accountId/proxy`
+-   Verified states:
+    -   saved proxy row visible
+    -   add-proxy success message visible
+    -   apply-proxy success message visible
+    -   apply-proxy call count stayed `0` until the explicit apply click
+    -   console warnings/errors: `0`
+-   Screenshot evidence:
+    -   `docs/frontend-qa/ui-next-account-proxy-desktop-1440.png`
+    -   `docs/frontend-qa/ui-next-account-proxy-tablet-768.png`
+    -   `docs/frontend-qa/ui-next-account-proxy-mobile-390.png`
 
 ## Accessibility And Production Checks
 
-- Proxy controls use native labeled `select` and `input` fields.
-- Apply, clear, refresh, add, and delete controls are semantic buttons with icons and visible text.
-- The proxy form stacks to one column on mobile; saved proxy rows wrap long URLs.
-- No credentialed Zalo login, QR scan, or real proxy application was run during automated QA.
+-   Proxy controls use native labeled `select` and `input` fields.
+-   Apply, clear, refresh, add, and delete controls are semantic buttons with icons and visible text.
+-   The proxy form stacks to one column on mobile; saved proxy rows wrap long URLs.
+-   No credentialed Zalo login, QR scan, or real proxy application was run during automated QA.
 
 ## Known Limitations
 
-- Applying a proxy against a real account still depends on active stored credentials and may fail with the existing
-  backend cookie/session guard; the UI reports that backend error inline.
-- Deleting a saved proxy entry does not automatically clear that proxy from already-stored account snapshots.
+-   Applying a proxy against a real account still depends on active stored credentials and may fail with the existing
+    backend cookie/session guard; the UI reports that backend error inline.
+-   Deleting a saved proxy entry does not automatically clear that proxy from already-stored account snapshots.
 
 ## UI Next Post Review Notes Workflow
 
@@ -5674,70 +5879,70 @@ with finalized generated posts.
 
 ## Implementation Summary
 
-- Extended `ContentReviewLibraryItem` with `review_note`, `target_audience_note`, `source_post_excerpt`, and
-  `source_sheet_row_number`.
-- Added compact note metadata under each saved generated-content preview in `Posting schedule review`.
-- Included the note fields and source sheet row number in the existing schedule search.
-- Kept content-library loading, filter controls, and `Dùng nội dung` queue handoff behavior unchanged.
+-   Extended `ContentReviewLibraryItem` with `review_note`, `target_audience_note`, `source_post_excerpt`, and
+    `source_sheet_row_number`.
+-   Added compact note metadata under each saved generated-content preview in `Posting schedule review`.
+-   Included the note fields and source sheet row number in the existing schedule search.
+-   Kept content-library loading, filter controls, and `Dùng nội dung` queue handoff behavior unchanged.
 
 ## Files Changed
 
-- `ui-next/src/features/campaigns/campaignTypes.ts`
-- `ui-next/src/features/campaigns/workbenches/PostWorkbench.tsx`
-- `ui-next/src/features/campaigns/workbenches/PostWorkbench.test.tsx`
-- `ui-next/src/styles.css`
-- `docs/FRONTEND_AUDIT.md`
-- `docs/FRONTEND_FINAL_REPORT.md`
-- `docs/frontend-qa/ui-next-post-review-notes-desktop-1440.png`
-- `docs/frontend-qa/ui-next-post-review-notes-tablet-768.png`
-- `docs/frontend-qa/ui-next-post-review-notes-mobile-390.png`
+-   `ui-next/src/features/campaigns/campaignTypes.ts`
+-   `ui-next/src/features/campaigns/workbenches/PostWorkbench.tsx`
+-   `ui-next/src/features/campaigns/workbenches/PostWorkbench.test.tsx`
+-   `ui-next/src/styles.css`
+-   `docs/FRONTEND_AUDIT.md`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+-   `docs/frontend-qa/ui-next-post-review-notes-desktop-1440.png`
+-   `docs/frontend-qa/ui-next-post-review-notes-tablet-768.png`
+-   `docs/frontend-qa/ui-next-post-review-notes-mobile-390.png`
 
 ## Validation Status
 
-- TDD check failed first because saved review notes were not rendered or searchable, then passed after implementation.
-- Full `ui-next` tests passed with 27 files and 135 tests.
-- UI-next build, repo lint, and full repo build passed.
-- Browser QA opened `http://localhost:3324/ui-next?qa=post-review-notes-2026-06-24`, mocked only
-  `/content-review/library` and `/phase1/invite-source-groups`, then exercised `Chiến dịch -> Đăng bài -> Load library`.
-- Browser QA verified review note, audience note, source excerpt, and `Sheet row 12` were visible, and search
-  `cta inbox` narrowed the library to `1/2 saved posts`.
-- Desktop 1440x900, tablet 768x1024, and mobile 390x844 passed with no page-level horizontal overflow.
+-   TDD check failed first because saved review notes were not rendered or searchable, then passed after implementation.
+-   Full `ui-next` tests passed with 27 files and 135 tests.
+-   UI-next build, repo lint, and full repo build passed.
+-   Browser QA opened `http://localhost:3324/ui-next?qa=post-review-notes-2026-06-24`, mocked only
+    `/content-review/library` and `/phase1/invite-source-groups`, then exercised `Chiến dịch -> Đăng bài -> Load library`.
+-   Browser QA verified review note, audience note, source excerpt, and `Sheet row 12` were visible, and search
+    `cta inbox` narrowed the library to `1/2 saved posts`.
+-   Desktop 1440x900, tablet 768x1024, and mobile 390x844 passed with no page-level horizontal overflow.
 
 ## Commands Run And Results
 
-- `npm --prefix ui-next run test -- PostWorkbench.test.tsx`: failed first, then passed, 15 tests.
-- `npm --prefix ui-next run test`: passed, 27 files and 135 tests.
-- `npm --prefix ui-next run build`: passed.
-- `bun run lint`: passed.
-- `bun run build`: passed; regenerated `src/apis.ts`.
+-   `npm --prefix ui-next run test -- PostWorkbench.test.tsx`: failed first, then passed, 15 tests.
+-   `npm --prefix ui-next run test`: passed, 27 files and 135 tests.
+-   `npm --prefix ui-next run build`: passed.
+-   `bun run lint`: passed.
+-   `bun run build`: passed; regenerated `src/apis.ts`.
 
 ## Browser QA Evidence
 
-- Route checked: `http://localhost:3324/ui-next` -> `Chiến dịch` -> `Đăng bài`.
-- Verified saved-content metadata:
-  - `Ghi chú`: `Can them CTA inbox truoc khi dang`.
-  - `Audience`: `Me bim quan tam bua sang nhanh`.
-  - `Nguồn`: `Bai goc ve bua sang healthy`.
-  - `Sheet row 12`.
-- Verified search behavior:
-  - Initial library: `2/2 saved posts`.
-  - Search `cta inbox`: `1/2 saved posts`, only `content_note` visible.
-- Screenshot evidence:
-  - `docs/frontend-qa/ui-next-post-review-notes-desktop-1440.png`
-  - `docs/frontend-qa/ui-next-post-review-notes-tablet-768.png`
-  - `docs/frontend-qa/ui-next-post-review-notes-mobile-390.png`
+-   Route checked: `http://localhost:3324/ui-next` -> `Chiến dịch` -> `Đăng bài`.
+-   Verified saved-content metadata:
+    -   `Ghi chú`: `Can them CTA inbox truoc khi dang`.
+    -   `Audience`: `Me bim quan tam bua sang nhanh`.
+    -   `Nguồn`: `Bai goc ve bua sang healthy`.
+    -   `Sheet row 12`.
+-   Verified search behavior:
+    -   Initial library: `2/2 saved posts`.
+    -   Search `cta inbox`: `1/2 saved posts`, only `content_note` visible.
+-   Screenshot evidence:
+    -   `docs/frontend-qa/ui-next-post-review-notes-desktop-1440.png`
+    -   `docs/frontend-qa/ui-next-post-review-notes-tablet-768.png`
+    -   `docs/frontend-qa/ui-next-post-review-notes-mobile-390.png`
 
 ## Accessibility And Production Checks
 
-- Notes render as semantic `dl/dt/dd` metadata inside the content cell.
-- Existing search and date filters remain native labeled inputs.
-- The saved-content table remains inside the existing horizontal scroll wrapper on small screens.
-- Browser console had 0 warnings and 0 errors during the checked workflow.
+-   Notes render as semantic `dl/dt/dd` metadata inside the content cell.
+-   Existing search and date filters remain native labeled inputs.
+-   The saved-content table remains inside the existing horizontal scroll wrapper on small screens.
+-   Browser console had 0 warnings and 0 errors during the checked workflow.
 
 ## Known Limitations
 
-- Notes are read-only in UI-next; editing still happens through the content-review sheet/finalize workflow.
-- Browser QA used mocked saved library rows to avoid depending on current production saved content.
+-   Notes are read-only in UI-next; editing still happens through the content-review sheet/finalize workflow.
+-   Browser QA used mocked saved library rows to avoid depending on current production saved content.
 
 ## UI Next Post Schedule Filters Workflow
 
@@ -5750,68 +5955,68 @@ by group/content before queueing them for real posting.
 
 ## Implementation Summary
 
-- Added `post_date` and text-search filters to `Posting schedule review`.
-- Added a visible filtered count such as `1/3 saved posts`.
-- Search now covers content ID, date/time, target group name/link, generated content, and saved/updated timestamps.
-- Kept saved-content loading and `Dùng nội dung` queue handoff behavior unchanged.
-- Added responsive CSS so the filter controls stack on mobile and the schedule table remains horizontally contained.
+-   Added `post_date` and text-search filters to `Posting schedule review`.
+-   Added a visible filtered count such as `1/3 saved posts`.
+-   Search now covers content ID, date/time, target group name/link, generated content, and saved/updated timestamps.
+-   Kept saved-content loading and `Dùng nội dung` queue handoff behavior unchanged.
+-   Added responsive CSS so the filter controls stack on mobile and the schedule table remains horizontally contained.
 
 ## Files Changed
 
-- `ui-next/src/features/campaigns/workbenches/PostWorkbench.tsx`
-- `ui-next/src/features/campaigns/workbenches/PostWorkbench.test.tsx`
-- `ui-next/src/styles.css`
-- `docs/FRONTEND_AUDIT.md`
-- `docs/FRONTEND_FINAL_REPORT.md`
-- `docs/frontend-qa/ui-next-post-schedule-filters-desktop-1440.png`
-- `docs/frontend-qa/ui-next-post-schedule-filters-tablet-768.png`
-- `docs/frontend-qa/ui-next-post-schedule-filters-mobile-390.png`
+-   `ui-next/src/features/campaigns/workbenches/PostWorkbench.tsx`
+-   `ui-next/src/features/campaigns/workbenches/PostWorkbench.test.tsx`
+-   `ui-next/src/styles.css`
+-   `docs/FRONTEND_AUDIT.md`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+-   `docs/frontend-qa/ui-next-post-schedule-filters-desktop-1440.png`
+-   `docs/frontend-qa/ui-next-post-schedule-filters-tablet-768.png`
+-   `docs/frontend-qa/ui-next-post-schedule-filters-mobile-390.png`
 
 ## Validation Status
 
-- TDD check failed first because the schedule had no `3/3 saved posts` count or date/search controls, then passed after
-  implementation.
-- Full `ui-next` tests passed with 27 files and 134 tests.
-- UI-next build, repo lint, and full repo build passed.
-- Browser QA opened `http://localhost:3324/ui-next?qa=post-schedule-filters-2026-06-24`, mocked only
-  `/content-review/library` and `/phase1/invite-source-groups`, then exercised `Chiến dịch -> Đăng bài -> Load library`.
-- Browser QA verified the initial `3/3 saved posts` state, date filter `2026-06-24` narrowing to `1/3`, and combined
-  date plus search `chieu` showing the empty state.
-- Desktop 1440x900, tablet 768x1024, and mobile 390x844 passed with no page-level horizontal overflow.
+-   TDD check failed first because the schedule had no `3/3 saved posts` count or date/search controls, then passed after
+    implementation.
+-   Full `ui-next` tests passed with 27 files and 134 tests.
+-   UI-next build, repo lint, and full repo build passed.
+-   Browser QA opened `http://localhost:3324/ui-next?qa=post-schedule-filters-2026-06-24`, mocked only
+    `/content-review/library` and `/phase1/invite-source-groups`, then exercised `Chiến dịch -> Đăng bài -> Load library`.
+-   Browser QA verified the initial `3/3 saved posts` state, date filter `2026-06-24` narrowing to `1/3`, and combined
+    date plus search `chieu` showing the empty state.
+-   Desktop 1440x900, tablet 768x1024, and mobile 390x844 passed with no page-level horizontal overflow.
 
 ## Commands Run And Results
 
-- `npm --prefix ui-next run test -- PostWorkbench.test.tsx`: failed first, then passed, 14 tests.
-- `npm --prefix ui-next run test`: passed, 27 files and 134 tests.
-- `npm --prefix ui-next run build`: passed.
-- `bun run lint`: passed.
-- `bun run build`: passed; regenerated `src/apis.ts`.
+-   `npm --prefix ui-next run test -- PostWorkbench.test.tsx`: failed first, then passed, 14 tests.
+-   `npm --prefix ui-next run test`: passed, 27 files and 134 tests.
+-   `npm --prefix ui-next run build`: passed.
+-   `bun run lint`: passed.
+-   `bun run build`: passed; regenerated `src/apis.ts`.
 
 ## Browser QA Evidence
 
-- Route checked: `http://localhost:3324/ui-next` -> `Chiến dịch` -> `Đăng bài`.
-- Verified filter behavior:
-  - Initial library: `3/3 saved posts`, rows `content_early`, `content_late`, and `content_unscheduled`.
-  - Date `2026-06-24`: `1/3 saved posts`, only `content_early` visible.
-  - Date `2026-06-24` plus search `chieu`: `0/3 saved posts`, empty state visible.
-- Screenshot evidence:
-  - `docs/frontend-qa/ui-next-post-schedule-filters-desktop-1440.png`
-  - `docs/frontend-qa/ui-next-post-schedule-filters-tablet-768.png`
-  - `docs/frontend-qa/ui-next-post-schedule-filters-mobile-390.png`
+-   Route checked: `http://localhost:3324/ui-next` -> `Chiến dịch` -> `Đăng bài`.
+-   Verified filter behavior:
+    -   Initial library: `3/3 saved posts`, rows `content_early`, `content_late`, and `content_unscheduled`.
+    -   Date `2026-06-24`: `1/3 saved posts`, only `content_early` visible.
+    -   Date `2026-06-24` plus search `chieu`: `0/3 saved posts`, empty state visible.
+-   Screenshot evidence:
+    -   `docs/frontend-qa/ui-next-post-schedule-filters-desktop-1440.png`
+    -   `docs/frontend-qa/ui-next-post-schedule-filters-tablet-768.png`
+    -   `docs/frontend-qa/ui-next-post-schedule-filters-mobile-390.png`
 
 ## Accessibility And Production Checks
 
-- Filter controls are native labeled inputs.
-- `Xóa lọc` is a native button and is disabled when no filters are active.
-- The filtered count is a badge beside the schedule heading.
-- The schedule table remains in the existing horizontal scroll wrapper on small screens.
-- Browser console had 0 warnings and 0 errors during the checked workflow.
+-   Filter controls are native labeled inputs.
+-   `Xóa lọc` is a native button and is disabled when no filters are active.
+-   The filtered count is a badge beside the schedule heading.
+-   The schedule table remains in the existing horizontal scroll wrapper on small screens.
+-   Browser console had 0 warnings and 0 errors during the checked workflow.
 
 ## Known Limitations
 
-- Filters are client-side over the loaded content-review library; very large libraries may later need server-side query
-  parameters.
-- Browser QA used mocked library rows to avoid depending on current production saved content.
+-   Filters are client-side over the loaded content-review library; very large libraries may later need server-side query
+    parameters.
+-   Browser QA used mocked library rows to avoid depending on current production saved content.
 
 ## UI Next Queue Run Confirmation Workflow
 
@@ -5824,71 +6029,71 @@ confirmation before any `run-next` call is sent.
 
 ## Implementation Summary
 
-- Added a local pending-run state to `QueueWorkbench` for explicit row actions and account `Run next`.
-- Changed row `Chạy` so the first click only arms `Xác nhận chạy {action_id}` and updates the validation message.
-- Changed account `Run next` so the first click only arms `Xác nhận run next` for the typed account ID.
-- Kept the second click on the same target as the only path that posts to `/phase1/action-queue/run-next`.
-- Cleared pending confirmations after queue reloads, successful/failed run attempts, and account input changes.
+-   Added a local pending-run state to `QueueWorkbench` for explicit row actions and account `Run next`.
+-   Changed row `Chạy` so the first click only arms `Xác nhận chạy {action_id}` and updates the validation message.
+-   Changed account `Run next` so the first click only arms `Xác nhận run next` for the typed account ID.
+-   Kept the second click on the same target as the only path that posts to `/phase1/action-queue/run-next`.
+-   Cleared pending confirmations after queue reloads, successful/failed run attempts, and account input changes.
 
 ## Files Changed
 
-- `ui-next/src/features/campaigns/workbenches/QueueWorkbench.tsx`
-- `ui-next/src/features/campaigns/workbenches/QueueWorkbench.test.tsx`
-- `docs/FRONTEND_AUDIT.md`
-- `docs/FRONTEND_FINAL_REPORT.md`
-- `docs/frontend-qa/ui-next-queue-run-confirmation-desktop-1440.png`
-- `docs/frontend-qa/ui-next-queue-run-confirmation-tablet-768.png`
-- `docs/frontend-qa/ui-next-queue-run-confirmation-mobile-390.png`
+-   `ui-next/src/features/campaigns/workbenches/QueueWorkbench.tsx`
+-   `ui-next/src/features/campaigns/workbenches/QueueWorkbench.test.tsx`
+-   `docs/FRONTEND_AUDIT.md`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+-   `docs/frontend-qa/ui-next-queue-run-confirmation-desktop-1440.png`
+-   `docs/frontend-qa/ui-next-queue-run-confirmation-tablet-768.png`
+-   `docs/frontend-qa/ui-next-queue-run-confirmation-mobile-390.png`
 
 ## Validation Status
 
-- TDD check failed first because one `Chạy act_approved` click still posted to `/run-next`, then passed after adding
-  pending confirmation.
-- Full `ui-next` tests passed with 27 files and 133 tests.
-- UI-next build, repo lint, and full repo build passed.
-- Browser QA opened `http://localhost:3324/ui-next?qa=queue-run-confirmation-2026-06-24`, mocked only the action queue
-  endpoints in-tab, then exercised `Chiến dịch -> Hàng đợi/Kiểm lỗi`.
-- Browser QA verified first clicks made zero new run calls, second clicks posted `{ action_id: "act_approved" }` and
-  `{ account_id: "acc_2" }`, and the buttons reset to the non-confirming labels afterward.
-- Desktop 1440x900, tablet 768x1024, and mobile 390x844 passed with no page-level horizontal overflow.
+-   TDD check failed first because one `Chạy act_approved` click still posted to `/run-next`, then passed after adding
+    pending confirmation.
+-   Full `ui-next` tests passed with 27 files and 133 tests.
+-   UI-next build, repo lint, and full repo build passed.
+-   Browser QA opened `http://localhost:3324/ui-next?qa=queue-run-confirmation-2026-06-24`, mocked only the action queue
+    endpoints in-tab, then exercised `Chiến dịch -> Hàng đợi/Kiểm lỗi`.
+-   Browser QA verified first clicks made zero new run calls, second clicks posted `{ action_id: "act_approved" }` and
+    `{ account_id: "acc_2" }`, and the buttons reset to the non-confirming labels afterward.
+-   Desktop 1440x900, tablet 768x1024, and mobile 390x844 passed with no page-level horizontal overflow.
 
 ## Commands Run And Results
 
-- `npm --prefix ui-next run test -- QueueWorkbench.test.tsx`: failed first, then passed.
-- `npm --prefix ui-next run test`: passed, 27 files and 133 tests.
-- `npm --prefix ui-next run build`: passed.
-- `bun run lint`: passed.
-- `bun run build`: passed; regenerated `src/apis.ts`.
+-   `npm --prefix ui-next run test -- QueueWorkbench.test.tsx`: failed first, then passed.
+-   `npm --prefix ui-next run test`: passed, 27 files and 133 tests.
+-   `npm --prefix ui-next run build`: passed.
+-   `bun run lint`: passed.
+-   `bun run build`: passed; regenerated `src/apis.ts`.
 
 ## Browser QA Evidence
 
-- Route checked: `http://localhost:3324/ui-next` -> `Chiến dịch` -> `Hàng đợi/Kiểm lỗi`.
-- Verified explicit action flow:
-  - First `Chạy act_approved` click: no `/phase1/action-queue/run-next` call.
-  - Confirmation copy: `Xác nhận chạy act_approved`.
-  - Second `Xác nhận chạy act_approved` click: posted `{ action_id: "act_approved" }`.
-- Verified account flow:
-  - First `Run next` click with `acc_2`: no new `/phase1/action-queue/run-next` call.
-  - Confirmation copy: `Xác nhận run next cho acc_2`.
-  - Second `Xác nhận run next` click: posted `{ account_id: "acc_2" }`.
-- Screenshot evidence:
-  - `docs/frontend-qa/ui-next-queue-run-confirmation-desktop-1440.png`
-  - `docs/frontend-qa/ui-next-queue-run-confirmation-tablet-768.png`
-  - `docs/frontend-qa/ui-next-queue-run-confirmation-mobile-390.png`
+-   Route checked: `http://localhost:3324/ui-next` -> `Chiến dịch` -> `Hàng đợi/Kiểm lỗi`.
+-   Verified explicit action flow:
+    -   First `Chạy act_approved` click: no `/phase1/action-queue/run-next` call.
+    -   Confirmation copy: `Xác nhận chạy act_approved`.
+    -   Second `Xác nhận chạy act_approved` click: posted `{ action_id: "act_approved" }`.
+-   Verified account flow:
+    -   First `Run next` click with `acc_2`: no new `/phase1/action-queue/run-next` call.
+    -   Confirmation copy: `Xác nhận run next cho acc_2`.
+    -   Second `Xác nhận run next` click: posted `{ account_id: "acc_2" }`.
+-   Screenshot evidence:
+    -   `docs/frontend-qa/ui-next-queue-run-confirmation-desktop-1440.png`
+    -   `docs/frontend-qa/ui-next-queue-run-confirmation-tablet-768.png`
+    -   `docs/frontend-qa/ui-next-queue-run-confirmation-mobile-390.png`
 
 ## Accessibility And Production Checks
 
-- Confirmation controls remain native buttons with visible text and stable `aria-label` values that include the action
-  ID for row runs.
-- The danger button variant is reused for armed run confirmations instead of introducing a new visual pattern.
-- Account, campaign, status, type, and search controls keep native labels.
-- The queue table remains inside the existing responsive horizontal scroll wrapper on small screens.
-- Browser console had 0 warnings and 0 errors during the checked workflow.
+-   Confirmation controls remain native buttons with visible text and stable `aria-label` values that include the action
+    ID for row runs.
+-   The danger button variant is reused for armed run confirmations instead of introducing a new visual pattern.
+-   Account, campaign, status, type, and search controls keep native labels.
+-   The queue table remains inside the existing responsive horizontal scroll wrapper on small screens.
+-   Browser console had 0 warnings and 0 errors during the checked workflow.
 
 ## Known Limitations
 
-- Browser QA used mocked action queue responses to avoid running real Zalo actions.
-- This slice adds a front-end confirmation guard; backend authorization and queue execution semantics are unchanged.
+-   Browser QA used mocked action queue responses to avoid running real Zalo actions.
+-   This slice adds a front-end confirmation guard; backend authorization and queue execution semantics are unchanged.
 
 ## UI Next Post Queue Handoff Workflow
 
@@ -5901,79 +6106,79 @@ after creating queued `post_group` actions.
 
 ## Implementation Summary
 
-- Added an optional queue handoff callback to `PostWorkbench`.
-- Stored created `post_group` action results returned by `campaignApi.createAction`.
-- Added `Mở hàng đợi post`, shown only after at least one post action is created.
-- Connected `CampaignPage` so `Đăng bài` can open the existing Queue workbench with `campaignId`, `type: post_group`,
-  and `status: queued`.
-- Kept approval and execution out of the post composer; the workflow does not call `/run-next`.
+-   Added an optional queue handoff callback to `PostWorkbench`.
+-   Stored created `post_group` action results returned by `campaignApi.createAction`.
+-   Added `Mở hàng đợi post`, shown only after at least one post action is created.
+-   Connected `CampaignPage` so `Đăng bài` can open the existing Queue workbench with `campaignId`, `type: post_group`,
+    and `status: queued`.
+-   Kept approval and execution out of the post composer; the workflow does not call `/run-next`.
 
 ## Files Changed
 
-- `ui-next/src/features/campaigns/CampaignPage.tsx`
-- `ui-next/src/features/campaigns/CampaignPage.test.tsx`
-- `ui-next/src/features/campaigns/workbenches/PostWorkbench.tsx`
-- `ui-next/src/features/campaigns/workbenches/PostWorkbench.test.tsx`
-- `docs/FRONTEND_AUDIT.md`
-- `docs/FRONTEND_FINAL_REPORT.md`
-- `docs/frontend-qa/ui-next-post-queue-handoff-desktop-1440.png`
-- `docs/frontend-qa/ui-next-post-queue-handoff-tablet-768.png`
-- `docs/frontend-qa/ui-next-post-queue-handoff-mobile-390.png`
+-   `ui-next/src/features/campaigns/CampaignPage.tsx`
+-   `ui-next/src/features/campaigns/CampaignPage.test.tsx`
+-   `ui-next/src/features/campaigns/workbenches/PostWorkbench.tsx`
+-   `ui-next/src/features/campaigns/workbenches/PostWorkbench.test.tsx`
+-   `docs/FRONTEND_AUDIT.md`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+-   `docs/frontend-qa/ui-next-post-queue-handoff-desktop-1440.png`
+-   `docs/frontend-qa/ui-next-post-queue-handoff-tablet-768.png`
+-   `docs/frontend-qa/ui-next-post-queue-handoff-mobile-390.png`
 
 ## Validation Status
 
-- Targeted TDD check failed first because `Mở hàng đợi post` did not exist, then passed after implementation.
-- Campaign page integration test failed first because `PostWorkbench` was not receiving the queue callback, then passed
-  after wiring `CampaignPage`.
-- Full `ui-next` tests passed with 27 files and 133 tests.
-- Browser QA opened `http://localhost:3324/ui-next?qa=post-queue-handoff-2026-06-24`, mocked source groups and queue
-  APIs in-tab, then exercised `Đăng bài -> Tạo hàng đợi chờ duyệt -> Mở hàng đợi post`.
-- Browser QA verified `Campaign ID = post_june`, `Lọc loại = post_group`, `Lọc trạng thái = queued`, visible row
-  `act_post`, hidden unrelated row `act_msg`, and zero `/run-next` calls.
-- Desktop 1440x900, tablet 768x1024, and mobile 390x844 passed with no page-level horizontal overflow.
+-   Targeted TDD check failed first because `Mở hàng đợi post` did not exist, then passed after implementation.
+-   Campaign page integration test failed first because `PostWorkbench` was not receiving the queue callback, then passed
+    after wiring `CampaignPage`.
+-   Full `ui-next` tests passed with 27 files and 133 tests.
+-   Browser QA opened `http://localhost:3324/ui-next?qa=post-queue-handoff-2026-06-24`, mocked source groups and queue
+    APIs in-tab, then exercised `Đăng bài -> Tạo hàng đợi chờ duyệt -> Mở hàng đợi post`.
+-   Browser QA verified `Campaign ID = post_june`, `Lọc loại = post_group`, `Lọc trạng thái = queued`, visible row
+    `act_post`, hidden unrelated row `act_msg`, and zero `/run-next` calls.
+-   Desktop 1440x900, tablet 768x1024, and mobile 390x844 passed with no page-level horizontal overflow.
 
 ## Commands Run And Results
 
-- `npm --prefix ui-next run test -- PostWorkbench.test.tsx`: failed first on the new handoff test, then passed.
-- `npm --prefix ui-next run test -- CampaignPage.test.tsx`: failed first on the new integration test, then passed.
-- `npm --prefix ui-next run test -- PostWorkbench.test.tsx CampaignPage.test.tsx`: passed, 18 tests.
-- `npm --prefix ui-next run test`: passed, 27 files and 133 tests.
-- `npm --prefix ui-next run build`: passed.
-- `bun run lint`: passed.
-- `bun run build`: passed; regenerated `src/apis.ts`.
+-   `npm --prefix ui-next run test -- PostWorkbench.test.tsx`: failed first on the new handoff test, then passed.
+-   `npm --prefix ui-next run test -- CampaignPage.test.tsx`: failed first on the new integration test, then passed.
+-   `npm --prefix ui-next run test -- PostWorkbench.test.tsx CampaignPage.test.tsx`: passed, 18 tests.
+-   `npm --prefix ui-next run test`: passed, 27 files and 133 tests.
+-   `npm --prefix ui-next run build`: passed.
+-   `bun run lint`: passed.
+-   `bun run build`: passed; regenerated `src/apis.ts`.
 
 ## Browser QA Evidence
 
-- Route checked: `http://localhost:3324/ui-next` -> `Chiến dịch` -> `Đăng bài` -> `Mở hàng đợi post`.
-- Verified create-action body:
-  - `type: post_group`.
-  - `account_id: bot_1`.
-  - `target_id: src_post`.
-  - `campaign_id: post_june`.
-  - `payload.message: Bai dang cho nhom`.
-- Verified Queue filters:
-  - `Campaign ID`: `post_june`.
-  - `Lọc loại`: `post_group`.
-  - `Lọc trạng thái`: `queued`.
-  - Visible table row: `act_post`.
-  - Hidden unrelated row: `act_msg`.
-- Screenshot evidence:
-  - `docs/frontend-qa/ui-next-post-queue-handoff-desktop-1440.png`
-  - `docs/frontend-qa/ui-next-post-queue-handoff-tablet-768.png`
-  - `docs/frontend-qa/ui-next-post-queue-handoff-mobile-390.png`
+-   Route checked: `http://localhost:3324/ui-next` -> `Chiến dịch` -> `Đăng bài` -> `Mở hàng đợi post`.
+-   Verified create-action body:
+    -   `type: post_group`.
+    -   `account_id: bot_1`.
+    -   `target_id: src_post`.
+    -   `campaign_id: post_june`.
+    -   `payload.message: Bai dang cho nhom`.
+-   Verified Queue filters:
+    -   `Campaign ID`: `post_june`.
+    -   `Lọc loại`: `post_group`.
+    -   `Lọc trạng thái`: `queued`.
+    -   Visible table row: `act_post`.
+    -   Hidden unrelated row: `act_msg`.
+-   Screenshot evidence:
+    -   `docs/frontend-qa/ui-next-post-queue-handoff-desktop-1440.png`
+    -   `docs/frontend-qa/ui-next-post-queue-handoff-tablet-768.png`
+    -   `docs/frontend-qa/ui-next-post-queue-handoff-mobile-390.png`
 
 ## Accessibility And Production Checks
 
-- `Mở hàng đợi post` is a native button with visible text and a lucide icon.
-- The post composer keeps labeled inputs for account, campaign, group search, message, and attachments.
-- Queue filters remain labeled native inputs/selects after handoff.
-- The queue table remains inside the existing responsive horizontal table wrapper on mobile.
-- Browser console had 0 warnings and 0 errors during the checked workflow.
+-   `Mở hàng đợi post` is a native button with visible text and a lucide icon.
+-   The post composer keeps labeled inputs for account, campaign, group search, message, and attachments.
+-   Queue filters remain labeled native inputs/selects after handoff.
+-   The queue table remains inside the existing responsive horizontal table wrapper on mobile.
+-   Browser console had 0 warnings and 0 errors during the checked workflow.
 
 ## Known Limitations
 
-- Browser QA used mocked source group and queue responses to avoid creating real Zalo post actions.
-- This slice only opens the queue review. Approving and running post actions remain explicit Queue workbench actions.
+-   Browser QA used mocked source group and queue responses to avoid creating real Zalo post actions.
+-   This slice only opens the queue review. Approving and running post actions remain explicit Queue workbench actions.
 
 ## UI Next Invite Queue Handoff Workflow
 
@@ -5986,79 +6191,79 @@ immediately after enqueueing approved invite candidates.
 
 ## Implementation Summary
 
-- Added an optional queue handoff callback to `InviteWorkbench`.
-- After `/phase1/invite-candidates/enqueue-approved` returns at least one action, the workbench stores queue filters
-  derived from the response action.
-- Added `Mở hàng đợi invite`, which opens `Hàng đợi/Kiểm lỗi` with `campaignId`, `type: send_message`, and
-  `status: approved`.
-- Connected `CampaignPage` so the invite workbench can reuse the existing Queue workbench handoff.
-- Kept execution out of the invite screen; the workflow does not call `/run-next`.
+-   Added an optional queue handoff callback to `InviteWorkbench`.
+-   After `/phase1/invite-candidates/enqueue-approved` returns at least one action, the workbench stores queue filters
+    derived from the response action.
+-   Added `Mở hàng đợi invite`, which opens `Hàng đợi/Kiểm lỗi` with `campaignId`, `type: send_message`, and
+    `status: approved`.
+-   Connected `CampaignPage` so the invite workbench can reuse the existing Queue workbench handoff.
+-   Kept execution out of the invite screen; the workflow does not call `/run-next`.
 
 ## Files Changed
 
-- `ui-next/src/features/campaigns/CampaignPage.tsx`
-- `ui-next/src/features/campaigns/CampaignPage.test.tsx`
-- `ui-next/src/features/campaigns/workbenches/InviteWorkbench.tsx`
-- `ui-next/src/features/campaigns/workbenches/InviteWorkbench.test.tsx`
-- `docs/FRONTEND_AUDIT.md`
-- `docs/FRONTEND_FINAL_REPORT.md`
-- `docs/frontend-qa/ui-next-invite-queue-handoff-desktop-1440.png`
-- `docs/frontend-qa/ui-next-invite-queue-handoff-tablet-768.png`
-- `docs/frontend-qa/ui-next-invite-queue-handoff-mobile-390.png`
+-   `ui-next/src/features/campaigns/CampaignPage.tsx`
+-   `ui-next/src/features/campaigns/CampaignPage.test.tsx`
+-   `ui-next/src/features/campaigns/workbenches/InviteWorkbench.tsx`
+-   `ui-next/src/features/campaigns/workbenches/InviteWorkbench.test.tsx`
+-   `docs/FRONTEND_AUDIT.md`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+-   `docs/frontend-qa/ui-next-invite-queue-handoff-desktop-1440.png`
+-   `docs/frontend-qa/ui-next-invite-queue-handoff-tablet-768.png`
+-   `docs/frontend-qa/ui-next-invite-queue-handoff-mobile-390.png`
 
 ## Validation Status
 
-- Targeted TDD check failed first because `Mở hàng đợi invite` did not exist, then passed after implementation.
-- Campaign page integration test failed first because `InviteWorkbench` was not receiving the queue callback, then
-  passed after wiring `CampaignPage`.
-- Full `ui-next` tests passed with 27 files and 131 tests.
-- Browser QA opened `http://localhost:3324/ui-next?qa=invite-queue-handoff-2026-06-24`, mocked the invite enqueue and
-  queue APIs in-tab, and exercised `Kéo thành viên -> Xếp hàng approved -> Mở hàng đợi invite`.
-- Browser QA verified `Campaign ID = invite_june`, `Lọc loại = send_message`, `Lọc trạng thái = approved`,
-  visible row `act_invite`, hidden row `act_post`, and zero `/run-next` calls.
-- Desktop 1440x900, tablet 768x1024, and mobile 390x844 passed with no page-level horizontal overflow.
+-   Targeted TDD check failed first because `Mở hàng đợi invite` did not exist, then passed after implementation.
+-   Campaign page integration test failed first because `InviteWorkbench` was not receiving the queue callback, then
+    passed after wiring `CampaignPage`.
+-   Full `ui-next` tests passed with 27 files and 131 tests.
+-   Browser QA opened `http://localhost:3324/ui-next?qa=invite-queue-handoff-2026-06-24`, mocked the invite enqueue and
+    queue APIs in-tab, and exercised `Kéo thành viên -> Xếp hàng approved -> Mở hàng đợi invite`.
+-   Browser QA verified `Campaign ID = invite_june`, `Lọc loại = send_message`, `Lọc trạng thái = approved`,
+    visible row `act_invite`, hidden row `act_post`, and zero `/run-next` calls.
+-   Desktop 1440x900, tablet 768x1024, and mobile 390x844 passed with no page-level horizontal overflow.
 
 ## Commands Run And Results
 
-- `npm --prefix ui-next run test -- InviteWorkbench.test.tsx`: failed first on the new handoff test, then passed.
-- `npm --prefix ui-next run test -- CampaignPage.test.tsx`: failed first on the new integration test, then passed.
-- `npm --prefix ui-next run test -- InviteWorkbench.test.tsx CampaignPage.test.tsx`: passed, 8 tests.
-- `npm --prefix ui-next run test`: passed, 27 files and 131 tests.
-- `npm --prefix ui-next run build`: passed.
-- `bun run lint`: passed.
-- `bun run build`: passed; regenerated `src/apis.ts`.
+-   `npm --prefix ui-next run test -- InviteWorkbench.test.tsx`: failed first on the new handoff test, then passed.
+-   `npm --prefix ui-next run test -- CampaignPage.test.tsx`: failed first on the new integration test, then passed.
+-   `npm --prefix ui-next run test -- InviteWorkbench.test.tsx CampaignPage.test.tsx`: passed, 8 tests.
+-   `npm --prefix ui-next run test`: passed, 27 files and 131 tests.
+-   `npm --prefix ui-next run build`: passed.
+-   `bun run lint`: passed.
+-   `bun run build`: passed; regenerated `src/apis.ts`.
 
 ## Browser QA Evidence
 
-- Route checked: `http://localhost:3324/ui-next` -> `Chiến dịch` -> `Kéo thành viên` -> `Mở hàng đợi invite`.
-- Verified enqueue body:
-  - `campaign_id: invite_june`.
-  - `account_id: bot_1`.
-  - `limit: 10`, `delay_ms: 15000`, `jitter_ms: 5000`.
-- Verified Queue filters:
-  - `Campaign ID`: `invite_june`.
-  - `Lọc loại`: `send_message`.
-  - `Lọc trạng thái`: `approved`.
-  - Visible table row: `act_invite`.
-  - Hidden unrelated row: `act_post`.
-- Screenshot evidence:
-  - `docs/frontend-qa/ui-next-invite-queue-handoff-desktop-1440.png`
-  - `docs/frontend-qa/ui-next-invite-queue-handoff-tablet-768.png`
-  - `docs/frontend-qa/ui-next-invite-queue-handoff-mobile-390.png`
+-   Route checked: `http://localhost:3324/ui-next` -> `Chiến dịch` -> `Kéo thành viên` -> `Mở hàng đợi invite`.
+-   Verified enqueue body:
+    -   `campaign_id: invite_june`.
+    -   `account_id: bot_1`.
+    -   `limit: 10`, `delay_ms: 15000`, `jitter_ms: 5000`.
+-   Verified Queue filters:
+    -   `Campaign ID`: `invite_june`.
+    -   `Lọc loại`: `send_message`.
+    -   `Lọc trạng thái`: `approved`.
+    -   Visible table row: `act_invite`.
+    -   Hidden unrelated row: `act_post`.
+-   Screenshot evidence:
+    -   `docs/frontend-qa/ui-next-invite-queue-handoff-desktop-1440.png`
+    -   `docs/frontend-qa/ui-next-invite-queue-handoff-tablet-768.png`
+    -   `docs/frontend-qa/ui-next-invite-queue-handoff-mobile-390.png`
 
 ## Accessibility And Production Checks
 
-- `Mở hàng đợi invite` is a native button with visible text and a lucide icon.
-- Queue filters remain labeled native inputs/selects after handoff.
-- The queue table remains inside the existing responsive horizontal table wrapper on mobile.
-- Loading, empty, and success messaging reuse the existing workbench message panel.
-- Browser console had 0 warnings and 0 errors during the checked workflow.
+-   `Mở hàng đợi invite` is a native button with visible text and a lucide icon.
+-   Queue filters remain labeled native inputs/selects after handoff.
+-   The queue table remains inside the existing responsive horizontal table wrapper on mobile.
+-   Loading, empty, and success messaging reuse the existing workbench message panel.
+-   Browser console had 0 warnings and 0 errors during the checked workflow.
 
 ## Known Limitations
 
-- Browser QA used mocked invite and queue responses to avoid creating real queue actions.
-- The handoff follows the current backend behavior where approved invite workflow candidates create `send_message`
-  actions with `approved` status. It does not add `invite_group` execution behavior.
+-   Browser QA used mocked invite and queue responses to avoid creating real queue actions.
+-   The handoff follows the current backend behavior where approved invite workflow candidates create `send_message`
+    actions with `approved` status. It does not add `invite_group` execution behavior.
 
 ## UI Next Invite Cluster Mapping Workflow
 
@@ -6071,69 +6276,69 @@ source/target cluster instead of requiring exact group IDs.
 
 ## Implementation Summary
 
-- Added safe GET loading of invite source groups and target groups in `Chiến dịch -> Kéo thành viên`.
-- Added `Cụm vận hành` selection based on `canonical_cluster` values from source and target datasets.
-- When source/target ID textareas are blank, the workbench derives active source group IDs and non-paused target group
-  IDs from the selected cluster.
-- Manual source/target ID textareas remain the explicit override.
-- Cluster selection does not enqueue, approve, or run actions.
+-   Added safe GET loading of invite source groups and target groups in `Chiến dịch -> Kéo thành viên`.
+-   Added `Cụm vận hành` selection based on `canonical_cluster` values from source and target datasets.
+-   When source/target ID textareas are blank, the workbench derives active source group IDs and non-paused target group
+    IDs from the selected cluster.
+-   Manual source/target ID textareas remain the explicit override.
+-   Cluster selection does not enqueue, approve, or run actions.
 
 ## Files Changed
 
-- `ui-next/src/features/campaigns/workbenches/InviteWorkbench.tsx`
-- `ui-next/src/features/campaigns/workbenches/InviteWorkbench.test.tsx`
-- `docs/FRONTEND_AUDIT.md`
-- `docs/FRONTEND_FINAL_REPORT.md`
-- `docs/frontend-qa/ui-next-invite-cluster-mapping-desktop-1440.png`
-- `docs/frontend-qa/ui-next-invite-cluster-mapping-tablet-768.png`
-- `docs/frontend-qa/ui-next-invite-cluster-mapping-mobile-390.png`
+-   `ui-next/src/features/campaigns/workbenches/InviteWorkbench.tsx`
+-   `ui-next/src/features/campaigns/workbenches/InviteWorkbench.test.tsx`
+-   `docs/FRONTEND_AUDIT.md`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+-   `docs/frontend-qa/ui-next-invite-cluster-mapping-desktop-1440.png`
+-   `docs/frontend-qa/ui-next-invite-cluster-mapping-tablet-768.png`
+-   `docs/frontend-qa/ui-next-invite-cluster-mapping-mobile-390.png`
 
 ## Validation Status
 
-- Targeted TDD check failed first because the `Cụm vận hành` option did not exist, then passed after implementation.
-- Full `ui-next` tests passed with 27 files and 129 tests.
-- Browser QA opened `http://localhost:3324/ui-next?qa=invite-cluster-mapping-20260624`, selected
-  `Chiến dịch -> Kéo thành viên`, selected cluster `food`, and clicked `Xem thử ứng viên`.
-- Browser QA verified the dry-run body included `source_group_ids: ["src_food_1"]` and
-  `target_group_ids: ["tg_food_1", "tg_food_2"]`, excluding paused source/target groups.
-- Browser QA verified no `/enqueue-approved` calls and no `/run-next` calls.
-- Desktop 1440x900, tablet 768x1024, and mobile 390x844 passed with no page-level horizontal overflow.
+-   Targeted TDD check failed first because the `Cụm vận hành` option did not exist, then passed after implementation.
+-   Full `ui-next` tests passed with 27 files and 129 tests.
+-   Browser QA opened `http://localhost:3324/ui-next?qa=invite-cluster-mapping-20260624`, selected
+    `Chiến dịch -> Kéo thành viên`, selected cluster `food`, and clicked `Xem thử ứng viên`.
+-   Browser QA verified the dry-run body included `source_group_ids: ["src_food_1"]` and
+    `target_group_ids: ["tg_food_1", "tg_food_2"]`, excluding paused source/target groups.
+-   Browser QA verified no `/enqueue-approved` calls and no `/run-next` calls.
+-   Desktop 1440x900, tablet 768x1024, and mobile 390x844 passed with no page-level horizontal overflow.
 
 ## Commands Run And Results
 
-- `npm --prefix ui-next run test -- InviteWorkbench.test.tsx -t "generates candidates from a selected source and target cluster"`:
-  failed first, then passed.
-- `npm --prefix ui-next run test -- InviteWorkbench.test.tsx`: passed, 3 tests.
-- `npm --prefix ui-next run test`: passed, 27 files and 129 tests.
-- `npm --prefix ui-next run build`: passed.
-- `bun run lint`: passed.
-- `bun run build`: passed; regenerated `src/apis.ts`.
+-   `npm --prefix ui-next run test -- InviteWorkbench.test.tsx -t "generates candidates from a selected source and target cluster"`:
+    failed first, then passed.
+-   `npm --prefix ui-next run test -- InviteWorkbench.test.tsx`: passed, 3 tests.
+-   `npm --prefix ui-next run test`: passed, 27 files and 129 tests.
+-   `npm --prefix ui-next run build`: passed.
+-   `bun run lint`: passed.
+-   `bun run build`: passed; regenerated `src/apis.ts`.
 
 ## Browser QA Evidence
 
-- Route checked: `http://localhost:3324/ui-next` -> `Chiến dịch` -> `Kéo thành viên`.
-- Verified cluster state:
-  - `Cụm vận hành`: `food`.
-  - Cluster count text: `Cụm food: 1 nguồn / 2 đích.`
-  - Dry-run message: `Dry-run hoàn tất: 3 ứng viên.`
-  - API body: `dry_run: true`, cluster-derived source/target IDs.
-- Screenshot evidence:
-  - `docs/frontend-qa/ui-next-invite-cluster-mapping-desktop-1440.png`
-  - `docs/frontend-qa/ui-next-invite-cluster-mapping-tablet-768.png`
-  - `docs/frontend-qa/ui-next-invite-cluster-mapping-mobile-390.png`
+-   Route checked: `http://localhost:3324/ui-next` -> `Chiến dịch` -> `Kéo thành viên`.
+-   Verified cluster state:
+    -   `Cụm vận hành`: `food`.
+    -   Cluster count text: `Cụm food: 1 nguồn / 2 đích.`
+    -   Dry-run message: `Dry-run hoàn tất: 3 ứng viên.`
+    -   API body: `dry_run: true`, cluster-derived source/target IDs.
+-   Screenshot evidence:
+    -   `docs/frontend-qa/ui-next-invite-cluster-mapping-desktop-1440.png`
+    -   `docs/frontend-qa/ui-next-invite-cluster-mapping-tablet-768.png`
+    -   `docs/frontend-qa/ui-next-invite-cluster-mapping-mobile-390.png`
 
 ## Accessibility And Production Checks
 
-- Cluster, campaign, status, limit, source IDs, target IDs, and account IDs remain labeled form controls.
-- The new cluster helper text is plain text and wraps naturally on mobile.
-- The workflow preserves the existing dry-run and pending-save buttons with visible labels and icons.
-- Empty candidate table state remains visible after dry-run when no candidates are returned by the mocked list.
+-   Cluster, campaign, status, limit, source IDs, target IDs, and account IDs remain labeled form controls.
+-   The new cluster helper text is plain text and wraps naturally on mobile.
+-   The workflow preserves the existing dry-run and pending-save buttons with visible labels and icons.
+-   Empty candidate table state remains visible after dry-run when no candidates are returned by the mocked list.
 
 ## Known Limitations
 
-- Browser QA used mocked source/target group data; no real Zalo scan, invite, or send action was executed.
-- Cluster mapping only applies when both source and target ID textareas are blank. Manual IDs intentionally override the
-  selected cluster.
+-   Browser QA used mocked source/target group data; no real Zalo scan, invite, or send action was executed.
+-   Cluster mapping only applies when both source and target ID textareas are blank. Manual IDs intentionally override the
+    selected cluster.
 
 ## UI Next Message Campaign Queue Handoff Workflow
 
@@ -6146,68 +6351,68 @@ from loaded campaign stats.
 
 ## Implementation Summary
 
-- Added `Mở hàng đợi campaign` to the `Chiến dịch -> Nhắn tin` stats panel when the page can open queue review.
-- The handoff passes `campaignId`, `type: send_message`, and a status filter derived from campaign stats.
-- If queued actions remain, the Queue workbench opens with `status=queued`; if queued is `0` and approved actions exist,
-  it opens with `status=approved`.
-- Reused the existing `QueueWorkbench` filters and did not add any backend route or mutation behavior.
+-   Added `Mở hàng đợi campaign` to the `Chiến dịch -> Nhắn tin` stats panel when the page can open queue review.
+-   The handoff passes `campaignId`, `type: send_message`, and a status filter derived from campaign stats.
+-   If queued actions remain, the Queue workbench opens with `status=queued`; if queued is `0` and approved actions exist,
+    it opens with `status=approved`.
+-   Reused the existing `QueueWorkbench` filters and did not add any backend route or mutation behavior.
 
 ## Files Changed
 
-- `ui-next/src/features/campaigns/workbenches/MessageWorkbench.tsx`
-- `ui-next/src/features/campaigns/workbenches/MessageWorkbench.test.tsx`
-- `docs/FRONTEND_AUDIT.md`
-- `docs/FRONTEND_FINAL_REPORT.md`
-- `docs/frontend-qa/ui-next-message-campaign-queue-handoff-desktop-1440.png`
-- `docs/frontend-qa/ui-next-message-campaign-queue-handoff-tablet-768.png`
-- `docs/frontend-qa/ui-next-message-campaign-queue-handoff-mobile-390.png`
+-   `ui-next/src/features/campaigns/workbenches/MessageWorkbench.tsx`
+-   `ui-next/src/features/campaigns/workbenches/MessageWorkbench.test.tsx`
+-   `docs/FRONTEND_AUDIT.md`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+-   `docs/frontend-qa/ui-next-message-campaign-queue-handoff-desktop-1440.png`
+-   `docs/frontend-qa/ui-next-message-campaign-queue-handoff-tablet-768.png`
+-   `docs/frontend-qa/ui-next-message-campaign-queue-handoff-mobile-390.png`
 
 ## Validation Status
 
-- Targeted TDD check failed first because `Mở hàng đợi campaign` did not exist, then passed after implementation.
-- Full `ui-next` tests passed with 27 files and 128 tests.
-- Browser QA opened `http://localhost:3324/ui-next?qa=message-campaign-queue-handoff-20260624`, selected
-  `Chiến dịch -> Nhắn tin`, loaded `mkt_queue` stats with `0 queued / 3 approved`, clicked
-  `Mở hàng đợi campaign`, and verified Queue Workbench filters.
-- Browser QA verified only `GET /phase1/message-campaigns/mkt_queue` and `GET /phase1/action-queue` were called.
-- Browser QA verified no `/approve`, no `/run-next`, and no POST calls during the handoff.
-- Desktop 1440x900, tablet 768x1024, and mobile 390x844 passed with no page-level horizontal overflow.
+-   Targeted TDD check failed first because `Mở hàng đợi campaign` did not exist, then passed after implementation.
+-   Full `ui-next` tests passed with 27 files and 128 tests.
+-   Browser QA opened `http://localhost:3324/ui-next?qa=message-campaign-queue-handoff-20260624`, selected
+    `Chiến dịch -> Nhắn tin`, loaded `mkt_queue` stats with `0 queued / 3 approved`, clicked
+    `Mở hàng đợi campaign`, and verified Queue Workbench filters.
+-   Browser QA verified only `GET /phase1/message-campaigns/mkt_queue` and `GET /phase1/action-queue` were called.
+-   Browser QA verified no `/approve`, no `/run-next`, and no POST calls during the handoff.
+-   Desktop 1440x900, tablet 768x1024, and mobile 390x844 passed with no page-level horizontal overflow.
 
 ## Commands Run And Results
 
-- `npm --prefix ui-next run test -- MessageWorkbench.test.tsx -t "opens queue review from loaded message campaign stats"`:
-  failed first, then passed.
-- `npm --prefix ui-next run test -- MessageWorkbench.test.tsx`: passed, 6 tests.
-- `npm --prefix ui-next run test`: passed, 27 files and 128 tests.
-- `npm --prefix ui-next run build`: passed.
-- `bun run lint`: passed.
-- `bun run build`: passed; regenerated `src/apis.ts`.
+-   `npm --prefix ui-next run test -- MessageWorkbench.test.tsx -t "opens queue review from loaded message campaign stats"`:
+    failed first, then passed.
+-   `npm --prefix ui-next run test -- MessageWorkbench.test.tsx`: passed, 6 tests.
+-   `npm --prefix ui-next run test`: passed, 27 files and 128 tests.
+-   `npm --prefix ui-next run build`: passed.
+-   `bun run lint`: passed.
+-   `bun run build`: passed; regenerated `src/apis.ts`.
 
 ## Browser QA Evidence
 
-- Route checked: `http://localhost:3324/ui-next` -> `Chiến dịch` -> `Nhắn tin` -> `Mở hàng đợi campaign`.
-- Verified Queue filters:
-  - `Campaign ID`: `mkt_queue`.
-  - `Lọc loại`: `send_message`.
-  - `Lọc trạng thái`: `approved`.
-  - Visible table row: `act_approved`.
-  - Hidden rows: `act_queued`, `act_other`.
-- Screenshot evidence:
-  - `docs/frontend-qa/ui-next-message-campaign-queue-handoff-desktop-1440.png`
-  - `docs/frontend-qa/ui-next-message-campaign-queue-handoff-tablet-768.png`
-  - `docs/frontend-qa/ui-next-message-campaign-queue-handoff-mobile-390.png`
+-   Route checked: `http://localhost:3324/ui-next` -> `Chiến dịch` -> `Nhắn tin` -> `Mở hàng đợi campaign`.
+-   Verified Queue filters:
+    -   `Campaign ID`: `mkt_queue`.
+    -   `Lọc loại`: `send_message`.
+    -   `Lọc trạng thái`: `approved`.
+    -   Visible table row: `act_approved`.
+    -   Hidden rows: `act_queued`, `act_other`.
+-   Screenshot evidence:
+    -   `docs/frontend-qa/ui-next-message-campaign-queue-handoff-desktop-1440.png`
+    -   `docs/frontend-qa/ui-next-message-campaign-queue-handoff-tablet-768.png`
+    -   `docs/frontend-qa/ui-next-message-campaign-queue-handoff-mobile-390.png`
 
 ## Accessibility And Production Checks
 
-- Handoff is a native button with visible label and lucide icon.
-- Queue filters remain labeled native inputs/selects.
-- The queue table stays inside the existing responsive table wrapper.
-- Existing Queue Workbench `Run next` control is still visible after handoff; this slice does not trigger it.
+-   Handoff is a native button with visible label and lucide icon.
+-   Queue filters remain labeled native inputs/selects.
+-   The queue table stays inside the existing responsive table wrapper.
+-   Existing Queue Workbench `Run next` control is still visible after handoff; this slice does not trigger it.
 
 ## Known Limitations
 
-- Browser QA used mocked stats and queue data; no real Zalo action was executed.
-- The handoff does not add new approval or sending behavior. It only opens the existing queue review with filters.
+-   Browser QA used mocked stats and queue data; no real Zalo action was executed.
+-   The handoff does not add new approval or sending behavior. It only opens the existing queue review with filters.
 
 ## UI Next Message Campaign Approve Workflow
 
@@ -6220,83 +6425,83 @@ action for queued direct-message actions.
 
 ## Implementation Summary
 
-- Added typed support for `POST /phase1/message-campaigns/:campaignId/approve`.
-- Added `Duyệt campaign` in `Chiến dịch -> Nhắn tin` after campaign stats are loaded.
-- The action updates the stats panel from the approve response and reports the number of approved actions.
-- Added a compact `queued / approved` status badge before and after approval.
-- Disabled the approve button when `by_status.queued` reaches `0`.
-- Kept campaign run/send behavior out of scope; this workflow does not call `/run-next`.
+-   Added typed support for `POST /phase1/message-campaigns/:campaignId/approve`.
+-   Added `Duyệt campaign` in `Chiến dịch -> Nhắn tin` after campaign stats are loaded.
+-   The action updates the stats panel from the approve response and reports the number of approved actions.
+-   Added a compact `queued / approved` status badge before and after approval.
+-   Disabled the approve button when `by_status.queued` reaches `0`.
+-   Kept campaign run/send behavior out of scope; this workflow does not call `/run-next`.
 
 ## Files Changed
 
-- `ui-next/src/features/campaigns/campaignApi.ts`
-- `ui-next/src/features/campaigns/campaignApi.test.ts`
-- `ui-next/src/features/campaigns/campaignTypes.ts`
-- `ui-next/src/features/campaigns/workbenches/MessageWorkbench.tsx`
-- `ui-next/src/features/campaigns/workbenches/MessageWorkbench.test.tsx`
-- `ui-next/src/styles.css`
-- `docs/FRONTEND_AUDIT.md`
-- `docs/FRONTEND_FINAL_REPORT.md`
-- `docs/frontend-qa/ui-next-message-campaign-approve-desktop-1440.png`
-- `docs/frontend-qa/ui-next-message-campaign-approve-tablet-768.png`
-- `docs/frontend-qa/ui-next-message-campaign-approve-mobile-390.png`
+-   `ui-next/src/features/campaigns/campaignApi.ts`
+-   `ui-next/src/features/campaigns/campaignApi.test.ts`
+-   `ui-next/src/features/campaigns/campaignTypes.ts`
+-   `ui-next/src/features/campaigns/workbenches/MessageWorkbench.tsx`
+-   `ui-next/src/features/campaigns/workbenches/MessageWorkbench.test.tsx`
+-   `ui-next/src/styles.css`
+-   `docs/FRONTEND_AUDIT.md`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+-   `docs/frontend-qa/ui-next-message-campaign-approve-desktop-1440.png`
+-   `docs/frontend-qa/ui-next-message-campaign-approve-tablet-768.png`
+-   `docs/frontend-qa/ui-next-message-campaign-approve-mobile-390.png`
 
 ## Validation Status
 
-- Targeted TDD checks failed first because `campaignApi.approveMessageCampaign` and the approve UI did not exist, then
-  passed after implementation.
-- A follow-up TDD check failed first because the approve button stayed enabled when `queued = 0`; it now passes and the
-  button disables after approval.
-- Browser QA opened `http://localhost:3324/ui-next?qa=message-campaign-approve-final-20260624`, selected
-  `Chiến dịch -> Nhắn tin`, mocked message-campaign stats, entered `Campaign ID = mkt_queue`, refreshed stats, and
-  clicked `Duyệt campaign`.
-- Browser QA verified only `GET /phase1/message-campaigns/mkt_queue` and
-  `POST /phase1/message-campaigns/mkt_queue/approve` were called, with approve body `{}`.
-- Browser QA verified no `/run-next` calls, no unexpected `console.error`, no warnings, and no window error or
-  unhandled-rejection events during the workflow.
-- Desktop 1440x900, tablet 768x1024, and mobile 390x844 passed with no page-level horizontal overflow.
+-   Targeted TDD checks failed first because `campaignApi.approveMessageCampaign` and the approve UI did not exist, then
+    passed after implementation.
+-   A follow-up TDD check failed first because the approve button stayed enabled when `queued = 0`; it now passes and the
+    button disables after approval.
+-   Browser QA opened `http://localhost:3324/ui-next?qa=message-campaign-approve-final-20260624`, selected
+    `Chiến dịch -> Nhắn tin`, mocked message-campaign stats, entered `Campaign ID = mkt_queue`, refreshed stats, and
+    clicked `Duyệt campaign`.
+-   Browser QA verified only `GET /phase1/message-campaigns/mkt_queue` and
+    `POST /phase1/message-campaigns/mkt_queue/approve` were called, with approve body `{}`.
+-   Browser QA verified no `/run-next` calls, no unexpected `console.error`, no warnings, and no window error or
+    unhandled-rejection events during the workflow.
+-   Desktop 1440x900, tablet 768x1024, and mobile 390x844 passed with no page-level horizontal overflow.
 
 ## Commands Run And Results
 
-- `npm --prefix ui-next run test -- campaignApi.test.ts -t "approves queued message campaign"`: failed first, then
-  passed.
-- `npm --prefix ui-next run test -- MessageWorkbench.test.tsx -t "approves a loaded message campaign"`: failed first,
-  then passed.
-- `npm --prefix ui-next run test -- campaignApi.test.ts`: passed, 13 tests.
-- `npm --prefix ui-next run test -- MessageWorkbench.test.tsx`: passed, 5 tests.
-- `npm --prefix ui-next run test`: passed, 27 files and 127 tests.
-- `npm --prefix ui-next run typecheck`: passed.
-- `npm --prefix ui-next run build`: passed.
-- `bun run lint`: initially caught one unused test mock parameter, then passed after the test cleanup.
-- `bun run build`: passed; regenerated `src/apis.ts`.
+-   `npm --prefix ui-next run test -- campaignApi.test.ts -t "approves queued message campaign"`: failed first, then
+    passed.
+-   `npm --prefix ui-next run test -- MessageWorkbench.test.tsx -t "approves a loaded message campaign"`: failed first,
+    then passed.
+-   `npm --prefix ui-next run test -- campaignApi.test.ts`: passed, 13 tests.
+-   `npm --prefix ui-next run test -- MessageWorkbench.test.tsx`: passed, 5 tests.
+-   `npm --prefix ui-next run test`: passed, 27 files and 127 tests.
+-   `npm --prefix ui-next run typecheck`: passed.
+-   `npm --prefix ui-next run build`: passed.
+-   `bun run lint`: initially caught one unused test mock parameter, then passed after the test cleanup.
+-   `bun run build`: passed; regenerated `src/apis.ts`.
 
 ## Browser QA Evidence
 
-- Route checked: `http://localhost:3324/ui-next` -> `Chiến dịch` -> `Nhắn tin`.
-- Verified approve state:
-  - Before approve: `2 queued / 1 approved`.
-  - After approve: `0 queued / 3 approved`.
-  - Confirmation message: `Đã duyệt 2 action đang chờ.`
-  - `Duyệt campaign` disabled after queued actions reached `0`.
-- Screenshot evidence:
-  - `docs/frontend-qa/ui-next-message-campaign-approve-desktop-1440.png`
-  - `docs/frontend-qa/ui-next-message-campaign-approve-tablet-768.png`
-  - `docs/frontend-qa/ui-next-message-campaign-approve-mobile-390.png`
+-   Route checked: `http://localhost:3324/ui-next` -> `Chiến dịch` -> `Nhắn tin`.
+-   Verified approve state:
+    -   Before approve: `2 queued / 1 approved`.
+    -   After approve: `0 queued / 3 approved`.
+    -   Confirmation message: `Đã duyệt 2 action đang chờ.`
+    -   `Duyệt campaign` disabled after queued actions reached `0`.
+-   Screenshot evidence:
+    -   `docs/frontend-qa/ui-next-message-campaign-approve-desktop-1440.png`
+    -   `docs/frontend-qa/ui-next-message-campaign-approve-tablet-768.png`
+    -   `docs/frontend-qa/ui-next-message-campaign-approve-mobile-390.png`
 
 ## Accessibility And Production Checks
 
-- The stats panel retains `aria-label="Số liệu chiến dịch tin nhắn"`.
-- Approve and refresh are native buttons with visible labels and lucide icons.
-- Campaign input remains a labeled form control.
-- The account stats table stays inside the existing horizontal table wrapper on mobile.
-- Loading, success, empty, and API error states are covered by the existing workbench message panel and tests.
+-   The stats panel retains `aria-label="Số liệu chiến dịch tin nhắn"`.
+-   Approve and refresh are native buttons with visible labels and lucide icons.
+-   Campaign input remains a labeled form control.
+-   The account stats table stays inside the existing horizontal table wrapper on mobile.
+-   Loading, success, empty, and API error states are covered by the existing workbench message panel and tests.
 
 ## Known Limitations
 
-- Browser QA used mocked API responses; no real Zalo send or queue mutation was executed.
-- Campaign-level run-next/send controls remain intentionally out of scope until there is a separate safety design.
-- Local `playwright` and `@playwright/test` packages are not installed in this repo; visual QA used the available
-  Playwright MCP browser tool.
+-   Browser QA used mocked API responses; no real Zalo send or queue mutation was executed.
+-   Campaign-level run-next/send controls remain intentionally out of scope until there is a separate safety design.
+-   Local `playwright` and `@playwright/test` packages are not installed in this repo; visual QA used the available
+    Playwright MCP browser tool.
 
 ## UI Next Message Campaign Stats Workflow
 
@@ -6309,78 +6514,78 @@ queued message campaigns.
 
 ## Implementation Summary
 
-- Added typed support for `GET /phase1/message-campaigns` and `GET /phase1/message-campaigns/:campaignId`.
-- Added `Làm mới số liệu` in `Chiến dịch -> Nhắn tin`.
-- Rendered campaign total targets/actions, pending/sent/failed/skipped counts, status breakdown, updated time, and
-  per-account stats.
-- Kept the slice read-only. No approve, run-next, or message send behavior was added.
-- Added responsive styling for the stats panel header and reused existing badges/table wrappers.
+-   Added typed support for `GET /phase1/message-campaigns` and `GET /phase1/message-campaigns/:campaignId`.
+-   Added `Làm mới số liệu` in `Chiến dịch -> Nhắn tin`.
+-   Rendered campaign total targets/actions, pending/sent/failed/skipped counts, status breakdown, updated time, and
+    per-account stats.
+-   Kept the slice read-only. No approve, run-next, or message send behavior was added.
+-   Added responsive styling for the stats panel header and reused existing badges/table wrappers.
 
 ## Files Changed
 
-- `ui-next/src/features/campaigns/campaignApi.ts`
-- `ui-next/src/features/campaigns/campaignApi.test.ts`
-- `ui-next/src/features/campaigns/campaignTypes.ts`
-- `ui-next/src/features/campaigns/workbenches/MessageWorkbench.tsx`
-- `ui-next/src/features/campaigns/workbenches/MessageWorkbench.test.tsx`
-- `ui-next/src/styles.css`
-- `docs/FRONTEND_AUDIT.md`
-- `docs/FRONTEND_FINAL_REPORT.md`
-- `docs/frontend-qa/ui-next-message-campaign-stats-desktop-1440.png`
-- `docs/frontend-qa/ui-next-message-campaign-stats-tablet-768.png`
-- `docs/frontend-qa/ui-next-message-campaign-stats-mobile-390.png`
+-   `ui-next/src/features/campaigns/campaignApi.ts`
+-   `ui-next/src/features/campaigns/campaignApi.test.ts`
+-   `ui-next/src/features/campaigns/campaignTypes.ts`
+-   `ui-next/src/features/campaigns/workbenches/MessageWorkbench.tsx`
+-   `ui-next/src/features/campaigns/workbenches/MessageWorkbench.test.tsx`
+-   `ui-next/src/styles.css`
+-   `docs/FRONTEND_AUDIT.md`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+-   `docs/frontend-qa/ui-next-message-campaign-stats-desktop-1440.png`
+-   `docs/frontend-qa/ui-next-message-campaign-stats-tablet-768.png`
+-   `docs/frontend-qa/ui-next-message-campaign-stats-mobile-390.png`
 
 ## Validation Status
 
-- Targeted TDD checks failed first because `campaignApi.messageCampaignStats` and `Làm mới số liệu` did not exist,
-  then passed after implementation.
-- Browser QA opened `http://localhost:3324/ui-next`, selected `Chiến dịch -> Nhắn tin`, mocked message-campaign stats,
-  entered `Campaign ID = mkt_queue`, and clicked `Làm mới số liệu`.
-- Browser QA verified only `GET /phase1/message-campaigns/mkt_queue` was called.
-- Browser QA verified no POST calls, no `/approve` calls, and no `/run-next` calls during stats refresh.
-- Browser QA verified visible stats: `mkt_queue`, `5 mục tiêu / 6 action`, `3 đang chờ`, `2 đã gửi`, `1 lỗi`, and
-  account rows including `bot1` with `2 chờ / 2 gửi / 0 lỗi`.
-- Empty-state QA verified an empty stats list shows `Chưa có hàng đợi chiến dịch tin nhắn.`
-- Error-state QA verified a mocked stats API failure surfaces `message stats unavailable for QA`; the forced 500 console
-  entry was classified as test-induced, with no unexpected console warnings/errors.
-- Desktop 1440x900, tablet 768x1024, and mobile 390x844 passed with no page-level horizontal overflow and visible stats.
+-   Targeted TDD checks failed first because `campaignApi.messageCampaignStats` and `Làm mới số liệu` did not exist,
+    then passed after implementation.
+-   Browser QA opened `http://localhost:3324/ui-next`, selected `Chiến dịch -> Nhắn tin`, mocked message-campaign stats,
+    entered `Campaign ID = mkt_queue`, and clicked `Làm mới số liệu`.
+-   Browser QA verified only `GET /phase1/message-campaigns/mkt_queue` was called.
+-   Browser QA verified no POST calls, no `/approve` calls, and no `/run-next` calls during stats refresh.
+-   Browser QA verified visible stats: `mkt_queue`, `5 mục tiêu / 6 action`, `3 đang chờ`, `2 đã gửi`, `1 lỗi`, and
+    account rows including `bot1` with `2 chờ / 2 gửi / 0 lỗi`.
+-   Empty-state QA verified an empty stats list shows `Chưa có hàng đợi chiến dịch tin nhắn.`
+-   Error-state QA verified a mocked stats API failure surfaces `message stats unavailable for QA`; the forced 500 console
+    entry was classified as test-induced, with no unexpected console warnings/errors.
+-   Desktop 1440x900, tablet 768x1024, and mobile 390x844 passed with no page-level horizontal overflow and visible stats.
 
 ## Commands Run And Results
 
-- `npm --prefix ui-next run test -- campaignApi.test.ts -t "loads message campaign stats"`: failed first, then passed.
-- `npm --prefix ui-next run test -- MessageWorkbench.test.tsx -t "loads read-only message campaign stats"`: failed
-  first, then passed.
-- `npm --prefix ui-next run test -- campaignApi.test.ts MessageWorkbench.test.tsx`: passed, 16 tests.
-- `npm --prefix ui-next run test`: passed, 27 files and 125 tests.
-- `npm --prefix ui-next run build`: initially failed on union narrowing, then passed after adding an explicit type
-  predicate.
-- `bun run lint`: passed.
-- `bun run build`: passed; regenerated `src/apis.ts` with no content diff.
+-   `npm --prefix ui-next run test -- campaignApi.test.ts -t "loads message campaign stats"`: failed first, then passed.
+-   `npm --prefix ui-next run test -- MessageWorkbench.test.tsx -t "loads read-only message campaign stats"`: failed
+    first, then passed.
+-   `npm --prefix ui-next run test -- campaignApi.test.ts MessageWorkbench.test.tsx`: passed, 16 tests.
+-   `npm --prefix ui-next run test`: passed, 27 files and 125 tests.
+-   `npm --prefix ui-next run build`: initially failed on union narrowing, then passed after adding an explicit type
+    predicate.
+-   `bun run lint`: passed.
+-   `bun run build`: passed; regenerated `src/apis.ts` with no content diff.
 
 ## Browser QA Evidence
 
-- Route checked: `http://localhost:3324/ui-next` -> `Chiến dịch` -> `Nhắn tin`.
-- Verified stats refresh state:
-  - `Campaign ID`: `mkt_queue`.
-  - Endpoint: `GET /phase1/message-campaigns/mkt_queue`.
-  - Write calls: none.
-- Screenshot evidence:
-  - `docs/frontend-qa/ui-next-message-campaign-stats-desktop-1440.png`
-  - `docs/frontend-qa/ui-next-message-campaign-stats-tablet-768.png`
-  - `docs/frontend-qa/ui-next-message-campaign-stats-mobile-390.png`
+-   Route checked: `http://localhost:3324/ui-next` -> `Chiến dịch` -> `Nhắn tin`.
+-   Verified stats refresh state:
+    -   `Campaign ID`: `mkt_queue`.
+    -   Endpoint: `GET /phase1/message-campaigns/mkt_queue`.
+    -   Write calls: none.
+-   Screenshot evidence:
+    -   `docs/frontend-qa/ui-next-message-campaign-stats-desktop-1440.png`
+    -   `docs/frontend-qa/ui-next-message-campaign-stats-tablet-768.png`
+    -   `docs/frontend-qa/ui-next-message-campaign-stats-mobile-390.png`
 
 ## Accessibility And Production Checks
 
-- The stats panel has an accessible label: `Số liệu chiến dịch tin nhắn`.
-- Refresh is a native button with a visible label and refresh icon.
-- Campaign input remains a labeled form control.
-- The account stats table stays inside the existing horizontal table wrapper on mobile.
+-   The stats panel has an accessible label: `Số liệu chiến dịch tin nhắn`.
+-   Refresh is a native button with a visible label and refresh icon.
+-   Campaign input remains a labeled form control.
+-   The account stats table stays inside the existing horizontal table wrapper on mobile.
 
 ## Known Limitations
 
-- Browser QA used mocked stats responses; no real Zalo send or queue mutation was executed.
-- This slice does not port legacy campaign-level approve/run controls. Those remain intentionally out of scope pending a
-  separate safety design.
+-   Browser QA used mocked stats responses; no real Zalo send or queue mutation was executed.
+-   This slice does not port legacy campaign-level approve/run controls. Those remain intentionally out of scope pending a
+    separate safety design.
 
 ## UI Next Queue Filter Summary Workflow
 
@@ -6393,77 +6598,77 @@ results before operators select or approve rows.
 
 ## Implementation Summary
 
-- Added a `Tóm tắt kết quả lọc` region below the queue bulk controls.
-- Shows `Kết quả lọc X/Y action`, queued count inside the active filter, and failed/blocked count inside the active
-  filter.
-- Reused existing `Badge` styling and the wrapping bulk-panel layout so the controls stay compact on mobile.
-- Left global KPI cards unchanged; they still show whole-queue health, while the new summary explains the filtered
-  table state.
-- Did not add or change any execution behavior. The summary is read-only and does not call approve or run-next.
+-   Added a `Tóm tắt kết quả lọc` region below the queue bulk controls.
+-   Shows `Kết quả lọc X/Y action`, queued count inside the active filter, and failed/blocked count inside the active
+    filter.
+-   Reused existing `Badge` styling and the wrapping bulk-panel layout so the controls stay compact on mobile.
+-   Left global KPI cards unchanged; they still show whole-queue health, while the new summary explains the filtered
+    table state.
+-   Did not add or change any execution behavior. The summary is read-only and does not call approve or run-next.
 
 ## Files Changed
 
-- `ui-next/src/features/campaigns/workbenches/QueueWorkbench.tsx`
-- `ui-next/src/features/campaigns/workbenches/QueueWorkbench.test.tsx`
-- `ui-next/src/styles.css`
-- `docs/FRONTEND_AUDIT.md`
-- `docs/FRONTEND_FINAL_REPORT.md`
-- `docs/frontend-qa/ui-next-queue-filter-summary-desktop-1440.png`
-- `docs/frontend-qa/ui-next-queue-filter-summary-tablet-768.png`
-- `docs/frontend-qa/ui-next-queue-filter-summary-mobile-390.png`
+-   `ui-next/src/features/campaigns/workbenches/QueueWorkbench.tsx`
+-   `ui-next/src/features/campaigns/workbenches/QueueWorkbench.test.tsx`
+-   `ui-next/src/styles.css`
+-   `docs/FRONTEND_AUDIT.md`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+-   `docs/frontend-qa/ui-next-queue-filter-summary-desktop-1440.png`
+-   `docs/frontend-qa/ui-next-queue-filter-summary-tablet-768.png`
+-   `docs/frontend-qa/ui-next-queue-filter-summary-mobile-390.png`
 
 ## Validation Status
 
-- Targeted TDD check failed first because `Tóm tắt kết quả lọc` did not exist, then passed after implementation.
-- Browser QA opened `http://localhost:3324/ui-next`, selected `Chiến dịch -> Hàng đợi/Kiểm lỗi`, mocked three queue
-  rows, filtered to `Campaign ID = mkt_queue`, `Lọc trạng thái = queued`, and `Lọc loại = send_message`.
-- Browser QA verified summary text: `Kết quả lọc 1/3 action`, `1 queued trong lọc`, and `0 lỗi/chặn trong lọc`.
-- Browser QA verified `act_post` was hidden by the filter, `Chọn kết quả lọc` selected only one visible action, and
-  `Duyệt đã chọn` called only `/phase1/action-queue/act_msg/approve`.
-- Browser QA verified no `/phase1/action-queue/run-next` calls during summary, selection, or approval checks.
-- Empty-state QA verified search with no matching action shows `Kết quả lọc 0/3 action` and `Không có action phù hợp.`
-- Error-state QA verified a mocked queue API failure shows `queue unavailable for QA` and `Kết quả lọc 0/0 action`;
-  the forced 500 console entry was classified as test-induced, with no unexpected console warnings/errors.
-- Desktop 1440x900, tablet 768x1024, and mobile 390x844 passed with no page-level horizontal overflow, visible summary
-  badges, visible bulk controls, and table overflow contained inside `.table-wrap`.
+-   Targeted TDD check failed first because `Tóm tắt kết quả lọc` did not exist, then passed after implementation.
+-   Browser QA opened `http://localhost:3324/ui-next`, selected `Chiến dịch -> Hàng đợi/Kiểm lỗi`, mocked three queue
+    rows, filtered to `Campaign ID = mkt_queue`, `Lọc trạng thái = queued`, and `Lọc loại = send_message`.
+-   Browser QA verified summary text: `Kết quả lọc 1/3 action`, `1 queued trong lọc`, and `0 lỗi/chặn trong lọc`.
+-   Browser QA verified `act_post` was hidden by the filter, `Chọn kết quả lọc` selected only one visible action, and
+    `Duyệt đã chọn` called only `/phase1/action-queue/act_msg/approve`.
+-   Browser QA verified no `/phase1/action-queue/run-next` calls during summary, selection, or approval checks.
+-   Empty-state QA verified search with no matching action shows `Kết quả lọc 0/3 action` and `Không có action phù hợp.`
+-   Error-state QA verified a mocked queue API failure shows `queue unavailable for QA` and `Kết quả lọc 0/0 action`;
+    the forced 500 console entry was classified as test-induced, with no unexpected console warnings/errors.
+-   Desktop 1440x900, tablet 768x1024, and mobile 390x844 passed with no page-level horizontal overflow, visible summary
+    badges, visible bulk controls, and table overflow contained inside `.table-wrap`.
 
 ## Commands Run And Results
 
-- `npm --prefix ui-next run test -- QueueWorkbench.test.tsx -t "summarizes filtered"`: failed first, then passed.
-- `npm --prefix ui-next run test -- QueueWorkbench.test.tsx`: passed, 4 tests.
-- `npm --prefix ui-next run test`: passed, 27 files and 123 tests.
-- `npm --prefix ui-next run build`: passed; includes UI Next typecheck and Vite production build.
-- `bun run lint`: passed.
-- `bun run build`: passed; regenerated `src/apis.ts` with no content diff.
+-   `npm --prefix ui-next run test -- QueueWorkbench.test.tsx -t "summarizes filtered"`: failed first, then passed.
+-   `npm --prefix ui-next run test -- QueueWorkbench.test.tsx`: passed, 4 tests.
+-   `npm --prefix ui-next run test`: passed, 27 files and 123 tests.
+-   `npm --prefix ui-next run build`: passed; includes UI Next typecheck and Vite production build.
+-   `bun run lint`: passed.
+-   `bun run build`: passed; regenerated `src/apis.ts` with no content diff.
 
 ## Browser QA Evidence
 
-- Route checked: `http://localhost:3324/ui-next` -> `Chiến dịch` -> `Hàng đợi/Kiểm lỗi`.
-- Verified filter state:
-  - `Campaign ID`: `mkt_queue`.
-  - `Lọc trạng thái`: `queued`.
-  - `Lọc loại`: `send_message`.
-- Verified result summary:
-  - `Kết quả lọc 1/3 action`.
-  - `1 queued trong lọc`.
-  - `0 lỗi/chặn trong lọc`.
-- Screenshot evidence:
-  - `docs/frontend-qa/ui-next-queue-filter-summary-desktop-1440.png`
-  - `docs/frontend-qa/ui-next-queue-filter-summary-tablet-768.png`
-  - `docs/frontend-qa/ui-next-queue-filter-summary-mobile-390.png`
+-   Route checked: `http://localhost:3324/ui-next` -> `Chiến dịch` -> `Hàng đợi/Kiểm lỗi`.
+-   Verified filter state:
+    -   `Campaign ID`: `mkt_queue`.
+    -   `Lọc trạng thái`: `queued`.
+    -   `Lọc loại`: `send_message`.
+-   Verified result summary:
+    -   `Kết quả lọc 1/3 action`.
+    -   `1 queued trong lọc`.
+    -   `0 lỗi/chặn trong lọc`.
+-   Screenshot evidence:
+    -   `docs/frontend-qa/ui-next-queue-filter-summary-desktop-1440.png`
+    -   `docs/frontend-qa/ui-next-queue-filter-summary-tablet-768.png`
+    -   `docs/frontend-qa/ui-next-queue-filter-summary-mobile-390.png`
 
 ## Accessibility And Production Checks
 
-- The new summary region has an accessible label: `Tóm tắt kết quả lọc`.
-- The visible text uses native badge text, not icon-only controls.
-- Existing labeled form inputs and native buttons remain unchanged.
-- The summary wraps at small widths and stays above the wide queue table on mobile.
+-   The new summary region has an accessible label: `Tóm tắt kết quả lọc`.
+-   The visible text uses native badge text, not icon-only controls.
+-   Existing labeled form inputs and native buttons remain unchanged.
+-   The summary wraps at small widths and stays above the wide queue table on mobile.
 
 ## Known Limitations
 
-- Browser QA used mocked endpoint responses; no real Zalo queue mutation or send was executed.
-- The mocked happy-path approval reload kept the test row visually queued because the mock source data stayed static;
-  production behavior depends on the backend returning refreshed action statuses.
+-   Browser QA used mocked endpoint responses; no real Zalo queue mutation or send was executed.
+-   The mocked happy-path approval reload kept the test row visually queued because the mock source data stayed static;
+    production behavior depends on the backend returning refreshed action statuses.
 
 ## UI Next Queue Filtered Selection Workflow
 
@@ -6476,68 +6681,68 @@ before bulk approval.
 
 ## Implementation Summary
 
-- Added `Chọn kết quả lọc` to the queue bulk panel.
-- Added `Bỏ chọn` beside the existing selected-count badge and `Duyệt đã chọn` action.
-- Reused the existing filtered `visibleIds` list so hidden campaign/type/status results are not selected.
-- Kept bulk approval explicit; selecting filtered rows does not approve or run anything by itself.
-- Kept execution behavior unchanged: running still requires existing per-action or account run-next controls.
+-   Added `Chọn kết quả lọc` to the queue bulk panel.
+-   Added `Bỏ chọn` beside the existing selected-count badge and `Duyệt đã chọn` action.
+-   Reused the existing filtered `visibleIds` list so hidden campaign/type/status results are not selected.
+-   Kept bulk approval explicit; selecting filtered rows does not approve or run anything by itself.
+-   Kept execution behavior unchanged: running still requires existing per-action or account run-next controls.
 
 ## Files Changed
 
-- `ui-next/src/features/campaigns/workbenches/QueueWorkbench.tsx`
-- `ui-next/src/features/campaigns/workbenches/QueueWorkbench.test.tsx`
-- `docs/FRONTEND_AUDIT.md`
-- `docs/FRONTEND_FINAL_REPORT.md`
-- `docs/frontend-qa/ui-next-queue-select-filtered-desktop-1440.png`
-- `docs/frontend-qa/ui-next-queue-select-filtered-tablet-768.png`
-- `docs/frontend-qa/ui-next-queue-select-filtered-mobile-390.png`
+-   `ui-next/src/features/campaigns/workbenches/QueueWorkbench.tsx`
+-   `ui-next/src/features/campaigns/workbenches/QueueWorkbench.test.tsx`
+-   `docs/FRONTEND_AUDIT.md`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+-   `docs/frontend-qa/ui-next-queue-select-filtered-desktop-1440.png`
+-   `docs/frontend-qa/ui-next-queue-select-filtered-tablet-768.png`
+-   `docs/frontend-qa/ui-next-queue-select-filtered-mobile-390.png`
 
 ## Validation Status
 
-- Targeted TDD check failed first because `Chọn kết quả lọc` did not exist, then passed after implementation.
-- Browser QA opened `http://localhost:3324/ui-next`, selected `Chiến dịch -> Hàng đợi/Kiểm lỗi`, mocked queue rows,
-  filtered to `Campaign ID = mkt_queue`, `Lọc trạng thái = queued`, and `Lọc loại = send_message`.
-- Browser QA verified `Chọn kết quả lọc` selected only `act_msg`, did not include hidden `act_post`, and `Duyệt đã chọn`
-  called only `/phase1/action-queue/act_msg/approve`.
-- Browser QA verified no `/phase1/action-queue/run-next` calls during selection or approval.
-- Desktop 1440x900, tablet 768x1024, and mobile 390x844 passed with no page-level horizontal overflow, no clipped
-  controls, visible bulk controls, and zero console warnings/errors.
+-   Targeted TDD check failed first because `Chọn kết quả lọc` did not exist, then passed after implementation.
+-   Browser QA opened `http://localhost:3324/ui-next`, selected `Chiến dịch -> Hàng đợi/Kiểm lỗi`, mocked queue rows,
+    filtered to `Campaign ID = mkt_queue`, `Lọc trạng thái = queued`, and `Lọc loại = send_message`.
+-   Browser QA verified `Chọn kết quả lọc` selected only `act_msg`, did not include hidden `act_post`, and `Duyệt đã chọn`
+    called only `/phase1/action-queue/act_msg/approve`.
+-   Browser QA verified no `/phase1/action-queue/run-next` calls during selection or approval.
+-   Desktop 1440x900, tablet 768x1024, and mobile 390x844 passed with no page-level horizontal overflow, no clipped
+    controls, visible bulk controls, and zero console warnings/errors.
 
 ## Commands Run And Results
 
-- `npm --prefix ui-next run test -- QueueWorkbench.test.tsx -t "selects only filtered"`: failed first, then passed.
-- `npm --prefix ui-next run test -- QueueWorkbench.test.tsx`: passed, 3 tests.
-- `npm --prefix ui-next run test`: passed, 27 files and 122 tests.
-- `npm --prefix ui-next run build`: passed; includes UI Next typecheck and Vite production build.
-- `bun run lint`: passed.
-- `bun run build`: passed; regenerated `src/apis.ts` with no content diff.
+-   `npm --prefix ui-next run test -- QueueWorkbench.test.tsx -t "selects only filtered"`: failed first, then passed.
+-   `npm --prefix ui-next run test -- QueueWorkbench.test.tsx`: passed, 3 tests.
+-   `npm --prefix ui-next run test`: passed, 27 files and 122 tests.
+-   `npm --prefix ui-next run build`: passed; includes UI Next typecheck and Vite production build.
+-   `bun run lint`: passed.
+-   `bun run build`: passed; regenerated `src/apis.ts` with no content diff.
 
 ## Browser QA Evidence
 
-- Route checked: `http://localhost:3324/ui-next` -> `Chiến dịch` -> `Hàng đợi/Kiểm lỗi`.
-- Verified filter state:
-  - `Campaign ID`: `mkt_queue`.
-  - `Lọc trạng thái`: `queued`.
-  - `Lọc loại`: `send_message`.
-- Verified selection state: `Chọn kết quả lọc` selected one visible action and `Bỏ chọn` remained available.
-- Verified approval state: `Đã duyệt 1/1 action đã chọn.` after approving.
-- Screenshot evidence:
-  - `docs/frontend-qa/ui-next-queue-select-filtered-desktop-1440.png`
-  - `docs/frontend-qa/ui-next-queue-select-filtered-tablet-768.png`
-  - `docs/frontend-qa/ui-next-queue-select-filtered-mobile-390.png`
+-   Route checked: `http://localhost:3324/ui-next` -> `Chiến dịch` -> `Hàng đợi/Kiểm lỗi`.
+-   Verified filter state:
+    -   `Campaign ID`: `mkt_queue`.
+    -   `Lọc trạng thái`: `queued`.
+    -   `Lọc loại`: `send_message`.
+-   Verified selection state: `Chọn kết quả lọc` selected one visible action and `Bỏ chọn` remained available.
+-   Verified approval state: `Đã duyệt 1/1 action đã chọn.` after approving.
+-   Screenshot evidence:
+    -   `docs/frontend-qa/ui-next-queue-select-filtered-desktop-1440.png`
+    -   `docs/frontend-qa/ui-next-queue-select-filtered-tablet-768.png`
+    -   `docs/frontend-qa/ui-next-queue-select-filtered-mobile-390.png`
 
 ## Accessibility And Production Checks
 
-- New controls are native buttons with visible Vietnamese labels.
-- Disabled state is used when there are no visible rows or no selected rows.
-- The buttons live in the existing queue bulk panel, so they stay accessible before the wide table on mobile.
-- The selection flow does not call execution endpoints.
+-   New controls are native buttons with visible Vietnamese labels.
+-   Disabled state is used when there are no visible rows or no selected rows.
+-   The buttons live in the existing queue bulk panel, so they stay accessible before the wide table on mobile.
+-   The selection flow does not call execution endpoints.
 
 ## Known Limitations
 
-- This slice improves selecting and approving filtered review rows. It does not add direct campaign-level run controls
-  from the legacy UI; those should require a separate explicit safety design if added later.
-- Browser QA used mocked endpoint responses; no real Zalo send or queue mutation was executed.
+-   This slice improves selecting and approving filtered review rows. It does not add direct campaign-level run controls
+    from the legacy UI; those should require a separate explicit safety design if added later.
+-   Browser QA used mocked endpoint responses; no real Zalo send or queue mutation was executed.
 
 ## UI Next Message Queue Handoff Workflow
 
@@ -6550,79 +6755,79 @@ existing queue review workflow.
 
 ## Implementation Summary
 
-- Added shared queue filter state in `CampaignPage`.
-- Added `Mở hàng đợi kiểm lỗi` after a message campaign queue is created.
-- Opening the handoff switches to `Hàng đợi/Kiểm lỗi` with `campaignId`, `status: queued`, and `type: send_message`
-  preloaded.
-- Kept manual clicks on the `Hàng đợi/Kiểm lỗi` goal card as an unfiltered broad queue view.
-- Did not add approve/run behavior to the message form; review and execution stay in the queue workbench.
+-   Added shared queue filter state in `CampaignPage`.
+-   Added `Mở hàng đợi kiểm lỗi` after a message campaign queue is created.
+-   Opening the handoff switches to `Hàng đợi/Kiểm lỗi` with `campaignId`, `status: queued`, and `type: send_message`
+    preloaded.
+-   Kept manual clicks on the `Hàng đợi/Kiểm lỗi` goal card as an unfiltered broad queue view.
+-   Did not add approve/run behavior to the message form; review and execution stay in the queue workbench.
 
 ## Files Changed
 
-- `ui-next/src/features/campaigns/CampaignPage.tsx`
-- `ui-next/src/features/campaigns/CampaignPage.test.tsx`
-- `ui-next/src/features/campaigns/campaignTypes.ts`
-- `ui-next/src/features/campaigns/workbenches/MessageWorkbench.tsx`
-- `ui-next/src/features/campaigns/workbenches/QueueWorkbench.tsx`
-- `docs/FRONTEND_AUDIT.md`
-- `docs/FRONTEND_FINAL_REPORT.md`
-- `docs/frontend-qa/ui-next-message-queue-handoff-desktop-1440.png`
-- `docs/frontend-qa/ui-next-message-queue-handoff-tablet-768.png`
-- `docs/frontend-qa/ui-next-message-queue-handoff-mobile-390.png`
+-   `ui-next/src/features/campaigns/CampaignPage.tsx`
+-   `ui-next/src/features/campaigns/CampaignPage.test.tsx`
+-   `ui-next/src/features/campaigns/campaignTypes.ts`
+-   `ui-next/src/features/campaigns/workbenches/MessageWorkbench.tsx`
+-   `ui-next/src/features/campaigns/workbenches/QueueWorkbench.tsx`
+-   `docs/FRONTEND_AUDIT.md`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+-   `docs/frontend-qa/ui-next-message-queue-handoff-desktop-1440.png`
+-   `docs/frontend-qa/ui-next-message-queue-handoff-tablet-768.png`
+-   `docs/frontend-qa/ui-next-message-queue-handoff-mobile-390.png`
 
 ## Validation Status
 
-- Targeted TDD check failed first because `Mở hàng đợi kiểm lỗi` did not exist after queue creation, then passed after
-  implementation.
-- Browser QA opened `http://localhost:3324/ui-next`, selected `Chiến dịch -> Nhắn tin`, dry-ran a UID placeholder row,
-  created a safe message queue, clicked `Mở hàng đợi kiểm lỗi`, and verified the queue screen filters.
-- Browser QA verified `Campaign ID = mkt_queue`, `Lọc loại = send_message`, `Lọc trạng thái = queued`, `act_msg`
-  visible, and unrelated `act_post` hidden.
-- Browser QA verified no approve calls and no `/phase1/action-queue/run-next` calls during handoff.
-- Desktop 1440x900, tablet 768x1024, and mobile 390x844 passed with no page-level horizontal overflow, no clipped
-  controls, visible queue filters, and zero console warnings/errors.
+-   Targeted TDD check failed first because `Mở hàng đợi kiểm lỗi` did not exist after queue creation, then passed after
+    implementation.
+-   Browser QA opened `http://localhost:3324/ui-next`, selected `Chiến dịch -> Nhắn tin`, dry-ran a UID placeholder row,
+    created a safe message queue, clicked `Mở hàng đợi kiểm lỗi`, and verified the queue screen filters.
+-   Browser QA verified `Campaign ID = mkt_queue`, `Lọc loại = send_message`, `Lọc trạng thái = queued`, `act_msg`
+    visible, and unrelated `act_post` hidden.
+-   Browser QA verified no approve calls and no `/phase1/action-queue/run-next` calls during handoff.
+-   Desktop 1440x900, tablet 768x1024, and mobile 390x844 passed with no page-level horizontal overflow, no clipped
+    controls, visible queue filters, and zero console warnings/errors.
 
 ## Commands Run And Results
 
-- `npm --prefix ui-next run test -- CampaignPage.test.tsx -t "opens the queue workbench filtered"`: failed first, then
-  passed.
-- `npm --prefix ui-next run test -- CampaignPage.test.tsx`: passed, 3 tests.
-- `npm --prefix ui-next run test -- MessageWorkbench.test.tsx`: passed, 3 tests.
-- `npm --prefix ui-next run test -- QueueWorkbench.test.tsx`: passed, 2 tests.
-- `npm --prefix ui-next run test`: passed, 27 files and 121 tests.
-- `npm --prefix ui-next run build`: passed; includes UI Next typecheck and Vite production build.
-- `bun run lint`: passed.
-- `bun run build`: passed; regenerated `src/apis.ts` with no content diff.
+-   `npm --prefix ui-next run test -- CampaignPage.test.tsx -t "opens the queue workbench filtered"`: failed first, then
+    passed.
+-   `npm --prefix ui-next run test -- CampaignPage.test.tsx`: passed, 3 tests.
+-   `npm --prefix ui-next run test -- MessageWorkbench.test.tsx`: passed, 3 tests.
+-   `npm --prefix ui-next run test -- QueueWorkbench.test.tsx`: passed, 2 tests.
+-   `npm --prefix ui-next run test`: passed, 27 files and 121 tests.
+-   `npm --prefix ui-next run build`: passed; includes UI Next typecheck and Vite production build.
+-   `bun run lint`: passed.
+-   `bun run build`: passed; regenerated `src/apis.ts` with no content diff.
 
 ## Browser QA Evidence
 
-- Route checked: `http://localhost:3324/ui-next` -> `Chiến dịch` -> `Nhắn tin` -> `Mở hàng đợi kiểm lỗi`.
-- Verified request body:
-  - Dry-run request keeps `dry_run: true`.
-  - Queue request sends `dry_run: false` and `auto_approve: false`.
-- Verified queue filter state:
-  - `Campaign ID`: `mkt_queue`.
-  - `Lọc trạng thái`: `queued`.
-  - `Lọc loại`: `send_message`.
-- Verified table state: `act_msg` visible and `act_post` hidden.
-- Screenshot evidence:
-  - `docs/frontend-qa/ui-next-message-queue-handoff-desktop-1440.png`
-  - `docs/frontend-qa/ui-next-message-queue-handoff-tablet-768.png`
-  - `docs/frontend-qa/ui-next-message-queue-handoff-mobile-390.png`
+-   Route checked: `http://localhost:3324/ui-next` -> `Chiến dịch` -> `Nhắn tin` -> `Mở hàng đợi kiểm lỗi`.
+-   Verified request body:
+    -   Dry-run request keeps `dry_run: true`.
+    -   Queue request sends `dry_run: false` and `auto_approve: false`.
+-   Verified queue filter state:
+    -   `Campaign ID`: `mkt_queue`.
+    -   `Lọc trạng thái`: `queued`.
+    -   `Lọc loại`: `send_message`.
+-   Verified table state: `act_msg` visible and `act_post` hidden.
+-   Screenshot evidence:
+    -   `docs/frontend-qa/ui-next-message-queue-handoff-desktop-1440.png`
+    -   `docs/frontend-qa/ui-next-message-queue-handoff-tablet-768.png`
+    -   `docs/frontend-qa/ui-next-message-queue-handoff-mobile-390.png`
 
 ## Accessibility And Production Checks
 
-- The handoff is a native button with visible Vietnamese label text.
-- Queue review form controls keep visible labels and focusable native inputs/selects.
-- The mobile queue table remains inside the existing table scroll wrapper, avoiding page-level horizontal overflow.
-- The handoff does not execute destructive send behavior; approval/run controls remain isolated in queue review.
+-   The handoff is a native button with visible Vietnamese label text.
+-   Queue review form controls keep visible labels and focusable native inputs/selects.
+-   The mobile queue table remains inside the existing table scroll wrapper, avoiding page-level horizontal overflow.
+-   The handoff does not execute destructive send behavior; approval/run controls remain isolated in queue review.
 
 ## Known Limitations
 
-- This slice improves handoff into queue review only. Campaign-level approve-all and run-next-by-campaign routes still
-  exist only in the legacy UI/backend path unless a later slice intentionally adds them to UI Next with explicit safety
-  confirmation.
-- Browser QA used mocked endpoint responses; no real Zalo message send or queue mutation was executed.
+-   This slice improves handoff into queue review only. Campaign-level approve-all and run-next-by-campaign routes still
+    exist only in the legacy UI/backend path unless a later slice intentionally adds them to UI Next with explicit safety
+    confirmation.
+-   Browser QA used mocked endpoint responses; no real Zalo message send or queue mutation was executed.
 
 ## UI Next Message Queue Creation Workflow
 
@@ -6635,80 +6840,80 @@ personalized dry-run workflow.
 
 ## Implementation Summary
 
-- Added `campaignApi.createMessageCampaign()` for the existing `POST /phase1/message-campaigns` backend route.
-- Forced queue creation requests from UI Next to include `dry_run: false` and `auto_approve: false`.
-- Reused the dry-run request builder so queue creation carries the same campaign ID, UID audience, account IDs,
-  limits, `template_rows`, and `attachment_paths`.
-- Added `Tạo hàng đợi chờ duyệt` to `Chiến dịch -> Nhắn tin`.
-- Rendered the returned queue count and first action statuses in the preview panel after queue creation.
+-   Added `campaignApi.createMessageCampaign()` for the existing `POST /phase1/message-campaigns` backend route.
+-   Forced queue creation requests from UI Next to include `dry_run: false` and `auto_approve: false`.
+-   Reused the dry-run request builder so queue creation carries the same campaign ID, UID audience, account IDs,
+    limits, `template_rows`, and `attachment_paths`.
+-   Added `Tạo hàng đợi chờ duyệt` to `Chiến dịch -> Nhắn tin`.
+-   Rendered the returned queue count and first action statuses in the preview panel after queue creation.
 
 ## Files Changed
 
-- `ui-next/src/features/campaigns/campaignApi.ts`
-- `ui-next/src/features/campaigns/campaignApi.test.ts`
-- `ui-next/src/features/campaigns/campaignTypes.ts`
-- `ui-next/src/features/campaigns/workbenches/MessageWorkbench.tsx`
-- `ui-next/src/features/campaigns/workbenches/MessageWorkbench.test.tsx`
-- `docs/FRONTEND_AUDIT.md`
-- `docs/FRONTEND_FINAL_REPORT.md`
-- `docs/frontend-qa/ui-next-message-queue-create-desktop-1440.png`
-- `docs/frontend-qa/ui-next-message-queue-create-tablet-768.png`
-- `docs/frontend-qa/ui-next-message-queue-create-mobile-390.png`
+-   `ui-next/src/features/campaigns/campaignApi.ts`
+-   `ui-next/src/features/campaigns/campaignApi.test.ts`
+-   `ui-next/src/features/campaigns/campaignTypes.ts`
+-   `ui-next/src/features/campaigns/workbenches/MessageWorkbench.tsx`
+-   `ui-next/src/features/campaigns/workbenches/MessageWorkbench.test.tsx`
+-   `docs/FRONTEND_AUDIT.md`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+-   `docs/frontend-qa/ui-next-message-queue-create-desktop-1440.png`
+-   `docs/frontend-qa/ui-next-message-queue-create-tablet-768.png`
+-   `docs/frontend-qa/ui-next-message-queue-create-mobile-390.png`
 
 ## Validation Status
 
-- Targeted API TDD check failed first because `campaignApi.createMessageCampaign` did not exist, then passed after
-  implementation.
-- Targeted workbench TDD check failed first because `Tạo hàng đợi chờ duyệt` did not exist, then passed after
-  implementation.
-- Browser QA opened `http://localhost:3324/ui-next`, selected `Chiến dịch -> Nhắn tin`, mocked only message campaign
-  and action-run endpoints, dry-ran one UID placeholder row, then created the review queue.
-- Browser QA verified two message campaign requests: the first with `dry_run: true`, the second with `dry_run: false`
-  and `auto_approve: false`.
-- Browser QA verified no approve endpoint calls and no `/phase1/action-queue/run-next` calls.
-- Desktop 1440x900, tablet 768x1024, and mobile 390x844 showed the rendered preview and queue result with no
-  page-level horizontal overflow, no clipped controls, and zero console warnings/errors.
+-   Targeted API TDD check failed first because `campaignApi.createMessageCampaign` did not exist, then passed after
+    implementation.
+-   Targeted workbench TDD check failed first because `Tạo hàng đợi chờ duyệt` did not exist, then passed after
+    implementation.
+-   Browser QA opened `http://localhost:3324/ui-next`, selected `Chiến dịch -> Nhắn tin`, mocked only message campaign
+    and action-run endpoints, dry-ran one UID placeholder row, then created the review queue.
+-   Browser QA verified two message campaign requests: the first with `dry_run: true`, the second with `dry_run: false`
+    and `auto_approve: false`.
+-   Browser QA verified no approve endpoint calls and no `/phase1/action-queue/run-next` calls.
+-   Desktop 1440x900, tablet 768x1024, and mobile 390x844 showed the rendered preview and queue result with no
+    page-level horizontal overflow, no clipped controls, and zero console warnings/errors.
 
 ## Commands Run And Results
 
-- `npm --prefix ui-next run test -- campaignApi.test.ts -t "creates a message campaign queue"`: failed first, then
-  passed.
-- `npm --prefix ui-next run test -- MessageWorkbench.test.tsx -t "creates queued message campaign"`: failed first, then
-  passed.
-- `npm --prefix ui-next run test -- MessageWorkbench.test.tsx`: passed, 3 tests.
-- `npm --prefix ui-next run test -- campaignApi.test.ts`: passed, 11 tests.
-- `npm --prefix ui-next run test`: passed, 27 files and 120 tests.
-- `npm --prefix ui-next run build`: passed; includes UI Next typecheck and Vite production build.
-- `bun run lint`: passed.
-- `bun run build`: passed; regenerated `src/apis.ts` with no content diff.
+-   `npm --prefix ui-next run test -- campaignApi.test.ts -t "creates a message campaign queue"`: failed first, then
+    passed.
+-   `npm --prefix ui-next run test -- MessageWorkbench.test.tsx -t "creates queued message campaign"`: failed first, then
+    passed.
+-   `npm --prefix ui-next run test -- MessageWorkbench.test.tsx`: passed, 3 tests.
+-   `npm --prefix ui-next run test -- campaignApi.test.ts`: passed, 11 tests.
+-   `npm --prefix ui-next run test`: passed, 27 files and 120 tests.
+-   `npm --prefix ui-next run build`: passed; includes UI Next typecheck and Vite production build.
+-   `bun run lint`: passed.
+-   `bun run build`: passed; regenerated `src/apis.ts` with no content diff.
 
 ## Browser QA Evidence
 
-- Route checked: `http://localhost:3324/ui-next` -> `Chiến dịch` -> `Nhắn tin`.
-- Verified request body:
-  - Dry-run request keeps `dry_run: true` and does not include `auto_approve`.
-  - Queue request sends `dry_run: false` and `auto_approve: false`.
-  - Queue request keeps `uids: ["123"]`, `template_rows` with `Tên nhóm: STARLAKE`, and
-    `attachment_paths: ["D:/assets/post-a.png"]`.
-- Verified rendered preview text: `Tin cho STARLAKE`.
-- Verified queue confirmation: `Đã tạo 1 job nhắn tin chờ duyệt` and `act_1: queued`.
-- Screenshot evidence:
-  - `docs/frontend-qa/ui-next-message-queue-create-desktop-1440.png`
-  - `docs/frontend-qa/ui-next-message-queue-create-tablet-768.png`
-  - `docs/frontend-qa/ui-next-message-queue-create-mobile-390.png`
+-   Route checked: `http://localhost:3324/ui-next` -> `Chiến dịch` -> `Nhắn tin`.
+-   Verified request body:
+    -   Dry-run request keeps `dry_run: true` and does not include `auto_approve`.
+    -   Queue request sends `dry_run: false` and `auto_approve: false`.
+    -   Queue request keeps `uids: ["123"]`, `template_rows` with `Tên nhóm: STARLAKE`, and
+        `attachment_paths: ["D:/assets/post-a.png"]`.
+-   Verified rendered preview text: `Tin cho STARLAKE`.
+-   Verified queue confirmation: `Đã tạo 1 job nhắn tin chờ duyệt` and `act_1: queued`.
+-   Screenshot evidence:
+    -   `docs/frontend-qa/ui-next-message-queue-create-desktop-1440.png`
+    -   `docs/frontend-qa/ui-next-message-queue-create-tablet-768.png`
+    -   `docs/frontend-qa/ui-next-message-queue-create-mobile-390.png`
 
 ## Accessibility And Production Checks
 
-- The new queue command is a native button with visible text and disabled state tied to the existing busy state.
-- Existing visible labels are reused for all request inputs.
-- Queue creation is blocked when unresolved placeholders remain.
-- The queue result uses the existing preview card structure and wraps cleanly on mobile.
+-   The new queue command is a native button with visible text and disabled state tied to the existing busy state.
+-   Existing visible labels are reused for all request inputs.
+-   Queue creation is blocked when unresolved placeholders remain.
+-   The queue result uses the existing preview card structure and wraps cleanly on mobile.
 
 ## Known Limitations
 
-- This slice creates review queue items only. Approving and running message queue actions remains in the existing
-  `Hàng đợi/Kiểm lỗi` workflow until a later UI Next parity slice migrates those controls into the message workbench.
-- Browser QA used mocked endpoint responses; no real Zalo message send or queue mutation was executed.
+-   This slice creates review queue items only. Approving and running message queue actions remains in the existing
+    `Hàng đợi/Kiểm lỗi` workflow until a later UI Next parity slice migrates those controls into the message workbench.
+-   Browser QA used mocked endpoint responses; no real Zalo message send or queue mutation was executed.
 
 ## UI Next Message Placeholder Rows Workflow
 
@@ -6721,73 +6926,73 @@ attachment paths to the safe message-campaign dry-run workflow.
 
 ## Implementation Summary
 
-- Added UID placeholder rows to `Chiến dịch -> Nhắn tin`, using the shared CSV/TSV/JSON parser.
-- Let the dry-run use `zalo_uid` or `uid` values from placeholder rows when the manual UID list is empty.
-- Sent parsed rows as `template_rows` and attachment paths as `attachment_paths` to `POST /phase1/message-campaigns`.
-- Treated parsed row headers as valid frontend template variables so `{{Tên nhóm}}`, `{{Ghi chú}}`, and similar sheet
-  headers no longer show as unresolved before dry-run.
-- Displayed returned attachment count and paths in the dry-run preview panel.
+-   Added UID placeholder rows to `Chiến dịch -> Nhắn tin`, using the shared CSV/TSV/JSON parser.
+-   Let the dry-run use `zalo_uid` or `uid` values from placeholder rows when the manual UID list is empty.
+-   Sent parsed rows as `template_rows` and attachment paths as `attachment_paths` to `POST /phase1/message-campaigns`.
+-   Treated parsed row headers as valid frontend template variables so `{{Tên nhóm}}`, `{{Ghi chú}}`, and similar sheet
+    headers no longer show as unresolved before dry-run.
+-   Displayed returned attachment count and paths in the dry-run preview panel.
 
 ## Files Changed
 
-- `ui-next/src/features/campaigns/campaignTypes.ts`
-- `ui-next/src/features/campaigns/workbenches/MessageWorkbench.tsx`
-- `ui-next/src/features/campaigns/workbenches/MessageWorkbench.test.tsx`
-- `docs/FRONTEND_AUDIT.md`
-- `docs/FRONTEND_FINAL_REPORT.md`
-- `docs/frontend-qa/ui-next-message-placeholder-attachments-desktop-1440.png`
-- `docs/frontend-qa/ui-next-message-placeholder-attachments-tablet-768.png`
-- `docs/frontend-qa/ui-next-message-placeholder-attachments-mobile-390.png`
+-   `ui-next/src/features/campaigns/campaignTypes.ts`
+-   `ui-next/src/features/campaigns/workbenches/MessageWorkbench.tsx`
+-   `ui-next/src/features/campaigns/workbenches/MessageWorkbench.test.tsx`
+-   `docs/FRONTEND_AUDIT.md`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+-   `docs/frontend-qa/ui-next-message-placeholder-attachments-desktop-1440.png`
+-   `docs/frontend-qa/ui-next-message-placeholder-attachments-tablet-768.png`
+-   `docs/frontend-qa/ui-next-message-placeholder-attachments-mobile-390.png`
 
 ## Validation Status
 
-- Targeted TDD check failed first because `UID placeholder rows CSV/TSV/JSON` did not exist, then passed after
-  implementation.
-- `MessageWorkbench.test.tsx` passed with 2 tests.
-- UI Next build/typecheck passed before browser QA.
-- Browser QA opened `http://localhost:3324/ui-next`, selected `Chiến dịch -> Nhắn tin`, mocked only
-  `/phase1/message-campaigns`, pasted one UID row, left UID list empty, added two attachment paths, and verified the
-  dry-run request body and rendered preview.
-- Desktop 1440x900, tablet 768x1024, and mobile 390x844 passed with no page-level horizontal overflow, no clipped
-  controls, visible placeholder-row state, visible attachment state, and zero console warnings/errors.
+-   Targeted TDD check failed first because `UID placeholder rows CSV/TSV/JSON` did not exist, then passed after
+    implementation.
+-   `MessageWorkbench.test.tsx` passed with 2 tests.
+-   UI Next build/typecheck passed before browser QA.
+-   Browser QA opened `http://localhost:3324/ui-next`, selected `Chiến dịch -> Nhắn tin`, mocked only
+    `/phase1/message-campaigns`, pasted one UID row, left UID list empty, added two attachment paths, and verified the
+    dry-run request body and rendered preview.
+-   Desktop 1440x900, tablet 768x1024, and mobile 390x844 passed with no page-level horizontal overflow, no clipped
+    controls, visible placeholder-row state, visible attachment state, and zero console warnings/errors.
 
 ## Commands Run And Results
 
-- `npm --prefix ui-next run test -- MessageWorkbench.test.tsx -t "UID placeholder rows"`: failed first, then passed.
-- `npm --prefix ui-next run test -- MessageWorkbench.test.tsx`: passed, 2 tests.
-- `npm --prefix ui-next run test`: passed, 27 files and 118 tests.
-- `npm --prefix ui-next run build`: passed; includes UI Next typecheck.
-- `bun run lint`: passed.
-- `bun run build`: passed.
+-   `npm --prefix ui-next run test -- MessageWorkbench.test.tsx -t "UID placeholder rows"`: failed first, then passed.
+-   `npm --prefix ui-next run test -- MessageWorkbench.test.tsx`: passed, 2 tests.
+-   `npm --prefix ui-next run test`: passed, 27 files and 118 tests.
+-   `npm --prefix ui-next run build`: passed; includes UI Next typecheck.
+-   `bun run lint`: passed.
+-   `bun run build`: passed.
 
 ## Browser QA Evidence
 
-- Route checked: `http://localhost:3324/ui-next` -> `Chiến dịch` -> `Nhắn tin`.
-- Verified request body:
-  - `uids: ["123"]` derived from the `zalo_uid` placeholder row.
-  - `template_rows` containing `zalo_uid`, `Tên nhóm`, and `Ghi chú`.
-  - `attachment_paths` containing `D:/assets/post-a.png` and `D:/assets/post-b.png`.
-  - `dry_run: true`.
-- Verified rendered preview text: `Tin cho STARLAKE - Ưu tiên deal sáng - 123`.
-- Verified attachment preview text: `Attachments: 2`.
-- Verified no approve or action-run API calls.
-- Screenshot evidence:
-  - `docs/frontend-qa/ui-next-message-placeholder-attachments-desktop-1440.png`
-  - `docs/frontend-qa/ui-next-message-placeholder-attachments-tablet-768.png`
-  - `docs/frontend-qa/ui-next-message-placeholder-attachments-mobile-390.png`
+-   Route checked: `http://localhost:3324/ui-next` -> `Chiến dịch` -> `Nhắn tin`.
+-   Verified request body:
+    -   `uids: ["123"]` derived from the `zalo_uid` placeholder row.
+    -   `template_rows` containing `zalo_uid`, `Tên nhóm`, and `Ghi chú`.
+    -   `attachment_paths` containing `D:/assets/post-a.png` and `D:/assets/post-b.png`.
+    -   `dry_run: true`.
+-   Verified rendered preview text: `Tin cho STARLAKE - Ưu tiên deal sáng - 123`.
+-   Verified attachment preview text: `Attachments: 2`.
+-   Verified no approve or action-run API calls.
+-   Screenshot evidence:
+    -   `docs/frontend-qa/ui-next-message-placeholder-attachments-desktop-1440.png`
+    -   `docs/frontend-qa/ui-next-message-placeholder-attachments-tablet-768.png`
+    -   `docs/frontend-qa/ui-next-message-placeholder-attachments-mobile-390.png`
 
 ## Accessibility And Production Checks
 
-- New UID rows and attachment controls use visible native labels.
-- Parse errors are visible before the dry-run request is sent.
-- The dry-run button remains the only command in this slice; no queue approval or send execution was added.
-- The new placeholder block reuses existing workbench panel styling and wraps cleanly on mobile.
+-   New UID rows and attachment controls use visible native labels.
+-   Parse errors are visible before the dry-run request is sent.
+-   The dry-run button remains the only command in this slice; no queue approval or send execution was added.
+-   The new placeholder block reuses existing workbench panel styling and wraps cleanly on mobile.
 
 ## Known Limitations
 
-- This slice extends dry-run only. Creating, approving, and running message-campaign queues in `/ui-next` remains a
-  separate parity step.
-- Browser QA used mocked endpoint responses; no real Zalo message send or queue mutation was executed.
+-   This slice extends dry-run only. Creating, approving, and running message-campaign queues in `/ui-next` remains a
+    separate parity step.
+-   Browser QA used mocked endpoint responses; no real Zalo message send or queue mutation was executed.
 
 ## UI Next Post Sheet URL Import Workflow
 
@@ -6800,77 +7005,77 @@ Google Sheet/CSV URL for reviewable group post queues.
 
 ## Implementation Summary
 
-- Added typed `templateSheetRows` API wiring for the existing `POST /phase1/template-sheet/rows` backend route.
-- Added `Placeholder Sheet URL`, row limit, loading state, and import feedback inside the existing post placeholder
-  data block.
-- Converted imported headers and rows into TSV, then reused the same textarea/parser path as manual CSV/TSV/JSON paste.
-- Kept preview, unresolved-placeholder blocking, and queued `payload.template_variables` on the existing shared
-  placeholder-row path.
-- Preserved queue-only safety: browser QA confirmed no approve or run-next API calls.
+-   Added typed `templateSheetRows` API wiring for the existing `POST /phase1/template-sheet/rows` backend route.
+-   Added `Placeholder Sheet URL`, row limit, loading state, and import feedback inside the existing post placeholder
+    data block.
+-   Converted imported headers and rows into TSV, then reused the same textarea/parser path as manual CSV/TSV/JSON paste.
+-   Kept preview, unresolved-placeholder blocking, and queued `payload.template_variables` on the existing shared
+    placeholder-row path.
+-   Preserved queue-only safety: browser QA confirmed no approve or run-next API calls.
 
 ## Files Changed
 
-- `ui-next/src/features/campaigns/campaignApi.ts`
-- `ui-next/src/features/campaigns/campaignTypes.ts`
-- `ui-next/src/features/campaigns/workbenches/PostWorkbench.tsx`
-- `ui-next/src/features/campaigns/workbenches/PostWorkbench.test.tsx`
-- `docs/FRONTEND_AUDIT.md`
-- `docs/FRONTEND_FINAL_REPORT.md`
-- `docs/frontend-qa/ui-next-post-sheet-url-desktop-1440.png`
-- `docs/frontend-qa/ui-next-post-sheet-url-tablet-768.png`
-- `docs/frontend-qa/ui-next-post-sheet-url-mobile-390.png`
+-   `ui-next/src/features/campaigns/campaignApi.ts`
+-   `ui-next/src/features/campaigns/campaignTypes.ts`
+-   `ui-next/src/features/campaigns/workbenches/PostWorkbench.tsx`
+-   `ui-next/src/features/campaigns/workbenches/PostWorkbench.test.tsx`
+-   `docs/FRONTEND_AUDIT.md`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+-   `docs/frontend-qa/ui-next-post-sheet-url-desktop-1440.png`
+-   `docs/frontend-qa/ui-next-post-sheet-url-tablet-768.png`
+-   `docs/frontend-qa/ui-next-post-sheet-url-mobile-390.png`
 
 ## Validation Status
 
-- Targeted TDD check failed first because `Placeholder Sheet URL` did not exist, then passed after implementation.
-- `PostWorkbench.test.tsx` passed with 12 tests.
-- UI Next build/typecheck passed before browser QA.
-- Browser QA opened `http://localhost:3324/ui-next`, mocked only the touched endpoints, loaded placeholder rows from
-  URL, verified TSV import into the textarea, rendered the resolved preview, and created one queued `post_group`
-  request with imported row variables.
-- Desktop 1440x900, tablet 768x1024, and mobile 390x844 passed with no page-level horizontal overflow, no clipped
-  controls, visible import feedback, visible preview, and zero console warnings/errors.
+-   Targeted TDD check failed first because `Placeholder Sheet URL` did not exist, then passed after implementation.
+-   `PostWorkbench.test.tsx` passed with 12 tests.
+-   UI Next build/typecheck passed before browser QA.
+-   Browser QA opened `http://localhost:3324/ui-next`, mocked only the touched endpoints, loaded placeholder rows from
+    URL, verified TSV import into the textarea, rendered the resolved preview, and created one queued `post_group`
+    request with imported row variables.
+-   Desktop 1440x900, tablet 768x1024, and mobile 390x844 passed with no page-level horizontal overflow, no clipped
+    controls, visible import feedback, visible preview, and zero console warnings/errors.
 
 ## Commands Run And Results
 
-- `npm --prefix ui-next run test -- PostWorkbench.test.tsx -t "loads placeholder rows from a sheet URL"`: failed first,
-  then passed.
-- `npm --prefix ui-next run test -- PostWorkbench.test.tsx`: passed, 12 tests.
-- `npm --prefix ui-next run test`: passed, 27 files and 117 tests.
-- `npm --prefix ui-next run build`: passed; includes UI Next typecheck.
-- `bun run lint`: passed.
-- `bun run build`: passed.
+-   `npm --prefix ui-next run test -- PostWorkbench.test.tsx -t "loads placeholder rows from a sheet URL"`: failed first,
+    then passed.
+-   `npm --prefix ui-next run test -- PostWorkbench.test.tsx`: passed, 12 tests.
+-   `npm --prefix ui-next run test`: passed, 27 files and 117 tests.
+-   `npm --prefix ui-next run build`: passed; includes UI Next typecheck.
+-   `bun run lint`: passed.
+-   `bun run build`: passed.
 
 ## Browser QA Evidence
 
-- Route checked: `http://localhost:3324/ui-next` -> `Chiến dịch` -> `Đăng bài`.
-- Mocked endpoint request:
-  - `POST /phase1/template-sheet/rows` with `spreadsheet_url:
-    "https://docs.google.com/spreadsheets/d/demo/edit#gid=0"` and `limit: 1000`.
-- Verified imported textarea value:
-  `Nhóm Zalo final\tCTA/chuyển đổi\nNhom An Lanh\tĐặt lịch trước 20h`.
-- Verified rendered preview text: `CTA Đặt lịch trước 20h cho Nhom An Lanh`.
-- Verified queue request payload contained `type: "post_group"`, `target_id: "src_match"`, raw template
-  `payload.message`, and `payload.template_variables["CTA/chuyển đổi"] = "Đặt lịch trước 20h"`.
-- Verified no calls to `/phase1/action-queue/run-next` or action approve routes.
-- Screenshot evidence:
-  - `docs/frontend-qa/ui-next-post-sheet-url-desktop-1440.png`
-  - `docs/frontend-qa/ui-next-post-sheet-url-tablet-768.png`
-  - `docs/frontend-qa/ui-next-post-sheet-url-mobile-390.png`
+-   Route checked: `http://localhost:3324/ui-next` -> `Chiến dịch` -> `Đăng bài`.
+-   Mocked endpoint request:
+    -   `POST /phase1/template-sheet/rows` with `spreadsheet_url:
+"https://docs.google.com/spreadsheets/d/demo/edit#gid=0"` and `limit: 1000`.
+-   Verified imported textarea value:
+    `Nhóm Zalo final\tCTA/chuyển đổi\nNhom An Lanh\tĐặt lịch trước 20h`.
+-   Verified rendered preview text: `CTA Đặt lịch trước 20h cho Nhom An Lanh`.
+-   Verified queue request payload contained `type: "post_group"`, `target_id: "src_match"`, raw template
+    `payload.message`, and `payload.template_variables["CTA/chuyển đổi"] = "Đặt lịch trước 20h"`.
+-   Verified no calls to `/phase1/action-queue/run-next` or action approve routes.
+-   Screenshot evidence:
+    -   `docs/frontend-qa/ui-next-post-sheet-url-desktop-1440.png`
+    -   `docs/frontend-qa/ui-next-post-sheet-url-tablet-768.png`
+    -   `docs/frontend-qa/ui-next-post-sheet-url-mobile-390.png`
 
 ## Accessibility And Production Checks
 
-- URL and row-limit inputs use visible native labels.
-- The import command is a semantic button with the existing refresh icon.
-- Loading, empty URL, import error, and success messages are visible text in the placeholder block.
-- The URL import path writes into the editable textarea, so operators can inspect or correct imported rows before
-  queue creation.
+-   URL and row-limit inputs use visible native labels.
+-   The import command is a semantic button with the existing refresh icon.
+-   Loading, empty URL, import error, and success messages are visible text in the placeholder block.
+-   The URL import path writes into the editable textarea, so operators can inspect or correct imported rows before
+    queue creation.
 
 ## Known Limitations
 
-- Browser QA used mocked endpoint responses; no external Google Sheet was fetched during QA.
-- Private sheets still require copy/paste or a public CSV export, matching the backend endpoint's current permission
-  model.
+-   Browser QA used mocked endpoint responses; no external Google Sheet was fetched during QA.
+-   Private sheets still require copy/paste or a public CSV export, matching the backend endpoint's current permission
+    model.
 
 ## UI Next Post Placeholder Rows Workflow
 
@@ -6883,77 +7088,77 @@ CSV/TSV/JSON values by date/time, preview resolved copy, and queue posts for rev
 
 ## Implementation Summary
 
-- Added a lightweight CSV/TSV/JSON parser for pasted placeholder rows in `workbenchUtils`.
-- Added group-row matching by source group ID first, then by the selected match column such as `Nhóm Zalo final`.
-- Merged pasted row values with source-group and workbook variables before post preview and queue creation.
-- Added a compact `Dữ liệu placeholder` block to `Chiến dịch -> Đăng bài` with match-column input, row count, and parse
-  error feedback.
-- Preserved queue-only safety: unresolved placeholders block queue creation, and no approve/run API is called.
+-   Added a lightweight CSV/TSV/JSON parser for pasted placeholder rows in `workbenchUtils`.
+-   Added group-row matching by source group ID first, then by the selected match column such as `Nhóm Zalo final`.
+-   Merged pasted row values with source-group and workbook variables before post preview and queue creation.
+-   Added a compact `Dữ liệu placeholder` block to `Chiến dịch -> Đăng bài` with match-column input, row count, and parse
+    error feedback.
+-   Preserved queue-only safety: unresolved placeholders block queue creation, and no approve/run API is called.
 
 ## Files Changed
 
-- `ui-next/src/features/campaigns/workbenches/PostWorkbench.tsx`
-- `ui-next/src/features/campaigns/workbenches/PostWorkbench.test.tsx`
-- `ui-next/src/features/campaigns/workbenches/workbenchUtils.ts`
-- `ui-next/src/features/campaigns/workbenches/workbenchUtils.test.ts`
-- `ui-next/src/styles.css`
-- `docs/FRONTEND_AUDIT.md`
-- `docs/FRONTEND_FINAL_REPORT.md`
-- `docs/frontend-qa/ui-next-post-placeholder-rows-desktop-1440.png`
-- `docs/frontend-qa/ui-next-post-placeholder-rows-tablet-768.png`
-- `docs/frontend-qa/ui-next-post-placeholder-rows-mobile-390.png`
+-   `ui-next/src/features/campaigns/workbenches/PostWorkbench.tsx`
+-   `ui-next/src/features/campaigns/workbenches/PostWorkbench.test.tsx`
+-   `ui-next/src/features/campaigns/workbenches/workbenchUtils.ts`
+-   `ui-next/src/features/campaigns/workbenches/workbenchUtils.test.ts`
+-   `ui-next/src/styles.css`
+-   `docs/FRONTEND_AUDIT.md`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+-   `docs/frontend-qa/ui-next-post-placeholder-rows-desktop-1440.png`
+-   `docs/frontend-qa/ui-next-post-placeholder-rows-tablet-768.png`
+-   `docs/frontend-qa/ui-next-post-placeholder-rows-mobile-390.png`
 
 ## Validation Status
 
-- Targeted TDD checks failed first for missing parser exports and missing placeholder-row UI, then passed after
-  implementation.
-- Full UI test suite passed with 27 files and 116 tests.
-- Browser QA mocked accounts, source groups, workbook plan loading, and action queue creation. The flow pasted a TSV
-  row with `CTA/chuyển đổi`, rendered the personalized preview, and queued one `post_group` action with row variables
-  inside `payload.template_variables`.
-- Desktop 1440x900, tablet 768x1024, and mobile 390x844 passed with no console errors/warnings, no page-level
-  horizontal overflow, visible preview, visible placeholder OK state, and visible queue confirmation.
+-   Targeted TDD checks failed first for missing parser exports and missing placeholder-row UI, then passed after
+    implementation.
+-   Full UI test suite passed with 27 files and 116 tests.
+-   Browser QA mocked accounts, source groups, workbook plan loading, and action queue creation. The flow pasted a TSV
+    row with `CTA/chuyển đổi`, rendered the personalized preview, and queued one `post_group` action with row variables
+    inside `payload.template_variables`.
+-   Desktop 1440x900, tablet 768x1024, and mobile 390x844 passed with no console errors/warnings, no page-level
+    horizontal overflow, visible preview, visible placeholder OK state, and visible queue confirmation.
 
 ## Commands Run And Results
 
-- `npm --prefix ui-next run test -- workbenchUtils.test.ts -t "parses pasted placeholder rows"`: failed first, then
-  passed.
-- `npm --prefix ui-next run test -- PostWorkbench.test.tsx -t "uses pasted placeholder rows"`: failed first, then
-  passed.
-- `npm --prefix ui-next run test -- PostWorkbench.test.tsx`: passed, 11 tests.
-- `npm --prefix ui-next run test -- workbenchUtils.test.ts`: passed, 6 tests.
-- `npm --prefix ui-next run test`: passed, 27 files and 116 tests.
-- `npm --prefix ui-next run build`: passed; includes UI Next typecheck.
-- `bun run lint`: passed.
-- `bun run build`: passed.
+-   `npm --prefix ui-next run test -- workbenchUtils.test.ts -t "parses pasted placeholder rows"`: failed first, then
+    passed.
+-   `npm --prefix ui-next run test -- PostWorkbench.test.tsx -t "uses pasted placeholder rows"`: failed first, then
+    passed.
+-   `npm --prefix ui-next run test -- PostWorkbench.test.tsx`: passed, 11 tests.
+-   `npm --prefix ui-next run test -- workbenchUtils.test.ts`: passed, 6 tests.
+-   `npm --prefix ui-next run test`: passed, 27 files and 116 tests.
+-   `npm --prefix ui-next run build`: passed; includes UI Next typecheck.
+-   `bun run lint`: passed.
+-   `bun run build`: passed.
 
 ## Browser QA Evidence
 
-- Route checked: `http://localhost:3324/ui-next` -> `Chiến dịch` -> `Đăng bài`.
-- Pasted placeholder data:
-  `Nhóm Zalo final\tCTA/chuyển đổi\nNhom An Lanh\tĐặt deal hôm nay`.
-- Verified preview text: `CTA Đặt deal hôm nay cho Nhom An Lanh`.
-- Verified queue request payload:
-  - `POST /phase1/action-queue` with `type: "post_group"`, `target_type: "group"`, `target_id: "src_match"`,
-    `campaign_id: "post_june"`, raw template `payload.message`, and `payload.template_variables` containing
-    `source_group_id`, `source_group_name`, `Nhóm Zalo final`, and `CTA/chuyển đổi`.
-- Verified no calls to `/phase1/action-queue/run-next` or action approve routes.
-- Screenshot evidence:
-  - `docs/frontend-qa/ui-next-post-placeholder-rows-desktop-1440.png`
-  - `docs/frontend-qa/ui-next-post-placeholder-rows-tablet-768.png`
-  - `docs/frontend-qa/ui-next-post-placeholder-rows-mobile-390.png`
+-   Route checked: `http://localhost:3324/ui-next` -> `Chiến dịch` -> `Đăng bài`.
+-   Pasted placeholder data:
+    `Nhóm Zalo final\tCTA/chuyển đổi\nNhom An Lanh\tĐặt deal hôm nay`.
+-   Verified preview text: `CTA Đặt deal hôm nay cho Nhom An Lanh`.
+-   Verified queue request payload:
+    -   `POST /phase1/action-queue` with `type: "post_group"`, `target_type: "group"`, `target_id: "src_match"`,
+        `campaign_id: "post_june"`, raw template `payload.message`, and `payload.template_variables` containing
+        `source_group_id`, `source_group_name`, `Nhóm Zalo final`, and `CTA/chuyển đổi`.
+-   Verified no calls to `/phase1/action-queue/run-next` or action approve routes.
+-   Screenshot evidence:
+    -   `docs/frontend-qa/ui-next-post-placeholder-rows-desktop-1440.png`
+    -   `docs/frontend-qa/ui-next-post-placeholder-rows-tablet-768.png`
+    -   `docs/frontend-qa/ui-next-post-placeholder-rows-mobile-390.png`
 
 ## Accessibility And Production Checks
 
-- Native labels remain intact for match-column and placeholder-data controls.
-- Parse errors and unresolved placeholders are shown before the action queue API is called.
-- The placeholder block uses the existing workbench panel styling and wraps safely on mobile.
-- The rendered preview remains visible text in the validation panel.
+-   Native labels remain intact for match-column and placeholder-data controls.
+-   Parse errors and unresolved placeholders are shown before the action queue API is called.
+-   The placeholder block uses the existing workbench panel styling and wraps safely on mobile.
+-   The rendered preview remains visible text in the validation panel.
 
 ## Known Limitations
 
-- Browser QA used mocked endpoints; no live Zalo post action was created or run.
-- This slice supports pasted CSV/TSV/JSON placeholder rows. Direct "nạp sheet từ URL" remains for a later slice.
+-   Browser QA used mocked endpoints; no live Zalo post action was created or run.
+-   This slice supports pasted CSV/TSV/JSON placeholder rows. Direct "nạp sheet từ URL" remains for a later slice.
 
 ## UI Next Workbook Template Variables Workflow
 
@@ -6966,84 +7171,84 @@ and queued `post_group` actions.
 
 ## Implementation Summary
 
-- Added legacy-compatible template variable normalization in `workbenchUtils`.
-- Applying a workbook schedule row now stores per-group template variables from workbook group metadata, overview,
-  detailed plan, schedule row fields, and matched app-group IDs.
-- Queue creation merges source-group base variables with workbook variables and sends them as
-  `payload.template_variables` when the post message contains `{{placeholder}}` tokens.
-- Queue creation is blocked when selected groups still have unresolved placeholders, with the missing tokens shown in
-  the queue status and validation panel.
-- Added a rendered `Preview đăng nhóm` block in `Preview & validation` so MKT can check the actual resolved copy before
-  creating queue jobs.
+-   Added legacy-compatible template variable normalization in `workbenchUtils`.
+-   Applying a workbook schedule row now stores per-group template variables from workbook group metadata, overview,
+    detailed plan, schedule row fields, and matched app-group IDs.
+-   Queue creation merges source-group base variables with workbook variables and sends them as
+    `payload.template_variables` when the post message contains `{{placeholder}}` tokens.
+-   Queue creation is blocked when selected groups still have unresolved placeholders, with the missing tokens shown in
+    the queue status and validation panel.
+-   Added a rendered `Preview đăng nhóm` block in `Preview & validation` so MKT can check the actual resolved copy before
+    creating queue jobs.
 
 ## Files Changed
 
-- `ui-next/src/features/campaigns/workbenches/PostWorkbench.tsx`
-- `ui-next/src/features/campaigns/workbenches/PostWorkbench.test.tsx`
-- `ui-next/src/features/campaigns/workbenches/workbenchUtils.ts`
-- `ui-next/src/features/campaigns/workbenches/workbenchUtils.test.ts`
-- `ui-next/src/styles.css`
-- `docs/FRONTEND_AUDIT.md`
-- `docs/FRONTEND_FINAL_REPORT.md`
-- `docs/frontend-qa/ui-next-post-workbook-template-preview-desktop-1440.png`
-- `docs/frontend-qa/ui-next-post-workbook-template-preview-tablet-768.png`
-- `docs/frontend-qa/ui-next-post-workbook-template-preview-mobile-390.png`
+-   `ui-next/src/features/campaigns/workbenches/PostWorkbench.tsx`
+-   `ui-next/src/features/campaigns/workbenches/PostWorkbench.test.tsx`
+-   `ui-next/src/features/campaigns/workbenches/workbenchUtils.ts`
+-   `ui-next/src/features/campaigns/workbenches/workbenchUtils.test.ts`
+-   `ui-next/src/styles.css`
+-   `docs/FRONTEND_AUDIT.md`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+-   `docs/frontend-qa/ui-next-post-workbook-template-preview-desktop-1440.png`
+-   `docs/frontend-qa/ui-next-post-workbook-template-preview-tablet-768.png`
+-   `docs/frontend-qa/ui-next-post-workbook-template-preview-mobile-390.png`
 
 ## Validation Status
 
-- Targeted TDD checks failed first for missing `template_variables`, unresolved-placeholder queue blocking, normalized
-  variable lookup, and rendered post preview; each passed after implementation.
-- Full UI test suite passed with 27 files and 114 tests.
-- Browser QA mocked accounts, source groups, workbook plan loading, and action queue creation. The flow applied a
-  workbook template with `{{workbook_group_name}}`, `{{poster_prompt}}`, and normalized `{{CTA/chuyen doi}}`, verified
-  the rendered preview, and created one queued `post_group` action with `payload.template_variables`.
-- Desktop 1440x900, tablet 768x1024, and mobile 390x844 passed with no console errors/warnings, no page-level
-  horizontal overflow, visible preview, visible placeholder OK state, and visible queue confirmation.
+-   Targeted TDD checks failed first for missing `template_variables`, unresolved-placeholder queue blocking, normalized
+    variable lookup, and rendered post preview; each passed after implementation.
+-   Full UI test suite passed with 27 files and 114 tests.
+-   Browser QA mocked accounts, source groups, workbook plan loading, and action queue creation. The flow applied a
+    workbook template with `{{workbook_group_name}}`, `{{poster_prompt}}`, and normalized `{{CTA/chuyen doi}}`, verified
+    the rendered preview, and created one queued `post_group` action with `payload.template_variables`.
+-   Desktop 1440x900, tablet 768x1024, and mobile 390x844 passed with no console errors/warnings, no page-level
+    horizontal overflow, visible preview, visible placeholder OK state, and visible queue confirmation.
 
 ## Commands Run And Results
 
-- `npm --prefix ui-next run test -- workbenchUtils.test.ts -t "ignores resolved placeholders"`: failed first, then
-  passed.
-- `npm --prefix ui-next run test -- PostWorkbench.test.tsx -t "queues workbook posts with template variables"`: failed
-  first, then passed.
-- `npm --prefix ui-next run test -- PostWorkbench.test.tsx -t "blocks queued workbook posts"`: failed first, then
-  passed.
-- `npm --prefix ui-next run test -- PostWorkbench.test.tsx -t "shows rendered workbook post preview"`: failed first,
-  then passed.
-- `npm --prefix ui-next run test -- PostWorkbench.test.tsx`: passed, 10 tests.
-- `npm --prefix ui-next run test -- workbenchUtils.test.ts`: passed, 5 tests.
-- `npm --prefix ui-next run test`: passed, 27 files and 114 tests.
-- `npm --prefix ui-next run build`: passed; includes UI Next typecheck.
-- `bun run lint`: passed.
-- `bun run build`: passed.
+-   `npm --prefix ui-next run test -- workbenchUtils.test.ts -t "ignores resolved placeholders"`: failed first, then
+    passed.
+-   `npm --prefix ui-next run test -- PostWorkbench.test.tsx -t "queues workbook posts with template variables"`: failed
+    first, then passed.
+-   `npm --prefix ui-next run test -- PostWorkbench.test.tsx -t "blocks queued workbook posts"`: failed first, then
+    passed.
+-   `npm --prefix ui-next run test -- PostWorkbench.test.tsx -t "shows rendered workbook post preview"`: failed first,
+    then passed.
+-   `npm --prefix ui-next run test -- PostWorkbench.test.tsx`: passed, 10 tests.
+-   `npm --prefix ui-next run test -- workbenchUtils.test.ts`: passed, 5 tests.
+-   `npm --prefix ui-next run test`: passed, 27 files and 114 tests.
+-   `npm --prefix ui-next run build`: passed; includes UI Next typecheck.
+-   `bun run lint`: passed.
+-   `bun run build`: passed.
 
 ## Browser QA Evidence
 
-- Route checked: `http://localhost:3324/ui-next` -> `Chiến dịch` -> `Đăng bài`.
-- Verified preview text: `Xin Nhom An Lanh - Prompt anh workbook - Dat deal hom nay`.
-- Verified queue request payload:
-  - `POST /phase1/action-queue` with `type: "post_group"`, `target_type: "group"`, `target_id: "src_match"`,
-    `campaign_id: "wb_1"`, raw template `payload.message`, and `payload.template_variables` containing
-    `workbook_group_name`, `poster_prompt`, normalized `CTA/chuyển đổi`, and `source_group_id`.
-- Verified no calls to `/phase1/action-queue/run-next` or action approve routes.
-- Screenshot evidence:
-  - `docs/frontend-qa/ui-next-post-workbook-template-preview-desktop-1440.png`
-  - `docs/frontend-qa/ui-next-post-workbook-template-preview-tablet-768.png`
-  - `docs/frontend-qa/ui-next-post-workbook-template-preview-mobile-390.png`
+-   Route checked: `http://localhost:3324/ui-next` -> `Chiến dịch` -> `Đăng bài`.
+-   Verified preview text: `Xin Nhom An Lanh - Prompt anh workbook - Dat deal hom nay`.
+-   Verified queue request payload:
+    -   `POST /phase1/action-queue` with `type: "post_group"`, `target_type: "group"`, `target_id: "src_match"`,
+        `campaign_id: "wb_1"`, raw template `payload.message`, and `payload.template_variables` containing
+        `workbook_group_name`, `poster_prompt`, normalized `CTA/chuyển đổi`, and `source_group_id`.
+-   Verified no calls to `/phase1/action-queue/run-next` or action approve routes.
+-   Screenshot evidence:
+    -   `docs/frontend-qa/ui-next-post-workbook-template-preview-desktop-1440.png`
+    -   `docs/frontend-qa/ui-next-post-workbook-template-preview-tablet-768.png`
+    -   `docs/frontend-qa/ui-next-post-workbook-template-preview-mobile-390.png`
 
 ## Accessibility And Production Checks
 
-- The preview remains in the existing validation panel and uses visible text, not hidden hover-only state.
-- Native form labels remain intact for workbook, account, campaign, group, message, and attachment controls.
-- Missing placeholders are shown before the action queue API is called.
-- The preview block wraps long rendered copy and does not widen the page on mobile.
+-   The preview remains in the existing validation panel and uses visible text, not hidden hover-only state.
+-   Native form labels remain intact for workbook, account, campaign, group, message, and attachment controls.
+-   Missing placeholders are shown before the action queue API is called.
+-   The preview block wraps long rendered copy and does not widen the page on mobile.
 
 ## Known Limitations
 
-- Browser QA used mocked endpoints; no live Zalo post action was created or run.
-- This slice renders preview for selected groups and the first few filtered groups only, matching legacy lightweight
-  preview behavior.
-- Queue approval/running remains in `Chiến dịch -> Hàng đợi/Kiểm lỗi`.
+-   Browser QA used mocked endpoints; no live Zalo post action was created or run.
+-   This slice renders preview for selected groups and the first few filtered groups only, matching legacy lightweight
+    preview behavior.
+-   Queue approval/running remains in `Chiến dịch -> Hàng đợi/Kiểm lỗi`.
 
 Date: 2026-06-23
 
@@ -7058,73 +7263,73 @@ to the post composer, and create a reviewable queue item without copying from th
 
 ## Implementation Summary
 
-- Added typed UI-next workbook plan models for groups, schedule tabs, schedule rows, and matched app groups.
-- Changed the workbook plan API wrapper to return the typed plan instead of an unstructured record.
-- Added a workbook plan block to `Chiến dịch -> Đăng bài` with loaded stats, warnings, group selector, schedule-row
-  selector, and an explicit `Áp dòng lịch vào composer` action.
-- Applying a row now copies the row message into `Nội dung đăng nhóm`, defaults `Campaign đăng bài` to the workbook
-  group ID, filters to the workbook group name, and selects mapped app groups when present.
-- Preserved queue-only safety: the posting flow still creates queued `post_group` actions only and does not approve or
-  run them.
+-   Added typed UI-next workbook plan models for groups, schedule tabs, schedule rows, and matched app groups.
+-   Changed the workbook plan API wrapper to return the typed plan instead of an unstructured record.
+-   Added a workbook plan block to `Chiến dịch -> Đăng bài` with loaded stats, warnings, group selector, schedule-row
+    selector, and an explicit `Áp dòng lịch vào composer` action.
+-   Applying a row now copies the row message into `Nội dung đăng nhóm`, defaults `Campaign đăng bài` to the workbook
+    group ID, filters to the workbook group name, and selects mapped app groups when present.
+-   Preserved queue-only safety: the posting flow still creates queued `post_group` actions only and does not approve or
+    run them.
 
 ## Files Changed
 
-- `ui-next/src/features/campaigns/campaignApi.ts`
-- `ui-next/src/features/campaigns/campaignTypes.ts`
-- `ui-next/src/features/campaigns/workbenches/PostWorkbench.tsx`
-- `ui-next/src/features/campaigns/workbenches/PostWorkbench.test.tsx`
-- `ui-next/src/styles.css`
-- `docs/FRONTEND_AUDIT.md`
-- `docs/FRONTEND_FINAL_REPORT.md`
-- `docs/frontend-qa/ui-next-post-workbook-plan-desktop-1440.png`
-- `docs/frontend-qa/ui-next-post-workbook-plan-tablet-768.png`
-- `docs/frontend-qa/ui-next-post-workbook-plan-mobile-390.png`
+-   `ui-next/src/features/campaigns/campaignApi.ts`
+-   `ui-next/src/features/campaigns/campaignTypes.ts`
+-   `ui-next/src/features/campaigns/workbenches/PostWorkbench.tsx`
+-   `ui-next/src/features/campaigns/workbenches/PostWorkbench.test.tsx`
+-   `ui-next/src/styles.css`
+-   `docs/FRONTEND_AUDIT.md`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+-   `docs/frontend-qa/ui-next-post-workbook-plan-desktop-1440.png`
+-   `docs/frontend-qa/ui-next-post-workbook-plan-tablet-768.png`
+-   `docs/frontend-qa/ui-next-post-workbook-plan-mobile-390.png`
 
 ## Validation Status
 
-- Targeted TDD check failed first because `Áp dòng lịch vào composer` did not exist, then passed after the workbook
-  plan UI was implemented.
-- Full UI test suite passed with 27 files and 110 tests.
-- Browser QA mocked accounts, source groups, workbook plan loading, and action queue creation. The flow loaded one
-  workbook group, applied one schedule row, auto-selected `src_match`, and created a queued `post_group` action.
-- Desktop 1440x900, tablet 768x1024, and mobile 390x844 passed with no console errors/warnings, no page-level
-  horizontal overflow, visible workbook controls, visible selected mapped group, and visible queue confirmation.
+-   Targeted TDD check failed first because `Áp dòng lịch vào composer` did not exist, then passed after the workbook
+    plan UI was implemented.
+-   Full UI test suite passed with 27 files and 110 tests.
+-   Browser QA mocked accounts, source groups, workbook plan loading, and action queue creation. The flow loaded one
+    workbook group, applied one schedule row, auto-selected `src_match`, and created a queued `post_group` action.
+-   Desktop 1440x900, tablet 768x1024, and mobile 390x844 passed with no console errors/warnings, no page-level
+    horizontal overflow, visible workbook controls, visible selected mapped group, and visible queue confirmation.
 
 ## Commands Run And Results
 
-- `npm --prefix ui-next run test -- PostWorkbench.test.tsx -t "loads a workbook plan"`: failed first, then passed.
-- `npm --prefix ui-next run test -- PostWorkbench.test.tsx`: passed, 7 tests.
-- `npm --prefix ui-next run test`: passed, 27 files and 110 tests.
-- `npm --prefix ui-next run build`: passed; includes UI Next typecheck.
-- `bun run lint`: passed.
-- `bun run build`: passed.
+-   `npm --prefix ui-next run test -- PostWorkbench.test.tsx -t "loads a workbook plan"`: failed first, then passed.
+-   `npm --prefix ui-next run test -- PostWorkbench.test.tsx`: passed, 7 tests.
+-   `npm --prefix ui-next run test`: passed, 27 files and 110 tests.
+-   `npm --prefix ui-next run build`: passed; includes UI Next typecheck.
+-   `bun run lint`: passed.
+-   `bun run build`: passed.
 
 ## Browser QA Evidence
 
-- Route checked: `http://localhost:3324/ui-next` -> `Chiến dịch` -> `Đăng bài`.
-- Verified queue request payload:
-  - `POST /phase1/action-queue` with `type: "post_group"`, `target_type: "group"`, `target_id: "src_match"`,
-    `campaign_id: "wb_1"`, and `payload.message: "Noi dung tu workbook."`.
-- Verified no calls to `/phase1/action-queue/run-next` or action approve routes.
-- Screenshot evidence:
-  - `docs/frontend-qa/ui-next-post-workbook-plan-desktop-1440.png`
-  - `docs/frontend-qa/ui-next-post-workbook-plan-tablet-768.png`
-  - `docs/frontend-qa/ui-next-post-workbook-plan-mobile-390.png`
+-   Route checked: `http://localhost:3324/ui-next` -> `Chiến dịch` -> `Đăng bài`.
+-   Verified queue request payload:
+    -   `POST /phase1/action-queue` with `type: "post_group"`, `target_type: "group"`, `target_id: "src_match"`,
+        `campaign_id: "wb_1"`, and `payload.message: "Noi dung tu workbook."`.
+-   Verified no calls to `/phase1/action-queue/run-next` or action approve routes.
+-   Screenshot evidence:
+    -   `docs/frontend-qa/ui-next-post-workbook-plan-desktop-1440.png`
+    -   `docs/frontend-qa/ui-next-post-workbook-plan-tablet-768.png`
+    -   `docs/frontend-qa/ui-next-post-workbook-plan-mobile-390.png`
 
 ## Accessibility And Production Checks
 
-- Workbook group and schedule controls use visible labels and native `select` elements.
-- The apply action is a semantic button and does not automatically queue, approve, or post anything.
-- Loading, empty, and warning states are visible through button disabled state, missing-row guard messages, and
-  workbook warnings.
-- The workbook block uses existing panel, form, badge, and responsive grid conventions.
+-   Workbook group and schedule controls use visible labels and native `select` elements.
+-   The apply action is a semantic button and does not automatically queue, approve, or post anything.
+-   Loading, empty, and warning states are visible through button disabled state, missing-row guard messages, and
+    workbook warnings.
+-   The workbook block uses existing panel, form, badge, and responsive grid conventions.
 
 ## Known Limitations
 
-- Browser QA used mocked endpoints; no live Zalo post action was created or run.
-- This slice applies the first matching schedule tab from the workbook plan; deeper workbook editing remains outside
-  `/ui-next`.
-- Queue approval/running remains in `Chiến dịch -> Hàng đợi/Kiểm lỗi`.
+-   Browser QA used mocked endpoints; no live Zalo post action was created or run.
+-   This slice applies the first matching schedule tab from the workbook plan; deeper workbook editing remains outside
+    `/ui-next`.
+-   Queue approval/running remains in `Chiến dịch -> Hàng đợi/Kiểm lỗi`.
 
 Date: 2026-06-23
 
@@ -7137,67 +7342,67 @@ matches exactly one known group.
 
 ## Implementation Summary
 
-- Added conservative source-group matching for saved content rows applied to the post queue composer.
-- Matching checks normalized Zalo links first and tolerates trailing slash differences.
-- If no link match exists, matching falls back to exact normalized group-name matching only when the match is unique.
-- Applying saved content now auto-selects the matched group only when the operator has not already selected groups.
-- The post queue still requires an explicit click on `Tạo hàng đợi chờ duyệt`; no approve/run action is triggered.
+-   Added conservative source-group matching for saved content rows applied to the post queue composer.
+-   Matching checks normalized Zalo links first and tolerates trailing slash differences.
+-   If no link match exists, matching falls back to exact normalized group-name matching only when the match is unique.
+-   Applying saved content now auto-selects the matched group only when the operator has not already selected groups.
+-   The post queue still requires an explicit click on `Tạo hàng đợi chờ duyệt`; no approve/run action is triggered.
 
 ## Files Changed
 
-- `ui-next/src/features/campaigns/workbenches/PostWorkbench.tsx`
-- `ui-next/src/features/campaigns/workbenches/PostWorkbench.test.tsx`
-- `docs/FRONTEND_AUDIT.md`
-- `docs/FRONTEND_FINAL_REPORT.md`
-- `docs/frontend-qa/ui-next-post-library-auto-match-desktop-1440.png`
-- `docs/frontend-qa/ui-next-post-library-auto-match-tablet-768.png`
-- `docs/frontend-qa/ui-next-post-library-auto-match-mobile-390.png`
+-   `ui-next/src/features/campaigns/workbenches/PostWorkbench.tsx`
+-   `ui-next/src/features/campaigns/workbenches/PostWorkbench.test.tsx`
+-   `docs/FRONTEND_AUDIT.md`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+-   `docs/frontend-qa/ui-next-post-library-auto-match-desktop-1440.png`
+-   `docs/frontend-qa/ui-next-post-library-auto-match-tablet-768.png`
+-   `docs/frontend-qa/ui-next-post-library-auto-match-mobile-390.png`
 
 ## Validation Status
 
-- Targeted TDD check failed first because the matching source-group checkbox stayed unchecked, then passed after
-  conservative auto-match was implemented.
-- `PostWorkbench` tests passed with 6 tests.
-- Full UI test suite passed with 27 files and 109 tests.
-- Browser QA mocked a saved content row whose `target_group_link` matched one source group's `source_group_link` with a
-  trailing slash difference. The flow applied the row, verified `src_match` was checked without manual checkbox click,
-  and created a queued `post_group` action for `src_match`.
-- Desktop 1440x900, tablet 768x1024, and mobile 390x844 passed with no console errors/warnings, no page-level
-  horizontal overflow, visible auto-selected group state, and visible queue confirmation.
+-   Targeted TDD check failed first because the matching source-group checkbox stayed unchecked, then passed after
+    conservative auto-match was implemented.
+-   `PostWorkbench` tests passed with 6 tests.
+-   Full UI test suite passed with 27 files and 109 tests.
+-   Browser QA mocked a saved content row whose `target_group_link` matched one source group's `source_group_link` with a
+    trailing slash difference. The flow applied the row, verified `src_match` was checked without manual checkbox click,
+    and created a queued `post_group` action for `src_match`.
+-   Desktop 1440x900, tablet 768x1024, and mobile 390x844 passed with no console errors/warnings, no page-level
+    horizontal overflow, visible auto-selected group state, and visible queue confirmation.
 
 ## Commands Run And Results
 
-- `npm --prefix ui-next run test -- PostWorkbench.test.tsx -t "selects the matching source group"`: failed first, then
-  passed.
-- `npm --prefix ui-next run test -- PostWorkbench.test.tsx`: passed, 6 tests.
-- `npm --prefix ui-next run test`: passed, 27 files and 109 tests.
-- `npm --prefix ui-next run build`: passed; includes UI Next typecheck.
-- `bun run lint`: passed.
-- `bun run build`: passed.
+-   `npm --prefix ui-next run test -- PostWorkbench.test.tsx -t "selects the matching source group"`: failed first, then
+    passed.
+-   `npm --prefix ui-next run test -- PostWorkbench.test.tsx`: passed, 6 tests.
+-   `npm --prefix ui-next run test`: passed, 27 files and 109 tests.
+-   `npm --prefix ui-next run build`: passed; includes UI Next typecheck.
+-   `bun run lint`: passed.
+-   `bun run build`: passed.
 
 ## Browser QA Evidence
 
-- Route checked: `http://localhost:3324/ui-next` -> `Chiến dịch` -> `Đăng bài`.
-- Verified queue request payload:
-  - `POST /phase1/action-queue` with `type: "post_group"`, `target_type: "group"`, `target_id: "src_match"`,
-    `campaign_id: "content_review_1"`, and `payload.message: "Noi dung da duyet cho nhom an lanh."`.
-- Verified no calls to `/phase1/action-queue/run-next` or action approve routes.
-- Screenshot evidence:
-  - `docs/frontend-qa/ui-next-post-library-auto-match-desktop-1440.png`
-  - `docs/frontend-qa/ui-next-post-library-auto-match-tablet-768.png`
-  - `docs/frontend-qa/ui-next-post-library-auto-match-mobile-390.png`
+-   Route checked: `http://localhost:3324/ui-next` -> `Chiến dịch` -> `Đăng bài`.
+-   Verified queue request payload:
+    -   `POST /phase1/action-queue` with `type: "post_group"`, `target_type: "group"`, `target_id: "src_match"`,
+        `campaign_id: "content_review_1"`, and `payload.message: "Noi dung da duyet cho nhom an lanh."`.
+-   Verified no calls to `/phase1/action-queue/run-next` or action approve routes.
+-   Screenshot evidence:
+    -   `docs/frontend-qa/ui-next-post-library-auto-match-desktop-1440.png`
+    -   `docs/frontend-qa/ui-next-post-library-auto-match-tablet-768.png`
+    -   `docs/frontend-qa/ui-next-post-library-auto-match-mobile-390.png`
 
 ## Accessibility And Production Checks
 
-- Auto-match does not remove any visible control: the source-group checkbox remains visible and selected.
-- The operator can still change search, uncheck the group, or select another group before queueing.
-- Existing labels and semantic buttons are unchanged.
+-   Auto-match does not remove any visible control: the source-group checkbox remains visible and selected.
+-   The operator can still change search, uncheck the group, or select another group before queueing.
+-   Existing labels and semantic buttons are unchanged.
 
 ## Known Limitations
 
-- Browser QA used mocked endpoints; no live Zalo post action was created or run.
-- Auto-match intentionally does not choose a group when link/name matching is ambiguous.
-- Queue approval/running remains in `Chiến dịch -> Hàng đợi/Kiểm lỗi`.
+-   Browser QA used mocked endpoints; no live Zalo post action was created or run.
+-   Auto-match intentionally does not choose a group when link/name matching is ambiguous.
+-   Queue approval/running remains in `Chiến dịch -> Hàng đợi/Kiểm lỗi`.
 
 Date: 2026-06-23
 
@@ -7210,70 +7415,70 @@ composer directly.
 
 ## Implementation Summary
 
-- Added a `Dùng nội dung` action to each saved content review schedule row.
-- Clicking the action copies the row's saved `generated_content` into `Nội dung đăng nhóm`.
-- The same action defaults `Campaign đăng bài` to the saved `content_id` only when the campaign field is empty.
-- Kept the workflow queue-only: the operator still selects groups and explicitly creates queued `post_group` actions;
-  no approve or run route is called.
-- Widened the schedule table minimum width so the new action column remains scannable inside the existing responsive
-  scroll wrapper.
+-   Added a `Dùng nội dung` action to each saved content review schedule row.
+-   Clicking the action copies the row's saved `generated_content` into `Nội dung đăng nhóm`.
+-   The same action defaults `Campaign đăng bài` to the saved `content_id` only when the campaign field is empty.
+-   Kept the workflow queue-only: the operator still selects groups and explicitly creates queued `post_group` actions;
+    no approve or run route is called.
+-   Widened the schedule table minimum width so the new action column remains scannable inside the existing responsive
+    scroll wrapper.
 
 ## Files Changed
 
-- `ui-next/src/features/campaigns/workbenches/PostWorkbench.tsx`
-- `ui-next/src/features/campaigns/workbenches/PostWorkbench.test.tsx`
-- `ui-next/src/styles.css`
-- `docs/FRONTEND_AUDIT.md`
-- `docs/FRONTEND_FINAL_REPORT.md`
-- `docs/superpowers/plans/2026-06-23-ui-next-post-library-to-queue.md`
-- `docs/frontend-qa/ui-next-post-library-queue-desktop-1440.png`
-- `docs/frontend-qa/ui-next-post-library-queue-tablet-768.png`
-- `docs/frontend-qa/ui-next-post-library-queue-mobile-390.png`
+-   `ui-next/src/features/campaigns/workbenches/PostWorkbench.tsx`
+-   `ui-next/src/features/campaigns/workbenches/PostWorkbench.test.tsx`
+-   `ui-next/src/styles.css`
+-   `docs/FRONTEND_AUDIT.md`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+-   `docs/superpowers/plans/2026-06-23-ui-next-post-library-to-queue.md`
+-   `docs/frontend-qa/ui-next-post-library-queue-desktop-1440.png`
+-   `docs/frontend-qa/ui-next-post-library-queue-tablet-768.png`
+-   `docs/frontend-qa/ui-next-post-library-queue-mobile-390.png`
 
 ## Validation Status
 
-- Targeted TDD check failed first because `Dùng nội dung content_review_1` did not exist, then passed after the UI
-  action was implemented.
-- Full UI test suite passed with 27 files and 108 tests.
-- Browser QA mocked accounts, source groups, saved content library, and action queue creation. The flow loaded the
-  saved library, applied `content_review_1`, selected `src_1`, and created queued `post_group` actions with the saved
-  message.
-- Desktop 1440x900, tablet 768x1024, and mobile 390x844 passed with no console errors/warnings, no page-level
-  horizontal overflow, visible schedule action, visible selected group state, and visible queue confirmation.
+-   Targeted TDD check failed first because `Dùng nội dung content_review_1` did not exist, then passed after the UI
+    action was implemented.
+-   Full UI test suite passed with 27 files and 108 tests.
+-   Browser QA mocked accounts, source groups, saved content library, and action queue creation. The flow loaded the
+    saved library, applied `content_review_1`, selected `src_1`, and created queued `post_group` actions with the saved
+    message.
+-   Desktop 1440x900, tablet 768x1024, and mobile 390x844 passed with no console errors/warnings, no page-level
+    horizontal overflow, visible schedule action, visible selected group state, and visible queue confirmation.
 
 ## Commands Run And Results
 
-- `npm --prefix ui-next run test -- PostWorkbench.test.tsx -t "applies saved content"`: failed first, then passed.
-- `npm --prefix ui-next run test`: passed, 27 files and 108 tests.
-- `npm --prefix ui-next run build`: passed; includes UI Next typecheck.
-- `bun run lint`: passed.
-- `bun run build`: passed.
+-   `npm --prefix ui-next run test -- PostWorkbench.test.tsx -t "applies saved content"`: failed first, then passed.
+-   `npm --prefix ui-next run test`: passed, 27 files and 108 tests.
+-   `npm --prefix ui-next run build`: passed; includes UI Next typecheck.
+-   `bun run lint`: passed.
+-   `bun run build`: passed.
 
 ## Browser QA Evidence
 
-- Route checked: `http://localhost:3324/ui-next` -> `Chiến dịch` -> `Đăng bài`.
-- Verified queue request payload:
-  - `POST /phase1/action-queue` with `type: "post_group"`, `target_type: "group"`, `target_id: "src_1"`,
-    `campaign_id: "content_review_1"`, and `payload.message: "Noi dung da duyet cho MKT."`.
-- Verified no calls to `/phase1/action-queue/run-next` or action approve routes.
-- Screenshot evidence:
-  - `docs/frontend-qa/ui-next-post-library-queue-desktop-1440.png`
-  - `docs/frontend-qa/ui-next-post-library-queue-tablet-768.png`
-  - `docs/frontend-qa/ui-next-post-library-queue-mobile-390.png`
+-   Route checked: `http://localhost:3324/ui-next` -> `Chiến dịch` -> `Đăng bài`.
+-   Verified queue request payload:
+    -   `POST /phase1/action-queue` with `type: "post_group"`, `target_type: "group"`, `target_id: "src_1"`,
+        `campaign_id: "content_review_1"`, and `payload.message: "Noi dung da duyet cho MKT."`.
+-   Verified no calls to `/phase1/action-queue/run-next` or action approve routes.
+-   Screenshot evidence:
+    -   `docs/frontend-qa/ui-next-post-library-queue-desktop-1440.png`
+    -   `docs/frontend-qa/ui-next-post-library-queue-tablet-768.png`
+    -   `docs/frontend-qa/ui-next-post-library-queue-mobile-390.png`
 
 ## Accessibility And Production Checks
 
-- The new schedule action is a semantic button with an explicit accessible label including the `content_id`.
-- Existing form labels continue to drive the account, campaign, message, attachment, and group controls.
-- The schedule table remains inside `.data-table-wrap`, so the added action column scrolls horizontally on narrow
-  screens instead of widening the page.
-- Loading, empty, and error states for the library remain unchanged; saved rows now have an explicit action state.
+-   The new schedule action is a semantic button with an explicit accessible label including the `content_id`.
+-   Existing form labels continue to drive the account, campaign, message, attachment, and group controls.
+-   The schedule table remains inside `.data-table-wrap`, so the added action column scrolls horizontally on narrow
+    screens instead of widening the page.
+-   Loading, empty, and error states for the library remain unchanged; saved rows now have an explicit action state.
 
 ## Known Limitations
 
-- Browser QA used mocked endpoints; no live Zalo post action was created or run.
-- This slice does not auto-match saved target group links to source groups; group selection remains explicit.
-- Queue approval/running remains in `Chiến dịch -> Hàng đợi/Kiểm lỗi`.
+-   Browser QA used mocked endpoints; no live Zalo post action was created or run.
+-   This slice does not auto-match saved target group links to source groups; group selection remains explicit.
+-   Queue approval/running remains in `Chiến dịch -> Hàng đợi/Kiểm lỗi`.
 
 Date: 2026-06-23
 
@@ -7285,67 +7490,67 @@ Continue closing parity gaps in `/ui-next` by adding a safe group-post queue com
 
 ## Implementation Summary
 
-- Added typed UI-next support for creating action queue items through `POST /phase1/action-queue`.
-- Added a queue-only group post block in the Post workbench with account, campaign, group search, group selection,
-  message, and attachment controls.
-- Loaded existing source groups into the post composer so operators can choose real app group IDs.
-- Preserved safety: this workflow creates `post_group` actions in `queued` state only and does not approve or run them.
-- Kept MKT content review and saved schedule inspection intact in the same `Đăng bài` screen.
+-   Added typed UI-next support for creating action queue items through `POST /phase1/action-queue`.
+-   Added a queue-only group post block in the Post workbench with account, campaign, group search, group selection,
+    message, and attachment controls.
+-   Loaded existing source groups into the post composer so operators can choose real app group IDs.
+-   Preserved safety: this workflow creates `post_group` actions in `queued` state only and does not approve or run them.
+-   Kept MKT content review and saved schedule inspection intact in the same `Đăng bài` screen.
 
 ## Files Changed
 
-- `ui-next/src/features/campaigns/campaignApi.ts`
-- `ui-next/src/features/campaigns/campaignApi.test.ts`
-- `ui-next/src/features/campaigns/campaignTypes.ts`
-- `ui-next/src/features/campaigns/workbenches/PostWorkbench.tsx`
-- `ui-next/src/features/campaigns/workbenches/PostWorkbench.test.tsx`
-- `ui-next/src/styles.css`
-- `docs/FRONTEND_AUDIT.md`
-- `docs/FRONTEND_FINAL_REPORT.md`
-- `docs/frontend-qa/ui-next-post-group-queue-desktop-1440.png`
-- `docs/frontend-qa/ui-next-post-group-queue-tablet-768.png`
-- `docs/frontend-qa/ui-next-post-group-queue-mobile-390.png`
+-   `ui-next/src/features/campaigns/campaignApi.ts`
+-   `ui-next/src/features/campaigns/campaignApi.test.ts`
+-   `ui-next/src/features/campaigns/campaignTypes.ts`
+-   `ui-next/src/features/campaigns/workbenches/PostWorkbench.tsx`
+-   `ui-next/src/features/campaigns/workbenches/PostWorkbench.test.tsx`
+-   `ui-next/src/styles.css`
+-   `docs/FRONTEND_AUDIT.md`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+-   `docs/frontend-qa/ui-next-post-group-queue-desktop-1440.png`
+-   `docs/frontend-qa/ui-next-post-group-queue-tablet-768.png`
+-   `docs/frontend-qa/ui-next-post-group-queue-mobile-390.png`
 
 ## Validation Status
 
-- Targeted TDD checks failed first against missing `createAction` and missing post queue UI, then passed with 14 tests.
-- Full UI test suite passed with 27 files and 107 tests.
-- Browser QA mocked accounts, source groups, and action queue creation, selected two groups, created two queued
-  `post_group` actions, and verified no approve/run-next requests were issued.
-- Desktop 1440x900, tablet 768x1024, and mobile 390x844 passed with no console warnings/errors, no page-level
-  horizontal overflow, no undersized controls, visible queue confirmation, and visible selected group state.
+-   Targeted TDD checks failed first against missing `createAction` and missing post queue UI, then passed with 14 tests.
+-   Full UI test suite passed with 27 files and 107 tests.
+-   Browser QA mocked accounts, source groups, and action queue creation, selected two groups, created two queued
+    `post_group` actions, and verified no approve/run-next requests were issued.
+-   Desktop 1440x900, tablet 768x1024, and mobile 390x844 passed with no console warnings/errors, no page-level
+    horizontal overflow, no undersized controls, visible queue confirmation, and visible selected group state.
 
 ## Commands Run And Results
 
-- `npm --prefix ui-next run test -- src/features/campaigns/campaignApi.test.ts src/features/campaigns/workbenches/PostWorkbench.test.tsx`: failed first, then passed with 14 tests.
-- `npm --prefix ui-next run test`: passed, 27 files and 107 tests.
-- `npm --prefix ui-next run build`: passed; includes UI Next typecheck.
-- `bun run lint`: passed.
-- `bun run build`: passed.
+-   `npm --prefix ui-next run test -- src/features/campaigns/campaignApi.test.ts src/features/campaigns/workbenches/PostWorkbench.test.tsx`: failed first, then passed with 14 tests.
+-   `npm --prefix ui-next run test`: passed, 27 files and 107 tests.
+-   `npm --prefix ui-next run build`: passed; includes UI Next typecheck.
+-   `bun run lint`: passed.
+-   `bun run build`: passed.
 
 ## Browser QA Evidence
 
-- Route checked: `http://localhost:3324/ui-next` -> `Chiến dịch` -> `Đăng bài`.
-- Verified queue requests:
-  - `POST /phase1/action-queue` with `type: "post_group"`, `target_type: "group"`, `target_id: "src_1"`.
-  - `POST /phase1/action-queue` with `type: "post_group"`, `target_type: "group"`, `target_id: "src_2"`.
-- Screenshot evidence:
-  - `docs/frontend-qa/ui-next-post-group-queue-desktop-1440.png`
-  - `docs/frontend-qa/ui-next-post-group-queue-tablet-768.png`
-  - `docs/frontend-qa/ui-next-post-group-queue-mobile-390.png`
+-   Route checked: `http://localhost:3324/ui-next` -> `Chiến dịch` -> `Đăng bài`.
+-   Verified queue requests:
+    -   `POST /phase1/action-queue` with `type: "post_group"`, `target_type: "group"`, `target_id: "src_1"`.
+    -   `POST /phase1/action-queue` with `type: "post_group"`, `target_type: "group"`, `target_id: "src_2"`.
+-   Screenshot evidence:
+    -   `docs/frontend-qa/ui-next-post-group-queue-desktop-1440.png`
+    -   `docs/frontend-qa/ui-next-post-group-queue-tablet-768.png`
+    -   `docs/frontend-qa/ui-next-post-group-queue-mobile-390.png`
 
 ## Accessibility And Production Checks
 
-- Queue controls use visible labels.
-- Group checkboxes use explicit labels such as `Chọn nhóm src_1`.
-- The queue action is a semantic button and remains separate from queue approval/execution controls.
-- The group picker is bounded with internal scroll, and the form stacks on mobile.
+-   Queue controls use visible labels.
+-   Group checkboxes use explicit labels such as `Chọn nhóm src_1`.
+-   The queue action is a semantic button and remains separate from queue approval/execution controls.
+-   The group picker is bounded with internal scroll, and the form stacks on mobile.
 
 ## Known Limitations
 
-- Browser QA used mocked endpoints; no live Zalo post action was created or run.
-- This slice does not yet auto-fill post copy from saved content review rows or workbook schedule rows.
-- Queue approval/running remains in `Chiến dịch -> Hàng đợi/Kiểm lỗi`.
+-   Browser QA used mocked endpoints; no live Zalo post action was created or run.
+-   This slice does not yet auto-fill post copy from saved content review rows or workbook schedule rows.
+-   Queue approval/running remains in `Chiến dịch -> Hàng đợi/Kiểm lỗi`.
 
 Date: 2026-06-23
 
@@ -7358,67 +7563,67 @@ can create a new nhóm đích and map source groups without returning to the old
 
 ## Implementation Summary
 
-- Added typed UI-next support for `POST /phase1/invite-target-groups/import`.
-- Added a target-group import block with ID, name, cluster, link, and link-enabled controls.
-- Updated the local target list from the import response so new target groups immediately appear in mapping selectors.
-- Rendered a compact public target-group list while keeping internal CDTET targets hidden.
-- Kept the target import form responsive and aligned with the existing Source Groups workbench pattern.
+-   Added typed UI-next support for `POST /phase1/invite-target-groups/import`.
+-   Added a target-group import block with ID, name, cluster, link, and link-enabled controls.
+-   Updated the local target list from the import response so new target groups immediately appear in mapping selectors.
+-   Rendered a compact public target-group list while keeping internal CDTET targets hidden.
+-   Kept the target import form responsive and aligned with the existing Source Groups workbench pattern.
 
 ## Files Changed
 
-- `ui-next/src/features/campaigns/campaignApi.ts`
-- `ui-next/src/features/campaigns/campaignApi.test.ts`
-- `ui-next/src/features/campaigns/campaignTypes.ts`
-- `ui-next/src/features/campaigns/workbenches/SourceGroupsWorkbench.tsx`
-- `ui-next/src/features/campaigns/workbenches/SourceGroupsWorkbench.test.tsx`
-- `ui-next/src/styles.css`
-- `docs/FRONTEND_AUDIT.md`
-- `docs/FRONTEND_FINAL_REPORT.md`
-- `docs/frontend-qa/ui-next-target-groups-import-desktop-1440.png`
-- `docs/frontend-qa/ui-next-target-groups-import-tablet-768.png`
-- `docs/frontend-qa/ui-next-target-groups-import-mobile-390.png`
+-   `ui-next/src/features/campaigns/campaignApi.ts`
+-   `ui-next/src/features/campaigns/campaignApi.test.ts`
+-   `ui-next/src/features/campaigns/campaignTypes.ts`
+-   `ui-next/src/features/campaigns/workbenches/SourceGroupsWorkbench.tsx`
+-   `ui-next/src/features/campaigns/workbenches/SourceGroupsWorkbench.test.tsx`
+-   `ui-next/src/styles.css`
+-   `docs/FRONTEND_AUDIT.md`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+-   `docs/frontend-qa/ui-next-target-groups-import-desktop-1440.png`
+-   `docs/frontend-qa/ui-next-target-groups-import-tablet-768.png`
+-   `docs/frontend-qa/ui-next-target-groups-import-mobile-390.png`
 
 ## Validation Status
 
-- Targeted TDD checks failed first against missing `importTargetGroups` and missing target-group form controls, then
-  passed with 13 tests.
-- Full UI test suite passed with 27 files and 105 tests.
-- Browser QA mocked source/target group endpoints, exercised target import, verified the import request body, and
-  selected the new target group in the source mapping selector.
-- Desktop 1440x900, tablet 768x1024, and mobile 390x844 passed with no console warnings/errors, no page-level
-  horizontal overflow, no undersized controls, visible import confirmation, and internal CDTET target text hidden.
+-   Targeted TDD checks failed first against missing `importTargetGroups` and missing target-group form controls, then
+    passed with 13 tests.
+-   Full UI test suite passed with 27 files and 105 tests.
+-   Browser QA mocked source/target group endpoints, exercised target import, verified the import request body, and
+    selected the new target group in the source mapping selector.
+-   Desktop 1440x900, tablet 768x1024, and mobile 390x844 passed with no console warnings/errors, no page-level
+    horizontal overflow, no undersized controls, visible import confirmation, and internal CDTET target text hidden.
 
 ## Commands Run And Results
 
-- `npm --prefix ui-next run test -- src/features/campaigns/campaignApi.test.ts src/features/campaigns/workbenches/SourceGroupsWorkbench.test.tsx`: failed first, then passed with 13 tests.
-- `npm --prefix ui-next run test`: passed, 27 files and 105 tests.
-- `npm --prefix ui-next run build`: passed; includes UI Next typecheck.
-- `bun run lint`: passed.
-- `bun run build`: passed.
+-   `npm --prefix ui-next run test -- src/features/campaigns/campaignApi.test.ts src/features/campaigns/workbenches/SourceGroupsWorkbench.test.tsx`: failed first, then passed with 13 tests.
+-   `npm --prefix ui-next run test`: passed, 27 files and 105 tests.
+-   `npm --prefix ui-next run build`: passed; includes UI Next typecheck.
+-   `bun run lint`: passed.
+-   `bun run build`: passed.
 
 ## Browser QA Evidence
 
-- Route checked: `http://localhost:3324/ui-next` -> `Chiến dịch` -> `Nguồn nhóm`.
-- Verified target import request:
-  - `POST /phase1/invite-target-groups/import` with one `rows` item containing `target_group_id`,
-    `target_group_name`, `canonical_cluster`, `target_link`, and `is_link_enabled`.
-- Screenshot evidence:
-  - `docs/frontend-qa/ui-next-target-groups-import-desktop-1440.png`
-  - `docs/frontend-qa/ui-next-target-groups-import-tablet-768.png`
-  - `docs/frontend-qa/ui-next-target-groups-import-mobile-390.png`
+-   Route checked: `http://localhost:3324/ui-next` -> `Chiến dịch` -> `Nguồn nhóm`.
+-   Verified target import request:
+    -   `POST /phase1/invite-target-groups/import` with one `rows` item containing `target_group_id`,
+        `target_group_name`, `canonical_cluster`, `target_link`, and `is_link_enabled`.
+-   Screenshot evidence:
+    -   `docs/frontend-qa/ui-next-target-groups-import-desktop-1440.png`
+    -   `docs/frontend-qa/ui-next-target-groups-import-tablet-768.png`
+    -   `docs/frontend-qa/ui-next-target-groups-import-mobile-390.png`
 
 ## Accessibility And Production Checks
 
-- Import controls use visible labels.
-- Import action is a semantic button with an upload icon from the existing icon set.
-- The source mapping selector receives the newly imported target without rendering internal CDTET targets.
-- The target form stacks on mobile, and the wide source review table remains bounded by the table wrapper.
+-   Import controls use visible labels.
+-   Import action is a semantic button with an upload icon from the existing icon set.
+-   The source mapping selector receives the newly imported target without rendering internal CDTET targets.
+-   The target form stacks on mobile, and the wide source review table remains bounded by the table wrapper.
 
 ## Known Limitations
 
-- Browser QA used mocked source/target endpoints; no live target group data was mutated.
-- Bulk JSON import remains available in the legacy console/backend route, while this slice adds the single-row operator
-  import flow in `/ui-next`.
+-   Browser QA used mocked source/target endpoints; no live target group data was mutated.
+-   Bulk JSON import remains available in the legacy console/backend route, while this slice adds the single-row operator
+    import flow in `/ui-next`.
 
 Date: 2026-06-23
 
@@ -7431,67 +7636,67 @@ quick review updates, target mapping, and delete from the new console.
 
 ## Implementation Summary
 
-- Loaded target groups alongside source groups and hid internal CDTET targets from mapping selectors.
-- Added source-group form controls for status, priority, and target mapping.
-- Added row-level quick update controls for status, priority, and mapping, plus explicit edit and delete actions.
-- Added source-group summary badges and a full-width management layout so the table is readable on desktop while
-  remaining horizontally scrollable on tablet/mobile.
-- Added runtime guards so unexpected non-array target/source responses cannot crash the app shell.
+-   Loaded target groups alongside source groups and hid internal CDTET targets from mapping selectors.
+-   Added source-group form controls for status, priority, and target mapping.
+-   Added row-level quick update controls for status, priority, and mapping, plus explicit edit and delete actions.
+-   Added source-group summary badges and a full-width management layout so the table is readable on desktop while
+    remaining horizontally scrollable on tablet/mobile.
+-   Added runtime guards so unexpected non-array target/source responses cannot crash the app shell.
 
 ## Files Changed
 
-- `ui-next/src/features/campaigns/campaignApi.test.ts`
-- `ui-next/src/features/campaigns/campaignTypes.ts`
-- `ui-next/src/features/campaigns/workbenches/SourceGroupsWorkbench.tsx`
-- `ui-next/src/features/campaigns/workbenches/SourceGroupsWorkbench.test.tsx`
-- `ui-next/src/styles.css`
-- `docs/FRONTEND_AUDIT.md`
-- `docs/FRONTEND_FINAL_REPORT.md`
-- `docs/frontend-qa/ui-next-source-groups-management-desktop-1440.png`
-- `docs/frontend-qa/ui-next-source-groups-management-tablet-768.png`
-- `docs/frontend-qa/ui-next-source-groups-management-mobile-390.png`
+-   `ui-next/src/features/campaigns/campaignApi.test.ts`
+-   `ui-next/src/features/campaigns/campaignTypes.ts`
+-   `ui-next/src/features/campaigns/workbenches/SourceGroupsWorkbench.tsx`
+-   `ui-next/src/features/campaigns/workbenches/SourceGroupsWorkbench.test.tsx`
+-   `ui-next/src/styles.css`
+-   `docs/FRONTEND_AUDIT.md`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+-   `docs/frontend-qa/ui-next-source-groups-management-desktop-1440.png`
+-   `docs/frontend-qa/ui-next-source-groups-management-tablet-768.png`
+-   `docs/frontend-qa/ui-next-source-groups-management-mobile-390.png`
 
 ## Validation Status
 
-- Targeted TDD checks failed first against missing target labels/row controls and linkless edit handling, then passed
-  with 11 tests.
-- Full UI test suite passed after adding response-shape guards for shell-level fallback mocks.
-- Browser QA mocked source/target group endpoints, exercised create, quick priority/status/mapping updates, edit, and
-  delete.
-- Desktop 1440x900, tablet 768x1024, and mobile 390x844 passed with no console warnings/errors, no page-level
-  horizontal overflow, no undersized controls, and internal CDTET target text hidden.
+-   Targeted TDD checks failed first against missing target labels/row controls and linkless edit handling, then passed
+    with 11 tests.
+-   Full UI test suite passed after adding response-shape guards for shell-level fallback mocks.
+-   Browser QA mocked source/target group endpoints, exercised create, quick priority/status/mapping updates, edit, and
+    delete.
+-   Desktop 1440x900, tablet 768x1024, and mobile 390x844 passed with no console warnings/errors, no page-level
+    horizontal overflow, no undersized controls, and internal CDTET target text hidden.
 
 ## Commands Run And Results
 
-- `npm --prefix ui-next run test -- src/features/campaigns/campaignApi.test.ts src/features/campaigns/workbenches/SourceGroupsWorkbench.test.tsx`: failed first, then passed with 11 tests.
-- `npm --prefix ui-next run test`: passed, 27 files and 103 tests.
-- `npm --prefix ui-next run build`: passed; includes UI Next typecheck.
-- `bun run lint`: passed.
-- `bun run build`: passed.
+-   `npm --prefix ui-next run test -- src/features/campaigns/campaignApi.test.ts src/features/campaigns/workbenches/SourceGroupsWorkbench.test.tsx`: failed first, then passed with 11 tests.
+-   `npm --prefix ui-next run test`: passed, 27 files and 103 tests.
+-   `npm --prefix ui-next run build`: passed; includes UI Next typecheck.
+-   `bun run lint`: passed.
+-   `bun run build`: passed.
 
 ## Browser QA Evidence
 
-- Route checked: `http://localhost:3324/ui-next` -> `Chiến dịch` -> `Nguồn nhóm`.
-- Verified source-group requests:
-  - `POST /phase1/invite-source-groups` with link, name, `status`, `priority`, and `matched_target_group_id`.
-  - `PATCH /phase1/invite-source-groups/src_1` for priority, status, mapping, and edit form updates.
-  - `DELETE /phase1/invite-source-groups/src_1`.
-- Screenshot evidence:
-  - `docs/frontend-qa/ui-next-source-groups-management-desktop-1440.png`
-  - `docs/frontend-qa/ui-next-source-groups-management-tablet-768.png`
-  - `docs/frontend-qa/ui-next-source-groups-management-mobile-390.png`
+-   Route checked: `http://localhost:3324/ui-next` -> `Chiến dịch` -> `Nguồn nhóm`.
+-   Verified source-group requests:
+    -   `POST /phase1/invite-source-groups` with link, name, `status`, `priority`, and `matched_target_group_id`.
+    -   `PATCH /phase1/invite-source-groups/src_1` for priority, status, mapping, and edit form updates.
+    -   `DELETE /phase1/invite-source-groups/src_1`.
+-   Screenshot evidence:
+    -   `docs/frontend-qa/ui-next-source-groups-management-desktop-1440.png`
+    -   `docs/frontend-qa/ui-next-source-groups-management-tablet-768.png`
+    -   `docs/frontend-qa/ui-next-source-groups-management-mobile-390.png`
 
 ## Accessibility And Production Checks
 
-- Form fields use visible labels.
-- Row controls use action-specific accessible names such as `Sửa src_1` and `Xóa src_1`.
-- Internal CDTET targets are not rendered in mapping selectors.
-- The wide management table stays bounded by the table wrapper on narrow screens.
+-   Form fields use visible labels.
+-   Row controls use action-specific accessible names such as `Sửa src_1` and `Xóa src_1`.
+-   Internal CDTET targets are not rendered in mapping selectors.
+-   The wide management table stays bounded by the table wrapper on narrow screens.
 
 ## Known Limitations
 
-- Browser QA used mocked source/target endpoints; no live source-group data was mutated.
-- Bulk import/source scoring workflows remain in their existing legacy/backend surfaces.
+-   Browser QA used mocked source/target endpoints; no live source-group data was mutated.
+-   Bulk import/source scoring workflows remain in their existing legacy/backend surfaces.
 
 Date: 2026-06-23
 
@@ -7504,65 +7709,65 @@ background queue flow and supporting all active accounts.
 
 ## Implementation Summary
 
-- Added typed UI-next API wrappers for `POST /messages/:accountId/sync/recent` with `background: true` and
-  `GET /messages/sync/recent/queue`.
-- Changed `Đồng bộ gần đây` to enqueue selected active account, or all active accounts when the inbox scope is
-  `Tất cả tài khoản`.
-- Added queue status display and polling while background sync is pending.
-- Preserved safety: stored/offline accounts stay excluded; UI-next no longer starts a blocking recent-sync run.
+-   Added typed UI-next API wrappers for `POST /messages/:accountId/sync/recent` with `background: true` and
+    `GET /messages/sync/recent/queue`.
+-   Changed `Đồng bộ gần đây` to enqueue selected active account, or all active accounts when the inbox scope is
+    `Tất cả tài khoản`.
+-   Added queue status display and polling while background sync is pending.
+-   Preserved safety: stored/offline accounts stay excluded; UI-next no longer starts a blocking recent-sync run.
 
 ## Files Changed
 
-- `ui-next/src/features/messages/messageTypes.ts`
-- `ui-next/src/features/messages/messagesApi.ts`
-- `ui-next/src/features/messages/messagesApi.test.ts`
-- `ui-next/src/features/messages/MessagesPage.tsx`
-- `ui-next/src/features/messages/MessagesPage.test.tsx`
-- `docs/FRONTEND_AUDIT.md`
-- `docs/FRONTEND_FINAL_REPORT.md`
-- `docs/frontend-qa/ui-next-messages-background-sync-desktop-1440.png`
-- `docs/frontend-qa/ui-next-messages-background-sync-tablet-768.png`
-- `docs/frontend-qa/ui-next-messages-background-sync-mobile-390.png`
+-   `ui-next/src/features/messages/messageTypes.ts`
+-   `ui-next/src/features/messages/messagesApi.ts`
+-   `ui-next/src/features/messages/messagesApi.test.ts`
+-   `ui-next/src/features/messages/MessagesPage.tsx`
+-   `ui-next/src/features/messages/MessagesPage.test.tsx`
+-   `docs/FRONTEND_AUDIT.md`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+-   `docs/frontend-qa/ui-next-messages-background-sync-desktop-1440.png`
+-   `docs/frontend-qa/ui-next-messages-background-sync-tablet-768.png`
+-   `docs/frontend-qa/ui-next-messages-background-sync-mobile-390.png`
 
 ## Validation Status
 
-- Targeted TDD check failed first against missing background queue API/UI, then passed with 23 tests.
-- Browser QA mocked accounts, inbox, background sync, and queue-status endpoints, exercised all-account sync enqueue, and
-  verified request payloads.
-- Desktop 1440x900, tablet 768x1024, and mobile 390x844 passed with no console warnings/errors, no page-level
-  horizontal overflow, queue status visible, enqueue confirmation visible, and no undersized buttons.
+-   Targeted TDD check failed first against missing background queue API/UI, then passed with 23 tests.
+-   Browser QA mocked accounts, inbox, background sync, and queue-status endpoints, exercised all-account sync enqueue, and
+    verified request payloads.
+-   Desktop 1440x900, tablet 768x1024, and mobile 390x844 passed with no console warnings/errors, no page-level
+    horizontal overflow, queue status visible, enqueue confirmation visible, and no undersized buttons.
 
 ## Commands Run And Results
 
-- `npm --prefix ui-next run test -- src/features/messages/messagesApi.test.ts src/features/messages/MessagesPage.test.tsx`: failed first, then passed with 23 tests.
-- `npm --prefix ui-next run test`: passed, 26 files and 99 tests.
-- `npm --prefix ui-next run build`: passed; includes UI Next typecheck.
-- `bun run lint`: passed.
-- `bun run build`: passed.
+-   `npm --prefix ui-next run test -- src/features/messages/messagesApi.test.ts src/features/messages/MessagesPage.test.tsx`: failed first, then passed with 23 tests.
+-   `npm --prefix ui-next run test`: passed, 26 files and 99 tests.
+-   `npm --prefix ui-next run build`: passed; includes UI Next typecheck.
+-   `bun run lint`: passed.
+-   `bun run build`: passed.
 
 ## Browser QA Evidence
 
-- Route checked: `http://localhost:3324/ui-next` -> `Tin nhắn`.
-- Verified sync requests:
-  - `POST /messages/bot1/sync/recent` with `{ "maxBatches": 5, "background": true }`.
-  - `POST /messages/bot2/sync/recent` with `{ "maxBatches": 5, "background": true }`.
-  - `GET /messages/sync/recent/queue`.
-- Screenshot evidence:
-  - `docs/frontend-qa/ui-next-messages-background-sync-desktop-1440.png`
-  - `docs/frontend-qa/ui-next-messages-background-sync-tablet-768.png`
-  - `docs/frontend-qa/ui-next-messages-background-sync-mobile-390.png`
+-   Route checked: `http://localhost:3324/ui-next` -> `Tin nhắn`.
+-   Verified sync requests:
+    -   `POST /messages/bot1/sync/recent` with `{ "maxBatches": 5, "background": true }`.
+    -   `POST /messages/bot2/sync/recent` with `{ "maxBatches": 5, "background": true }`.
+    -   `GET /messages/sync/recent/queue`.
+-   Screenshot evidence:
+    -   `docs/frontend-qa/ui-next-messages-background-sync-desktop-1440.png`
+    -   `docs/frontend-qa/ui-next-messages-background-sync-tablet-768.png`
+    -   `docs/frontend-qa/ui-next-messages-background-sync-mobile-390.png`
 
 ## Accessibility And Production Checks
 
-- Scope buttons keep `aria-pressed`.
-- Sync action remains disabled when no active account is available.
-- Queue status is rendered as readable status text in the existing operations panel.
-- Mobile layout stacks the sync panel and keeps tap targets full width.
+-   Scope buttons keep `aria-pressed`.
+-   Sync action remains disabled when no active account is available.
+-   Queue status is rendered as readable status text in the existing operations panel.
+-   Mobile layout stacks the sync panel and keeps tap targets full width.
 
 ## Known Limitations
 
-- Browser QA mocked sync endpoints; no live message sync was enqueued.
-- Queue polling is client-side while the page is open; a refresh relies on the backend queue snapshot.
+-   Browser QA mocked sync endpoints; no live message sync was enqueued.
+-   Queue polling is client-side while the page is open; a refresh relies on the backend queue snapshot.
 
 Date: 2026-06-23
 
@@ -7575,66 +7780,66 @@ action queue items without returning to the old console for basic queue audit.
 
 ## Implementation Summary
 
-- Added typed API wrappers for queue action approval and explicit action execution.
-- Expanded the action queue type to include target, template, payload, reason, timestamps, and attempt metadata used by
-  the backend/legacy console.
-- Upgraded `Chiến dịch -> Hàng đợi/Kiểm lỗi` with KPI tiles, account/campaign/status/type/search filters, row
-  selection, bulk approval for queued actions, row-level approve/run controls, and an inline JSON detail panel.
-- Preserved safety: approval does not auto-run, and account `Run next` remains an explicit account-scoped action.
+-   Added typed API wrappers for queue action approval and explicit action execution.
+-   Expanded the action queue type to include target, template, payload, reason, timestamps, and attempt metadata used by
+    the backend/legacy console.
+-   Upgraded `Chiến dịch -> Hàng đợi/Kiểm lỗi` with KPI tiles, account/campaign/status/type/search filters, row
+    selection, bulk approval for queued actions, row-level approve/run controls, and an inline JSON detail panel.
+-   Preserved safety: approval does not auto-run, and account `Run next` remains an explicit account-scoped action.
 
 ## Files Changed
 
-- `ui-next/src/features/campaigns/campaignApi.ts`
-- `ui-next/src/features/campaigns/campaignApi.test.ts`
-- `ui-next/src/features/campaigns/campaignTypes.ts`
-- `ui-next/src/features/campaigns/workbenches/QueueWorkbench.tsx`
-- `ui-next/src/features/campaigns/workbenches/QueueWorkbench.test.tsx`
-- `ui-next/src/features/campaigns/workbenches/workbenchUtils.ts`
-- `ui-next/src/styles.css`
-- `docs/FRONTEND_AUDIT.md`
-- `docs/FRONTEND_FINAL_REPORT.md`
+-   `ui-next/src/features/campaigns/campaignApi.ts`
+-   `ui-next/src/features/campaigns/campaignApi.test.ts`
+-   `ui-next/src/features/campaigns/campaignTypes.ts`
+-   `ui-next/src/features/campaigns/workbenches/QueueWorkbench.tsx`
+-   `ui-next/src/features/campaigns/workbenches/QueueWorkbench.test.tsx`
+-   `ui-next/src/features/campaigns/workbenches/workbenchUtils.ts`
+-   `ui-next/src/styles.css`
+-   `docs/FRONTEND_AUDIT.md`
+-   `docs/FRONTEND_FINAL_REPORT.md`
 
 ## Validation Status
 
-- Targeted TDD check failed first against missing queue API/UI, then passed with 9 tests.
-- Browser QA mocked only the queue write endpoints, exercised filter/search, bulk approval, JSON inspection, row run, and
-  account run-next, then verified request payloads.
-- Desktop 1440x900, tablet 768x1024, and mobile 390x844 passed with no console warnings/errors, no page-level
-  horizontal overflow, queue table present, JSON detail present, and no undersized buttons.
+-   Targeted TDD check failed first against missing queue API/UI, then passed with 9 tests.
+-   Browser QA mocked only the queue write endpoints, exercised filter/search, bulk approval, JSON inspection, row run, and
+    account run-next, then verified request payloads.
+-   Desktop 1440x900, tablet 768x1024, and mobile 390x844 passed with no console warnings/errors, no page-level
+    horizontal overflow, queue table present, JSON detail present, and no undersized buttons.
 
 ## Commands Run And Results
 
-- `npm --prefix ui-next run test -- src/features/campaigns/campaignApi.test.ts src/features/campaigns/workbenches/QueueWorkbench.test.tsx`: failed first, then passed with 9 tests.
-- `npm --prefix ui-next run test`: passed, 26 files and 96 tests.
-- `npm --prefix ui-next run build`: passed; includes UI Next typecheck.
-- `bun run lint`: passed.
-- `bun run build`: passed.
+-   `npm --prefix ui-next run test -- src/features/campaigns/campaignApi.test.ts src/features/campaigns/workbenches/QueueWorkbench.test.tsx`: failed first, then passed with 9 tests.
+-   `npm --prefix ui-next run test`: passed, 26 files and 96 tests.
+-   `npm --prefix ui-next run build`: passed; includes UI Next typecheck.
+-   `bun run lint`: passed.
+-   `bun run build`: passed.
 
 ## Browser QA Evidence
 
-- Route checked: `http://localhost:3324/ui-next` -> `Chiến dịch` -> `Hàng đợi/Kiểm lỗi`.
-- Verified queue requests:
-  - `POST /phase1/action-queue/act_queued/approve` with `{}`.
-  - `POST /phase1/action-queue/run-next` with `{ "action_id": "act_approved" }`.
-  - `POST /phase1/action-queue/run-next` with `{ "account_id": "acc_2" }`.
-- Screenshot evidence:
-  - `docs/frontend-qa/ui-next-queue-review-desktop-1440.png`
-  - `docs/frontend-qa/ui-next-queue-review-tablet-768.png`
-  - `docs/frontend-qa/ui-next-queue-review-mobile-390.png`
+-   Route checked: `http://localhost:3324/ui-next` -> `Chiến dịch` -> `Hàng đợi/Kiểm lỗi`.
+-   Verified queue requests:
+    -   `POST /phase1/action-queue/act_queued/approve` with `{}`.
+    -   `POST /phase1/action-queue/run-next` with `{ "action_id": "act_approved" }`.
+    -   `POST /phase1/action-queue/run-next` with `{ "account_id": "acc_2" }`.
+-   Screenshot evidence:
+    -   `docs/frontend-qa/ui-next-queue-review-desktop-1440.png`
+    -   `docs/frontend-qa/ui-next-queue-review-tablet-768.png`
+    -   `docs/frontend-qa/ui-next-queue-review-mobile-390.png`
 
 ## Accessibility And Production Checks
 
-- Queue filters use visible labels.
-- Row selection and select-all checkboxes use explicit accessible labels.
-- Row run and JSON buttons include action-specific accessible names.
-- The wide queue table remains inside the existing horizontal scroll wrapper; primary row actions were moved near the
-  left side so they are visible in the default table position.
+-   Queue filters use visible labels.
+-   Row selection and select-all checkboxes use explicit accessible labels.
+-   Row run and JSON buttons include action-specific accessible names.
+-   The wide queue table remains inside the existing horizontal scroll wrapper; primary row actions were moved near the
+    left side so they are visible in the default table position.
 
 ## Known Limitations
 
-- Browser QA mocked queue write endpoints; no live Zalo action was approved or run.
-- Generic action skip/cancel remains old-scope-only because no backend/legacy route exists for it.
-- The queue table still scrolls horizontally for lower-priority metadata on narrow panels.
+-   Browser QA mocked queue write endpoints; no live Zalo action was approved or run.
+-   Generic action skip/cancel remains old-scope-only because no backend/legacy route exists for it.
+-   The queue table still scrolls horizontally for lower-priority metadata on narrow panels.
 
 Date: 2026-06-23
 
@@ -7647,66 +7852,66 @@ controls and candidate message editing before invite actions are queued.
 
 ## Implementation Summary
 
-- Added typed API support for `POST /phase1/invite-candidates/:candidateId/message`.
-- Added select-all-visible and per-row selection checkboxes to the invite review table.
-- Added bulk `Duyệt đã chọn` and `Bỏ qua đã chọn` controls that call the same guarded per-candidate backend endpoints.
-- Added a candidate message editor so operators can update invite copy before queueing.
-- Tightened responsive behavior for Campaign workbenches at tablet width so setup/review panels stack before they become
-  cramped.
+-   Added typed API support for `POST /phase1/invite-candidates/:candidateId/message`.
+-   Added select-all-visible and per-row selection checkboxes to the invite review table.
+-   Added bulk `Duyệt đã chọn` and `Bỏ qua đã chọn` controls that call the same guarded per-candidate backend endpoints.
+-   Added a candidate message editor so operators can update invite copy before queueing.
+-   Tightened responsive behavior for Campaign workbenches at tablet width so setup/review panels stack before they become
+    cramped.
 
 ## Files Changed
 
-- `ui-next/src/features/campaigns/campaignApi.ts`
-- `ui-next/src/features/campaigns/campaignApi.test.ts`
-- `ui-next/src/features/campaigns/workbenches/InviteWorkbench.tsx`
-- `ui-next/src/features/campaigns/workbenches/InviteWorkbench.test.tsx`
-- `ui-next/src/styles.css`
-- `docs/FRONTEND_AUDIT.md`
-- `docs/FRONTEND_FINAL_REPORT.md`
-- `docs/frontend-qa/ui-next-invite-bulk-review-desktop-1440.png`
-- `docs/frontend-qa/ui-next-invite-bulk-review-tablet-768.png`
-- `docs/frontend-qa/ui-next-invite-bulk-review-mobile-390.png`
+-   `ui-next/src/features/campaigns/campaignApi.ts`
+-   `ui-next/src/features/campaigns/campaignApi.test.ts`
+-   `ui-next/src/features/campaigns/workbenches/InviteWorkbench.tsx`
+-   `ui-next/src/features/campaigns/workbenches/InviteWorkbench.test.tsx`
+-   `ui-next/src/styles.css`
+-   `docs/FRONTEND_AUDIT.md`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+-   `docs/frontend-qa/ui-next-invite-bulk-review-desktop-1440.png`
+-   `docs/frontend-qa/ui-next-invite-bulk-review-tablet-768.png`
+-   `docs/frontend-qa/ui-next-invite-bulk-review-mobile-390.png`
 
 ## Routes And States Checked
 
-- Main server: `http://localhost:3324`.
-- `/ui-next` -> `Chiến dịch` -> `Kéo thành viên`.
-- Browser QA mocked invite candidate list, approve, skip, and message-edit endpoints.
-- Verified bulk approve calls selected candidates individually, bulk skip sends the edited skip reason, and message edit
-  posts the updated message text.
+-   Main server: `http://localhost:3324`.
+-   `/ui-next` -> `Chiến dịch` -> `Kéo thành viên`.
+-   Browser QA mocked invite candidate list, approve, skip, and message-edit endpoints.
+-   Verified bulk approve calls selected candidates individually, bulk skip sends the edited skip reason, and message edit
+    posts the updated message text.
 
 ## Commands Run And Results
 
-- `npm --prefix ui-next run test -- src/features/campaigns/campaignApi.test.ts src/features/campaigns/workbenches/InviteWorkbench.test.tsx`: failed first against missing API/UI, then passed with 8 tests.
-- `npm --prefix ui-next run test`: passed, 25 files and 93 tests.
-- `npm --prefix ui-next run build`: passed; includes UI Next typecheck.
-- `bun run lint`: passed.
-- `bun run build`: passed.
+-   `npm --prefix ui-next run test -- src/features/campaigns/campaignApi.test.ts src/features/campaigns/workbenches/InviteWorkbench.test.tsx`: failed first against missing API/UI, then passed with 8 tests.
+-   `npm --prefix ui-next run test`: passed, 25 files and 93 tests.
+-   `npm --prefix ui-next run build`: passed; includes UI Next typecheck.
+-   `bun run lint`: passed.
+-   `bun run build`: passed.
 
 ## Browser QA Status
 
-- Playwright MCP opened `http://localhost:3324/ui-next`, selected `Kéo thành viên`, injected mock fetch handlers, selected
-  all visible candidates, bulk-approved, bulk-skipped, edited `inv_1` message, and verified request payloads.
-- Desktop 1440x900: passed; no console warnings/errors, no page-level overflow, no clipped buttons.
-- Tablet 768x1024: passed after responsive breakpoint fix; no page-level overflow, no clipped buttons.
-- Mobile 390x844: passed; editor stacks vertically and the candidate table remains inside horizontal table scroll.
-- Screenshot evidence:
-  - `docs/frontend-qa/ui-next-invite-bulk-review-desktop-1440.png`
-  - `docs/frontend-qa/ui-next-invite-bulk-review-tablet-768.png`
-  - `docs/frontend-qa/ui-next-invite-bulk-review-mobile-390.png`
+-   Playwright MCP opened `http://localhost:3324/ui-next`, selected `Kéo thành viên`, injected mock fetch handlers, selected
+    all visible candidates, bulk-approved, bulk-skipped, edited `inv_1` message, and verified request payloads.
+-   Desktop 1440x900: passed; no console warnings/errors, no page-level overflow, no clipped buttons.
+-   Tablet 768x1024: passed after responsive breakpoint fix; no page-level overflow, no clipped buttons.
+-   Mobile 390x844: passed; editor stacks vertically and the candidate table remains inside horizontal table scroll.
+-   Screenshot evidence:
+    -   `docs/frontend-qa/ui-next-invite-bulk-review-desktop-1440.png`
+    -   `docs/frontend-qa/ui-next-invite-bulk-review-tablet-768.png`
+    -   `docs/frontend-qa/ui-next-invite-bulk-review-mobile-390.png`
 
 ## Accessibility And Production Checks
 
-- Row checkboxes and select-all use explicit accessible labels.
-- Bulk approve/skip buttons are disabled when no candidate is selected.
-- Message edit fields and enqueue controls all use visible labels.
-- The wide review table stays in the existing scroll wrapper on narrow screens.
+-   Row checkboxes and select-all use explicit accessible labels.
+-   Bulk approve/skip buttons are disabled when no candidate is selected.
+-   Message edit fields and enqueue controls all use visible labels.
+-   The wide review table stays in the existing scroll wrapper on narrow screens.
 
 ## Known Limitations
 
-- Browser QA mocked write endpoints; no live invite candidate was modified in this pass.
-- Bulk actions call per-candidate endpoints sequentially; there is no backend bulk endpoint yet.
-- Legacy event-history viewing for invite candidates remains old-console-only.
+-   Browser QA mocked write endpoints; no live invite candidate was modified in this pass.
+-   Bulk actions call per-candidate endpoints sequentially; there is no backend bulk endpoint yet.
+-   Legacy event-history viewing for invite candidates remains old-console-only.
 
 Date: 2026-06-23
 
@@ -7719,70 +7924,70 @@ candidate list into a usable invite review workflow.
 
 ## Implementation Summary
 
-- Expanded the UI Next invite candidate contract to match backend fields such as recipient display name, recipient UID,
-  target link, template key, message text, sending account, action ID, and timestamps.
-- Added campaign/status/limit filters for `/phase1/invite-candidates`.
-- Added generate controls for dry-run and saving pending candidates with account/source/target IDs and per-source limit.
-- Added review summary badges, message preview, target links, risk flags, per-row approve/override/skip actions, and
-  enqueue-approved controls.
-- Preserved safety: enqueue-approved omits `run: true`, so the workflow queues approved actions but does not execute
-  real sends from this UI state.
+-   Expanded the UI Next invite candidate contract to match backend fields such as recipient display name, recipient UID,
+    target link, template key, message text, sending account, action ID, and timestamps.
+-   Added campaign/status/limit filters for `/phase1/invite-candidates`.
+-   Added generate controls for dry-run and saving pending candidates with account/source/target IDs and per-source limit.
+-   Added review summary badges, message preview, target links, risk flags, per-row approve/override/skip actions, and
+    enqueue-approved controls.
+-   Preserved safety: enqueue-approved omits `run: true`, so the workflow queues approved actions but does not execute
+    real sends from this UI state.
 
 ## Files Changed
 
-- `ui-next/src/features/campaigns/campaignTypes.ts`
-- `ui-next/src/features/campaigns/workbenches/InviteWorkbench.tsx`
-- `ui-next/src/features/campaigns/workbenches/InviteWorkbench.test.tsx`
-- `ui-next/src/styles.css`
-- `docs/FRONTEND_AUDIT.md`
-- `docs/FRONTEND_FINAL_REPORT.md`
-- `docs/frontend-qa/ui-next-invite-review-desktop-1440.png`
-- `docs/frontend-qa/ui-next-invite-review-tablet-768.png`
-- `docs/frontend-qa/ui-next-invite-review-mobile-390.png`
+-   `ui-next/src/features/campaigns/campaignTypes.ts`
+-   `ui-next/src/features/campaigns/workbenches/InviteWorkbench.tsx`
+-   `ui-next/src/features/campaigns/workbenches/InviteWorkbench.test.tsx`
+-   `ui-next/src/styles.css`
+-   `docs/FRONTEND_AUDIT.md`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+-   `docs/frontend-qa/ui-next-invite-review-desktop-1440.png`
+-   `docs/frontend-qa/ui-next-invite-review-tablet-768.png`
+-   `docs/frontend-qa/ui-next-invite-review-mobile-390.png`
 
 ## Routes And States Checked
 
-- Main server: `http://localhost:3324`.
-- `GET http://localhost:3324/ui-next`: 200.
-- `GET http://localhost:3324/accounts`: 200.
-- `/ui-next` -> `Chiến dịch` -> `Kéo thành viên`.
-- Mocked `/phase1/invite-candidates`, approve, skip, and enqueue-approved calls in browser QA to avoid mutating live
-  invite data.
-- Verified enqueue-approved request body contains campaign/account/limit/delay/jitter and does not contain `run: true`.
+-   Main server: `http://localhost:3324`.
+-   `GET http://localhost:3324/ui-next`: 200.
+-   `GET http://localhost:3324/accounts`: 200.
+-   `/ui-next` -> `Chiến dịch` -> `Kéo thành viên`.
+-   Mocked `/phase1/invite-candidates`, approve, skip, and enqueue-approved calls in browser QA to avoid mutating live
+    invite data.
+-   Verified enqueue-approved request body contains campaign/account/limit/delay/jitter and does not contain `run: true`.
 
 ## Commands Run And Results
 
-- `npm --prefix ui-next run test -- src/features/campaigns/workbenches/InviteWorkbench.test.tsx`: failed first against
-  missing recipient/message/review UI, then passed with 1 test.
-- `npm --prefix ui-next run test`: passed, 25 files and 91 tests.
-- `npm --prefix ui-next run build`: passed; includes UI Next typecheck.
+-   `npm --prefix ui-next run test -- src/features/campaigns/workbenches/InviteWorkbench.test.tsx`: failed first against
+    missing recipient/message/review UI, then passed with 1 test.
+-   `npm --prefix ui-next run test`: passed, 25 files and 91 tests.
+-   `npm --prefix ui-next run build`: passed; includes UI Next typecheck.
 
 ## Browser QA Status
 
-- Playwright MCP opened `http://localhost:3324/ui-next`, selected `Kéo thành viên`, injected mock fetch handlers, loaded
-  candidates, approved, skipped, and enqueued approved actions.
-- Desktop 1440x900: passed; no console warnings/errors, no page-level overflow, no clipped buttons.
-- Tablet 768x1024: passed; no console warnings/errors, no page-level overflow, no clipped buttons.
-- Mobile 390x844: passed; no console warnings/errors, no page-level overflow, no clipped buttons; the wide candidate
-  table remains inside horizontal table scroll.
-- Screenshot evidence:
-  - `docs/frontend-qa/ui-next-invite-review-desktop-1440.png`
-  - `docs/frontend-qa/ui-next-invite-review-tablet-768.png`
-  - `docs/frontend-qa/ui-next-invite-review-mobile-390.png`
+-   Playwright MCP opened `http://localhost:3324/ui-next`, selected `Kéo thành viên`, injected mock fetch handlers, loaded
+    candidates, approved, skipped, and enqueued approved actions.
+-   Desktop 1440x900: passed; no console warnings/errors, no page-level overflow, no clipped buttons.
+-   Tablet 768x1024: passed; no console warnings/errors, no page-level overflow, no clipped buttons.
+-   Mobile 390x844: passed; no console warnings/errors, no page-level overflow, no clipped buttons; the wide candidate
+    table remains inside horizontal table scroll.
+-   Screenshot evidence:
+    -   `docs/frontend-qa/ui-next-invite-review-desktop-1440.png`
+    -   `docs/frontend-qa/ui-next-invite-review-tablet-768.png`
+    -   `docs/frontend-qa/ui-next-invite-review-mobile-390.png`
 
 ## Accessibility And Production Checks
 
-- Campaign, status, limit, source IDs, target IDs, account IDs, enqueue controls, and skip reason all use visible labels.
-- Approve, override, skip, refresh, and enqueue are semantic buttons with disabled states while requests are busy.
-- Target group links open with `rel="noreferrer"` and only render for safe `https://zalo.me` links.
-- Empty, loading/error, and long-table states remain bounded by the existing table wrapper.
+-   Campaign, status, limit, source IDs, target IDs, account IDs, enqueue controls, and skip reason all use visible labels.
+-   Approve, override, skip, refresh, and enqueue are semantic buttons with disabled states while requests are busy.
+-   Target group links open with `rel="noreferrer"` and only render for safe `https://zalo.me` links.
+-   Empty, loading/error, and long-table states remain bounded by the existing table wrapper.
 
 ## Known Limitations
 
-- Browser QA mocked invite write endpoints; real approve/skip/enqueue behavior is covered by the existing backend routes
-  but was not executed against live data in this pass.
-- Bulk checkbox actions and inline message editing from the legacy console are still not migrated into `/ui-next`.
-- Enqueued actions still require the existing queue execution workflow; this screen does not run them.
+-   Browser QA mocked invite write endpoints; real approve/skip/enqueue behavior is covered by the existing backend routes
+    but was not executed against live data in this pass.
+-   Bulk checkbox actions and inline message editing from the legacy console are still not migrated into `/ui-next`.
+-   Enqueued actions still require the existing queue execution workflow; this screen does not run them.
 
 Date: 2026-06-23
 
@@ -7795,67 +8000,67 @@ with a safe message-campaign dry-run flow that previews assignment and rendered 
 
 ## Implementation Summary
 
-- Added typed API support for `POST /phase1/message-campaigns` with `dry_run: true`.
-- Added a `Nhắn tin` dry-run form for campaign ID, UID list, optional account IDs, total limit, per-account limit, and
-  message template.
-- Rendered dry-run summary badges, account assignment table, and rendered message previews.
-- Preserved safety: `/ui-next` only sends `dry_run: true` in this slice and does not create queue actions.
-- Kept unresolved template warnings visible while still allowing backend dry-run to report rendered/unresolved details.
+-   Added typed API support for `POST /phase1/message-campaigns` with `dry_run: true`.
+-   Added a `Nhắn tin` dry-run form for campaign ID, UID list, optional account IDs, total limit, per-account limit, and
+    message template.
+-   Rendered dry-run summary badges, account assignment table, and rendered message previews.
+-   Preserved safety: `/ui-next` only sends `dry_run: true` in this slice and does not create queue actions.
+-   Kept unresolved template warnings visible while still allowing backend dry-run to report rendered/unresolved details.
 
 ## Files Changed
 
-- `ui-next/src/features/campaigns/campaignTypes.ts`
-- `ui-next/src/features/campaigns/campaignApi.ts`
-- `ui-next/src/features/campaigns/campaignApi.test.ts`
-- `ui-next/src/features/campaigns/workbenches/MessageWorkbench.tsx`
-- `ui-next/src/features/campaigns/workbenches/MessageWorkbench.test.tsx`
-- `ui-next/src/styles.css`
-- `docs/FRONTEND_AUDIT.md`
-- `docs/FRONTEND_FINAL_REPORT.md`
-- `docs/frontend-qa/ui-next-message-campaign-dryrun-desktop-1440.png`
-- `docs/frontend-qa/ui-next-message-campaign-dryrun-tablet-768.png`
-- `docs/frontend-qa/ui-next-message-campaign-dryrun-mobile-390.png`
+-   `ui-next/src/features/campaigns/campaignTypes.ts`
+-   `ui-next/src/features/campaigns/campaignApi.ts`
+-   `ui-next/src/features/campaigns/campaignApi.test.ts`
+-   `ui-next/src/features/campaigns/workbenches/MessageWorkbench.tsx`
+-   `ui-next/src/features/campaigns/workbenches/MessageWorkbench.test.tsx`
+-   `ui-next/src/styles.css`
+-   `docs/FRONTEND_AUDIT.md`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+-   `docs/frontend-qa/ui-next-message-campaign-dryrun-desktop-1440.png`
+-   `docs/frontend-qa/ui-next-message-campaign-dryrun-tablet-768.png`
+-   `docs/frontend-qa/ui-next-message-campaign-dryrun-mobile-390.png`
 
 ## Routes And States Checked
 
-- Main server: `http://localhost:3324`.
-- `GET http://localhost:3324/`, `/ui`, `/ui-next`, and `/accounts`: 200.
-- `/ui-next` -> `Chiến dịch` -> `Nhắn tin`.
-- Mocked POST `/phase1/message-campaigns` and asserted the request carried `dry_run: true`.
-- Filled campaign ID, UID list, account IDs, limits, and template, then verified selected counts and rendered preview.
+-   Main server: `http://localhost:3324`.
+-   `GET http://localhost:3324/`, `/ui`, `/ui-next`, and `/accounts`: 200.
+-   `/ui-next` -> `Chiến dịch` -> `Nhắn tin`.
+-   Mocked POST `/phase1/message-campaigns` and asserted the request carried `dry_run: true`.
+-   Filled campaign ID, UID list, account IDs, limits, and template, then verified selected counts and rendered preview.
 
 ## Commands Run And Results
 
-- `npm --prefix ui-next run test -- src/features/campaigns/campaignApi.test.ts src/features/campaigns/workbenches/MessageWorkbench.test.tsx`: failed first against missing API/UI, then passed with 6 tests.
-- `npm --prefix ui-next run test`: passed, 24 files and 90 tests.
-- `npm --prefix ui-next run build`: passed; includes UI Next typecheck.
-- `bun run lint`: passed.
-- `bun run build`: passed.
+-   `npm --prefix ui-next run test -- src/features/campaigns/campaignApi.test.ts src/features/campaigns/workbenches/MessageWorkbench.test.tsx`: failed first against missing API/UI, then passed with 6 tests.
+-   `npm --prefix ui-next run test`: passed, 24 files and 90 tests.
+-   `npm --prefix ui-next run build`: passed; includes UI Next typecheck.
+-   `bun run lint`: passed.
+-   `bun run build`: passed.
 
 ## Browser QA Status
 
-- Playwright MCP opened `http://localhost:3324/ui-next`, selected `Nhắn tin`, mocked the dry-run route, filled the form,
-  clicked `Dry-run campaign`, and verified rendered previews.
-- Desktop 1440x900: passed; no console warnings/errors, no overflow elements, no clipped buttons.
-- Tablet 768x1024: passed; no console warnings/errors, no overflow elements, no clipped buttons.
-- Mobile 390x844: passed; no console warnings/errors, no overflow elements, no clipped buttons.
-- Screenshot evidence:
-  - `docs/frontend-qa/ui-next-message-campaign-dryrun-desktop-1440.png`
-  - `docs/frontend-qa/ui-next-message-campaign-dryrun-tablet-768.png`
-  - `docs/frontend-qa/ui-next-message-campaign-dryrun-mobile-390.png`
+-   Playwright MCP opened `http://localhost:3324/ui-next`, selected `Nhắn tin`, mocked the dry-run route, filled the form,
+    clicked `Dry-run campaign`, and verified rendered previews.
+-   Desktop 1440x900: passed; no console warnings/errors, no overflow elements, no clipped buttons.
+-   Tablet 768x1024: passed; no console warnings/errors, no overflow elements, no clipped buttons.
+-   Mobile 390x844: passed; no console warnings/errors, no overflow elements, no clipped buttons.
+-   Screenshot evidence:
+    -   `docs/frontend-qa/ui-next-message-campaign-dryrun-desktop-1440.png`
+    -   `docs/frontend-qa/ui-next-message-campaign-dryrun-tablet-768.png`
+    -   `docs/frontend-qa/ui-next-message-campaign-dryrun-mobile-390.png`
 
 ## Accessibility And Production Checks
 
-- Campaign ID, UID list, account IDs, limits, and template all use visible labels.
-- `Dry-run campaign` is a semantic button and is disabled only while the request is busy.
-- Account assignments use a scrollable data table.
-- Rendered previews wrap long text inside bounded preview items.
+-   Campaign ID, UID list, account IDs, limits, and template all use visible labels.
+-   `Dry-run campaign` is a semantic button and is disabled only while the request is busy.
+-   Account assignments use a scrollable data table.
+-   Rendered previews wrap long text inside bounded preview items.
 
 ## Known Limitations
 
-- `/ui-next` still does not approve, enqueue, or run message campaigns; those remain in existing approved workflows.
-- Browser QA mocked `/phase1/message-campaigns` to guarantee no real send/queue side effect.
-- Per-UID spreadsheet placeholder rows and attachments are still legacy-only in this increment.
+-   `/ui-next` still does not approve, enqueue, or run message campaigns; those remain in existing approved workflows.
+-   Browser QA mocked `/phase1/message-campaigns` to guarantee no real send/queue side effect.
+-   Per-UID spreadsheet placeholder rows and attachments are still legacy-only in this increment.
 
 Date: 2026-06-23
 
@@ -7868,66 +8073,66 @@ scheduled posting date and time before any real Zalo posting.
 
 ## Implementation Summary
 
-- Replaced the saved-content library table with a schedule-oriented review table.
-- Sorted saved content by `post_date` and `post_time`, with incomplete schedule metadata falling to the end.
-- Displayed schedule, content ID, target group/link, generated content preview, and saved timestamp.
-- Kept the workflow review-only: no post queue or Zalo send action is created from this table.
-- Added responsive table styling so the schedule table scrolls inside its wrapper on tablet/mobile without page
-  overflow.
+-   Replaced the saved-content library table with a schedule-oriented review table.
+-   Sorted saved content by `post_date` and `post_time`, with incomplete schedule metadata falling to the end.
+-   Displayed schedule, content ID, target group/link, generated content preview, and saved timestamp.
+-   Kept the workflow review-only: no post queue or Zalo send action is created from this table.
+-   Added responsive table styling so the schedule table scrolls inside its wrapper on tablet/mobile without page
+    overflow.
 
 ## Files Changed
 
-- `ui-next/src/features/campaigns/workbenches/PostWorkbench.tsx`
-- `ui-next/src/features/campaigns/workbenches/PostWorkbench.test.tsx`
-- `ui-next/src/styles.css`
-- `docs/FRONTEND_AUDIT.md`
-- `docs/FRONTEND_FINAL_REPORT.md`
-- `docs/frontend-qa/ui-next-content-review-schedule-desktop-1440.png`
-- `docs/frontend-qa/ui-next-content-review-schedule-tablet-768.png`
-- `docs/frontend-qa/ui-next-content-review-schedule-mobile-390.png`
+-   `ui-next/src/features/campaigns/workbenches/PostWorkbench.tsx`
+-   `ui-next/src/features/campaigns/workbenches/PostWorkbench.test.tsx`
+-   `ui-next/src/styles.css`
+-   `docs/FRONTEND_AUDIT.md`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+-   `docs/frontend-qa/ui-next-content-review-schedule-desktop-1440.png`
+-   `docs/frontend-qa/ui-next-content-review-schedule-tablet-768.png`
+-   `docs/frontend-qa/ui-next-content-review-schedule-mobile-390.png`
 
 ## Routes And States Checked
 
-- Temporary current-code server: `http://localhost:3334`.
-- `GET http://localhost:3334/ui-next`: 200.
-- `/ui-next` -> `Chiến dịch` -> `Đăng bài`.
-- Mocked `/content-review/library` response with two saved content items in unsorted order.
-- `Load library` workflow rendered the schedule table, date/time, content preview, and sorted the earlier post first.
+-   Temporary current-code server: `http://localhost:3334`.
+-   `GET http://localhost:3334/ui-next`: 200.
+-   `/ui-next` -> `Chiến dịch` -> `Đăng bài`.
+-   Mocked `/content-review/library` response with two saved content items in unsorted order.
+-   `Load library` workflow rendered the schedule table, date/time, content preview, and sorted the earlier post first.
 
 ## Commands Run And Results
 
-- `npm --prefix ui-next run test -- src/features/campaigns/workbenches/PostWorkbench.test.tsx`: failed first against
-  the missing schedule table, then passed with 3 tests.
-- `npm --prefix ui-next run test`: passed, 23 files and 88 tests.
-- `npm --prefix ui-next run build`: passed; includes UI Next typecheck.
-- `bun run lint`: passed.
-- `bun run build`: passed.
+-   `npm --prefix ui-next run test -- src/features/campaigns/workbenches/PostWorkbench.test.tsx`: failed first against
+    the missing schedule table, then passed with 3 tests.
+-   `npm --prefix ui-next run test`: passed, 23 files and 88 tests.
+-   `npm --prefix ui-next run build`: passed; includes UI Next typecheck.
+-   `bun run lint`: passed.
+-   `bun run build`: passed.
 
 ## Browser QA Status
 
-- Playwright MCP opened `http://localhost:3334/ui-next`, selected `Đăng bài`, mocked the saved content library, clicked
-  `Load library`, and verified `Posting schedule review`.
-- Desktop 1440x900: passed; no console warnings/errors, no overflow elements, no clipped buttons.
-- Tablet 768x1024: passed; no console warnings/errors, table scroll stayed inside `.data-table-wrap`.
-- Mobile 390x844: passed; no console warnings/errors, table scroll stayed inside `.data-table-wrap`.
-- Screenshot evidence:
-  - `docs/frontend-qa/ui-next-content-review-schedule-desktop-1440.png`
-  - `docs/frontend-qa/ui-next-content-review-schedule-tablet-768.png`
-  - `docs/frontend-qa/ui-next-content-review-schedule-mobile-390.png`
+-   Playwright MCP opened `http://localhost:3334/ui-next`, selected `Đăng bài`, mocked the saved content library, clicked
+    `Load library`, and verified `Posting schedule review`.
+-   Desktop 1440x900: passed; no console warnings/errors, no overflow elements, no clipped buttons.
+-   Tablet 768x1024: passed; no console warnings/errors, table scroll stayed inside `.data-table-wrap`.
+-   Mobile 390x844: passed; no console warnings/errors, table scroll stayed inside `.data-table-wrap`.
+-   Screenshot evidence:
+    -   `docs/frontend-qa/ui-next-content-review-schedule-desktop-1440.png`
+    -   `docs/frontend-qa/ui-next-content-review-schedule-tablet-768.png`
+    -   `docs/frontend-qa/ui-next-content-review-schedule-mobile-390.png`
 
 ## Accessibility And Production Checks
 
-- `Load library` remains a semantic button.
-- Target group links are semantic anchors when a saved item has `target_group_link`.
-- Long group links and generated content wrap inside table cells.
-- The wide table intentionally scrolls inside its wrapper instead of forcing horizontal page overflow.
+-   `Load library` remains a semantic button.
+-   Target group links are semantic anchors when a saved item has `target_group_link`.
+-   Long group links and generated content wrap inside table cells.
+-   The wide table intentionally scrolls inside its wrapper instead of forcing horizontal page overflow.
 
 ## Known Limitations
 
-- This table reviews saved generated content only; it does not yet provide shared assignment/comment workflow for MKT.
-- Browser QA mocked `/content-review/library`; backend route behavior is covered by existing route/API tests and the
-  UI test verifies rendering/sorting behavior.
-- Real Zalo posting remains separate from this review table and still requires explicit queue/post workflows.
+-   This table reviews saved generated content only; it does not yet provide shared assignment/comment workflow for MKT.
+-   Browser QA mocked `/content-review/library`; backend route behavior is covered by existing route/API tests and the
+    UI test verifies rendering/sorting behavior.
+-   Real Zalo posting remains separate from this review table and still requires explicit queue/post workflows.
 
 Date: 2026-06-23
 
@@ -7940,67 +8145,67 @@ API probe results in the new `API/Công cụ` surface.
 
 ## Implementation Summary
 
-- Added browser-local probe history for read-only API probes, capped at 50 entries.
-- Stored method, selected account label, args, response, success/error status, duration, and timestamp.
-- Added a `Probe history` panel with saved response preview, load-back action, empty state, and clear action.
-- Kept invalid JSON parse errors out of saved history so only real probe attempts are recorded.
-- Fixed long account IDs and API method names to wrap cleanly instead of clipping on tablet/mobile.
+-   Added browser-local probe history for read-only API probes, capped at 50 entries.
+-   Stored method, selected account label, args, response, success/error status, duration, and timestamp.
+-   Added a `Probe history` panel with saved response preview, load-back action, empty state, and clear action.
+-   Kept invalid JSON parse errors out of saved history so only real probe attempts are recorded.
+-   Fixed long account IDs and API method names to wrap cleanly instead of clipping on tablet/mobile.
 
 ## Files Changed
 
-- `ui-next/src/features/tools/toolsTypes.ts`
-- `ui-next/src/features/tools/ToolsPage.tsx`
-- `ui-next/src/features/tools/ToolsPage.test.tsx`
-- `ui-next/src/styles.css`
-- `docs/FRONTEND_AUDIT.md`
-- `docs/FRONTEND_FINAL_REPORT.md`
-- `docs/frontend-qa/ui-next-tools-history-desktop-1440.png`
-- `docs/frontend-qa/ui-next-tools-history-tablet-768.png`
-- `docs/frontend-qa/ui-next-tools-history-mobile-390.png`
+-   `ui-next/src/features/tools/toolsTypes.ts`
+-   `ui-next/src/features/tools/ToolsPage.tsx`
+-   `ui-next/src/features/tools/ToolsPage.test.tsx`
+-   `ui-next/src/styles.css`
+-   `docs/FRONTEND_AUDIT.md`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+-   `docs/frontend-qa/ui-next-tools-history-desktop-1440.png`
+-   `docs/frontend-qa/ui-next-tools-history-tablet-768.png`
+-   `docs/frontend-qa/ui-next-tools-history-mobile-390.png`
 
 ## Routes And States Checked
 
-- Temporary current-code server: `http://localhost:3334`.
-- `GET http://localhost:3334/ui-next`: 200.
-- `/ui-next` -> `API/Công cụ` top-nav route.
-- Seeded saved history state in browser storage.
-- Read-only probe save/load workflow through component tests.
-- Empty and clearable history states through rendered UI paths.
+-   Temporary current-code server: `http://localhost:3334`.
+-   `GET http://localhost:3334/ui-next`: 200.
+-   `/ui-next` -> `API/Công cụ` top-nav route.
+-   Seeded saved history state in browser storage.
+-   Read-only probe save/load workflow through component tests.
+-   Empty and clearable history states through rendered UI paths.
 
 ## Commands Run And Results
 
-- `npm --prefix ui-next run test -- src/features/tools/ToolsPage.test.tsx`: passed, 3 tests.
-- `npm --prefix ui-next run test`: passed, 23 files and 87 tests.
-- `npm --prefix ui-next run build`: passed; includes UI Next typecheck.
-- `bun run lint`: passed.
-- `bun run build`: passed.
+-   `npm --prefix ui-next run test -- src/features/tools/ToolsPage.test.tsx`: passed, 3 tests.
+-   `npm --prefix ui-next run test`: passed, 23 files and 87 tests.
+-   `npm --prefix ui-next run build`: passed; includes UI Next typecheck.
+-   `bun run lint`: passed.
+-   `bun run build`: passed.
 
 ## Browser QA Status
 
-- Playwright MCP opened `http://localhost:3334/ui-next`, clicked `API/Công cụ`, seeded one history entry, and verified
-  `Probe history` plus saved response content rendered.
-- Desktop 1440x900: passed; no console warnings/errors, no overflow elements, no clipped buttons.
-- Tablet 768x1024: passed; no console warnings/errors, no overflow elements, no clipped buttons.
-- Mobile 390x844: passed; no console warnings/errors, no overflow elements, no clipped buttons.
-- Screenshot evidence:
-  - `docs/frontend-qa/ui-next-tools-history-desktop-1440.png`
-  - `docs/frontend-qa/ui-next-tools-history-tablet-768.png`
-  - `docs/frontend-qa/ui-next-tools-history-mobile-390.png`
+-   Playwright MCP opened `http://localhost:3334/ui-next`, clicked `API/Công cụ`, seeded one history entry, and verified
+    `Probe history` plus saved response content rendered.
+-   Desktop 1440x900: passed; no console warnings/errors, no overflow elements, no clipped buttons.
+-   Tablet 768x1024: passed; no console warnings/errors, no overflow elements, no clipped buttons.
+-   Mobile 390x844: passed; no console warnings/errors, no overflow elements, no clipped buttons.
+-   Screenshot evidence:
+    -   `docs/frontend-qa/ui-next-tools-history-desktop-1440.png`
+    -   `docs/frontend-qa/ui-next-tools-history-tablet-768.png`
+    -   `docs/frontend-qa/ui-next-tools-history-mobile-390.png`
 
 ## Accessibility And Production Checks
 
-- History load and clear actions are semantic buttons.
-- The history list has an accessible label for scoped test and assistive-tech navigation.
-- Long identifiers wrap instead of forcing horizontal overflow.
-- JSON response previews stay inside scrollable/wrapping `pre` blocks.
+-   History load and clear actions are semantic buttons.
+-   The history list has an accessible label for scoped test and assistive-tech navigation.
+-   Long identifiers wrap instead of forcing horizontal overflow.
+-   JSON response previews stay inside scrollable/wrapping `pre` blocks.
 
 ## Known Limitations
 
-- Probe history is local to the current browser; it is not yet a shared team review queue.
-- Browser QA seeded `localStorage` instead of calling live Zalo APIs. Component tests cover probe request, save, and
-  load-back behavior.
-- Write methods remain blocked in `/ui-next`; approved write workflows still live in dedicated campaign or legacy
-  surfaces.
+-   Probe history is local to the current browser; it is not yet a shared team review queue.
+-   Browser QA seeded `localStorage` instead of calling live Zalo APIs. Component tests cover probe request, save, and
+    load-back behavior.
+-   Write methods remain blocked in `/ui-next`; approved write workflows still live in dedicated campaign or legacy
+    surfaces.
 
 Date: 2026-06-23
 
@@ -8013,79 +8218,79 @@ metadata, method-status, MCP-tool, and read-only probe surface.
 
 ## Implementation Summary
 
-- Added typed Tools API helpers for `/openapi.json`, `/method-status`, `/ui/mcp/status`, `/ui/mcp/tools`, and
-  `/api/:accountId/:method`.
-- Added OpenAPI method extraction from the generic proxy enum.
-- Added read-only method gating that blocks write and sensitive methods in `/ui-next`.
-- Added `API & Tools Hub` page with method catalog, method-status badges, selected-account read-only probe panel, MCP
-  tool browser, empty/error states, and Swagger fallback link.
-- Wired `API/Công cụ` top-nav route to the new page instead of the placeholder.
-- Added `/openapi.json` to the Vite proxy for local `ui-next` dev.
-- Added responsive Tools CSS and fixed mobile method-row clipping found during visual QA.
+-   Added typed Tools API helpers for `/openapi.json`, `/method-status`, `/ui/mcp/status`, `/ui/mcp/tools`, and
+    `/api/:accountId/:method`.
+-   Added OpenAPI method extraction from the generic proxy enum.
+-   Added read-only method gating that blocks write and sensitive methods in `/ui-next`.
+-   Added `API & Tools Hub` page with method catalog, method-status badges, selected-account read-only probe panel, MCP
+    tool browser, empty/error states, and Swagger fallback link.
+-   Wired `API/Công cụ` top-nav route to the new page instead of the placeholder.
+-   Added `/openapi.json` to the Vite proxy for local `ui-next` dev.
+-   Added responsive Tools CSS and fixed mobile method-row clipping found during visual QA.
 
 ## Files Changed
 
-- `ui-next/src/features/tools/toolsTypes.ts`
-- `ui-next/src/features/tools/toolsApi.ts`
-- `ui-next/src/features/tools/toolsApi.test.ts`
-- `ui-next/src/features/tools/ToolsPage.tsx`
-- `ui-next/src/features/tools/ToolsPage.test.tsx`
-- `ui-next/src/app/App.tsx`
-- `ui-next/src/app/App.test.tsx`
-- `ui-next/src/styles.css`
-- `ui-next/vite.config.ts`
-- `docs/FRONTEND_AUDIT.md`
-- `docs/FRONTEND_FINAL_REPORT.md`
-- `docs/frontend-qa/ui-next-tools-hub-desktop-1440.png`
-- `docs/frontend-qa/ui-next-tools-hub-tablet-768.png`
-- `docs/frontend-qa/ui-next-tools-hub-mobile-390.png`
+-   `ui-next/src/features/tools/toolsTypes.ts`
+-   `ui-next/src/features/tools/toolsApi.ts`
+-   `ui-next/src/features/tools/toolsApi.test.ts`
+-   `ui-next/src/features/tools/ToolsPage.tsx`
+-   `ui-next/src/features/tools/ToolsPage.test.tsx`
+-   `ui-next/src/app/App.tsx`
+-   `ui-next/src/app/App.test.tsx`
+-   `ui-next/src/styles.css`
+-   `ui-next/vite.config.ts`
+-   `docs/FRONTEND_AUDIT.md`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+-   `docs/frontend-qa/ui-next-tools-hub-desktop-1440.png`
+-   `docs/frontend-qa/ui-next-tools-hub-tablet-768.png`
+-   `docs/frontend-qa/ui-next-tools-hub-mobile-390.png`
 
 ## Routes And States Checked
 
-- Temporary current-code server: `http://localhost:3334`.
-- `GET http://localhost:3334/ui-next`: 200.
-- `/ui-next` -> `API/Công cụ` top-nav route.
-- Method catalog load from live `/openapi.json`.
-- Method status load from live `/method-status`.
-- MCP disconnected empty state without 404 console errors.
-- Read-only probe and write-method block behavior through component/API tests.
+-   Temporary current-code server: `http://localhost:3334`.
+-   `GET http://localhost:3334/ui-next`: 200.
+-   `/ui-next` -> `API/Công cụ` top-nav route.
+-   Method catalog load from live `/openapi.json`.
+-   Method status load from live `/method-status`.
+-   MCP disconnected empty state without 404 console errors.
+-   Read-only probe and write-method block behavior through component/API tests.
 
 ## Commands Run And Results
 
-- `npm --prefix ui-next run test -- src/features/tools/toolsApi.test.ts src/features/tools/ToolsPage.test.tsx`: failed
-  first against missing implementation, then passed with 4 tests.
-- `npm --prefix ui-next run test`: passed, 23 files and 86 tests.
-- `npm --prefix ui-next run build`: passed; includes UI Next typecheck.
-- `bun run lint`: passed.
-- `bun run build`: passed.
+-   `npm --prefix ui-next run test -- src/features/tools/toolsApi.test.ts src/features/tools/ToolsPage.test.tsx`: failed
+    first against missing implementation, then passed with 4 tests.
+-   `npm --prefix ui-next run test`: passed, 23 files and 86 tests.
+-   `npm --prefix ui-next run build`: passed; includes UI Next typecheck.
+-   `bun run lint`: passed.
+-   `bun run build`: passed.
 
 ## Browser QA Status
 
-- Playwright MCP opened `http://localhost:3334/ui-next`, clicked `API/Công cụ`, and verified `API & Tools Hub` rendered
-  instead of the legacy placeholder.
-- Desktop 1440x900: passed; no horizontal overflow and method catalog/probe/MCP panels rendered.
-- Tablet 768x1024: passed; `document.scrollWidth` matched client width.
-- Mobile 390x844: passed; `document.scrollWidth` matched client width and method rows had 0 clipped rows after fix.
-- Console result: 0 errors and 0 warnings after suppressing the unnecessary `/ui/mcp/tools` 404 fetch when MCP is not
-  connected.
-- Screenshot evidence:
-  - `docs/frontend-qa/ui-next-tools-hub-desktop-1440.png`
-  - `docs/frontend-qa/ui-next-tools-hub-tablet-768.png`
-  - `docs/frontend-qa/ui-next-tools-hub-mobile-390.png`
+-   Playwright MCP opened `http://localhost:3334/ui-next`, clicked `API/Công cụ`, and verified `API & Tools Hub` rendered
+    instead of the legacy placeholder.
+-   Desktop 1440x900: passed; no horizontal overflow and method catalog/probe/MCP panels rendered.
+-   Tablet 768x1024: passed; `document.scrollWidth` matched client width.
+-   Mobile 390x844: passed; `document.scrollWidth` matched client width and method rows had 0 clipped rows after fix.
+-   Console result: 0 errors and 0 warnings after suppressing the unnecessary `/ui/mcp/tools` 404 fetch when MCP is not
+    connected.
+-   Screenshot evidence:
+    -   `docs/frontend-qa/ui-next-tools-hub-desktop-1440.png`
+    -   `docs/frontend-qa/ui-next-tools-hub-tablet-768.png`
+    -   `docs/frontend-qa/ui-next-tools-hub-mobile-390.png`
 
 ## Accessibility And Production Checks
 
-- Search fields, JSON args textarea, and MCP tool search use visible labels.
-- Method rows, refresh, and run-probe actions are semantic buttons.
-- Write methods are visibly blocked and the run button is disabled.
-- Response and schema payloads wrap inside scrollable `pre` blocks.
+-   Search fields, JSON args textarea, and MCP tool search use visible labels.
+-   Method rows, refresh, and run-probe actions are semantic buttons.
+-   Write methods are visibly blocked and the run button is disabled.
+-   Response and schema payloads wrap inside scrollable `pre` blocks.
 
 ## Known Limitations
 
-- Browser QA did not run a live API probe against Zalo; mocked tests cover the request body and response rendering.
-- `/ui-next` only permits read-only probes in this increment. Write methods remain available through approved legacy or
-  campaign workflows.
-- MCP connect/disconnect management remains in the AI/legacy surfaces; this page only reads existing tool metadata.
+-   Browser QA did not run a live API probe against Zalo; mocked tests cover the request body and response rendering.
+-   `/ui-next` only permits read-only probes in this increment. Write methods remain available through approved legacy or
+    campaign workflows.
+-   MCP connect/disconnect management remains in the AI/legacy surfaces; this page only reads existing tool metadata.
 
 Date: 2026-06-23
 
@@ -8098,70 +8303,70 @@ listener monitor for the selected account.
 
 ## Implementation Summary
 
-- Added typed listener event models and an `Events Monitor` page.
-- Wired the `Sự kiện` top-nav route to the new page instead of the placeholder fallback.
-- Added explicit manual `Connect listener`, `Disconnect`, and `Clear log` controls.
-- Added EventSource cleanup on disconnect, account change, and unmount.
-- Added event-type filters, empty state, captured-event metrics, raw payload rendering, and a legacy `/ui` fallback link.
-- Added responsive Events CSS scoped to the new page and fixed the filter checkbox layout found during visual QA.
+-   Added typed listener event models and an `Events Monitor` page.
+-   Wired the `Sự kiện` top-nav route to the new page instead of the placeholder fallback.
+-   Added explicit manual `Connect listener`, `Disconnect`, and `Clear log` controls.
+-   Added EventSource cleanup on disconnect, account change, and unmount.
+-   Added event-type filters, empty state, captured-event metrics, raw payload rendering, and a legacy `/ui` fallback link.
+-   Added responsive Events CSS scoped to the new page and fixed the filter checkbox layout found during visual QA.
 
 ## Files Changed
 
-- `ui-next/src/features/events/eventsTypes.ts`
-- `ui-next/src/features/events/EventsPage.tsx`
-- `ui-next/src/features/events/EventsPage.test.tsx`
-- `ui-next/src/app/App.tsx`
-- `ui-next/src/app/App.test.tsx`
-- `ui-next/src/styles.css`
-- `docs/FRONTEND_AUDIT.md`
-- `docs/FRONTEND_FINAL_REPORT.md`
-- `docs/frontend-qa/ui-next-events-monitor-desktop-1440.png`
-- `docs/frontend-qa/ui-next-events-monitor-tablet-768.png`
-- `docs/frontend-qa/ui-next-events-monitor-mobile-390.png`
+-   `ui-next/src/features/events/eventsTypes.ts`
+-   `ui-next/src/features/events/EventsPage.tsx`
+-   `ui-next/src/features/events/EventsPage.test.tsx`
+-   `ui-next/src/app/App.tsx`
+-   `ui-next/src/app/App.test.tsx`
+-   `ui-next/src/styles.css`
+-   `docs/FRONTEND_AUDIT.md`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+-   `docs/frontend-qa/ui-next-events-monitor-desktop-1440.png`
+-   `docs/frontend-qa/ui-next-events-monitor-tablet-768.png`
+-   `docs/frontend-qa/ui-next-events-monitor-mobile-390.png`
 
 ## Routes And States Checked
 
-- Temporary current-code server: `http://localhost:3334`.
-- `GET http://localhost:3334/ui-next`: 200.
-- `/ui-next` -> `Sự kiện` top-nav route.
-- Empty event log state.
-- Disconnected state with selected account.
-- Connect/disconnect/log handling through mocked `EventSource` component tests.
+-   Temporary current-code server: `http://localhost:3334`.
+-   `GET http://localhost:3334/ui-next`: 200.
+-   `/ui-next` -> `Sự kiện` top-nav route.
+-   Empty event log state.
+-   Disconnected state with selected account.
+-   Connect/disconnect/log handling through mocked `EventSource` component tests.
 
 ## Commands Run And Results
 
-- `npm --prefix ui-next run test -- src/features/events/EventsPage.test.tsx`: failed first against the placeholder, then
-  passed after implementation with 3 tests.
-- `npm --prefix ui-next run test`: passed, 21 files and 82 tests.
-- `npm --prefix ui-next run build`: passed; includes UI Next typecheck.
-- `bun run lint`: passed after rerunning sequentially; an earlier parallel lint/build attempt raced with `dist` cleanup.
-- `bun run build`: passed.
+-   `npm --prefix ui-next run test -- src/features/events/EventsPage.test.tsx`: failed first against the placeholder, then
+    passed after implementation with 3 tests.
+-   `npm --prefix ui-next run test`: passed, 21 files and 82 tests.
+-   `npm --prefix ui-next run build`: passed; includes UI Next typecheck.
+-   `bun run lint`: passed after rerunning sequentially; an earlier parallel lint/build attempt raced with `dist` cleanup.
+-   `bun run build`: passed.
 
 ## Browser QA Status
 
-- Playwright MCP opened `http://localhost:3334/ui-next`, clicked `Sự kiện`, and verified `Events Monitor` rendered
-  instead of the legacy placeholder.
-- Desktop 1440x900: passed; no horizontal overflow, no placeholder, connect control visible.
-- Tablet 768x1024: passed; `document.scrollWidth` matched client width.
-- Mobile 390x844: passed; `document.scrollWidth` matched client width and controls stacked without clipping.
-- Console result: 0 errors and 0 warnings across checked states.
-- Screenshot evidence:
-  - `docs/frontend-qa/ui-next-events-monitor-desktop-1440.png`
-  - `docs/frontend-qa/ui-next-events-monitor-tablet-768.png`
-  - `docs/frontend-qa/ui-next-events-monitor-mobile-390.png`
+-   Playwright MCP opened `http://localhost:3334/ui-next`, clicked `Sự kiện`, and verified `Events Monitor` rendered
+    instead of the legacy placeholder.
+-   Desktop 1440x900: passed; no horizontal overflow, no placeholder, connect control visible.
+-   Tablet 768x1024: passed; `document.scrollWidth` matched client width.
+-   Mobile 390x844: passed; `document.scrollWidth` matched client width and controls stacked without clipping.
+-   Console result: 0 errors and 0 warnings across checked states.
+-   Screenshot evidence:
+    -   `docs/frontend-qa/ui-next-events-monitor-desktop-1440.png`
+    -   `docs/frontend-qa/ui-next-events-monitor-tablet-768.png`
+    -   `docs/frontend-qa/ui-next-events-monitor-mobile-390.png`
 
 ## Accessibility And Production Checks
 
-- Listener actions are semantic buttons with icon+text labels.
-- Event filters use labeled checkboxes and keep mobile tap targets above 38px.
-- The legacy fallback is a semantic link.
-- Raw payloads wrap and scroll inside their own area instead of forcing page overflow.
+-   Listener actions are semantic buttons with icon+text labels.
+-   Event filters use labeled checkboxes and keep mobile tap targets above 38px.
+-   The legacy fallback is a semantic link.
+-   Raw payloads wrap and scroll inside their own area instead of forcing page overflow.
 
 ## Known Limitations
 
-- Browser QA did not click `Connect listener` against the live server to avoid opening a real Zalo listener session.
-  Connect, log, and disconnect behavior is covered by mocked `EventSource` tests.
-- Advanced listener tooling still lives behind the `/ui` fallback link in this increment.
+-   Browser QA did not click `Connect listener` against the live server to avoid opening a real Zalo listener session.
+    Connect, log, and disconnect behavior is covered by mocked `EventSource` tests.
+-   Advanced listener tooling still lives behind the `/ui` fallback link in this increment.
 
 Date: 2026-06-23
 
@@ -8174,76 +8379,76 @@ surface for LLM configuration, usage visibility, MCP readiness, and a selected-a
 
 ## Implementation Summary
 
-- Added typed AI API wrappers for `/ui/llm/config`, `/ui/llm/usage`, `/ui/llm/key`, `/ui/mcp/status`, and `/ui/chat`.
-- Added SSE `data:` parsing for the existing `/ui/chat` response format.
-- Added `AI Operations` page with provider/model/base URL/API key form, usage summary, MCP readiness, legacy advanced
-  MCP link, and a selected-account chat smoke panel.
-- Wired the `AI` top-nav route to the new page instead of the placeholder fallback.
-- Added responsive AI layout CSS for desktop two-column panels and mobile single-column controls.
+-   Added typed AI API wrappers for `/ui/llm/config`, `/ui/llm/usage`, `/ui/llm/key`, `/ui/mcp/status`, and `/ui/chat`.
+-   Added SSE `data:` parsing for the existing `/ui/chat` response format.
+-   Added `AI Operations` page with provider/model/base URL/API key form, usage summary, MCP readiness, legacy advanced
+    MCP link, and a selected-account chat smoke panel.
+-   Wired the `AI` top-nav route to the new page instead of the placeholder fallback.
+-   Added responsive AI layout CSS for desktop two-column panels and mobile single-column controls.
 
 ## Files Changed
 
-- `ui-next/src/features/ai/aiTypes.ts`
-- `ui-next/src/features/ai/aiApi.ts`
-- `ui-next/src/features/ai/aiApi.test.ts`
-- `ui-next/src/features/ai/AiPage.tsx`
-- `ui-next/src/features/ai/AiPage.test.tsx`
-- `ui-next/src/app/App.tsx`
-- `ui-next/src/app/App.test.tsx`
-- `ui-next/src/styles.css`
-- `docs/FRONTEND_AUDIT.md`
-- `docs/FRONTEND_FINAL_REPORT.md`
-- `docs/frontend-qa/ui-next-ai-operations-desktop-1440.png`
-- `docs/frontend-qa/ui-next-ai-operations-tablet-768.png`
-- `docs/frontend-qa/ui-next-ai-operations-mobile-390.png`
+-   `ui-next/src/features/ai/aiTypes.ts`
+-   `ui-next/src/features/ai/aiApi.ts`
+-   `ui-next/src/features/ai/aiApi.test.ts`
+-   `ui-next/src/features/ai/AiPage.tsx`
+-   `ui-next/src/features/ai/AiPage.test.tsx`
+-   `ui-next/src/app/App.tsx`
+-   `ui-next/src/app/App.test.tsx`
+-   `ui-next/src/styles.css`
+-   `docs/FRONTEND_AUDIT.md`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+-   `docs/frontend-qa/ui-next-ai-operations-desktop-1440.png`
+-   `docs/frontend-qa/ui-next-ai-operations-tablet-768.png`
+-   `docs/frontend-qa/ui-next-ai-operations-mobile-390.png`
 
 ## Routes And States Checked
 
-- Temporary current-code server: `http://localhost:3334`.
-- `GET http://localhost:3334/ui-next`: 200.
-- `/ui-next` -> `AI` top-nav route.
-- AI config load state with live `/ui/llm/config`.
-- Usage summary with live `/ui/llm/usage`.
-- MCP readiness with live `/ui/mcp/status`.
-- Form labels and chat prompt controls in desktop, tablet, and mobile layouts.
+-   Temporary current-code server: `http://localhost:3334`.
+-   `GET http://localhost:3334/ui-next`: 200.
+-   `/ui-next` -> `AI` top-nav route.
+-   AI config load state with live `/ui/llm/config`.
+-   Usage summary with live `/ui/llm/usage`.
+-   MCP readiness with live `/ui/mcp/status`.
+-   Form labels and chat prompt controls in desktop, tablet, and mobile layouts.
 
 ## Commands Run And Results
 
-- `npm --prefix ui-next run test -- src/features/ai/aiApi.test.ts src/features/ai/AiPage.test.tsx`: passed, 6 tests.
-- `npm --prefix ui-next run test`: passed, 20 files and 79 tests.
-- `npm --prefix ui-next run typecheck`: passed.
-- `npm --prefix ui-next run build`: passed.
-- `bun run lint`: passed.
-- `bun run build`: passed.
+-   `npm --prefix ui-next run test -- src/features/ai/aiApi.test.ts src/features/ai/AiPage.test.tsx`: passed, 6 tests.
+-   `npm --prefix ui-next run test`: passed, 20 files and 79 tests.
+-   `npm --prefix ui-next run typecheck`: passed.
+-   `npm --prefix ui-next run build`: passed.
+-   `bun run lint`: passed.
+-   `bun run build`: passed.
 
 ## Browser QA Status
 
-- Playwright MCP opened `http://localhost:3334/ui-next`, clicked `AI`, and verified the new page rendered instead of the
-  legacy placeholder.
-- Desktop 1440x900: passed; provider config, usage/readiness, and chat smoke panels rendered without console
-  warnings/errors.
-- Tablet 768x1024: passed; `document.scrollWidth` stayed at 768.
-- Mobile 390x844: passed; `document.scrollWidth` stayed at 390 and no overflowing elements were detected.
-- Console result: 0 errors and 0 warnings across checked states.
-- Screenshot evidence:
-  - `docs/frontend-qa/ui-next-ai-operations-desktop-1440.png`
-  - `docs/frontend-qa/ui-next-ai-operations-tablet-768.png`
-  - `docs/frontend-qa/ui-next-ai-operations-mobile-390.png`
+-   Playwright MCP opened `http://localhost:3334/ui-next`, clicked `AI`, and verified the new page rendered instead of the
+    legacy placeholder.
+-   Desktop 1440x900: passed; provider config, usage/readiness, and chat smoke panels rendered without console
+    warnings/errors.
+-   Tablet 768x1024: passed; `document.scrollWidth` stayed at 768.
+-   Mobile 390x844: passed; `document.scrollWidth` stayed at 390 and no overflowing elements were detected.
+-   Console result: 0 errors and 0 warnings across checked states.
+-   Screenshot evidence:
+    -   `docs/frontend-qa/ui-next-ai-operations-desktop-1440.png`
+    -   `docs/frontend-qa/ui-next-ai-operations-tablet-768.png`
+    -   `docs/frontend-qa/ui-next-ai-operations-mobile-390.png`
 
 ## Accessibility And Production Checks
 
-- Provider, model, base URL, API key, temperature, max-token, and chat prompt fields use visible labels.
-- Save, refresh, delete-key, and send-chat actions are semantic buttons with icon+text labels.
-- Empty chat, missing-key, selected-account, MCP disconnected, loading, save, delete, and chat busy states are represented
-  in tests or browser QA.
-- Live Save/Delete key actions were not clicked during browser QA to avoid modifying real server configuration; request
-  bodies and UI state are covered by component/API tests.
+-   Provider, model, base URL, API key, temperature, max-token, and chat prompt fields use visible labels.
+-   Save, refresh, delete-key, and send-chat actions are semantic buttons with icon+text labels.
+-   Empty chat, missing-key, selected-account, MCP disconnected, loading, save, delete, and chat busy states are represented
+    in tests or browser QA.
+-   Live Save/Delete key actions were not clicked during browser QA to avoid modifying real server configuration; request
+    bodies and UI state are covered by component/API tests.
 
 ## Known Limitations
 
-- The page provides a basic chat smoke test, not the full legacy MCP tool-call inspector/history UI.
-- Real successful chat requires a valid LLM key; the live checked state had no API key.
-- Advanced MCP tool details remain available through the `/ui` fallback link in this increment.
+-   The page provides a basic chat smoke test, not the full legacy MCP tool-call inspector/history UI.
+-   Real successful chat requires a valid LLM key; the live checked state had no API key.
+-   Advanced MCP tool details remain available through the `/ui` fallback link in this increment.
 
 Date: 2026-06-23
 
@@ -8256,83 +8461,83 @@ finalize approved rows into a saved library, and optionally write updates back t
 
 ## Implementation Summary
 
-- Added CSV/TSV parsing and row summary helpers for copied Google Sheet rows.
-- Added typed `/content-review/rows/generate`, `/content-review/rows/finalize`, and `/content-review/library` API calls.
-- Extended Campaign -> `Đăng bài` with an `MKT content review` panel, write-back settings, generate/finalize/library
-  actions, result updates, and saved-library preview.
-- Added responsive CSS for the post workbench, wrapped badges/actions, mobile full-width actions, and horizontally
-  scrollable result tables.
-- Added `/content-review` to the Vite dev proxy so the workflow works through the `ui-next` dev server.
+-   Added CSV/TSV parsing and row summary helpers for copied Google Sheet rows.
+-   Added typed `/content-review/rows/generate`, `/content-review/rows/finalize`, and `/content-review/library` API calls.
+-   Extended Campaign -> `Đăng bài` with an `MKT content review` panel, write-back settings, generate/finalize/library
+    actions, result updates, and saved-library preview.
+-   Added responsive CSS for the post workbench, wrapped badges/actions, mobile full-width actions, and horizontally
+    scrollable result tables.
+-   Added `/content-review` to the Vite dev proxy so the workflow works through the `ui-next` dev server.
 
 ## Files Changed
 
-- `ui-next/vite.config.ts`
-- `ui-next/src/features/campaigns/campaignApi.ts`
-- `ui-next/src/features/campaigns/campaignApi.test.ts`
-- `ui-next/src/features/campaigns/campaignTypes.ts`
-- `ui-next/src/features/campaigns/workbenches/contentReviewModel.ts`
-- `ui-next/src/features/campaigns/workbenches/contentReviewModel.test.ts`
-- `ui-next/src/features/campaigns/workbenches/PostWorkbench.tsx`
-- `ui-next/src/features/campaigns/workbenches/PostWorkbench.test.tsx`
-- `ui-next/src/styles.css`
-- `docs/FRONTEND_AUDIT.md`
-- `docs/FRONTEND_FINAL_REPORT.md`
-- `docs/frontend-qa/content-review-post-desktop-1440.png`
-- `docs/frontend-qa/content-review-post-tablet-768.png`
-- `docs/frontend-qa/content-review-post-mobile-390.png`
+-   `ui-next/vite.config.ts`
+-   `ui-next/src/features/campaigns/campaignApi.ts`
+-   `ui-next/src/features/campaigns/campaignApi.test.ts`
+-   `ui-next/src/features/campaigns/campaignTypes.ts`
+-   `ui-next/src/features/campaigns/workbenches/contentReviewModel.ts`
+-   `ui-next/src/features/campaigns/workbenches/contentReviewModel.test.ts`
+-   `ui-next/src/features/campaigns/workbenches/PostWorkbench.tsx`
+-   `ui-next/src/features/campaigns/workbenches/PostWorkbench.test.tsx`
+-   `ui-next/src/styles.css`
+-   `docs/FRONTEND_AUDIT.md`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+-   `docs/frontend-qa/content-review-post-desktop-1440.png`
+-   `docs/frontend-qa/content-review-post-tablet-768.png`
+-   `docs/frontend-qa/content-review-post-mobile-390.png`
 
 ## Routes And States Checked
 
-- Temporary current-code server: `http://localhost:3334`.
-- Existing main server: `http://localhost:3324/ui` returned 200, but `/content-review/library` returned 404 because that
-  running process predates the new backend route.
-- `GET http://localhost:3334/ui-next`: 200.
-- `GET http://localhost:3334/accounts`: 200.
-- `GET http://localhost:3334/content-review/library`: 200.
-- `/ui-next` -> `Chiến dịch` -> `Đăng bài` -> MKT content review panel.
-- Generate flow with pasted Sheet rows: UI rendered row-level error update when LLM key was missing.
-- Finalize flow with approved/generated row: saved 1 row, displayed `final_content_id`, `final_saved`, and review note.
-- Library flow: loaded the saved item, then QA data was removed from `server/data/store.json` and the temp server was
-  restarted; `GET /content-review/library` returned `[]`.
+-   Temporary current-code server: `http://localhost:3334`.
+-   Existing main server: `http://localhost:3324/ui` returned 200, but `/content-review/library` returned 404 because that
+    running process predates the new backend route.
+-   `GET http://localhost:3334/ui-next`: 200.
+-   `GET http://localhost:3334/accounts`: 200.
+-   `GET http://localhost:3334/content-review/library`: 200.
+-   `/ui-next` -> `Chiến dịch` -> `Đăng bài` -> MKT content review panel.
+-   Generate flow with pasted Sheet rows: UI rendered row-level error update when LLM key was missing.
+-   Finalize flow with approved/generated row: saved 1 row, displayed `final_content_id`, `final_saved`, and review note.
+-   Library flow: loaded the saved item, then QA data was removed from `server/data/store.json` and the temp server was
+    restarted; `GET /content-review/library` returned `[]`.
 
 ## Commands Run And Results
 
-- `npm --prefix ui-next run test -- src/features/campaigns/workbenches/PostWorkbench.test.tsx src/features/campaigns/workbenches/contentReviewModel.test.ts src/features/campaigns/campaignApi.test.ts`: passed, 8 tests.
-- `npm --prefix ui-next run test`: passed, 18 files and 73 tests.
-- `npm --prefix ui-next run typecheck`: passed.
-- `npm --prefix ui-next run build`: passed.
-- `bun run lint`: passed.
-- `bun run build`: passed.
+-   `npm --prefix ui-next run test -- src/features/campaigns/workbenches/PostWorkbench.test.tsx src/features/campaigns/workbenches/contentReviewModel.test.ts src/features/campaigns/campaignApi.test.ts`: passed, 8 tests.
+-   `npm --prefix ui-next run test`: passed, 18 files and 73 tests.
+-   `npm --prefix ui-next run typecheck`: passed.
+-   `npm --prefix ui-next run build`: passed.
+-   `bun run lint`: passed.
+-   `bun run build`: passed.
 
 ## Browser QA Status
 
-- Playwright MCP opened `http://localhost:3334/ui-next`, clicked `Chiến dịch`, selected `Đăng bài`, pasted Sheet rows,
-  clicked `Generate drafts`, clicked `Finalize approved`, and clicked `Load library`.
-- Desktop 1440x900: passed; content review panel and preview table rendered without console warnings/errors.
-- Tablet 768x1024: passed; no page-level horizontal overflow or overlapping controls.
-- Mobile 390x844: passed; `document.scrollWidth` stayed at 390, action buttons stacked full-width, and wide tables stayed
-  inside their horizontal-scroll wrapper.
-- Console result: 0 errors and 0 warnings across checked states.
-- Screenshot evidence:
-  - `docs/frontend-qa/content-review-post-desktop-1440.png`
-  - `docs/frontend-qa/content-review-post-tablet-768.png`
-  - `docs/frontend-qa/content-review-post-mobile-390.png`
+-   Playwright MCP opened `http://localhost:3334/ui-next`, clicked `Chiến dịch`, selected `Đăng bài`, pasted Sheet rows,
+    clicked `Generate drafts`, clicked `Finalize approved`, and clicked `Load library`.
+-   Desktop 1440x900: passed; content review panel and preview table rendered without console warnings/errors.
+-   Tablet 768x1024: passed; no page-level horizontal overflow or overlapping controls.
+-   Mobile 390x844: passed; `document.scrollWidth` stayed at 390, action buttons stacked full-width, and wide tables stayed
+    inside their horizontal-scroll wrapper.
+-   Console result: 0 errors and 0 warnings across checked states.
+-   Screenshot evidence:
+    -   `docs/frontend-qa/content-review-post-desktop-1440.png`
+    -   `docs/frontend-qa/content-review-post-tablet-768.png`
+    -   `docs/frontend-qa/content-review-post-mobile-390.png`
 
 ## Accessibility And Production Checks
 
-- Sheet rows, write-back checkbox, webhook settings, and workbook fields use visible labels.
-- Generate, finalize, and load-library actions are semantic buttons with icons and disabled busy states.
-- Missing headers, unresolved placeholders, generation errors, empty library, saved library, and update-table states are
-  represented in tests or browser QA.
-- Result and library tables use an overflow wrapper on narrow screens instead of widening the page.
+-   Sheet rows, write-back checkbox, webhook settings, and workbook fields use visible labels.
+-   Generate, finalize, and load-library actions are semantic buttons with icons and disabled busy states.
+-   Missing headers, unresolved placeholders, generation errors, empty library, saved library, and update-table states are
+    represented in tests or browser QA.
+-   Result and library tables use an overflow wrapper on narrow screens instead of widening the page.
 
 ## Known Limitations
 
-- Live generation requires an LLM API key; browser QA confirmed the UI surfaces `Missing API key for LLM provider
-  "openrouter"` as a row-level review note.
-- Google Apps Script webhook write-back was not exercised against a real Sheet endpoint.
-- The existing server on port `3324` must be restarted before the new `/content-review/*` routes are available there.
-- This increment saves reviewed content only; it does not queue or publish Zalo group posts.
+-   Live generation requires an LLM API key; browser QA confirmed the UI surfaces `Missing API key for LLM provider
+"openrouter"` as a row-level review note.
+-   Google Apps Script webhook write-back was not exercised against a real Sheet endpoint.
+-   The existing server on port `3324` must be restarted before the new `/content-review/*` routes are available there.
+-   This increment saves reviewed content only; it does not queue or publish Zalo group posts.
 
 Date: 2026-06-23
 
@@ -8345,87 +8550,87 @@ the remaining `/ui-next` modules.
 
 ## Implementation Summary
 
-- Added account hub model helpers for summary counts, filters, search, display labels, and export payloads.
-- Added typed account operation wrappers for remove-account and QR relogin URL construction.
-- Added an explicit-start QR relogin panel that never opens an `EventSource` until the operator confirms.
-- Added `AccountsPage` with summary cards, filterable account list, selected account detail, refresh/export/remove
-  actions, remove confirmation, and legacy fallback.
-- Wired the `Tài khoản` top-nav route to the new page instead of the placeholder module.
-- Reused the existing dark operations tokens and `Panel`, `Button`, and `Badge` primitives with scoped `.accounts-*`
-  CSS, 8px radius, responsive grids, and wrapping controls.
+-   Added account hub model helpers for summary counts, filters, search, display labels, and export payloads.
+-   Added typed account operation wrappers for remove-account and QR relogin URL construction.
+-   Added an explicit-start QR relogin panel that never opens an `EventSource` until the operator confirms.
+-   Added `AccountsPage` with summary cards, filterable account list, selected account detail, refresh/export/remove
+    actions, remove confirmation, and legacy fallback.
+-   Wired the `Tài khoản` top-nav route to the new page instead of the placeholder module.
+-   Reused the existing dark operations tokens and `Panel`, `Button`, and `Badge` primitives with scoped `.accounts-*`
+    CSS, 8px radius, responsive grids, and wrapping controls.
 
 ## Files Changed
 
-- `ui-next/src/features/accounts/accountHubModel.ts`
-- `ui-next/src/features/accounts/accountHubModel.test.ts`
-- `ui-next/src/features/accounts/accountOperationsApi.ts`
-- `ui-next/src/features/accounts/accountOperationsApi.test.ts`
-- `ui-next/src/features/accounts/AccountQrPanel.tsx`
-- `ui-next/src/features/accounts/AccountQrPanel.test.tsx`
-- `ui-next/src/features/accounts/AccountsPage.tsx`
-- `ui-next/src/features/accounts/AccountsPage.test.tsx`
-- `ui-next/src/app/App.tsx`
-- `ui-next/src/app/App.test.tsx`
-- `ui-next/src/styles.css`
-- `docs/FRONTEND_AUDIT.md`
-- `docs/FRONTEND_FINAL_REPORT.md`
-- `docs/frontend-qa/ui-next-account-operations-qa.json`
-- `docs/frontend-qa/ui-next-account-operations-desktop-1440.png`
-- `docs/frontend-qa/ui-next-account-operations-tablet-768.png`
-- `docs/frontend-qa/ui-next-account-operations-mobile-390.png`
+-   `ui-next/src/features/accounts/accountHubModel.ts`
+-   `ui-next/src/features/accounts/accountHubModel.test.ts`
+-   `ui-next/src/features/accounts/accountOperationsApi.ts`
+-   `ui-next/src/features/accounts/accountOperationsApi.test.ts`
+-   `ui-next/src/features/accounts/AccountQrPanel.tsx`
+-   `ui-next/src/features/accounts/AccountQrPanel.test.tsx`
+-   `ui-next/src/features/accounts/AccountsPage.tsx`
+-   `ui-next/src/features/accounts/AccountsPage.test.tsx`
+-   `ui-next/src/app/App.tsx`
+-   `ui-next/src/app/App.test.tsx`
+-   `ui-next/src/styles.css`
+-   `docs/FRONTEND_AUDIT.md`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+-   `docs/frontend-qa/ui-next-account-operations-qa.json`
+-   `docs/frontend-qa/ui-next-account-operations-desktop-1440.png`
+-   `docs/frontend-qa/ui-next-account-operations-tablet-768.png`
+-   `docs/frontend-qa/ui-next-account-operations-mobile-390.png`
 
 ## Routes And States Checked
 
-- Worktree server: `http://localhost:3339` with `ZCA_DISABLE_SESSION_RESTORE=1`.
-- `GET http://localhost:3339/`: 200.
-- `GET http://localhost:3339/ui`: 200.
-- `GET http://localhost:3339/accounts`: 200.
-- `GET http://localhost:3339/ui-next`: 200.
-- `/ui-next` -> `Tài khoản` route.
-- Account empty state via live non-credentialed server data.
-- Account list/detail/filter/remove-confirmation/QR-prepared states via browser-mocked account fixtures.
-- QR relogin prepared state verified with `EventSource` instrumentation: 0 streams opened before final confirmation.
-- Remove-account safety verified in browser QA: 0 `DELETE /accounts/:id` calls while opening the confirmation only.
+-   Worktree server: `http://localhost:3339` with `ZCA_DISABLE_SESSION_RESTORE=1`.
+-   `GET http://localhost:3339/`: 200.
+-   `GET http://localhost:3339/ui`: 200.
+-   `GET http://localhost:3339/accounts`: 200.
+-   `GET http://localhost:3339/ui-next`: 200.
+-   `/ui-next` -> `Tài khoản` route.
+-   Account empty state via live non-credentialed server data.
+-   Account list/detail/filter/remove-confirmation/QR-prepared states via browser-mocked account fixtures.
+-   QR relogin prepared state verified with `EventSource` instrumentation: 0 streams opened before final confirmation.
+-   Remove-account safety verified in browser QA: 0 `DELETE /accounts/:id` calls while opening the confirmation only.
 
 ## Commands Run And Results
 
-- `npm --prefix ui-next run test -- src/features/accounts src/app/App.test.tsx`: passed, 7 files and 24 tests.
-- `npm --prefix ui-next run test`: passed, 16 files and 67 tests.
-- `npm --prefix ui-next run typecheck`: passed.
-- `npm --prefix ui-next run build`: passed.
-- `bun run lint`: passed.
-- `bun run build`: passed in the clean worktree.
-- `node --experimental-strip-types scripts/check-ui-next-route.ts`: passed.
+-   `npm --prefix ui-next run test -- src/features/accounts src/app/App.test.tsx`: passed, 7 files and 24 tests.
+-   `npm --prefix ui-next run test`: passed, 16 files and 67 tests.
+-   `npm --prefix ui-next run typecheck`: passed.
+-   `npm --prefix ui-next run build`: passed.
+-   `bun run lint`: passed.
+-   `bun run build`: passed in the clean worktree.
+-   `node --experimental-strip-types scripts/check-ui-next-route.ts`: passed.
 
 ## Browser QA Status
 
-- Browser automation used headless Microsoft Edge through Chrome DevTools Protocol, equivalent browser coverage because
-  Playwright was not installed in this repo package.
-- Desktop 1440x900: passed; no horizontal overflow, account hub list/detail/actions rendered, QR prepare did not stream.
-- Tablet 768x1024: passed; stacked account layout rendered without horizontal overflow.
-- Mobile 390x844: passed; stacked cards, filter buttons, destructive confirmation, and QR controls remained usable.
-- Console result: 0 errors and 0 warnings.
-- Screenshot evidence:
-  - `docs/frontend-qa/ui-next-account-operations-desktop-1440.png`
-  - `docs/frontend-qa/ui-next-account-operations-tablet-768.png`
-  - `docs/frontend-qa/ui-next-account-operations-mobile-390.png`
+-   Browser automation used headless Microsoft Edge through Chrome DevTools Protocol, equivalent browser coverage because
+    Playwright was not installed in this repo package.
+-   Desktop 1440x900: passed; no horizontal overflow, account hub list/detail/actions rendered, QR prepare did not stream.
+-   Tablet 768x1024: passed; stacked account layout rendered without horizontal overflow.
+-   Mobile 390x844: passed; stacked cards, filter buttons, destructive confirmation, and QR controls remained usable.
+-   Console result: 0 errors and 0 warnings.
+-   Screenshot evidence:
+    -   `docs/frontend-qa/ui-next-account-operations-desktop-1440.png`
+    -   `docs/frontend-qa/ui-next-account-operations-tablet-768.png`
+    -   `docs/frontend-qa/ui-next-account-operations-mobile-390.png`
 
 ## Accessibility And Production Checks
 
-- Primary controls are semantic buttons or links.
-- Account search uses a visible label.
-- QR image has contextual alt text when rendered.
-- Destructive remove action requires a second confirmation click.
-- Empty, loading, error, filtered, selected, remove-confirmation, and QR-prepared states are represented in tests or
-  browser QA.
-- Text wraps with scoped min-width/overflow rules; no viewport-scaled font sizing was added.
+-   Primary controls are semantic buttons or links.
+-   Account search uses a visible label.
+-   QR image has contextual alt text when rendered.
+-   Destructive remove action requires a second confirmation click.
+-   Empty, loading, error, filtered, selected, remove-confirmation, and QR-prepared states are represented in tests or
+    browser QA.
+-   Text wraps with scoped min-width/overflow rules; no viewport-scaled font sizing was added.
 
 ## Known Limitations
 
-- Credentialed QR scan and real Zalo login completion were not exercised.
-- Browser account-list/detail QA used mocked account data; the live worktree server had an empty `/accounts` response.
-- The legacy `/ui` account workflow remains available for account actions not covered by this hub.
-- `AI`, `Sự kiện`, and `API/Công cụ` remain separate full-parity tracks.
+-   Credentialed QR scan and real Zalo login completion were not exercised.
+-   Browser account-list/detail QA used mocked account data; the live worktree server had an empty `/accounts` response.
+-   The legacy `/ui` account workflow remains available for account actions not covered by this hub.
+-   `AI`, `Sự kiện`, and `API/Công cụ` remain separate full-parity tracks.
 
 Date: 2026-06-23
 
@@ -8438,87 +8643,87 @@ mixing draft text into the real message timeline or triggering a send.
 
 ## Implementation Summary
 
-- Added server-side current draft persistence keyed by `accountId`, `threadType`, and `threadId`.
-- Added typed `GET`, `PUT`, and `DELETE` draft API client helpers in `ui-next`.
-- Added draft templates, non-blocking draft validation, warning display, preview, save, and delete behavior.
-- Replaced the local session-only draft textarea with a `Draft hiện tại` right-panel workflow.
-- Kept all real send, queue, AI suggestion, and credentialed Zalo behavior out of this increment.
+-   Added server-side current draft persistence keyed by `accountId`, `threadType`, and `threadId`.
+-   Added typed `GET`, `PUT`, and `DELETE` draft API client helpers in `ui-next`.
+-   Added draft templates, non-blocking draft validation, warning display, preview, save, and delete behavior.
+-   Replaced the local session-only draft textarea with a `Draft hiện tại` right-panel workflow.
+-   Kept all real send, queue, AI suggestion, and credentialed Zalo behavior out of this increment.
 
 ## Files Changed
 
-- `server/src/store.ts`
-- `server/src/routes/messages.ts`
-- `scripts/check-ui-next-message-drafts-routes.ts`
-- `ui-next/src/features/messages/messageDraftTypes.ts`
-- `ui-next/src/features/messages/draftValidation.ts`
-- `ui-next/src/features/messages/draftValidation.test.ts`
-- `ui-next/src/features/messages/messageDraftsApi.ts`
-- `ui-next/src/features/messages/messageDraftsApi.test.ts`
-- `ui-next/src/features/messages/DraftComposerPanel.tsx`
-- `ui-next/src/features/messages/DraftComposerPanel.test.tsx`
-- `ui-next/src/features/messages/MessagesPage.tsx`
-- `ui-next/src/features/messages/MessagesPage.test.tsx`
-- `ui-next/src/styles.css`
-- `docs/FRONTEND_AUDIT.md`
-- `docs/FRONTEND_FINAL_REPORT.md`
-- `docs/frontend-qa/ui-next-message-draft-desktop-1440.png`
-- `docs/frontend-qa/ui-next-message-draft-tablet-768.png`
-- `docs/frontend-qa/ui-next-message-draft-mobile-390.png`
+-   `server/src/store.ts`
+-   `server/src/routes/messages.ts`
+-   `scripts/check-ui-next-message-drafts-routes.ts`
+-   `ui-next/src/features/messages/messageDraftTypes.ts`
+-   `ui-next/src/features/messages/draftValidation.ts`
+-   `ui-next/src/features/messages/draftValidation.test.ts`
+-   `ui-next/src/features/messages/messageDraftsApi.ts`
+-   `ui-next/src/features/messages/messageDraftsApi.test.ts`
+-   `ui-next/src/features/messages/DraftComposerPanel.tsx`
+-   `ui-next/src/features/messages/DraftComposerPanel.test.tsx`
+-   `ui-next/src/features/messages/MessagesPage.tsx`
+-   `ui-next/src/features/messages/MessagesPage.test.tsx`
+-   `ui-next/src/styles.css`
+-   `docs/FRONTEND_AUDIT.md`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+-   `docs/frontend-qa/ui-next-message-draft-desktop-1440.png`
+-   `docs/frontend-qa/ui-next-message-draft-tablet-768.png`
+-   `docs/frontend-qa/ui-next-message-draft-mobile-390.png`
 
 ## Routes And States Checked
 
-- Worktree server: `http://localhost:3339` with `ZCA_DISABLE_SESSION_RESTORE=1`.
-- `GET http://localhost:3339/`: 200.
-- `GET http://localhost:3339/ui`: 200.
-- `GET http://localhost:3339/ui-next`: 200.
-- `GET http://localhost:3339/accounts`: 200.
-- `GET /messages/drafts/:accountId/:threadType/:threadId`: existing and missing draft cases.
-- `PUT /messages/drafts/:accountId/:threadType/:threadId`: create/update persisted draft.
-- `DELETE /messages/drafts/:accountId/:threadType/:threadId`: delete and repeated-delete behavior.
-- `/ui-next` -> `Tin nhắn` -> selected conversation -> draft panel load, preview, warning, save, and delete behavior.
-- Browser QA used an ignored local `server/data/store.json` fixture with stored conversations; no Zalo login or QR flow was
-  triggered.
+-   Worktree server: `http://localhost:3339` with `ZCA_DISABLE_SESSION_RESTORE=1`.
+-   `GET http://localhost:3339/`: 200.
+-   `GET http://localhost:3339/ui`: 200.
+-   `GET http://localhost:3339/ui-next`: 200.
+-   `GET http://localhost:3339/accounts`: 200.
+-   `GET /messages/drafts/:accountId/:threadType/:threadId`: existing and missing draft cases.
+-   `PUT /messages/drafts/:accountId/:threadType/:threadId`: create/update persisted draft.
+-   `DELETE /messages/drafts/:accountId/:threadType/:threadId`: delete and repeated-delete behavior.
+-   `/ui-next` -> `Tin nhắn` -> selected conversation -> draft panel load, preview, warning, save, and delete behavior.
+-   Browser QA used an ignored local `server/data/store.json` fixture with stored conversations; no Zalo login or QR flow was
+    triggered.
 
 ## Commands Run And Results
 
-- `node --experimental-strip-types scripts/check-ui-next-message-drafts-routes.ts`: passed.
-- `npm --prefix ui-next run test`: passed, 12 files and 50 tests.
-- `npm --prefix ui-next run test -- src/features/messages`: passed, 5 files and 32 tests.
-- `npm --prefix ui-next run typecheck`: passed.
-- `npm --prefix ui-next run build`: passed.
-- `bun run lint`: passed.
-- `bun run build`: passed.
-- `node --experimental-strip-types --check server/src/app.ts`: passed after root `dist/` was generated.
-- `node --experimental-strip-types scripts/check-ui-next-route.ts`: passed.
+-   `node --experimental-strip-types scripts/check-ui-next-message-drafts-routes.ts`: passed.
+-   `npm --prefix ui-next run test`: passed, 12 files and 50 tests.
+-   `npm --prefix ui-next run test -- src/features/messages`: passed, 5 files and 32 tests.
+-   `npm --prefix ui-next run typecheck`: passed.
+-   `npm --prefix ui-next run build`: passed.
+-   `bun run lint`: passed.
+-   `bun run build`: passed.
+-   `node --experimental-strip-types --check server/src/app.ts`: passed after root `dist/` was generated.
+-   `node --experimental-strip-types scripts/check-ui-next-route.ts`: passed.
 
 ## Browser QA Status
 
-- Playwright opened `http://localhost:3339/ui-next`, clicked `Tin nhắn`, selected a seeded conversation, edited draft text,
-  clicked `Lưu draft`, and confirmed `Đã lưu draft.`.
-- Desktop 1440x900: passed; no horizontal overflow, draft panel and preview visible, save state visible.
-- Tablet 768x1024: passed; no horizontal overflow, draft panel and preview visible.
-- Mobile 390x844: passed; no horizontal overflow, stacked layout remains usable.
-- Console result: 0 errors and 0 warnings.
-- Tap target check: passed after increasing the messages checkbox control to 32px.
-- Screenshot evidence:
-  - `docs/frontend-qa/ui-next-message-draft-desktop-1440.png`
-  - `docs/frontend-qa/ui-next-message-draft-tablet-768.png`
-  - `docs/frontend-qa/ui-next-message-draft-mobile-390.png`
+-   Playwright opened `http://localhost:3339/ui-next`, clicked `Tin nhắn`, selected a seeded conversation, edited draft text,
+    clicked `Lưu draft`, and confirmed `Đã lưu draft.`.
+-   Desktop 1440x900: passed; no horizontal overflow, draft panel and preview visible, save state visible.
+-   Tablet 768x1024: passed; no horizontal overflow, draft panel and preview visible.
+-   Mobile 390x844: passed; no horizontal overflow, stacked layout remains usable.
+-   Console result: 0 errors and 0 warnings.
+-   Tap target check: passed after increasing the messages checkbox control to 32px.
+-   Screenshot evidence:
+    -   `docs/frontend-qa/ui-next-message-draft-desktop-1440.png`
+    -   `docs/frontend-qa/ui-next-message-draft-tablet-768.png`
+    -   `docs/frontend-qa/ui-next-message-draft-mobile-390.png`
 
 ## Accessibility And Production Checks
 
-- Draft template select, textarea, preview, checklist, save, and delete controls have visible labels or semantic buttons.
-- Empty, loading, error, saved, deleted, and warning states are covered by component tests or browser QA.
-- Draft text wraps in preview/checklist and cannot resize the right panel into horizontal overflow.
-- Destructive delete action uses the existing danger button variant and is disabled when no draft is saved.
-- Warnings are non-blocking and stored with the draft for review; they do not enqueue or send messages.
+-   Draft template select, textarea, preview, checklist, save, and delete controls have visible labels or semantic buttons.
+-   Empty, loading, error, saved, deleted, and warning states are covered by component tests or browser QA.
+-   Draft text wraps in preview/checklist and cannot resize the right panel into horizontal overflow.
+-   Destructive delete action uses the existing danger button variant and is disabled when no draft is saved.
+-   Warnings are non-blocking and stored with the draft for review; they do not enqueue or send messages.
 
 ## Known Limitations
 
-- Browser QA used local fixture data, not live Zalo credentials.
-- The draft panel still uses mocked templates; template management and AI suggestions are future work.
-- This increment persists drafts only; it does not send messages or create queue actions.
-- Port `3324` was already in use by the main app, so worktree browser QA used port `3339`.
+-   Browser QA used local fixture data, not live Zalo credentials.
+-   The draft panel still uses mocked templates; template management and AI suggestions are future work.
+-   This increment persists drafts only; it does not send messages or create queue actions.
+-   Port `3324` was already in use by the main app, so worktree browser QA used port `3339`.
 
 Date: 2026-06-22
 
@@ -8531,92 +8736,92 @@ all-account scope, manual recent sync, handled-state actions, responsive three-c
 
 ## Implementation Summary
 
-- Added `features/messages` types, API wrapper, and tests for stored conversation, thread, thread-state, and recent-sync
-  endpoints.
-- Added `MessagesPage` with filters, conversation list, workspace timeline, handled/unhandled actions, sync control,
-  loading/empty/error states, and session-local drafts.
-- Wired the `Tin nhắn` top-nav route in `App.tsx` so it no longer shows the legacy placeholder.
-- Added responsive CSS for desktop three-column, tablet two-column, and mobile single-column layouts.
-- Kept real message sending, AI suggestion, realtime listener startup, and all-account batch sync out of this MVP.
+-   Added `features/messages` types, API wrapper, and tests for stored conversation, thread, thread-state, and recent-sync
+    endpoints.
+-   Added `MessagesPage` with filters, conversation list, workspace timeline, handled/unhandled actions, sync control,
+    loading/empty/error states, and session-local drafts.
+-   Wired the `Tin nhắn` top-nav route in `App.tsx` so it no longer shows the legacy placeholder.
+-   Added responsive CSS for desktop three-column, tablet two-column, and mobile single-column layouts.
+-   Kept real message sending, AI suggestion, realtime listener startup, and all-account batch sync out of this MVP.
 
 ## Files Changed
 
-- `ui-next/src/features/messages/messageTypes.ts`
-- `ui-next/src/features/messages/messagesApi.ts`
-- `ui-next/src/features/messages/messagesApi.test.ts`
-- `ui-next/src/features/messages/MessagesPage.tsx`
-- `ui-next/src/features/messages/MessagesPage.test.tsx`
-- `ui-next/src/app/App.tsx`
-- `ui-next/src/app/App.test.tsx`
-- `ui-next/src/styles.css`
-- `docs/FRONTEND_AUDIT.md`
-- `docs/FRONTEND_FINAL_REPORT.md`
-- `docs/frontend-qa/ui-next-messages-desktop-1440.png`
-- `docs/frontend-qa/ui-next-messages-tablet-768.png`
-- `docs/frontend-qa/ui-next-messages-mobile-390.png`
+-   `ui-next/src/features/messages/messageTypes.ts`
+-   `ui-next/src/features/messages/messagesApi.ts`
+-   `ui-next/src/features/messages/messagesApi.test.ts`
+-   `ui-next/src/features/messages/MessagesPage.tsx`
+-   `ui-next/src/features/messages/MessagesPage.test.tsx`
+-   `ui-next/src/app/App.tsx`
+-   `ui-next/src/app/App.test.tsx`
+-   `ui-next/src/styles.css`
+-   `docs/FRONTEND_AUDIT.md`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+-   `docs/frontend-qa/ui-next-messages-desktop-1440.png`
+-   `docs/frontend-qa/ui-next-messages-tablet-768.png`
+-   `docs/frontend-qa/ui-next-messages-mobile-390.png`
 
 ## Routes And States Checked
 
-- Worktree server: `http://localhost:3339` with `ZCA_DISABLE_SESSION_RESTORE=1`.
-- `GET http://localhost:3339/`: 200.
-- `GET http://localhost:3339/ui`: 200.
-- `GET http://localhost:3339/accounts`: 200, empty account list in this QA environment.
-- `GET http://localhost:3339/ui-next`: 200.
-- `/ui-next` -> `Tin nhắn` top-nav route.
-- Messages route no longer shows `Mở trong UI cũ`.
-- All-account scope empty state.
-- No-account selected-account/sync-disabled state.
-- Component tests cover selected-account scope, all-account scope, thread selection, local draft, handled PATCH,
-  recent-sync enqueue body, stale workspace reset, empty state, and conversation error state.
+-   Worktree server: `http://localhost:3339` with `ZCA_DISABLE_SESSION_RESTORE=1`.
+-   `GET http://localhost:3339/`: 200.
+-   `GET http://localhost:3339/ui`: 200.
+-   `GET http://localhost:3339/accounts`: 200, empty account list in this QA environment.
+-   `GET http://localhost:3339/ui-next`: 200.
+-   `/ui-next` -> `Tin nhắn` top-nav route.
+-   Messages route no longer shows `Mở trong UI cũ`.
+-   All-account scope empty state.
+-   No-account selected-account/sync-disabled state.
+-   Component tests cover selected-account scope, all-account scope, thread selection, local draft, handled PATCH,
+    recent-sync enqueue body, stale workspace reset, empty state, and conversation error state.
 
 ## Commands Run And Results
 
-- `npm --prefix ui-next run test`: passed, 9 files and 36 tests.
-- `npm --prefix ui-next run typecheck`: passed.
-- `npm --prefix ui-next run build`: passed.
-- `node --experimental-strip-types --check server/src/app.ts`: passed.
-- `bun run build:esm`: passed.
-- `node --experimental-strip-types scripts/check-ui-next-route.ts`: passed after root `dist/` was generated by
-  `bun run build:esm`.
-- `bun run lint`: passed.
-- `bun run build`: passed.
+-   `npm --prefix ui-next run test`: passed, 9 files and 36 tests.
+-   `npm --prefix ui-next run typecheck`: passed.
+-   `npm --prefix ui-next run build`: passed.
+-   `node --experimental-strip-types --check server/src/app.ts`: passed.
+-   `bun run build:esm`: passed.
+-   `node --experimental-strip-types scripts/check-ui-next-route.ts`: passed after root `dist/` was generated by
+    `bun run build:esm`.
+-   `bun run lint`: passed.
+-   `bun run build`: passed.
 
 ## Browser QA Status
 
-- Playwright opened `http://localhost:3339/ui-next`, clicked `Tin nhắn`, and checked desktop, tablet, and mobile.
-- Desktop 1440x900: passed; three-column messages layout rendered without horizontal overflow.
-- Tablet 768x1024: passed; layout collapsed to usable two-column flow with workspace spanning below.
-- Mobile 390x844: passed; layout stacked into one column without page-level horizontal overflow.
-- Breakpoint overflow checks at widths 1200, 1220, 1221, and 1280: passed.
-- Disabled sync button state in the no-account browser state: passed; button is disabled with muted styling and
-  `cursor: not-allowed`.
-- Active scope buttons have persistent selected styling via `aria-pressed` and `.ui-button.active`.
-- Console result: 0 errors and 0 warnings.
-- Screenshot evidence:
-  - `docs/frontend-qa/ui-next-messages-desktop-1440.png`
-  - `docs/frontend-qa/ui-next-messages-tablet-768.png`
-  - `docs/frontend-qa/ui-next-messages-mobile-390.png`
+-   Playwright opened `http://localhost:3339/ui-next`, clicked `Tin nhắn`, and checked desktop, tablet, and mobile.
+-   Desktop 1440x900: passed; three-column messages layout rendered without horizontal overflow.
+-   Tablet 768x1024: passed; layout collapsed to usable two-column flow with workspace spanning below.
+-   Mobile 390x844: passed; layout stacked into one column without page-level horizontal overflow.
+-   Breakpoint overflow checks at widths 1200, 1220, 1221, and 1280: passed.
+-   Disabled sync button state in the no-account browser state: passed; button is disabled with muted styling and
+    `cursor: not-allowed`.
+-   Active scope buttons have persistent selected styling via `aria-pressed` and `.ui-button.active`.
+-   Console result: 0 errors and 0 warnings.
+-   Screenshot evidence:
+    -   `docs/frontend-qa/ui-next-messages-desktop-1440.png`
+    -   `docs/frontend-qa/ui-next-messages-tablet-768.png`
+    -   `docs/frontend-qa/ui-next-messages-mobile-390.png`
 
 ## Accessibility And Production Checks
 
-- Top navigation, scope controls, conversation rows, handled actions, refresh, and sync are semantic buttons.
-- Filters and draft composer use visible labels.
-- Empty, loading, error, disabled sync, and success states are represented in tests or browser QA.
-- Fallback from `unhandled` to `all` repeats on manual reload when no unhandled conversations are present.
-- Offline stored accounts cannot enqueue recent sync from `/ui-next`.
-- Stale async refreshes from sync or handled-state actions do not overwrite the inbox after the operator changes
-  account/filter context.
-- Icons are decorative with `aria-hidden` where used.
-- Text uses fixed sizing and wrapping constraints; no viewport-scaled font sizing was added.
+-   Top navigation, scope controls, conversation rows, handled actions, refresh, and sync are semantic buttons.
+-   Filters and draft composer use visible labels.
+-   Empty, loading, error, disabled sync, and success states are represented in tests or browser QA.
+-   Fallback from `unhandled` to `all` repeats on manual reload when no unhandled conversations are present.
+-   Offline stored accounts cannot enqueue recent sync from `/ui-next`.
+-   Stale async refreshes from sync or handled-state actions do not overwrite the inbox after the operator changes
+    account/filter context.
+-   Icons are decorative with `aria-hidden` where used.
+-   Text uses fixed sizing and wrapping constraints; no viewport-scaled font sizing was added.
 
 ## Known Limitations
 
-- Port `3324` was already occupied by another process, so worktree browser QA used port `3339`.
-- The live QA environment had no accounts or stored conversations, so selected-account conversation and sync-success
-  visuals were verified by component tests rather than live credentialed browser data.
-- Composer drafts are local only and do not send real Zalo messages.
-- AI suggestion and realtime listener startup are not included in this increment.
-- Credentialed Zalo login, listener streaming effects, real message sync, and message sending were not exercised.
+-   Port `3324` was already occupied by another process, so worktree browser QA used port `3339`.
+-   The live QA environment had no accounts or stored conversations, so selected-account conversation and sync-success
+    visuals were verified by component tests rather than live credentialed browser data.
+-   Composer drafts are local only and do not send real Zalo messages.
+-   AI suggestion and realtime listener startup are not included in this increment.
+-   Credentialed Zalo login, listener streaming effects, real message sync, and message sending were not exercised.
 
 ## UI Next Account Context Foundation
 
@@ -8628,86 +8833,86 @@ unmigrated modules.
 
 ## Implementation Summary
 
-- Added a typed `/accounts` API service for `ui-next`.
-- Added `AccountProvider` and `useAccountContext` with loading, success, empty, error, refresh, default selection, and
-  selection preservation behavior.
-- Wired `AccountProvider` into `App` and rendered account status, empty/error states, refresh, selected-account details,
-  and online counts in `AppShell`.
-- Added `/ui` fallback links to placeholder modules that are not migrated yet.
-- Added focused Vitest coverage for the account API, account context, and app shell behavior.
+-   Added a typed `/accounts` API service for `ui-next`.
+-   Added `AccountProvider` and `useAccountContext` with loading, success, empty, error, refresh, default selection, and
+    selection preservation behavior.
+-   Wired `AccountProvider` into `App` and rendered account status, empty/error states, refresh, selected-account details,
+    and online counts in `AppShell`.
+-   Added `/ui` fallback links to placeholder modules that are not migrated yet.
+-   Added focused Vitest coverage for the account API, account context, and app shell behavior.
 
 ## Files Changed
 
-- `ui-next/src/features/accounts/accountTypes.ts`
-- `ui-next/src/features/accounts/accountsApi.ts`
-- `ui-next/src/features/accounts/accountsApi.test.ts`
-- `ui-next/src/features/accounts/AccountContext.tsx`
-- `ui-next/src/features/accounts/AccountContext.test.tsx`
-- `ui-next/src/app/App.tsx`
-- `ui-next/src/app/App.test.tsx`
-- `ui-next/src/app/shell/AppShell.tsx`
-- `ui-next/src/styles.css`
-- `docs/FRONTEND_AUDIT.md`
-- `docs/FRONTEND_FINAL_REPORT.md`
-- `docs/superpowers/specs/2026-06-22-ui-next-account-context-design.md`
-- `docs/superpowers/plans/2026-06-22-ui-next-account-context.md`
-- `docs/frontend-qa/ui-next-account-context-*.png`
-- `docs/frontend-qa/ui-next-account-context-*.snapshot.md`
+-   `ui-next/src/features/accounts/accountTypes.ts`
+-   `ui-next/src/features/accounts/accountsApi.ts`
+-   `ui-next/src/features/accounts/accountsApi.test.ts`
+-   `ui-next/src/features/accounts/AccountContext.tsx`
+-   `ui-next/src/features/accounts/AccountContext.test.tsx`
+-   `ui-next/src/app/App.tsx`
+-   `ui-next/src/app/App.test.tsx`
+-   `ui-next/src/app/shell/AppShell.tsx`
+-   `ui-next/src/styles.css`
+-   `docs/FRONTEND_AUDIT.md`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+-   `docs/superpowers/specs/2026-06-22-ui-next-account-context-design.md`
+-   `docs/superpowers/plans/2026-06-22-ui-next-account-context.md`
+-   `docs/frontend-qa/ui-next-account-context-*.png`
+-   `docs/frontend-qa/ui-next-account-context-*.snapshot.md`
 
 ## Routes And States Checked
 
-- Main server from the worktree: `http://localhost:3324`.
-- `GET http://localhost:3324/`: 200.
-- `GET http://localhost:3324/ui`: 200.
-- `GET http://localhost:3324/accounts`: 200.
-- `GET http://localhost:3324/ui-next`: 200.
-- `/ui-next` default Campaign route with account shell empty state.
-- `/ui-next` placeholder module via `Tin nhắn`, including `Mở trong UI cũ` fallback link to `/ui`.
-- Account context unit states: default account selection, manual selection, refresh preservation, and load error.
+-   Main server from the worktree: `http://localhost:3324`.
+-   `GET http://localhost:3324/`: 200.
+-   `GET http://localhost:3324/ui`: 200.
+-   `GET http://localhost:3324/accounts`: 200.
+-   `GET http://localhost:3324/ui-next`: 200.
+-   `/ui-next` default Campaign route with account shell empty state.
+-   `/ui-next` placeholder module via `Tin nhắn`, including `Mở trong UI cũ` fallback link to `/ui`.
+-   Account context unit states: default account selection, manual selection, refresh preservation, and load error.
 
 ## Commands Run And Results
 
-- `npm install`: passed; npm audit reported existing root vulnerabilities.
-- `npm --prefix server install`: passed; npm audit reported existing server vulnerabilities.
-- `npm --prefix ui-next install`: passed.
-- `npm --prefix ui-next run test`: passed, 7 files and 17 tests.
-- `npm --prefix ui-next run typecheck`: passed.
-- `npm --prefix ui-next run build`: passed.
-- `node --experimental-strip-types scripts/check-ui-next-route.ts`: passed.
-- `node --experimental-strip-types --check server/src/app.ts`: passed.
-- `bun run lint`: passed.
-- `bun run build:esm`: passed.
-- `bun run build`: passed.
+-   `npm install`: passed; npm audit reported existing root vulnerabilities.
+-   `npm --prefix server install`: passed; npm audit reported existing server vulnerabilities.
+-   `npm --prefix ui-next install`: passed.
+-   `npm --prefix ui-next run test`: passed, 7 files and 17 tests.
+-   `npm --prefix ui-next run typecheck`: passed.
+-   `npm --prefix ui-next run build`: passed.
+-   `node --experimental-strip-types scripts/check-ui-next-route.ts`: passed.
+-   `node --experimental-strip-types --check server/src/app.ts`: passed.
+-   `bun run lint`: passed.
+-   `bun run build:esm`: passed.
+-   `bun run build`: passed.
 
 ## Browser QA Status
 
-- Playwright MCP opened `http://localhost:3324/ui-next` from the worktree server.
-- Desktop 1440x900: passed; account rail empty state, status strip, top navigation, and Campaign workspace rendered
-  without overlap.
-- Desktop fallback state: passed; `Tin nhắn` placeholder exposed `Mở trong UI cũ` with `href="/ui"`.
-- Tablet 768x1024: passed; account rail stacked above content, nav wrapped cleanly, and no page-level horizontal
-  overflow was visible.
-- Mobile 390x844: passed; account rail, status strip, nav rows, goal cards, and workbench stacked within the viewport.
-- Console result: 0 errors and 0 warnings.
-- Screenshot evidence:
-  - `docs/frontend-qa/ui-next-account-context-desktop-1440.png`
-  - `docs/frontend-qa/ui-next-account-context-fallback-desktop-1440.png`
-  - `docs/frontend-qa/ui-next-account-context-tablet-768.png`
-  - `docs/frontend-qa/ui-next-account-context-mobile-390.png`
+-   Playwright MCP opened `http://localhost:3324/ui-next` from the worktree server.
+-   Desktop 1440x900: passed; account rail empty state, status strip, top navigation, and Campaign workspace rendered
+    without overlap.
+-   Desktop fallback state: passed; `Tin nhắn` placeholder exposed `Mở trong UI cũ` with `href="/ui"`.
+-   Tablet 768x1024: passed; account rail stacked above content, nav wrapped cleanly, and no page-level horizontal
+    overflow was visible.
+-   Mobile 390x844: passed; account rail, status strip, nav rows, goal cards, and workbench stacked within the viewport.
+-   Console result: 0 errors and 0 warnings.
+-   Screenshot evidence:
+    -   `docs/frontend-qa/ui-next-account-context-desktop-1440.png`
+    -   `docs/frontend-qa/ui-next-account-context-fallback-desktop-1440.png`
+    -   `docs/frontend-qa/ui-next-account-context-tablet-768.png`
+    -   `docs/frontend-qa/ui-next-account-context-mobile-390.png`
 
 ## Accessibility And Production Checks
 
-- Account selector entries, refresh, navigation, goal cards, and fallback controls are semantic buttons or links.
-- Important loading, empty, error, selected, and fallback states are represented.
-- Keyboard tabbing reaches primary navigation and campaign controls.
-- Icons are decorative with `aria-hidden` where appropriate.
+-   Account selector entries, refresh, navigation, goal cards, and fallback controls are semantic buttons or links.
+-   Important loading, empty, error, selected, and fallback states are represented.
+-   Keyboard tabbing reaches primary navigation and campaign controls.
+-   Icons are decorative with `aria-hidden` where appropriate.
 
 ## Known Limitations
 
-- The live QA environment had zero accounts, so selected-account visual QA was covered by component tests rather than a
-  real credentialed browser account.
-- Real Zalo login, QR refresh, account switching side effects, and credentialed campaign actions were not exercised.
-- `/ui-next` still intentionally falls back to `/ui` for non-Campaign modules until those modules are migrated.
+-   The live QA environment had zero accounts, so selected-account visual QA was covered by component tests rather than a
+    real credentialed browser account.
+-   Real Zalo login, QR refresh, account switching side effects, and credentialed campaign actions were not exercised.
+-   `/ui-next` still intentionally falls back to `/ui` for non-Campaign modules until those modules are migrated.
 
 ## UI Next Foundation And Campaign Redesign
 
@@ -8718,84 +8923,383 @@ operators and redesigning Campaign around goal-first workbenches.
 
 ## Implementation Summary
 
-- Added `ui-next/` as a React + Vite + TypeScript app with build, typecheck, and Vitest scripts.
-- Added shared API client and UI primitives for the new app.
-- Served built `/ui-next` assets from the Hono server while preserving `/ui`.
-- Added a goal-first Campaign module with `Nguồn nhóm`, `Kéo thành viên`, `Đăng bài`, `Nhắn tin`, and
-  `Hàng đợi/Kiểm lỗi`.
-- Added first-pass split workbenches wired to existing Phase 1 APIs and validation helpers.
-- Excluded `ui-next/` from the root SDK `tsconfig.json` so `bun run build:esm` does not compile the independent Vite
-  app package.
-- Fixed browser QA issues found during Playwright: missing favicon console error and mobile table overflow.
+-   Added `ui-next/` as a React + Vite + TypeScript app with build, typecheck, and Vitest scripts.
+-   Added shared API client and UI primitives for the new app.
+-   Served built `/ui-next` assets from the Hono server while preserving `/ui`.
+-   Added a goal-first Campaign module with `Nguồn nhóm`, `Kéo thành viên`, `Đăng bài`, `Nhắn tin`, and
+    `Hàng đợi/Kiểm lỗi`.
+-   Added first-pass split workbenches wired to existing Phase 1 APIs and validation helpers.
+-   Excluded `ui-next/` from the root SDK `tsconfig.json` so `bun run build:esm` does not compile the independent Vite
+    app package.
+-   Fixed browser QA issues found during Playwright: missing favicon console error and mobile table overflow.
 
 ## Files Changed
 
-- `ui-next/`
-- `server/src/app.ts`
-- `scripts/check-ui-next-route.ts`
-- `tsconfig.json`
-- `.gitignore`
-- `eslint.config.js`
-- `docs/FRONTEND_AUDIT.md`
-- `docs/FRONTEND_FINAL_REPORT.md`
-- `docs/frontend-qa/ui-next-campaign-desktop-1440.png`
-- `docs/frontend-qa/ui-next-campaign-tablet-768.png`
-- `docs/frontend-qa/ui-next-campaign-mobile-390.png`
+-   `ui-next/`
+-   `server/src/app.ts`
+-   `scripts/check-ui-next-route.ts`
+-   `tsconfig.json`
+-   `.gitignore`
+-   `eslint.config.js`
+-   `docs/FRONTEND_AUDIT.md`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+-   `docs/frontend-qa/ui-next-campaign-desktop-1440.png`
+-   `docs/frontend-qa/ui-next-campaign-tablet-768.png`
+-   `docs/frontend-qa/ui-next-campaign-mobile-390.png`
 
 ## Routes And States Checked
 
-- Main server: `http://localhost:3324`.
-- `GET http://localhost:3324/`: 200.
-- `GET http://localhost:3324/ui`: 200.
-- `GET http://localhost:3324/accounts`: 200.
-- `GET http://localhost:3324/ui-next`: 200.
-- Campaign goal order: `Nguồn nhóm`, `Kéo thành viên`, `Đăng bài`, `Nhắn tin`, `Hàng đợi/Kiểm lỗi`.
-- Goal switching: each goal card opened its corresponding workbench.
-- Source Groups empty state and table wrapper.
-- Post/Message unresolved placeholder validation states.
-- Queue empty state and account-required run-next controls.
+-   Main server: `http://localhost:3324`.
+-   `GET http://localhost:3324/`: 200.
+-   `GET http://localhost:3324/ui`: 200.
+-   `GET http://localhost:3324/accounts`: 200.
+-   `GET http://localhost:3324/ui-next`: 200.
+-   Campaign goal order: `Nguồn nhóm`, `Kéo thành viên`, `Đăng bài`, `Nhắn tin`, `Hàng đợi/Kiểm lỗi`.
+-   Goal switching: each goal card opened its corresponding workbench.
+-   Source Groups empty state and table wrapper.
+-   Post/Message unresolved placeholder validation states.
+-   Queue empty state and account-required run-next controls.
 
 ## Commands Run And Results
 
-- `npm --prefix ui-next install`: passed.
-- `npm --prefix ui-next install --save-dev @testing-library/user-event`: passed.
-- `npm --prefix ui-next run test`: passed, 4 files and 11 tests.
-- `npm --prefix ui-next run typecheck`: passed.
-- `npm --prefix ui-next run build`: passed.
-- `node --experimental-strip-types scripts/check-ui-next-route.ts`: passed.
-- `node --experimental-strip-types --check server/src/app.ts`: passed.
-- `bun run lint`: passed.
-- `bun run build:esm`: passed.
-- `bun run build`: passed.
+-   `npm --prefix ui-next install`: passed.
+-   `npm --prefix ui-next install --save-dev @testing-library/user-event`: passed.
+-   `npm --prefix ui-next run test`: passed, 4 files and 11 tests.
+-   `npm --prefix ui-next run typecheck`: passed.
+-   `npm --prefix ui-next run build`: passed.
+-   `node --experimental-strip-types scripts/check-ui-next-route.ts`: passed.
+-   `node --experimental-strip-types --check server/src/app.ts`: passed.
+-   `bun run lint`: passed.
+-   `bun run build:esm`: passed.
+-   `bun run build`: passed.
 
 ## Browser QA Status
 
-- Playwright opened `http://localhost:3324/ui-next`.
-- Desktop 1440x900: passed; five goal cards render in the approved order.
-- Tablet 768x1024: passed; navigation wraps cleanly and the split workbench remains usable.
-- Mobile 390x844: passed after fixing `min-width: 0` on panel/grid children; page-level horizontal overflow was removed
-  and the source table remains contained in its scroll wrapper.
-- Console result after fixes: 0 errors.
-- Screenshot evidence:
-  - `docs/frontend-qa/ui-next-campaign-desktop-1440.png`
-  - `docs/frontend-qa/ui-next-campaign-tablet-768.png`
-  - `docs/frontend-qa/ui-next-campaign-mobile-390.png`
+-   Playwright opened `http://localhost:3324/ui-next`.
+-   Desktop 1440x900: passed; five goal cards render in the approved order.
+-   Tablet 768x1024: passed; navigation wraps cleanly and the split workbench remains usable.
+-   Mobile 390x844: passed after fixing `min-width: 0` on panel/grid children; page-level horizontal overflow was removed
+    and the source table remains contained in its scroll wrapper.
+-   Console result after fixes: 0 errors.
+-   Screenshot evidence:
+    -   `docs/frontend-qa/ui-next-campaign-desktop-1440.png`
+    -   `docs/frontend-qa/ui-next-campaign-tablet-768.png`
+    -   `docs/frontend-qa/ui-next-campaign-mobile-390.png`
 
 ## Accessibility And Production Checks
 
-- Primary navigation and goal cards are semantic buttons.
-- Forms use visible labels for inputs, selects, and textareas.
-- Workbench tables use table markup and are wrapped for narrow viewports.
-- Empty, loading, API error, and validation states are represented in the first-pass workbenches.
-- Icons are decorative with `aria-hidden` where appropriate.
+-   Primary navigation and goal cards are semantic buttons.
+-   Forms use visible labels for inputs, selects, and textareas.
+-   Workbench tables use table markup and are wrapped for narrow viewports.
+-   Empty, loading, API error, and validation states are represented in the first-pass workbenches.
+-   Icons are decorative with `aria-hidden` where appropriate.
 
 ## Known Limitations
 
-- `/ui-next` is not full parity yet. This increment covers the foundation and Campaign first pass.
-- `Tin nhắn`, `Tài khoản`, `Sự kiện`, and `AI/API/Công cụ` still need follow-up migration plans.
-- Credentialed Zalo actions, real QR login, message sending, member scanning, and queue execution were not exercised.
-- First-pass workbenches call existing APIs but do not yet implement every review/edit/approval affordance from the full
-  parity spec.
+-   `/ui-next` is not full parity yet. This increment covers the foundation and Campaign first pass.
+-   `Tin nhắn`, `Tài khoản`, `Sự kiện`, and `AI/API/Công cụ` still need follow-up migration plans.
+-   Credentialed Zalo actions, real QR login, message sending, member scanning, and queue execution were not exercised.
+-   First-pass workbenches call existing APIs but do not yet implement every review/edit/approval affordance from the full
+    parity spec.
+
+Date: 2026-06-19
+
+## Workbook-Based Group Posting
+
+## Request Summary
+
+Redesign the group-post workflow around the Google Sheet workbook where `01_TỔNG QUAN GR ZALO` holds target group
+names/links and the `Lich_*` tabs hold templates/schedules suited to each group.
+
+## Implementation Summary
+
+-   Added `POST /phase1/template-workbook/plan` to parse the public workbook tabs:
+    `01_TỔNG QUAN GR ZALO`, `KeHoach_ChiTiet`, `02_Pillars`, `03_MauDeal`, and all `Lich_*` tabs.
+-   Filled down operational overview metadata inside each fixed group cluster so blank child rows inherit cadence,
+    content focus, preferred time, and source notes.
+-   Mapped groups to schedule tabs using `KeHoach_ChiTiet` first, then a conservative group-name fallback.
+-   Added a `Workbook Zalo` section to `Chiến dịch` -> `Đăng bài` for loading the workbook, selecting a planned group,
+    selecting a schedule row, applying the schedule message to the composer, and generating placeholder variables.
+-   Kept the send safety model unchanged: workbook Zalo links are for planning/preview; queue/send still requires a
+    selected app group with a real `source_group_id`.
+
+## Files Changed
+
+-   `server/src/routes/zalo-phase1.ts`
+-   `server/src/ui.ts`
+-   `docs/FRONTEND_AUDIT.md`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+-   `docs/frontend-qa/template-workbook-post-desktop-1440.png`
+-   `docs/frontend-qa/template-workbook-post-tablet-768.png`
+-   `docs/frontend-qa/template-workbook-post-mobile-390.png`
+
+## Routes And States Checked
+
+-   `GET http://localhost:3324/ui`: 200 after restarting the main app.
+-   `POST http://localhost:3324/phase1/template-workbook/plan`: returned 55 workbook groups, 8 schedule tabs, 1020
+    schedule rows, and 19 template catalog rows.
+-   Browser workflow: `Chiến dịch` -> `Đăng bài`, loaded the workbook, selected the first overview group, applied the
+    first `Lich_LMTD` schedule row, and verified the rendered preview plus poster prompt.
+
+## Viewport Coverage
+
+-   Desktop: 1440x900, no horizontal overflow; page `scrollWidth` 1425.
+-   Tablet: 768x1024, no horizontal overflow; page `scrollWidth` 753.
+-   Mobile: 390x844, no horizontal overflow; page `scrollWidth` 375.
+
+## Browser QA Status
+
+-   Playwright MCP was used against `http://localhost:3324/ui`.
+-   Console result: 0 errors. The pre-existing Tailwind CDN production warning remains.
+-   Screenshot references:
+    -   `docs/frontend-qa/template-workbook-post-desktop-1440.png`
+    -   `docs/frontend-qa/template-workbook-post-tablet-768.png`
+    -   `docs/frontend-qa/template-workbook-post-mobile-390.png`
+
+## Commands Run And Results
+
+-   `node --experimental-strip-types --check server/src/routes/zalo-phase1.ts`: passed.
+-   `node --experimental-strip-types --check server/src/ui.ts`: passed.
+-   `bun run lint`: passed.
+-   `bun run build:esm`: passed.
+-   `bun run build`: passed.
+
+## Known Limitations
+
+-   Workbook import uses public Google Sheet CSV export. If sharing is disabled, the current fallback is still manual
+    paste/import through the existing placeholder panel.
+-   In the checked workbook, all 55 overview groups had Zalo links but none matched an existing app `source_group_id`, so
+    the UI correctly allowed preview/template generation but did not auto-select a group for sending.
+-   Schedule messages still contain bracket placeholders such as `[tên sản phẩm]`; only `{{placeholder}}` values are
+    auto-rendered by the app.
+
+## Template Placeholder Messaging
+
+## Request Summary
+
+Add support for sending/posting Zalo messages from templates where `{{placeholder}}` values are replaced from
+spreadsheet-style rows, matching the Google Sheet tab `KeHoach_ChiTiet`.
+
+## Implementation Summary
+
+-   Extended the Phase 1 template renderer to support arbitrary placeholder names, including Vietnamese sheet headers and
+    keys containing punctuation such as `{{CTA/chuyển đổi}}`.
+-   Preserved existing direct-message placeholders: `{{salutation}}`, `{{gender}}`, `{{gender_code}}`, `{{name}}`,
+    `{{first_name}}`, and `{{zalo_uid}}`.
+-   Added `template_variables` payload support so queued `send_message` and `post_group` actions render per target at
+    execution time.
+-   Added `POST /phase1/template-sheet/rows` for reading pasted CSV/TSV or public Google Sheet CSV exports.
+-   Added a template-data panel to `Chiến dịch` -> `Đăng bài` with Google Sheet URL import, pasted CSV/TSV/JSON rows,
+    token display, per-group row matching, and preview.
+-   Added optional UID-based placeholder rows to the message campaign form.
+-   Added a mobile overflow fix for the header/tool area and group picker labels.
+
+## Files Changed
+
+-   `server/src/routes/zalo-phase1.ts`
+-   `server/src/ui.ts`
+-   `docs/FRONTEND_AUDIT.md`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+-   `docs/frontend-qa/template-placeholder-post-desktop-1440-final.png`
+-   `docs/frontend-qa/template-placeholder-post-tablet-768-final.png`
+-   `docs/frontend-qa/template-placeholder-post-mobile-390-final.png`
+
+## Routes And States Checked
+
+-   `GET http://localhost:3324/ui`: 200 after restarting the main app.
+-   `POST http://localhost:3324/phase1/template-sheet/rows`: parsed the provided Google Sheet URL and detected headers
+    including `Nhóm Zalo final`, `Nhánh vận hành`, and `CTA/chuyển đổi`.
+-   `POST http://localhost:3324/phase1/message-campaigns` with `dry_run: true`: rendered `Nhóm STARLAKE CTA ĐẶT UID
+1234567890` with no unresolved placeholders.
+-   Browser workflow: `Chiến dịch` -> `Đăng bài`, selected one group, pasted TSV placeholder rows, clicked `Xem preview`,
+    and verified rendered output contained `CTA: ĐẶT` and the personalized note.
+
+## Viewport Coverage
+
+-   Desktop: 1440x900, preview rendered correctly.
+-   Tablet: 768x1024, preview rendered correctly; page `scrollWidth` 753 on viewport 768.
+-   Mobile: 390x844, preview rendered correctly; page `scrollWidth` 375 on viewport 390 after overflow fix.
+
+## Browser QA Status
+
+-   Playwright MCP was used against the running main app at `http://localhost:3324/ui`.
+-   Console result: 0 errors. The pre-existing Tailwind CDN production warning remains.
+-   Screenshot references:
+    -   `docs/frontend-qa/template-placeholder-post-desktop-1440-final.png`
+    -   `docs/frontend-qa/template-placeholder-post-tablet-768-final.png`
+    -   `docs/frontend-qa/template-placeholder-post-mobile-390-final.png`
+
+## Commands Run And Results
+
+-   `node --experimental-strip-types --check server/src/routes/zalo-phase1.ts`: passed.
+-   `node --experimental-strip-types --check server/src/ui.ts`: passed.
+-   `bun run lint`: passed.
+-   `bun run build:esm`: passed.
+-   `bun run build`: passed.
+
+## Accessibility And Production Checks
+
+-   Reused existing Phase 1 labels, inputs, textareas, buttons, result panels, and confirmation gates.
+-   Preview and error states are visible before any queue/send action.
+-   Unresolved placeholders block group-post queueing from the UI.
+-   No real Zalo send/post action was executed during QA.
+
+## Known Limitations
+
+-   Google Sheet URL import uses public CSV export. Private sheets must be copied into the CSV/TSV/JSON textarea unless
+    the server later gets authenticated Google access.
+-   Row matching for group posts uses group ID first, then the configured group-name column such as `Nhóm Zalo final`.
+-   The existing Tailwind CDN production warning remains until the frontend CSS pipeline changes.
+
+Date: 2026-06-08
+
+## Source Group Management Tab
+
+## Request Summary
+
+Add a Phase 1 tab to manage Zalo source groups by group link, with add/remove, group status, importance tagging, and
+mapping to target groups.
+
+## Implementation Summary
+
+-   Added `QL nhóm nguồn` as a Phase 1 subtab in the main operations console.
+-   Added a compact add/edit form for source link, name, cluster, priority, status, tags, account/source note, member
+    count, conversion score, and target mapping.
+-   Added a responsive management table with search, status, priority, cluster, and mapping filters.
+-   Added inline quick updates for priority, status, target mapping, pause/activate/reject, edit, and delete.
+-   Added source-group CRUD routes: `POST`, `PATCH`, and `DELETE /phase1/invite-source-groups`.
+-   Preserved the existing review/send separation: this tab manages source-group data only; sending remains in the
+    existing invite/queue workflow.
+-   Added CDTET/internal target protection: CDTET targets are hidden from mapping dropdowns and rejected by source-group
+    CRUD validation.
+
+## Files Changed
+
+-   `server/src/ui.ts`
+-   `server/src/routes/zalo-phase1.ts`
+-   `server/src/store.ts`
+-   `server/src/phase1-invite-workflow.ts`
+-   `scripts/check-group-manager-routes.ts`
+-   `docs/FRONTEND_AUDIT.md`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+-   `docs/frontend-qa/phase1-source-groups-desktop-1440.png`
+-   `docs/frontend-qa/phase1-source-groups-tablet-768.png`
+-   `docs/frontend-qa/phase1-source-groups-mobile-390.png`
+
+## Routes And States Checked
+
+-   `GET http://localhost:3324/ui`: 200 after restarting the main app.
+-   `GET http://localhost:3324/phase1/invite-source-groups`: 200.
+-   UI navigation: `Chiến dịch` -> `QL nhóm nguồn`.
+-   Add/edit/delete workflow: created a temporary source group through the UI form, changed status/priority/mapping,
+    verified mapping clear, then deleted it. Final source-group count returned to 25.
+-   Target dropdown safety: confirmed CDTET does not appear in form or table mapping options.
+
+## Viewport Coverage
+
+-   Desktop: 1440x900, no page-level horizontal overflow; wide table scrolls inside `.campaign-table-wrap`.
+-   Tablet: 768x1024, no page-level horizontal overflow; filters and form remain usable.
+-   Mobile: 390x844, no page-level horizontal overflow; form/filter controls keep tap-sized dimensions and the wide
+    table scrolls horizontally inside its wrapper.
+
+## Browser QA Status
+
+-   In-app Browser `iab` was not available in this session; fallback Playwright MCP was available and used.
+-   Console result for the current page state: 0 errors. One pre-existing Tailwind CDN production warning remains.
+-   Screenshot references:
+    -   `docs/frontend-qa/phase1-source-groups-desktop-1440.png`
+    -   `docs/frontend-qa/phase1-source-groups-tablet-768.png`
+    -   `docs/frontend-qa/phase1-source-groups-mobile-390.png`
+
+## Commands Run And Results
+
+-   `node --experimental-strip-types scripts/check-group-manager-routes.ts`: passed.
+-   `bun run lint`: passed.
+-   `bun run build:esm`: passed.
+-   `bun run build`: passed.
+
+## Accessibility And Production Checks
+
+-   Reused existing semantic buttons, labels, inputs, selects, status text, badges, cards, and table patterns.
+-   Empty state is visible when filters return no source groups.
+-   Error states are surfaced in the form result text and top status bar.
+-   No credentialed Zalo scan/send/invite action is triggered from this tab.
+
+## Known Limitations
+
+-   The frontend is still served from the large inline `server/src/ui.ts`; long-term production cleanup should split it
+    into frontend assets and a build-time CSS pipeline.
+-   The Tailwind CDN production warning remains until the frontend CSS architecture is changed.
+-   Real source-group scanning and invite sending were not exercised during this UI QA.
+
+## Messages Recent Sync Background Queue
+
+## Request Summary
+
+Move the Messages tab "Đồng bộ hội thoại" flow from a long blocking HTTP request to an in-process background queue,
+because the operator may run 40-50 Zalo accounts without deploying to Vercel/Supabase.
+
+## Implementation Summary
+
+-   Added a background recent-message sync queue in `server/src/routes/messages.ts`.
+-   Kept the existing direct `/messages/:accountId/sync/recent` behavior for compatibility.
+-   Added `background: true` support so UI calls enqueue jobs and receive a fast 202 response.
+-   Added `GET /messages/sync/recent/queue` for polling active/queued job counts.
+-   Changed the Messages Inbox sync button to enqueue selected account, or all active accounts when the inbox is in
+    "Tất cả tài khoản" mode and no conversation is selected.
+-   Reduced UI-triggered recent sync to 5 batches per account and added polling text for running/queued counts.
+-   Added route checks for background enqueue, duplicate account guard, worker completion, and idle queue status.
+
+## Files Changed
+
+-   `server/src/routes/messages.ts`
+-   `server/src/ui.ts`
+-   `scripts/check-chat-inbox-routes.ts`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+
+## Routes And States Checked
+
+-   `GET http://localhost:3324/ui`: 200 after restarting the main app.
+-   `GET http://localhost:3324/messages/sync/recent/queue`: 200, `maxConcurrent=2`, `pendingCount=0`.
+-   In-memory route check: direct recent sync, background enqueue, duplicate enqueue prevention, worker completion, and
+    queue idle state.
+
+## Viewport Coverage
+
+-   Playwright MCP opened `/ui` and captured a desktop smoke screenshot.
+-   Responsive code/static review covered the changed controls in the existing Messages sidebar layout.
+-   Mobile/tablet viewport resizing was not available from the exposed Playwright MCP controls in this session, so full
+    390x844 and 768x1024 visual screenshots were not captured for this small behavior-only change.
+
+## Browser QA Status
+
+-   Playwright MCP opened `http://localhost:3324/ui`.
+-   Console result: 0 errors. One pre-existing Tailwind CDN production warning remains.
+-   Screenshot reference: `docs/frontend-qa/zca-messages-queue-ui-smoke.png`.
+-   Snapshot reference: `docs/frontend-qa/zca-messages-queue-ui-snapshot.md`.
+
+## Commands Run And Results
+
+-   `node --experimental-strip-types scripts/check-chat-inbox-routes.ts`: passed.
+-   `node --experimental-strip-types scripts/check-chat-inbox-store.ts`: passed.
+-   `bun run lint`: passed.
+-   `bun run build:esm`: passed.
+-   `bun run build`: passed.
+
+## Accessibility And Production Checks
+
+-   Reused existing semantic buttons/selects and status text regions.
+-   Added loading/running/queued/error copy without changing the established visual system.
+-   Preserved the existing layout and control sizes; no new dense controls or fixed-width elements were introduced.
+-   The queue defaults are configurable by `MESSAGE_RECENT_SYNC_MAX_CONCURRENT` and `MESSAGE_RECENT_SYNC_MAX_PENDING`.
+
+## Known Limitations
+
+-   The queue is in-process memory. Restarting the Node server clears queued jobs that have not completed.
+-   Message persistence still uses `server/data/store.json`; this queue prevents blocking requests but does not make JSON
+    storage suitable for unlimited message history.
+-   Real Zalo recent-message sync was not exercised during browser QA to avoid triggering account API calls from the UI.
+-   The existing Tailwind CDN production warning remains until the frontend gets a build-time CSS pipeline.
 
 Date: 2026-06-07
 
@@ -8809,92 +9313,92 @@ and QA target is the main operations console, not the standalone QR console.
 
 ## Implementation Summary
 
-- Added invite target/source group storage, candidate storage, invite event logging, and pure mapping/message helpers.
-- Added Phase 1 invite routes for importing target/source groups, generating/listing candidates, approving, skipping,
-  editing messages, enqueueing approved candidates, stats, and event history.
-- Added the `Chiến dịch` -> `Kéo nhóm` operator UI with import panels, generation controls, review table, bulk
-  approve/skip, enqueue controls, empty/error states, and mobile/tablet stacking.
-- Added seven MCP tools for the server-backed invite workflow and updated both `mcp/src/index.ts` and the tracked
-  runtime `mcp/dist/index.js`.
-- Hardened the static workflow check so it now fails if MCP source or runtime dist is missing the invite tools.
-- Hardened review follow-up guards so approve/enqueue reject missing or unsafe target links, enqueue relinks an existing
-  active invite action instead of creating a duplicate, and skip no longer hides failed/blocked/missing linked actions.
+-   Added invite target/source group storage, candidate storage, invite event logging, and pure mapping/message helpers.
+-   Added Phase 1 invite routes for importing target/source groups, generating/listing candidates, approving, skipping,
+    editing messages, enqueueing approved candidates, stats, and event history.
+-   Added the `Chiến dịch` -> `Kéo nhóm` operator UI with import panels, generation controls, review table, bulk
+    approve/skip, enqueue controls, empty/error states, and mobile/tablet stacking.
+-   Added seven MCP tools for the server-backed invite workflow and updated both `mcp/src/index.ts` and the tracked
+    runtime `mcp/dist/index.js`.
+-   Hardened the static workflow check so it now fails if MCP source or runtime dist is missing the invite tools.
+-   Hardened review follow-up guards so approve/enqueue reject missing or unsafe target links, enqueue relinks an existing
+    active invite action instead of creating a duplicate, and skip no longer hides failed/blocked/missing linked actions.
 
 ## Files Changed
 
-- `server/src/ui.ts`
-- `server/src/routes/zalo-phase1.ts`
-- `server/src/store.ts`
-- `server/src/phase1-invite-workflow.ts`
-- `mcp/src/index.ts`
-- `mcp/dist/index.js`
-- `scripts/check-zalo-invite-workflow.ts`
-- `docs/FRONTEND_FINAL_REPORT.md`
+-   `server/src/ui.ts`
+-   `server/src/routes/zalo-phase1.ts`
+-   `server/src/store.ts`
+-   `server/src/phase1-invite-workflow.ts`
+-   `mcp/src/index.ts`
+-   `mcp/dist/index.js`
+-   `scripts/check-zalo-invite-workflow.ts`
+-   `docs/FRONTEND_FINAL_REPORT.md`
 
 ## Routes And States Checked
 
-- Existing server on `http://localhost:3324/ui`: returned 200, but it was a stale process and did not contain the new
-  `Kéo nhóm` UI.
-- Worktree verification server: `http://localhost:3334/ui`.
-- `GET http://localhost:3334/`: 200.
-- `GET http://localhost:3334/ui`: 200.
-- `GET http://localhost:3334/accounts`: 200.
-- Main navigation: `Chiến dịch`.
-- Campaign subtab: `Kéo nhóm`.
-- Empty invite dashboard/stats state.
-- Empty candidates table state.
-- Client-side error state from `Xem thử ứng viên` without a campaign id.
-- In-memory route guard QA with temporary `DATA_DIR`: approve missing/unsafe target links, enqueue duplicate active
-  invite action, and skip linked failed action.
+-   Existing server on `http://localhost:3324/ui`: returned 200, but it was a stale process and did not contain the new
+    `Kéo nhóm` UI.
+-   Worktree verification server: `http://localhost:3334/ui`.
+-   `GET http://localhost:3334/`: 200.
+-   `GET http://localhost:3334/ui`: 200.
+-   `GET http://localhost:3334/accounts`: 200.
+-   Main navigation: `Chiến dịch`.
+-   Campaign subtab: `Kéo nhóm`.
+-   Empty invite dashboard/stats state.
+-   Empty candidates table state.
+-   Client-side error state from `Xem thử ứng viên` without a campaign id.
+-   In-memory route guard QA with temporary `DATA_DIR`: approve missing/unsafe target links, enqueue duplicate active
+    invite action, and skip linked failed action.
 
 ## Viewport Coverage
 
-- Desktop: 1440x900.
-- Tablet: 768x1024.
-- Mobile: 390x844.
+-   Desktop: 1440x900.
+-   Tablet: 768x1024.
+-   Mobile: 390x844.
 
 ## Browser QA Status
 
-- Playwright MCP opened the main app at `http://localhost:3334/ui`, activated `Chiến dịch` -> `Kéo nhóm`, and captured
-  screenshots at all required viewports.
-- Console result: 0 errors. The only warning is the pre-existing Tailwind CDN production warning.
-- Desktop invite view: forms, stats, actions, and table empty state rendered without visible overlap.
-- Tablet invite view: forms stack correctly; the wide candidate table scrolls inside `.campaign-table-wrap`.
-- Mobile invite view: nav, subtabs, stats, forms, CTA rows, enqueue controls, and error state remain usable; the wide
-  candidate table scrolls inside its table wrapper.
-- Screenshot references from Playwright MCP:
-  - `zalo-invite-desktop-1440x900.png`
-  - `zalo-invite-tablet-768x1024.png`
-  - `zalo-invite-mobile-390x844.png`
+-   Playwright MCP opened the main app at `http://localhost:3334/ui`, activated `Chiến dịch` -> `Kéo nhóm`, and captured
+    screenshots at all required viewports.
+-   Console result: 0 errors. The only warning is the pre-existing Tailwind CDN production warning.
+-   Desktop invite view: forms, stats, actions, and table empty state rendered without visible overlap.
+-   Tablet invite view: forms stack correctly; the wide candidate table scrolls inside `.campaign-table-wrap`.
+-   Mobile invite view: nav, subtabs, stats, forms, CTA rows, enqueue controls, and error state remain usable; the wide
+    candidate table scrolls inside its table wrapper.
+-   Screenshot references from Playwright MCP:
+    -   `zalo-invite-desktop-1440x900.png`
+    -   `zalo-invite-tablet-768x1024.png`
+    -   `zalo-invite-mobile-390x844.png`
 
 ## Commands Run And Results
 
-- `npm ci` in `server/`: passed; installed runtime dependencies needed to start the main server.
-- `node --experimental-strip-types scripts/check-zalo-invite-workflow.ts`: passed.
-- `bun run lint`: passed.
-- `bun run build:esm`: passed.
-- `bun run build`: passed.
-- `bun run build` in `mcp/`: passed and regenerated MCP runtime dist.
-- In-memory route guard QA script: passed.
+-   `npm ci` in `server/`: passed; installed runtime dependencies needed to start the main server.
+-   `node --experimental-strip-types scripts/check-zalo-invite-workflow.ts`: passed.
+-   `bun run lint`: passed.
+-   `bun run build:esm`: passed.
+-   `bun run build`: passed.
+-   `bun run build` in `mcp/`: passed and regenerated MCP runtime dist.
+-   In-memory route guard QA script: passed.
 
 ## Accessibility And Production Checks
 
-- Invite workflow uses semantic buttons, inputs, selects, checkboxes, textareas, links, and table markup.
-- Visible focus treatment is inherited from the existing operations design system.
-- Target group links are rendered only when safe and use `rel="noopener noreferrer"`.
-- Candidate selection is only rendered for actionable candidates.
-- Empty/error states are visible and do not crash the UI.
+-   Invite workflow uses semantic buttons, inputs, selects, checkboxes, textareas, links, and table markup.
+-   Visible focus treatment is inherited from the existing operations design system.
+-   Target group links are rendered only when safe and use `rel="noopener noreferrer"`.
+-   Candidate selection is only rendered for actionable candidates.
+-   Empty/error states are visible and do not crash the UI.
 
 ## Known Limitations
 
-- Google Sheet direct OAuth sync is not included. Import uses pasted/exported JSON rows.
-- Real Zalo login, member scanning, message sending, listener streaming, and queue execution require credentials and
-  were not exercised.
-- The existing Tailwind CDN production warning remains until the frontend gets a build-time CSS pipeline.
-- `server/src/ui.ts` remains a large inline HTML/CSS/JS file; splitting frontend assets is still needed for stronger
-  production maintainability.
-- `npm ci` reported two moderate dependency vulnerabilities in `server/`; `npm audit fix` was not run because it may
-  change dependencies outside this feature scope.
+-   Google Sheet direct OAuth sync is not included. Import uses pasted/exported JSON rows.
+-   Real Zalo login, member scanning, message sending, listener streaming, and queue execution require credentials and
+    were not exercised.
+-   The existing Tailwind CDN production warning remains until the frontend gets a build-time CSS pipeline.
+-   `server/src/ui.ts` remains a large inline HTML/CSS/JS file; splitting frontend assets is still needed for stronger
+    production maintainability.
+-   `npm ci` reported two moderate dependency vulnerabilities in `server/`; `npm audit fix` was not run because it may
+    change dependencies outside this feature scope.
 
 Date: 2026-05-21
 
@@ -8904,104 +9408,104 @@ Apply the repository frontend skill workflow, audit the existing frontend, creat
 
 ## Implementation Summary
 
-- Created the required audit, product UX, design system, task, and final report docs.
-- Redesigned `server/src/ui.ts` with a modern operations-console shell, shared design tokens, normalized component styles, responsive panes, improved modals/drawers/cards/tables/forms/buttons, and mobile overflow fixes.
-- Redesigned `ui/public/index.html` to match the main product visual language and added a chat empty state.
-- Completed a second-pass polish layer that strengthens active navigation, card elevation, mobile first impression, button hierarchy, empty states, and compact QR styling.
-- Added favicon links to both frontend entry points.
-- Preserved existing business logic, route contracts, element IDs, and event handlers.
+-   Created the required audit, product UX, design system, task, and final report docs.
+-   Redesigned `server/src/ui.ts` with a modern operations-console shell, shared design tokens, normalized component styles, responsive panes, improved modals/drawers/cards/tables/forms/buttons, and mobile overflow fixes.
+-   Redesigned `ui/public/index.html` to match the main product visual language and added a chat empty state.
+-   Completed a second-pass polish layer that strengthens active navigation, card elevation, mobile first impression, button hierarchy, empty states, and compact QR styling.
+-   Added favicon links to both frontend entry points.
+-   Preserved existing business logic, route contracts, element IDs, and event handlers.
 
 ## Files Changed
 
-- `server/src/ui.ts`
-- `ui/public/index.html`
-- `eslint.config.js`
-- `tsconfig.json`
-- `src/apis.ts` (regenerated by `scripts/buildAPI.js` during manual build validation)
-- `docs/FRONTEND_REDESIGN_AUDIT.md`
-- `docs/FRONTEND_AUDIT.md`
-- `docs/FRONTEND_PRODUCT_UX_PLAN.md`
-- `docs/DESIGN_SYSTEM.md`
-- `docs/DESIGN_SYSTEM_NOTES.md`
-- `docs/FRONTEND_REDESIGN_TASKS.md`
-- `docs/FRONTEND_REDESIGN_REPORT.md`
-- `docs/FRONTEND_POLISH_AUDIT.md`
-- `docs/FRONTEND_POLISH_REPORT.md`
-- `docs/FRONTEND_FINAL_REPORT.md`
-- `docs/frontend-qa/*.png`
+-   `server/src/ui.ts`
+-   `ui/public/index.html`
+-   `eslint.config.js`
+-   `tsconfig.json`
+-   `src/apis.ts` (regenerated by `scripts/buildAPI.js` during manual build validation)
+-   `docs/FRONTEND_REDESIGN_AUDIT.md`
+-   `docs/FRONTEND_AUDIT.md`
+-   `docs/FRONTEND_PRODUCT_UX_PLAN.md`
+-   `docs/DESIGN_SYSTEM.md`
+-   `docs/DESIGN_SYSTEM_NOTES.md`
+-   `docs/FRONTEND_REDESIGN_TASKS.md`
+-   `docs/FRONTEND_REDESIGN_REPORT.md`
+-   `docs/FRONTEND_POLISH_AUDIT.md`
+-   `docs/FRONTEND_POLISH_REPORT.md`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+-   `docs/frontend-qa/*.png`
 
 ## Routes, Screens, And States Checked
 
-- `http://localhost:3330/ui`
-- API default panel.
-- Phase 1 dashboard.
-- Chat AI panel.
-- MCP tools drawer.
-- Login modal.
-- Compact QR screen via static server at `http://localhost:3331/`.
+-   `http://localhost:3330/ui`
+-   API default panel.
+-   Phase 1 dashboard.
+-   Chat AI panel.
+-   MCP tools drawer.
+-   Login modal.
+-   Compact QR screen via static server at `http://localhost:3331/`.
 
 ## Viewport Coverage
 
-- Desktop: 1440x900.
-- Tablet: 768x1024.
-- Mobile: 390x844.
+-   Desktop: 1440x900.
+-   Tablet: 768x1024.
+-   Mobile: 390x844.
 
 ## Playwright / Browser QA Status
 
-- Main `/ui`: passed visual smoke checks with no horizontal page overflow.
-- Compact HTML: passed static visual smoke checks with no horizontal page overflow.
-- Screenshots captured in `docs/frontend-qa/`:
-  - `frontend-redesign-main-desktop.png`
-  - `frontend-redesign-main-modal-desktop.png`
-  - `frontend-redesign-main-tablet.png`
-  - `frontend-redesign-main-mobile-fixed.png`
-  - `frontend-redesign-chat-mobile.png`
-  - `frontend-redesign-compact-desktop-static.png`
-  - `frontend-redesign-compact-mobile-static.png`
-  - `frontend-polish-main-desktop.png`
-  - `frontend-polish-phase1-desktop.png`
-  - `frontend-polish-main-tablet.png`
-  - `frontend-polish-main-mobile.png`
-  - `frontend-polish-chat-mobile.png`
-  - `frontend-polish-compact-desktop-static.png`
-  - `frontend-polish-compact-mobile-static.png`
+-   Main `/ui`: passed visual smoke checks with no horizontal page overflow.
+-   Compact HTML: passed static visual smoke checks with no horizontal page overflow.
+-   Screenshots captured in `docs/frontend-qa/`:
+    -   `frontend-redesign-main-desktop.png`
+    -   `frontend-redesign-main-modal-desktop.png`
+    -   `frontend-redesign-main-tablet.png`
+    -   `frontend-redesign-main-mobile-fixed.png`
+    -   `frontend-redesign-chat-mobile.png`
+    -   `frontend-redesign-compact-desktop-static.png`
+    -   `frontend-redesign-compact-mobile-static.png`
+    -   `frontend-polish-main-desktop.png`
+    -   `frontend-polish-phase1-desktop.png`
+    -   `frontend-polish-main-tablet.png`
+    -   `frontend-polish-main-mobile.png`
+    -   `frontend-polish-chat-mobile.png`
+    -   `frontend-polish-compact-desktop-static.png`
+    -   `frontend-polish-compact-mobile-static.png`
 
 ## Console Results
 
-- Main `/ui`: no console errors after adding the favicon. One Tailwind CDN production warning remains.
-- Compact static HTML: one expected `/api/qr` 404 because the real Bun server was not running.
+-   Main `/ui`: no console errors after adding the favicon. One Tailwind CDN production warning remains.
+-   Compact static HTML: one expected `/api/qr` 404 because the real Bun server was not running.
 
 ## Commands Run And Results
 
-- `bun run lint`: failed, `bun` not found.
-- `npm run lint`: passed after excluding `tmp-work/**`.
-- `npm run build:esm`: passed after excluding `tmp-work/**`.
-- `npm run build`: failed in `prebuild`, `bun` not found.
-- Manual equivalent build phases passed: `node scripts/buildAPI.js`, `npx rimraf dist`, `npm run build:esm`, `npm run build:cjs`.
-- `npx eslint server/src/ui.ts`: passed.
+-   `bun run lint`: failed, `bun` not found.
+-   `npm run lint`: passed after excluding `tmp-work/**`.
+-   `npm run build:esm`: passed after excluding `tmp-work/**`.
+-   `npm run build`: failed in `prebuild`, `bun` not found.
+-   Manual equivalent build phases passed: `node scripts/buildAPI.js`, `npx rimraf dist`, `npm run build:esm`, `npm run build:cjs`.
+-   `npx eslint server/src/ui.ts`: passed.
 
 ## Accessibility Checks Performed
 
-- Verified visible focus styling is present for buttons, tabs, inputs, selects, and textareas.
-- Increased mobile tap target sizes for primary shell controls.
-- Checked mobile navigation remains reachable through horizontal tab scrolling.
-- Checked modal and drawer sizing at mobile width.
-- Checked important text/controls do not horizontally overflow the page at required viewports.
-- Added reduced-motion handling for redesigned CSS animation/transition surfaces.
+-   Verified visible focus styling is present for buttons, tabs, inputs, selects, and textareas.
+-   Increased mobile tap target sizes for primary shell controls.
+-   Checked mobile navigation remains reachable through horizontal tab scrolling.
+-   Checked modal and drawer sizing at mobile width.
+-   Checked important text/controls do not horizontally overflow the page at required viewports.
+-   Added reduced-motion handling for redesigned CSS animation/transition surfaces.
 
 ## Issues Fixed During QA
 
-- Fixed missing favicon 404 on the main UI.
-- Fixed mobile sidebar content painting beyond its constrained height.
-- Fixed active tab styling being overridden by generic tab button specificity.
-- Tightened mobile header/sidebar proportions so the main workflow appears earlier.
+-   Fixed missing favicon 404 on the main UI.
+-   Fixed mobile sidebar content painting beyond its constrained height.
+-   Fixed active tab styling being overridden by generic tab button specificity.
+-   Tightened mobile header/sidebar proportions so the main workflow appears earlier.
 
 ## Known Limitations
 
-- Bun is unavailable in this environment, so the required Bun commands and compact Bun server could not run.
-- `tmp-work/**` is now excluded from lint and TypeScript so source-tree checks can pass while scratch copies remain in the worktree.
-- Real Zalo QR login, listener, and mutation flows require credentials and were not exercised.
-- The existing Tailwind CDN warning remains until the app gets a build-time CSS pipeline.
+-   Bun is unavailable in this environment, so the required Bun commands and compact Bun server could not run.
+-   `tmp-work/**` is now excluded from lint and TypeScript so source-tree checks can pass while scratch copies remain in the worktree.
+-   Real Zalo QR login, listener, and mutation flows require credentials and were not exercised.
+-   The existing Tailwind CDN warning remains until the app gets a build-time CSS pipeline.
 
 ## API Tab Removal
 
@@ -9009,58 +9513,58 @@ Date: 2026-05-26
 
 Request summary:
 
-- Remove the unnecessary API tab from the main dashboard UI.
+-   Remove the unnecessary API tab from the main dashboard UI.
 
 Implementation summary:
 
-- Removed the visible API tab and API tester panel from `server/src/ui.ts`.
-- Made `Tài khoản` the default active tab so the app opens into account management instead of the API tester.
-- Updated the header subtitle to remove the API-testing emphasis.
-- Preserved the hidden shared account selector used by existing account/message/campaign flows.
-- Added guards around legacy API helper paths so stored API history or old shortcuts do not break the page.
+-   Removed the visible API tab and API tester panel from `server/src/ui.ts`.
+-   Made `Tài khoản` the default active tab so the app opens into account management instead of the API tester.
+-   Updated the header subtitle to remove the API-testing emphasis.
+-   Preserved the hidden shared account selector used by existing account/message/campaign flows.
+-   Added guards around legacy API helper paths so stored API history or old shortcuts do not break the page.
 
 Files changed:
 
-- `server/src/ui.ts`
-- `docs/FRONTEND_FINAL_REPORT.md`
-- `src/apis.ts` was regenerated by `bun run build` through `scripts/buildAPI.js`.
+-   `server/src/ui.ts`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+-   `src/apis.ts` was regenerated by `bun run build` through `scripts/buildAPI.js`.
 
 Routes and states checked:
 
-- `http://127.0.0.1:3324/ui`
-- Default dashboard load.
-- Main navigation: `Tin nhắn` and `Chiến dịch` tab switching.
+-   `http://127.0.0.1:3324/ui`
+-   Default dashboard load.
+-   Main navigation: `Tin nhắn` and `Chiến dịch` tab switching.
 
 Viewport coverage:
 
-- Mobile: 390x844.
-- Tablet: 768x1024.
-- Desktop: 1440x900.
+-   Mobile: 390x844.
+-   Tablet: 768x1024.
+-   Desktop: 1440x900.
 
 Playwright / browser QA status:
 
-- Playwright MCP visual QA passed for `/ui`.
-- Confirmed `#tab-api` and `#panel-api` are absent.
-- Confirmed `Tài khoản` is the active default tab.
-- Confirmed no horizontal page overflow at required viewports.
-- Screenshots captured:
-  - `docs/frontend-qa/api-tab-removed-mobile.png`
-  - `docs/frontend-qa/api-tab-removed-tablet.png`
-  - `docs/frontend-qa/api-tab-removed-desktop.png`
+-   Playwright MCP visual QA passed for `/ui`.
+-   Confirmed `#tab-api` and `#panel-api` are absent.
+-   Confirmed `Tài khoản` is the active default tab.
+-   Confirmed no horizontal page overflow at required viewports.
+-   Screenshots captured:
+    -   `docs/frontend-qa/api-tab-removed-mobile.png`
+    -   `docs/frontend-qa/api-tab-removed-tablet.png`
+    -   `docs/frontend-qa/api-tab-removed-desktop.png`
 
 Commands run and results:
 
-- `npm run lint`: passed.
-- `npx eslint server/src/ui.ts`: passed.
-- Cached Bun binary `bun run lint`: passed.
-- Cached Bun binary `bun run build:esm`: passed.
-- Cached Bun binary `bun run build`: passed.
-- `npx --yes bun run lint`: failed before script execution because npm could not fetch/write cache under sandbox constraints.
+-   `npm run lint`: passed.
+-   `npx eslint server/src/ui.ts`: passed.
+-   Cached Bun binary `bun run lint`: passed.
+-   Cached Bun binary `bun run build:esm`: passed.
+-   Cached Bun binary `bun run build`: passed.
+-   `npx --yes bun run lint`: failed before script execution because npm could not fetch/write cache under sandbox constraints.
 
 Known limitations:
 
-- The existing Tailwind CDN production warning remains pre-existing and out of scope.
-- Real Zalo login, listener, API mutations, and campaign execution still require credentials and were not exercised.
+-   The existing Tailwind CDN production warning remains pre-existing and out of scope.
+-   Real Zalo login, listener, API mutations, and campaign execution still require credentials and were not exercised.
 
 ## Feature Simplification Pass
 
@@ -9068,58 +9572,58 @@ Date: 2026-05-21
 
 Request summary:
 
-- Analyze the whole product for unnecessary, duplicated, unfinished, or low-value features.
-- Define a tighter MVP scope.
-- Simplify the UI without deleting working backend functionality.
+-   Analyze the whole product for unnecessary, duplicated, unfinished, or low-value features.
+-   Define a tighter MVP scope.
+-   Simplify the UI without deleting working backend functionality.
 
 Implementation summary:
 
-- Added feature simplification audit, MVP scope, UX plan, and final report docs.
-- Reduced primary `/ui` navigation to API, Chat AI, Listener, Accounts, and Campaigns.
-- Hid MCP, Data, and History primary tabs by default while keeping them available through contextual actions and `?advanced=1` / `localStorage.zca_show_advanced_ui=1`.
-- Collapsed the sidebar proxy panel by default.
-- Hid Phase 1 Accounts, CRM Sync, and manual queue-action creation by default.
-- Moved API History and Datasets into secondary workflow actions.
+-   Added feature simplification audit, MVP scope, UX plan, and final report docs.
+-   Reduced primary `/ui` navigation to API, Chat AI, Listener, Accounts, and Campaigns.
+-   Hid MCP, Data, and History primary tabs by default while keeping them available through contextual actions and `?advanced=1` / `localStorage.zca_show_advanced_ui=1`.
+-   Collapsed the sidebar proxy panel by default.
+-   Hid Phase 1 Accounts, CRM Sync, and manual queue-action creation by default.
+-   Moved API History and Datasets into secondary workflow actions.
 
 Routes, screens, and states checked:
 
-- `http://localhost:3330/ui`
-- `http://localhost:3330/ui?advanced=1`
-- Primary tabs: API, Chat AI, Listener, Accounts, Campaigns.
-- Hidden/default advanced navigation state.
-- Advanced navigation revealed with `?advanced=1`.
-- Collapsed proxy panel.
-- Phase 1 simplified subtabs.
+-   `http://localhost:3330/ui`
+-   `http://localhost:3330/ui?advanced=1`
+-   Primary tabs: API, Chat AI, Listener, Accounts, Campaigns.
+-   Hidden/default advanced navigation state.
+-   Advanced navigation revealed with `?advanced=1`.
+-   Collapsed proxy panel.
+-   Phase 1 simplified subtabs.
 
 Viewport coverage:
 
-- Desktop: 1440x900.
-- Tablet: 768x1024.
-- Mobile: 390x844.
+-   Desktop: 1440x900.
+-   Tablet: 768x1024.
+-   Mobile: 390x844.
 
 Playwright/browser QA status:
 
-- Main `/ui`: passed visual/navigation smoke checks with no page-level horizontal overflow.
-- Console: 0 errors, 1 known Tailwind CDN production warning.
-- Screenshots captured:
-  - `docs/frontend-qa/feature-simplification-main-desktop.png`
-  - `docs/frontend-qa/feature-simplification-main-tablet.png`
-  - `docs/frontend-qa/feature-simplification-main-mobile.png`
-  - `docs/frontend-qa/feature-simplification-chat-mobile.png`
-  - `docs/frontend-qa/feature-simplification-campaigns-mobile.png`
+-   Main `/ui`: passed visual/navigation smoke checks with no page-level horizontal overflow.
+-   Console: 0 errors, 1 known Tailwind CDN production warning.
+-   Screenshots captured:
+    -   `docs/frontend-qa/feature-simplification-main-desktop.png`
+    -   `docs/frontend-qa/feature-simplification-main-tablet.png`
+    -   `docs/frontend-qa/feature-simplification-main-mobile.png`
+    -   `docs/frontend-qa/feature-simplification-chat-mobile.png`
+    -   `docs/frontend-qa/feature-simplification-campaigns-mobile.png`
 
 Commands run and results:
 
-- `npm run lint`: passed.
-- `npm run build:esm`: passed.
-- `npm run build`: failed at `prebuild` because `bun` is not installed.
-- `node scripts/buildAPI.js; npx rimraf dist; npm run build:esm; npm run build:cjs`: passed.
+-   `npm run lint`: passed.
+-   `npm run build:esm`: passed.
+-   `npm run build`: failed at `prebuild` because `bun` is not installed.
+-   `node scripts/buildAPI.js; npx rimraf dist; npm run build:esm; npm run build:cjs`: passed.
 
 Known limitations:
 
-- Advanced surfaces are hidden, not removed, so backend and DOM complexity remain for future cleanup.
-- Credentialed Zalo flows were not exercised.
-- Tailwind CDN warning remains.
+-   Advanced surfaces are hidden, not removed, so backend and DOM complexity remain for future cleanup.
+-   Credentialed Zalo flows were not exercised.
+-   Tailwind CDN warning remains.
 
 ## Campaign Section Redesign Pass
 
@@ -9127,39 +9631,39 @@ Date: 2026-05-21
 
 Request summary:
 
-- Redesign the Campaign section to be modern, clean, responsive, and easier to use.
-- Inspect Campaign routes, pages, components, forms, tables, filters, states, and mobile layout before coding.
-- Preserve existing business logic and API behavior.
+-   Redesign the Campaign section to be modern, clean, responsive, and easier to use.
+-   Inspect Campaign routes, pages, components, forms, tables, filters, states, and mobile layout before coding.
+-   Preserve existing business logic and API behavior.
 
 Implementation summary:
 
-- Created `docs/CAMPAIGN_UI_AUDIT.md` before implementation and added a Campaign addendum to `docs/FRONTEND_AUDIT.md`.
-- Redesigned the Phase 1 Campaign panel in `server/src/ui.ts` with a dedicated Campaign header, responsive subnav, status pill, KPI grid, quick action strip, insight cards, polished forms, filter bars, table wrappers, result panels, and empty states.
-- Improved Campaign dashboard, Leads, Groups, and Queue screens while preserving existing route contracts, element IDs, and click handlers.
-- Added practical search filters for leads, group candidates, group members, and action queue.
-- Fixed mobile/tablet table behavior so wide data scrolls inside table panels instead of stretching the Campaign page.
+-   Created `docs/CAMPAIGN_UI_AUDIT.md` before implementation and added a Campaign addendum to `docs/FRONTEND_AUDIT.md`.
+-   Redesigned the Phase 1 Campaign panel in `server/src/ui.ts` with a dedicated Campaign header, responsive subnav, status pill, KPI grid, quick action strip, insight cards, polished forms, filter bars, table wrappers, result panels, and empty states.
+-   Improved Campaign dashboard, Leads, Groups, and Queue screens while preserving existing route contracts, element IDs, and click handlers.
+-   Added practical search filters for leads, group candidates, group members, and action queue.
+-   Fixed mobile/tablet table behavior so wide data scrolls inside table panels instead of stretching the Campaign page.
 
 Browser QA:
 
-- Checked `http://localhost:3330/ui` with Playwright at 1440x900, 768x1024, and 390x844.
-- Checked Campaign subtabs: Dashboard, Leads, Groups, Queue.
-- Result: no page-level or Campaign-panel horizontal overflow.
-- Console result: no errors; one existing Tailwind CDN production warning remains.
-- Campaign screenshots saved under `docs/frontend-qa/campaign-*.png`.
+-   Checked `http://localhost:3330/ui` with Playwright at 1440x900, 768x1024, and 390x844.
+-   Checked Campaign subtabs: Dashboard, Leads, Groups, Queue.
+-   Result: no page-level or Campaign-panel horizontal overflow.
+-   Console result: no errors; one existing Tailwind CDN production warning remains.
+-   Campaign screenshots saved under `docs/frontend-qa/campaign-*.png`.
 
 Commands run:
 
-- `npm run lint`: passed.
-- `npm run build:esm`: passed.
-- `npm run build`: failed because `bun` is not installed.
-- Manual equivalent build passed: `node scripts/buildAPI.js`, `npx rimraf dist`, `npm run build:esm`, `npm run build:cjs`.
-- Final `npm run lint`: passed.
+-   `npm run lint`: passed.
+-   `npm run build:esm`: passed.
+-   `npm run build`: failed because `bun` is not installed.
+-   Manual equivalent build passed: `node scripts/buildAPI.js`, `npx rimraf dist`, `npm run build:esm`, `npm run build:cjs`.
+-   Final `npm run lint`: passed.
 
 Known limitations:
 
-- Real credentialed Zalo flows were not tested.
-- Tailwind CDN production warning remains from the existing frontend setup.
-- Campaign UI remains in the large inline `server/src/ui.ts` file.
+-   Real credentialed Zalo flows were not tested.
+-   Tailwind CDN production warning remains from the existing frontend setup.
+-   Campaign UI remains in the large inline `server/src/ui.ts` file.
 
 ## Vietnamese UI Localization Pass
 
@@ -9167,59 +9671,59 @@ Date: 2026-05-21
 
 Request summary:
 
-- Localize selected user-facing frontend text into clear, natural Vietnamese.
-- Preserve internal variable names, API routes, enum values, database fields, and business behavior.
+-   Localize selected user-facing frontend text into clear, natural Vietnamese.
+-   Preserve internal variable names, API routes, enum values, database fields, and business behavior.
 
 Implementation summary:
 
-- Localized the main `/ui` shell title, navigation, account/API controls, login QR flow, data panel, MCP tools panel, chat toolbar, and Campaign section labels.
-- Rewrote hard-to-scan mixed English/Vietnamese Campaign copy for dashboard cards, forms, filters, tables, queue states, empty states, errors, and action feedback.
-- Kept technical identifiers visible where they are actual data or field keys, such as API method names, tool names, `account_id`, `campaign_id`, `template_id`, and JSON payload keys.
-- Updated the compact static UI in `ui/public/index.html` for QR alt text, page title, tools empty states, and parameter labels.
+-   Localized the main `/ui` shell title, navigation, account/API controls, login QR flow, data panel, MCP tools panel, chat toolbar, and Campaign section labels.
+-   Rewrote hard-to-scan mixed English/Vietnamese Campaign copy for dashboard cards, forms, filters, tables, queue states, empty states, errors, and action feedback.
+-   Kept technical identifiers visible where they are actual data or field keys, such as API method names, tool names, `account_id`, `campaign_id`, `template_id`, and JSON payload keys.
+-   Updated the compact static UI in `ui/public/index.html` for QR alt text, page title, tools empty states, and parameter labels.
 
 Files changed:
 
-- `server/src/ui.ts`
-- `ui/public/index.html`
-- `docs/FRONTEND_FINAL_REPORT.md`
+-   `server/src/ui.ts`
+-   `ui/public/index.html`
+-   `docs/FRONTEND_FINAL_REPORT.md`
 
 Routes and screens checked:
 
-- `http://localhost:3330/ui`
-- Main tabs: API, Trợ lý AI, Sự kiện, Tài khoản, Chiến dịch.
-- Campaign subtabs: Tổng quan, Khách tiềm năng, Nhóm, Hàng đợi.
-- Secondary Data panel opened from Trợ lý AI.
-- MCP tools drawer opened from Trợ lý AI.
+-   `http://localhost:3330/ui`
+-   Main tabs: API, Trợ lý AI, Sự kiện, Tài khoản, Chiến dịch.
+-   Campaign subtabs: Tổng quan, Khách tiềm năng, Nhóm, Hàng đợi.
+-   Secondary Data panel opened from Trợ lý AI.
+-   MCP tools drawer opened from Trợ lý AI.
 
 Viewport coverage:
 
-- Desktop: 1440x900.
-- Tablet: 768x1024.
-- Mobile: 390x844.
+-   Desktop: 1440x900.
+-   Tablet: 768x1024.
+-   Mobile: 390x844.
 
 Playwright/browser QA status:
 
-- No page-level horizontal overflow detected on checked viewports.
-- Console: 0 errors, 1 known Tailwind CDN production warning.
-- Localized text smoke check found no targeted English leaks for the changed shell/Campaign/Data/MCP surfaces.
-- Screenshots captured:
-  - `docs/frontend-qa/vietnamese-localization-campaign-desktop.png`
-  - `docs/frontend-qa/vietnamese-localization-campaign-tablet.png`
-  - `docs/frontend-qa/vietnamese-localization-campaign-mobile.png`
-  - `docs/frontend-qa/vietnamese-localization-console.log`
+-   No page-level horizontal overflow detected on checked viewports.
+-   Console: 0 errors, 1 known Tailwind CDN production warning.
+-   Localized text smoke check found no targeted English leaks for the changed shell/Campaign/Data/MCP surfaces.
+-   Screenshots captured:
+    -   `docs/frontend-qa/vietnamese-localization-campaign-desktop.png`
+    -   `docs/frontend-qa/vietnamese-localization-campaign-tablet.png`
+    -   `docs/frontend-qa/vietnamese-localization-campaign-mobile.png`
+    -   `docs/frontend-qa/vietnamese-localization-console.log`
 
 Commands run:
 
-- `npm run lint`: passed.
-- `npm run build:esm`: passed.
-- `npm run build`: failed at `prebuild` because `bun` is not installed.
-- Manual equivalent build passed: `node scripts/buildAPI.js`, `npx rimraf dist`, `npm run build:esm`, `npm run build:cjs`.
+-   `npm run lint`: passed.
+-   `npm run build:esm`: passed.
+-   `npm run build`: failed at `prebuild` because `bun` is not installed.
+-   Manual equivalent build passed: `node scripts/buildAPI.js`, `npx rimraf dist`, `npm run build:esm`, `npm run build:cjs`.
 
 Known limitations:
 
-- API method names, MCP tool names, JSON keys, and data column names remain technical by design.
-- Real credentialed Zalo login/listener/mutation flows were not exercised.
-- Tailwind CDN production warning remains from the existing frontend setup.
+-   API method names, MCP tool names, JSON keys, and data column names remain technical by design.
+-   Real credentialed Zalo login/listener/mutation flows were not exercised.
+-   Tailwind CDN production warning remains from the existing frontend setup.
 
 ## Message Management Pass
 
@@ -9227,40 +9731,40 @@ Date: 2026-05-21
 
 Request summary:
 
-- Add complete message synchronization and message management for each account.
-- Preserve existing account/session architecture and avoid duplicate messages across repeated syncs.
+-   Add complete message synchronization and message management for each account.
+-   Preserve existing account/session architecture and avoid duplicate messages across repeated syncs.
 
 Implementation summary:
 
-- Added a primary `Tin nhắn` tab to `server/src/ui.ts`.
-- Added account selection, group/thread sync controls, search/filter controls, stats cards, message list, message actions,
-  empty/loading/error states, and sync history.
-- Added responsive desktop/mobile layout for the message workflow.
-- Added docs in `docs/MESSAGE_SYNC_REPORT.md`.
+-   Added a primary `Tin nhắn` tab to `server/src/ui.ts`.
+-   Added account selection, group/thread sync controls, search/filter controls, stats cards, message list, message actions,
+    empty/loading/error states, and sync history.
+-   Added responsive desktop/mobile layout for the message workflow.
+-   Added docs in `docs/MESSAGE_SYNC_REPORT.md`.
 
 Browser QA:
 
-- Checked `http://localhost:3330/ui` with Playwright at 1440x900 and 390x844.
-- Checked the new `Tin nhắn` tab, empty state, stats cards, sync controls, filters, and responsive overflow.
-- Result: no page-level horizontal overflow.
-- Console: 0 errors, 1 existing Tailwind CDN production warning.
-- Screenshots:
-  - `docs/frontend-qa/message-management-desktop.png`
-  - `docs/frontend-qa/message-management-mobile.png`
-  - `docs/frontend-qa/message-management-console.log`
+-   Checked `http://localhost:3330/ui` with Playwright at 1440x900 and 390x844.
+-   Checked the new `Tin nhắn` tab, empty state, stats cards, sync controls, filters, and responsive overflow.
+-   Result: no page-level horizontal overflow.
+-   Console: 0 errors, 1 existing Tailwind CDN production warning.
+-   Screenshots:
+    -   `docs/frontend-qa/message-management-desktop.png`
+    -   `docs/frontend-qa/message-management-mobile.png`
+    -   `docs/frontend-qa/message-management-console.log`
 
 Commands run:
 
-- `npm run lint`: passed.
-- `npm run build:esm`: passed.
-- `npm run build`: failed at `prebuild` because `bun` is not installed.
-- Manual equivalent build passed: `node scripts/buildAPI.js`, `npx rimraf dist`, `npm run build:esm`, `npm run build:cjs`.
+-   `npm run lint`: passed.
+-   `npm run build:esm`: passed.
+-   `npm run build`: failed at `prebuild` because `bun` is not installed.
+-   Manual equivalent build passed: `node scripts/buildAPI.js`, `npx rimraf dist`, `npm run build:esm`, `npm run build:cjs`.
 
 Known limitations:
 
-- Historical DM fetch is not exposed by the current SDK; DM messages are persisted from listener `message` and
-  `old_messages` events.
-- Real credentialed Zalo sync was not executed.
+-   Historical DM fetch is not exposed by the current SDK; DM messages are persisted from listener `message` and
+    `old_messages` events.
+-   Real credentialed Zalo sync was not executed.
 
 ## Chat Inbox Operations Pass
 
@@ -9268,89 +9772,89 @@ Date: 2026-05-26
 
 Request summary:
 
-- Replace the separate message-management tab with a Chat inbox that can receive, store, send, and manage messages
-  across accounts.
-- Keep stored-message access usable without requiring a live Zalo login.
-- Remove the now-unnecessary primary `Tin nhắn` tab and keep Chat as the message operations surface.
+-   Replace the separate message-management tab with a Chat inbox that can receive, store, send, and manage messages
+    across accounts.
+-   Keep stored-message access usable without requiring a live Zalo login.
+-   Remove the now-unnecessary primary `Tin nhắn` tab and keep Chat as the message operations surface.
 
 Implementation summary:
 
-- Added stored conversation summaries, per-thread handled state, recent message loading, and AI suggestion support.
-- Added message inbox routes for conversation lists, thread detail, handled-state updates, AI suggestions, sync, and send.
-- Rebuilt the Chat tab as a three-pane inbox with account filters, thread filters, listener controls, conversation list,
-  empty/loading/error states, thread workspace, composer, AI reply draft, and CRM handoff.
-- Hardened frontend event handling by removing dynamic inline conversation row handlers, closing Chat-owned listener
-  streams when leaving the tab, and guarding concurrent CRM saves.
-- Removed the primary `Tin nhắn` tab from the dashboard while preserving the underlying message APIs.
+-   Added stored conversation summaries, per-thread handled state, recent message loading, and AI suggestion support.
+-   Added message inbox routes for conversation lists, thread detail, handled-state updates, AI suggestions, sync, and send.
+-   Rebuilt the Chat tab as a three-pane inbox with account filters, thread filters, listener controls, conversation list,
+    empty/loading/error states, thread workspace, composer, AI reply draft, and CRM handoff.
+-   Hardened frontend event handling by removing dynamic inline conversation row handlers, closing Chat-owned listener
+    streams when leaving the tab, and guarding concurrent CRM saves.
+-   Removed the primary `Tin nhắn` tab from the dashboard while preserving the underlying message APIs.
 
 Files changed:
 
-- `server/src/store.ts`
-- `server/src/routes/messages.ts`
-- `server/src/chat.ts`
-- `server/src/ui.ts`
-- `server/src/index.ts`
-- `server/src/bot.ts`
-- `server/src/routes/listen.ts`
-- `scripts/check-chat-inbox-store.ts`
-- `scripts/check-chat-inbox-routes.ts`
-- `docs/CHAT_INBOX_SPEC.md`
-- `docs/CHAT_INBOX_PLAN.md`
-- `docs/FRONTEND_FINAL_REPORT.md`
-- `docs/frontend-qa/chat-inbox-mobile.png`
-- `docs/frontend-qa/chat-inbox-tablet.png`
-- `docs/frontend-qa/chat-inbox-desktop.png`
+-   `server/src/store.ts`
+-   `server/src/routes/messages.ts`
+-   `server/src/chat.ts`
+-   `server/src/ui.ts`
+-   `server/src/index.ts`
+-   `server/src/bot.ts`
+-   `server/src/routes/listen.ts`
+-   `scripts/check-chat-inbox-store.ts`
+-   `scripts/check-chat-inbox-routes.ts`
+-   `docs/CHAT_INBOX_SPEC.md`
+-   `docs/CHAT_INBOX_PLAN.md`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+-   `docs/frontend-qa/chat-inbox-mobile.png`
+-   `docs/frontend-qa/chat-inbox-tablet.png`
+-   `docs/frontend-qa/chat-inbox-desktop.png`
 
 Routes and states checked:
 
-- `http://localhost:3434/ui`
-- Chat tab open from the dashboard.
-- No-account empty state.
-- Account filter, status filter, thread-type filter, search input, sync action, listener account rail, conversation
-  list empty state, and thread workspace empty state.
-- Primary navigation no longer exposes `Tin nhắn`.
+-   `http://localhost:3434/ui`
+-   Chat tab open from the dashboard.
+-   No-account empty state.
+-   Account filter, status filter, thread-type filter, search input, sync action, listener account rail, conversation
+    list empty state, and thread workspace empty state.
+-   Primary navigation no longer exposes `Tin nhắn`.
 
 Viewport coverage:
 
-- Mobile: 390x844.
-- Tablet: 768x1024.
-- Desktop: 1440x900.
+-   Mobile: 390x844.
+-   Tablet: 768x1024.
+-   Desktop: 1440x900.
 
 Playwright/browser QA status:
 
-- Codex in-app browser was unavailable in this session (`iab` browser not available), so Playwright MCP was used as
-  the real-browser fallback.
-- Playwright opened `/ui`, activated Chat, and captured screenshots at all required viewports.
-- No console errors or page errors were reported. The existing Tailwind CDN production warning remains pre-existing.
-- No page-level horizontal overflow was detected at the checked viewports.
-- Screenshots captured:
-  - `docs/frontend-qa/chat-inbox-mobile.png`
-  - `docs/frontend-qa/chat-inbox-tablet.png`
-  - `docs/frontend-qa/chat-inbox-desktop.png`
+-   Codex in-app browser was unavailable in this session (`iab` browser not available), so Playwright MCP was used as
+    the real-browser fallback.
+-   Playwright opened `/ui`, activated Chat, and captured screenshots at all required viewports.
+-   No console errors or page errors were reported. The existing Tailwind CDN production warning remains pre-existing.
+-   No page-level horizontal overflow was detected at the checked viewports.
+-   Screenshots captured:
+    -   `docs/frontend-qa/chat-inbox-mobile.png`
+    -   `docs/frontend-qa/chat-inbox-tablet.png`
+    -   `docs/frontend-qa/chat-inbox-desktop.png`
 
 Commands run and results:
 
-- `node --experimental-strip-types scripts/check-chat-inbox-store.ts`: passed.
-- `node --experimental-strip-types scripts/check-chat-inbox-routes.ts`: passed.
-- Cached Bun binary `bun run lint`: passed.
-- Cached Bun binary `bun run build:esm`: passed.
-- Cached Bun binary `bun run build`: passed.
+-   `node --experimental-strip-types scripts/check-chat-inbox-store.ts`: passed.
+-   `node --experimental-strip-types scripts/check-chat-inbox-routes.ts`: passed.
+-   Cached Bun binary `bun run lint`: passed.
+-   Cached Bun binary `bun run build:esm`: passed.
+-   Cached Bun binary `bun run build`: passed.
 
 Accessibility and production checks:
 
-- Chat filters use semantic buttons/select/input controls with visible focus states from the existing design system.
-- Status and thread filters expose `role="tab"` and `aria-selected`.
-- Empty states are visible when no accounts or conversations exist.
-- Error-state copy is present for conversation load, thread load, send, sync, listener, AI suggestion, and CRM failures.
-- Mobile/tablet/desktop layouts were checked for clipping, overlap, and page-level overflow.
+-   Chat filters use semantic buttons/select/input controls with visible focus states from the existing design system.
+-   Status and thread filters expose `role="tab"` and `aria-selected`.
+-   Empty states are visible when no accounts or conversations exist.
+-   Error-state copy is present for conversation load, thread load, send, sync, listener, AI suggestion, and CRM failures.
+-   Mobile/tablet/desktop layouts were checked for clipping, overlap, and page-level overflow.
 
 Known limitations:
 
-- Real Zalo login, listener streaming, message send, historical group sync, and CRM external sync require credentials or
-  external service configuration and were not exercised.
-- The Chat workspace composer appears after a real conversation is selected; the no-account QA state only verifies the
-  empty workspace.
-- The existing Tailwind CDN production warning remains until the app moves to a build-time CSS pipeline.
+-   Real Zalo login, listener streaming, message send, historical group sync, and CRM external sync require credentials or
+    external service configuration and were not exercised.
+-   The Chat workspace composer appears after a real conversation is selected; the no-account QA state only verifies the
+    empty workspace.
+-   The existing Tailwind CDN production warning remains until the app moves to a build-time CSS pipeline.
 
 ## Campaign Create Group Pass
 
@@ -9358,74 +9862,74 @@ Date: 2026-05-27
 
 Request summary:
 
-- Add a Campaign workflow for creating a new Zalo group from selected resolved leads plus manually entered Zalo user
-  IDs.
+-   Add a Campaign workflow for creating a new Zalo group from selected resolved leads plus manually entered Zalo user
+    IDs.
 
 Implementation summary:
 
-- Added a `Tạo nhóm Zalo` card to `Chiến dịch` → `Khách tiềm năng`.
-- The form accepts a group name, selected leads that already have `zalo_uid`, and extra manual Zalo user IDs.
-- Member IDs are parsed from common separators, deduplicated, and previewed before submit.
-- Submit reuses the existing proxy route `POST /api/:accountId/createGroup`; no new backend store or route was added.
-- Added a non-credentialed verification script for member parsing and deduplication behavior.
+-   Added a `Tạo nhóm Zalo` card to `Chiến dịch` → `Khách tiềm năng`.
+-   The form accepts a group name, selected leads that already have `zalo_uid`, and extra manual Zalo user IDs.
+-   Member IDs are parsed from common separators, deduplicated, and previewed before submit.
+-   Submit reuses the existing proxy route `POST /api/:accountId/createGroup`; no new backend store or route was added.
+-   Added a non-credentialed verification script for member parsing and deduplication behavior.
 
 Files changed:
 
-- `server/src/ui.ts`
-- `scripts/check-campaign-create-group.ts`
-- `docs/superpowers/specs/2026-05-27-campaign-create-group-design.md`
-- `docs/superpowers/plans/2026-05-27-campaign-create-group.md`
-- `docs/FRONTEND_FINAL_REPORT.md`
-- `docs/frontend-qa/campaign-create-group-mobile.png`
-- `docs/frontend-qa/campaign-create-group-tablet.png`
-- `docs/frontend-qa/campaign-create-group-desktop.png`
+-   `server/src/ui.ts`
+-   `scripts/check-campaign-create-group.ts`
+-   `docs/superpowers/specs/2026-05-27-campaign-create-group-design.md`
+-   `docs/superpowers/plans/2026-05-27-campaign-create-group.md`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+-   `docs/frontend-qa/campaign-create-group-mobile.png`
+-   `docs/frontend-qa/campaign-create-group-tablet.png`
+-   `docs/frontend-qa/campaign-create-group-desktop.png`
 
 Routes and states checked:
 
-- `http://localhost:3434/ui`
-- `Chiến dịch` primary tab.
-- `Khách tiềm năng` Campaign subtab.
-- Empty resolved-lead state for the create-group picker.
-- Manual-ID preview state with duplicate IDs.
+-   `http://localhost:3434/ui`
+-   `Chiến dịch` primary tab.
+-   `Khách tiềm năng` Campaign subtab.
+-   Empty resolved-lead state for the create-group picker.
+-   Manual-ID preview state with duplicate IDs.
 
 Viewport coverage:
 
-- Mobile: 390x844.
-- Tablet: 768x1024.
-- Desktop: 1440x900.
+-   Mobile: 390x844.
+-   Tablet: 768x1024.
+-   Desktop: 1440x900.
 
 Playwright/browser QA status:
 
-- Playwright MCP opened `/ui`, switched to `Chiến dịch` → `Khách tiềm năng`, and scrolled the create-group card into
-  view for screenshots.
-- No console errors or page errors were reported. The existing Tailwind CDN production warning remains pre-existing.
-- No page-level horizontal overflow was detected at the checked viewports.
-- Screenshots captured:
-  - `docs/frontend-qa/campaign-create-group-mobile.png`
-  - `docs/frontend-qa/campaign-create-group-tablet.png`
-  - `docs/frontend-qa/campaign-create-group-desktop.png`
+-   Playwright MCP opened `/ui`, switched to `Chiến dịch` → `Khách tiềm năng`, and scrolled the create-group card into
+    view for screenshots.
+-   No console errors or page errors were reported. The existing Tailwind CDN production warning remains pre-existing.
+-   No page-level horizontal overflow was detected at the checked viewports.
+-   Screenshots captured:
+    -   `docs/frontend-qa/campaign-create-group-mobile.png`
+    -   `docs/frontend-qa/campaign-create-group-tablet.png`
+    -   `docs/frontend-qa/campaign-create-group-desktop.png`
 
 Commands run and results:
 
-- `node --experimental-strip-types scripts/check-campaign-create-group.ts`: passed.
-- `npx eslint server/src/ui.ts`: passed.
-- Cached Bun binary `bun run lint`: passed.
-- Cached Bun binary `bun run build:esm`: passed.
-- Cached Bun binary `bun run build`: passed.
+-   `node --experimental-strip-types scripts/check-campaign-create-group.ts`: passed.
+-   `npx eslint server/src/ui.ts`: passed.
+-   Cached Bun binary `bun run lint`: passed.
+-   Cached Bun binary `bun run build:esm`: passed.
+-   Cached Bun binary `bun run build`: passed.
 
 Accessibility and production checks:
 
-- The new workflow uses labeled inputs, textarea, checkbox rows, semantic buttons, existing visible focus styles, and
-  the existing Campaign empty/result panels.
-- Error messages are shown in-place for missing account, missing group name, no members, and API failures.
-- The form preserves entered data on validation or API failure so the operator can retry.
+-   The new workflow uses labeled inputs, textarea, checkbox rows, semantic buttons, existing visible focus styles, and
+    the existing Campaign empty/result panels.
+-   Error messages are shown in-place for missing account, missing group name, no members, and API failures.
+-   The form preserves entered data on validation or API failure so the operator can retry.
 
 Known limitations:
 
-- Real group creation was not clicked during QA because it mutates a live Zalo account.
-- The local QA data had no resolved leads, so the lead-picker empty state was verified; the member-building helper covers
-  resolved lead IDs through non-credentialed checks.
-- Group avatar upload and first-message automation are intentionally out of scope for this pass.
+-   Real group creation was not clicked during QA because it mutates a live Zalo account.
+-   The local QA data had no resolved leads, so the lead-picker empty state was verified; the member-building helper covers
+    resolved lead IDs through non-credentialed checks.
+-   Group avatar upload and first-message automation are intentionally out of scope for this pass.
 
 ## Campaign Create Group Scanned Members Pass
 
@@ -9433,69 +9937,69 @@ Date: 2026-05-27
 
 Request summary:
 
-- Make the create-group workflow use `Thành viên nhóm đã quét` so operators can create groups from members collected in
-  the Campaign group-scanning workflow instead of handling Zalo UID manually.
+-   Make the create-group workflow use `Thành viên nhóm đã quét` so operators can create groups from members collected in
+    the Campaign group-scanning workflow instead of handling Zalo UID manually.
 
 Implementation summary:
 
-- Added a `Chọn thành viên nhóm đã quét` picker to the existing `Tạo nhóm Zalo` card.
-- The picker reads `phase1Data.groupMembers`, shows member name, source group ID, CRM stage, and UID, and preserves
-  selected rows while sources refresh.
-- Renamed the resolved lead source to `Chọn khách đã dò Zalo` for clearer product language.
-- Updated create-group member building so it merges selected resolved leads, selected scanned group members, and manual
-  IDs with deduplication.
-- Extended the non-credentialed verification script to cover scanned member extraction and cross-source deduplication.
+-   Added a `Chọn thành viên nhóm đã quét` picker to the existing `Tạo nhóm Zalo` card.
+-   The picker reads `phase1Data.groupMembers`, shows member name, source group ID, CRM stage, and UID, and preserves
+    selected rows while sources refresh.
+-   Renamed the resolved lead source to `Chọn khách đã dò Zalo` for clearer product language.
+-   Updated create-group member building so it merges selected resolved leads, selected scanned group members, and manual
+    IDs with deduplication.
+-   Extended the non-credentialed verification script to cover scanned member extraction and cross-source deduplication.
 
 Files changed:
 
-- `server/src/ui.ts`
-- `scripts/check-campaign-create-group.ts`
-- `docs/superpowers/specs/2026-05-27-campaign-create-group-scanned-members-design.md`
-- `docs/superpowers/plans/2026-05-27-campaign-create-group-scanned-members.md`
-- `docs/FRONTEND_FINAL_REPORT.md`
-- `docs/frontend-qa/campaign-create-group-scanned-members-mobile.png`
-- `docs/frontend-qa/campaign-create-group-scanned-members-tablet.png`
-- `docs/frontend-qa/campaign-create-group-scanned-members-desktop.png`
+-   `server/src/ui.ts`
+-   `scripts/check-campaign-create-group.ts`
+-   `docs/superpowers/specs/2026-05-27-campaign-create-group-scanned-members-design.md`
+-   `docs/superpowers/plans/2026-05-27-campaign-create-group-scanned-members.md`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+-   `docs/frontend-qa/campaign-create-group-scanned-members-mobile.png`
+-   `docs/frontend-qa/campaign-create-group-scanned-members-tablet.png`
+-   `docs/frontend-qa/campaign-create-group-scanned-members-desktop.png`
 
 Routes and states checked:
 
-- `http://localhost:3434/ui`
-- `Chiến dịch` primary tab.
-- `Khách tiềm năng` Campaign subtab.
-- Scanned group member picker populated from local `groupMembers` data.
-- Preview state after selecting a scanned member and entering duplicate manual IDs.
+-   `http://localhost:3434/ui`
+-   `Chiến dịch` primary tab.
+-   `Khách tiềm năng` Campaign subtab.
+-   Scanned group member picker populated from local `groupMembers` data.
+-   Preview state after selecting a scanned member and entering duplicate manual IDs.
 
 Viewport coverage:
 
-- Mobile: 390x844.
-- Tablet: 768x1024.
-- Desktop: 1440x900.
+-   Mobile: 390x844.
+-   Tablet: 768x1024.
+-   Desktop: 1440x900.
 
 Playwright/browser QA status:
 
-- Playwright MCP opened `/ui`, switched to `Chiến dịch` → `Khách tiềm năng`, and scrolled the scanned-member picker into
-  view for screenshots.
-- Local data exposed 160 scanned member checkbox rows in the create-group picker.
-- No console errors or page errors were reported. The existing Tailwind CDN production warning remains pre-existing.
-- No page-level horizontal overflow was detected at the checked viewports.
-- Screenshots captured:
-  - `docs/frontend-qa/campaign-create-group-scanned-members-mobile.png`
-  - `docs/frontend-qa/campaign-create-group-scanned-members-tablet.png`
-  - `docs/frontend-qa/campaign-create-group-scanned-members-desktop.png`
+-   Playwright MCP opened `/ui`, switched to `Chiến dịch` → `Khách tiềm năng`, and scrolled the scanned-member picker into
+    view for screenshots.
+-   Local data exposed 160 scanned member checkbox rows in the create-group picker.
+-   No console errors or page errors were reported. The existing Tailwind CDN production warning remains pre-existing.
+-   No page-level horizontal overflow was detected at the checked viewports.
+-   Screenshots captured:
+    -   `docs/frontend-qa/campaign-create-group-scanned-members-mobile.png`
+    -   `docs/frontend-qa/campaign-create-group-scanned-members-tablet.png`
+    -   `docs/frontend-qa/campaign-create-group-scanned-members-desktop.png`
 
 Commands run and results:
 
-- `node --experimental-strip-types scripts/check-campaign-create-group.ts`: passed.
-- `npx eslint server/src/ui.ts scripts/check-campaign-create-group.ts`: passed.
-- Cached Bun binary `bun run lint`: passed.
-- Cached Bun binary `bun run build:esm`: passed.
-- Cached Bun binary `bun run build`: passed.
+-   `node --experimental-strip-types scripts/check-campaign-create-group.ts`: passed.
+-   `npx eslint server/src/ui.ts scripts/check-campaign-create-group.ts`: passed.
+-   Cached Bun binary `bun run lint`: passed.
+-   Cached Bun binary `bun run build:esm`: passed.
+-   Cached Bun binary `bun run build`: passed.
 
 Known limitations:
 
-- Real group creation was not clicked during QA because it mutates a live Zalo account.
-- The picker currently shows up to 160 unique scanned member UIDs in the create-group card; larger member operations
-  should continue to use the dedicated Groups/member table workflows.
+-   Real group creation was not clicked during QA because it mutates a live Zalo account.
+-   The picker currently shows up to 160 unique scanned member UIDs in the create-group card; larger member operations
+    should continue to use the dedicated Groups/member table workflows.
 
 ## Campaign Group Invite Pass
 
@@ -9503,79 +10007,79 @@ Date: 2026-05-27
 
 Request summary:
 
-- Add a Campaign workflow for inviting users into an existing Zalo group.
-- Account for Zalo-side quota errors such as `MAX_QUOTA_INVITE_STRANGER_PHONEID`.
+-   Add a Campaign workflow for inviting users into an existing Zalo group.
+-   Account for Zalo-side quota errors such as `MAX_QUOTA_INVITE_STRANGER_PHONEID`.
 
 Implementation summary:
 
-- Added `POST /phase1/group-invites/batch` with dry-run preview, daily `invite_group` quota metadata, low default limit,
-  delay/jitter controls, approved action-queue creation, and optional sequential execution.
-- Extended action execution stop rules so quota errors stop remaining delayed batch actions.
-- Added a `Mời vào nhóm hiện có` card in `Chiến dịch` -> `Nhóm`.
-- Added shortcuts from group rows to prefill a source group and from scanned member rows to append a UID.
-- Added a non-credentialed verification script for invite UID parsing, source-group filtering, deduplication, and static
-  route coverage.
+-   Added `POST /phase1/group-invites/batch` with dry-run preview, daily `invite_group` quota metadata, low default limit,
+    delay/jitter controls, approved action-queue creation, and optional sequential execution.
+-   Extended action execution stop rules so quota errors stop remaining delayed batch actions.
+-   Added a `Mời vào nhóm hiện có` card in `Chiến dịch` -> `Nhóm`.
+-   Added shortcuts from group rows to prefill a source group and from scanned member rows to append a UID.
+-   Added a non-credentialed verification script for invite UID parsing, source-group filtering, deduplication, and static
+    route coverage.
 
 Files changed:
 
-- `server/src/routes/zalo-phase1.ts`
-- `server/src/ui.ts`
-- `scripts/check-campaign-group-invite.ts`
-- `docs/superpowers/specs/2026-05-27-campaign-invite-group-design.md`
-- `docs/superpowers/plans/2026-05-27-campaign-invite-group.md`
-- `docs/FRONTEND_FINAL_REPORT.md`
-- `docs/frontend-qa/campaign-group-invite-mobile.png`
-- `docs/frontend-qa/campaign-group-invite-tablet.png`
-- `docs/frontend-qa/campaign-group-invite-desktop.png`
-- `docs/frontend-qa/campaign-group-invite-card-mobile.png`
-- `docs/frontend-qa/campaign-group-invite-card-tablet.png`
-- `docs/frontend-qa/campaign-group-invite-card-desktop.png`
+-   `server/src/routes/zalo-phase1.ts`
+-   `server/src/ui.ts`
+-   `scripts/check-campaign-group-invite.ts`
+-   `docs/superpowers/specs/2026-05-27-campaign-invite-group-design.md`
+-   `docs/superpowers/plans/2026-05-27-campaign-invite-group.md`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+-   `docs/frontend-qa/campaign-group-invite-mobile.png`
+-   `docs/frontend-qa/campaign-group-invite-tablet.png`
+-   `docs/frontend-qa/campaign-group-invite-desktop.png`
+-   `docs/frontend-qa/campaign-group-invite-card-mobile.png`
+-   `docs/frontend-qa/campaign-group-invite-card-tablet.png`
+-   `docs/frontend-qa/campaign-group-invite-card-desktop.png`
 
 Routes and states checked:
 
-- `http://localhost:3434/ui`
-- `Chiến dịch` primary tab.
-- `Nhóm` Campaign subtab.
-- Invite-card default state.
-- Browser dry-run state with target group ID and two manual UID values; no real Zalo invite was executed.
+-   `http://localhost:3434/ui`
+-   `Chiến dịch` primary tab.
+-   `Nhóm` Campaign subtab.
+-   Invite-card default state.
+-   Browser dry-run state with target group ID and two manual UID values; no real Zalo invite was executed.
 
 Viewport coverage:
 
-- Mobile: 390x844.
-- Tablet: 768x1024.
-- Desktop: 1440x900.
+-   Mobile: 390x844.
+-   Tablet: 768x1024.
+-   Desktop: 1440x900.
 
 Playwright/browser QA status:
 
-- Playwright MCP opened `/ui`, switched to `Chiến dịch` -> `Nhóm`, scrolled the invite card into view, and captured
-  screenshots at all required viewports.
-- No console errors were reported. The existing Tailwind CDN production warning remains pre-existing.
-- No page-level horizontal overflow was detected at the checked viewports.
-- Dry-run returned the expected preview result without mutating Zalo.
+-   Playwright MCP opened `/ui`, switched to `Chiến dịch` -> `Nhóm`, scrolled the invite card into view, and captured
+    screenshots at all required viewports.
+-   No console errors were reported. The existing Tailwind CDN production warning remains pre-existing.
+-   No page-level horizontal overflow was detected at the checked viewports.
+-   Dry-run returned the expected preview result without mutating Zalo.
 
 Commands run and results:
 
-- `node --experimental-strip-types scripts/check-campaign-group-invite.ts`: passed.
-- `node --experimental-strip-types scripts/check-campaign-create-group.ts`: passed.
-- `npx eslint server/src/ui.ts server/src/routes/zalo-phase1.ts scripts/check-campaign-group-invite.ts`: passed.
-- Cached Bun binary `bun run lint`: passed.
-- Cached Bun binary `bun run build:esm`: passed.
-- Cached Bun binary `bun run build`: passed.
+-   `node --experimental-strip-types scripts/check-campaign-group-invite.ts`: passed.
+-   `node --experimental-strip-types scripts/check-campaign-create-group.ts`: passed.
+-   `npx eslint server/src/ui.ts server/src/routes/zalo-phase1.ts scripts/check-campaign-group-invite.ts`: passed.
+-   Cached Bun binary `bun run lint`: passed.
+-   Cached Bun binary `bun run build:esm`: passed.
+-   Cached Bun binary `bun run build`: passed.
 
 Accessibility and production checks:
 
-- The new workflow uses labeled inputs, textarea, semantic buttons, existing visible focus styles, and the existing
-  Campaign result panel pattern.
-- Missing account, missing target group, missing UID/source, daily quota, dry-run, action IDs, and quota-stop feedback
-  have explicit UI/backend messages.
-- Mobile, tablet, and desktop layouts were checked for clipping, overlap, and page-level overflow.
+-   The new workflow uses labeled inputs, textarea, semantic buttons, existing visible focus styles, and the existing
+    Campaign result panel pattern.
+-   Missing account, missing target group, missing UID/source, daily quota, dry-run, action IDs, and quota-stop feedback
+    have explicit UI/backend messages.
+-   Mobile, tablet, and desktop layouts were checked for clipping, overlap, and page-level overflow.
 
 Known limitations:
 
-- Real group invites were not executed during QA because they mutate a live Zalo account and can consume quota.
-- `MAX_QUOTA_INVITE_STRANGER_PHONEID` is enforced by Zalo; the app can limit, preview, queue, delay, and stop batches,
-  but it cannot bypass that quota.
-- The existing Tailwind CDN production warning remains until the app moves to a build-time CSS pipeline.
+-   Real group invites were not executed during QA because they mutate a live Zalo account and can consume quota.
+-   `MAX_QUOTA_INVITE_STRANGER_PHONEID` is enforced by Zalo; the app can limit, preview, queue, delay, and stop batches,
+    but it cannot bypass that quota.
+-   The existing Tailwind CDN production warning remains until the app moves to a build-time CSS pipeline.
 
 ## Campaign Group Invite Dashboard Pass
 
@@ -9583,72 +10087,72 @@ Date: 2026-05-27
 
 Request summary:
 
-- Add a dashboard to track invitation status and see which account sent or queued each group invite.
+-   Add a dashboard to track invitation status and see which account sent or queued each group invite.
 
 Implementation summary:
 
-- Added `GET /phase1/group-invites/stats` to summarize `invite_group` action queue items.
-- The stats endpoint returns overall pending/running/success/failed/quota counts, today counts, per-account daily
-  capacity, latest account errors, and recent invite rows.
-- Added `Dashboard lời mời nhóm` to `Chiến dịch` -> `Nhóm`.
-- The dashboard shows KPI cards, per-account cards, an account filter, refresh action, and a recent invite table with
-  account, target group, target UID, status, timestamp, and error/quota notes.
+-   Added `GET /phase1/group-invites/stats` to summarize `invite_group` action queue items.
+-   The stats endpoint returns overall pending/running/success/failed/quota counts, today counts, per-account daily
+    capacity, latest account errors, and recent invite rows.
+-   Added `Dashboard lời mời nhóm` to `Chiến dịch` -> `Nhóm`.
+-   The dashboard shows KPI cards, per-account cards, an account filter, refresh action, and a recent invite table with
+    account, target group, target UID, status, timestamp, and error/quota notes.
 
 Files changed:
 
-- `server/src/routes/zalo-phase1.ts`
-- `server/src/ui.ts`
-- `scripts/check-campaign-group-invite.ts`
-- `docs/FRONTEND_FINAL_REPORT.md`
-- `docs/frontend-qa/campaign-group-invite-dashboard-mobile.png`
-- `docs/frontend-qa/campaign-group-invite-dashboard-tablet.png`
-- `docs/frontend-qa/campaign-group-invite-dashboard-desktop.png`
-- `docs/frontend-qa/campaign-group-invite-dashboard-card-mobile.png`
-- `docs/frontend-qa/campaign-group-invite-dashboard-card-tablet.png`
-- `docs/frontend-qa/campaign-group-invite-dashboard-card-desktop.png`
+-   `server/src/routes/zalo-phase1.ts`
+-   `server/src/ui.ts`
+-   `scripts/check-campaign-group-invite.ts`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+-   `docs/frontend-qa/campaign-group-invite-dashboard-mobile.png`
+-   `docs/frontend-qa/campaign-group-invite-dashboard-tablet.png`
+-   `docs/frontend-qa/campaign-group-invite-dashboard-desktop.png`
+-   `docs/frontend-qa/campaign-group-invite-dashboard-card-mobile.png`
+-   `docs/frontend-qa/campaign-group-invite-dashboard-card-tablet.png`
+-   `docs/frontend-qa/campaign-group-invite-dashboard-card-desktop.png`
 
 Routes and states checked:
 
-- `http://localhost:3434/ui`
-- `Chiến dịch` primary tab.
-- `Nhóm` Campaign subtab.
-- Group invite dashboard populated from local action queue data.
-- Stats endpoint smoke check: `GET /phase1/group-invites/stats?limit=5`.
+-   `http://localhost:3434/ui`
+-   `Chiến dịch` primary tab.
+-   `Nhóm` Campaign subtab.
+-   Group invite dashboard populated from local action queue data.
+-   Stats endpoint smoke check: `GET /phase1/group-invites/stats?limit=5`.
 
 Viewport coverage:
 
-- Mobile: 390x844.
-- Tablet: 768x1024.
-- Desktop: 1440x900.
+-   Mobile: 390x844.
+-   Tablet: 768x1024.
+-   Desktop: 1440x900.
 
 Playwright/browser QA status:
 
-- Playwright MCP opened `/ui`, switched to `Chiến dịch` -> `Nhóm`, verified the dashboard rendered, and captured
-  screenshots at all required viewports.
-- The local data set showed 20 group invite actions: 8 `success` and 12 `approved`, grouped under account `Mai Linh`.
-- No console errors were reported. The existing Tailwind CDN production warning remains pre-existing.
-- No page-level horizontal overflow was detected at the checked viewports.
+-   Playwright MCP opened `/ui`, switched to `Chiến dịch` -> `Nhóm`, verified the dashboard rendered, and captured
+    screenshots at all required viewports.
+-   The local data set showed 20 group invite actions: 8 `success` and 12 `approved`, grouped under account `Mai Linh`.
+-   No console errors were reported. The existing Tailwind CDN production warning remains pre-existing.
+-   No page-level horizontal overflow was detected at the checked viewports.
 
 Commands run and results:
 
-- `node --experimental-strip-types scripts/check-campaign-group-invite.ts`: passed.
-- `node --experimental-strip-types scripts/check-campaign-create-group.ts`: passed.
-- `npx eslint server/src/ui.ts server/src/routes/zalo-phase1.ts scripts/check-campaign-group-invite.ts`: passed.
-- Cached Bun binary `bun run lint`: passed.
-- Cached Bun binary `bun run build:esm`: passed.
-- Cached Bun binary `bun run build`: passed.
+-   `node --experimental-strip-types scripts/check-campaign-group-invite.ts`: passed.
+-   `node --experimental-strip-types scripts/check-campaign-create-group.ts`: passed.
+-   `npx eslint server/src/ui.ts server/src/routes/zalo-phase1.ts scripts/check-campaign-group-invite.ts`: passed.
+-   Cached Bun binary `bun run lint`: passed.
+-   Cached Bun binary `bun run build:esm`: passed.
+-   Cached Bun binary `bun run build`: passed.
 
 Accessibility and production checks:
 
-- Dashboard controls use labeled select/button elements and existing visible focus styles.
-- Statuses use existing Campaign badges and result colors.
-- Recent invite rows are inside the existing horizontally scrollable table wrapper for mobile safety.
+-   Dashboard controls use labeled select/button elements and existing visible focus styles.
+-   Statuses use existing Campaign badges and result colors.
+-   Recent invite rows are inside the existing horizontally scrollable table wrapper for mobile safety.
 
 Known limitations:
 
-- Dashboard status reflects local `invite_group` action queue state. Zalo does not provide a separate accepted/joined
-  confirmation in this workflow.
-- Real new group invites were not executed during this QA pass.
+-   Dashboard status reflects local `invite_group` action queue state. Zalo does not provide a separate accepted/joined
+    confirmation in this workflow.
+-   Real new group invites were not executed during this QA pass.
 
 ## Chat Inbox Zalo Name Resolution Pass
 
@@ -9656,59 +10160,59 @@ Date: 2026-05-27
 
 Request summary:
 
-- Fix Chat inbox rows and chat boxes showing numeric UID as the main name instead of the Zalo display name.
+-   Fix Chat inbox rows and chat boxes showing numeric UID as the main name instead of the Zalo display name.
 
 Implementation summary:
 
-- Added backend display-name resolution for stored messages and conversation summaries.
-- Conversation labels now prefer known Zalo names from account friend snapshots, group snapshots, scanned group members,
-  and resolved phone leads before falling back to UID.
-- Message timeline sender labels now resolve missing inbound `sender_name` values from the same local data sources.
-- Existing stored messages benefit from the new read-time resolution without requiring re-sync.
+-   Added backend display-name resolution for stored messages and conversation summaries.
+-   Conversation labels now prefer known Zalo names from account friend snapshots, group snapshots, scanned group members,
+    and resolved phone leads before falling back to UID.
+-   Message timeline sender labels now resolve missing inbound `sender_name` values from the same local data sources.
+-   Existing stored messages benefit from the new read-time resolution without requiring re-sync.
 
 Files changed:
 
-- `server/src/store.ts`
-- `scripts/check-chat-inbox-store.ts`
-- `docs/FRONTEND_FINAL_REPORT.md`
-- `docs/frontend-qa/chat-inbox-zalo-names-mobile.png`
-- `docs/frontend-qa/chat-inbox-zalo-names-tablet.png`
-- `docs/frontend-qa/chat-inbox-zalo-names-desktop.png`
+-   `server/src/store.ts`
+-   `scripts/check-chat-inbox-store.ts`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+-   `docs/frontend-qa/chat-inbox-zalo-names-mobile.png`
+-   `docs/frontend-qa/chat-inbox-zalo-names-tablet.png`
+-   `docs/frontend-qa/chat-inbox-zalo-names-desktop.png`
 
 Routes and states checked:
 
-- `http://localhost:3434/ui`
-- Chat tab.
-- Conversation list with local data containing `Huyền My` and `Nguyễn Hữu Huy`.
-- Selected chat workspace and message timeline sender labels.
+-   `http://localhost:3434/ui`
+-   Chat tab.
+-   Conversation list with local data containing `Huyền My` and `Nguyễn Hữu Huy`.
+-   Selected chat workspace and message timeline sender labels.
 
 Viewport coverage:
 
-- Mobile: 390x844.
-- Tablet: 768x1024.
-- Desktop: 1440x900.
+-   Mobile: 390x844.
+-   Tablet: 768x1024.
+-   Desktop: 1440x900.
 
 Playwright/browser QA status:
 
-- Playwright MCP opened `/ui`, switched to Chat, and verified conversation titles are `Huyền My` and
-  `Nguyễn Hữu Huy` instead of UID-only strings.
-- Selected workspace title rendered `Huyền My`; inbound message bubble sender rendered `Huyền My`.
-- No console errors were reported. The existing Tailwind CDN production warning remains pre-existing.
-- No page-level horizontal overflow was detected at the checked viewports.
+-   Playwright MCP opened `/ui`, switched to Chat, and verified conversation titles are `Huyền My` and
+    `Nguyễn Hữu Huy` instead of UID-only strings.
+-   Selected workspace title rendered `Huyền My`; inbound message bubble sender rendered `Huyền My`.
+-   No console errors were reported. The existing Tailwind CDN production warning remains pre-existing.
+-   No page-level horizontal overflow was detected at the checked viewports.
 
 Commands run and results:
 
-- `node --experimental-strip-types scripts/check-chat-inbox-store.ts`: passed.
-- `node --experimental-strip-types scripts/check-chat-inbox-routes.ts`: passed.
-- `npx eslint server/src/store.ts scripts/check-chat-inbox-store.ts`: passed.
-- Cached Bun binary `bun run lint`: passed.
-- Cached Bun binary `bun run build:esm`: passed.
-- Cached Bun binary `bun run build`: passed.
+-   `node --experimental-strip-types scripts/check-chat-inbox-store.ts`: passed.
+-   `node --experimental-strip-types scripts/check-chat-inbox-routes.ts`: passed.
+-   `npx eslint server/src/store.ts scripts/check-chat-inbox-store.ts`: passed.
+-   Cached Bun binary `bun run lint`: passed.
+-   Cached Bun binary `bun run build:esm`: passed.
+-   Cached Bun binary `bun run build`: passed.
 
 Known limitations:
 
-- If a UID has never appeared in friends, group members, phone leads, group snapshots, or any named stored message, the
-  UI still falls back to UID because no local Zalo name is available.
+-   If a UID has never appeared in friends, group members, phone leads, group snapshots, or any named stored message, the
+    UI still falls back to UID because no local Zalo name is available.
 
 ## Message Contact Identity Fix
 
@@ -9716,48 +10220,48 @@ Date: 2026-05-28
 
 Request summary:
 
-- The `Tin nhắn` inbox showed raw Zalo UIDs such as `3182083541976711499 · 20:59:47 21/5/2026`
-  instead of the sender/conversation name and avatar.
+-   The `Tin nhắn` inbox showed raw Zalo UIDs such as `3182083541976711499 · 20:59:47 21/5/2026`
+    instead of the sender/conversation name and avatar.
 
 Implementation summary:
 
-- Enriched stored message reads with account snapshot, friends, groups, lead, and scanned-member metadata.
-- Added `sender_avatar` on normalized messages and `thread_avatar` on conversation summaries.
-- Updated the inbox conversation row, workspace header, and message timeline to render contact avatars with initials fallback.
-- Kept raw thread IDs visible only in the workspace metadata line for operator lookup.
+-   Enriched stored message reads with account snapshot, friends, groups, lead, and scanned-member metadata.
+-   Added `sender_avatar` on normalized messages and `thread_avatar` on conversation summaries.
+-   Updated the inbox conversation row, workspace header, and message timeline to render contact avatars with initials fallback.
+-   Kept raw thread IDs visible only in the workspace metadata line for operator lookup.
 
 Files changed:
 
-- `server/src/messages.ts`
-- `server/src/store.ts`
-- `server/src/ui.ts`
-- `docs/FRONTEND_FINAL_REPORT.md`
-- `docs/frontend-qa/chat-inbox-contact-avatars-desktop.png`
-- `docs/frontend-qa/chat-inbox-contact-avatars-tablet.png`
-- `docs/frontend-qa/chat-inbox-contact-avatars-mobile.png`
+-   `server/src/messages.ts`
+-   `server/src/store.ts`
+-   `server/src/ui.ts`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+-   `docs/frontend-qa/chat-inbox-contact-avatars-desktop.png`
+-   `docs/frontend-qa/chat-inbox-contact-avatars-tablet.png`
+-   `docs/frontend-qa/chat-inbox-contact-avatars-mobile.png`
 
 Browser QA status:
 
-- Checked `http://localhost:3324/ui` after restarting the local server.
-- Verified the affected DM now renders `Tân Long` in the conversation list, workspace header, and message timeline.
-- Verified `/messages/inbox/conversations` and `/messages/:accountId/thread/user/:threadId` return enriched name/avatar metadata.
-- Viewports checked with Playwright: 1440x900, 768x1024, 390x844.
-- No page-level horizontal overflow was detected. Playwright reported no console errors; the existing Tailwind CDN warning remains pre-existing.
+-   Checked `http://localhost:3324/ui` after restarting the local server.
+-   Verified the affected DM now renders `Tân Long` in the conversation list, workspace header, and message timeline.
+-   Verified `/messages/inbox/conversations` and `/messages/:accountId/thread/user/:threadId` return enriched name/avatar metadata.
+-   Viewports checked with Playwright: 1440x900, 768x1024, 390x844.
+-   No page-level horizontal overflow was detected. Playwright reported no console errors; the existing Tailwind CDN warning remains pre-existing.
 
 Commands run and results:
 
-- `npx eslint server/src/store.ts server/src/messages.ts server/src/ui.ts`: passed.
-- `node --experimental-strip-types --check server/src/ui.ts`: passed.
-- `node --experimental-strip-types --check server/src/store.ts`: passed.
-- `node --experimental-strip-types --check server/src/messages.ts`: passed.
-- `bun run lint`: passed.
-- `bun run build:esm`: passed.
-- `bun run build`: passed.
-- `npx tsc --noEmit -p server/tsconfig.json`: failed on pre-existing server project issues, mainly `.ts` import-extension config and unrelated strict typing gaps.
+-   `npx eslint server/src/store.ts server/src/messages.ts server/src/ui.ts`: passed.
+-   `node --experimental-strip-types --check server/src/ui.ts`: passed.
+-   `node --experimental-strip-types --check server/src/store.ts`: passed.
+-   `node --experimental-strip-types --check server/src/messages.ts`: passed.
+-   `bun run lint`: passed.
+-   `bun run build:esm`: passed.
+-   `bun run build`: passed.
+-   `npx tsc --noEmit -p server/tsconfig.json`: failed on pre-existing server project issues, mainly `.ts` import-extension config and unrelated strict typing gaps.
 
 Known limitations:
 
-- Names and avatars are limited to metadata already available in local snapshots/raw events. Unknown users still fall back to UID until friends/groups/member data is synced.
+-   Names and avatars are limited to metadata already available in local snapshots/raw events. Unknown users still fall back to UID until friends/groups/member data is synced.
 
 ## Message Attachments
 
@@ -9765,51 +10269,51 @@ Date: 2026-05-28
 
 Request summary:
 
-- The `Tin nhắn` inbox could not view images, send images, send files, or open received files.
-- Received file messages such as `FINAL_KHÓA LUẬN TỐT NGHIỆP_TÂN LONG 2805.pdf` appeared as plain filename text only.
+-   The `Tin nhắn` inbox could not view images, send images, send files, or open received files.
+-   Received file messages such as `FINAL_KHÓA LUẬN TỐT NGHIỆP_TÂN LONG 2805.pdf` appeared as plain filename text only.
 
 Implementation summary:
 
-- Added attachment rendering in the inbox timeline for images, video, and generic files.
-- Image messages now show an inline preview and open the original URL in a new tab.
-- File messages now show a file card with extension, size when available, and an `Mở` link for opening/downloading.
-- Added file selection and preview to the inbox composer.
-- Updated the message send route to accept `multipart/form-data`, persist browser uploads to local server media storage, call `sendMessage({ msg, attachments })`, and store local attachment metadata for immediate UI display.
-- Added `GET /messages/media/:fileName` for local previews of files sent from the UI.
+-   Added attachment rendering in the inbox timeline for images, video, and generic files.
+-   Image messages now show an inline preview and open the original URL in a new tab.
+-   File messages now show a file card with extension, size when available, and an `Mở` link for opening/downloading.
+-   Added file selection and preview to the inbox composer.
+-   Updated the message send route to accept `multipart/form-data`, persist browser uploads to local server media storage, call `sendMessage({ msg, attachments })`, and store local attachment metadata for immediate UI display.
+-   Added `GET /messages/media/:fileName` for local previews of files sent from the UI.
 
 Files changed:
 
-- `server/src/routes/messages.ts`
-- `server/src/ui.ts`
-- `docs/FRONTEND_FINAL_REPORT.md`
-- `docs/frontend-qa/chat-inbox-attachments-desktop.png`
-- `docs/frontend-qa/chat-inbox-attachments-tablet.png`
-- `docs/frontend-qa/chat-inbox-attachments-mobile.png`
+-   `server/src/routes/messages.ts`
+-   `server/src/ui.ts`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+-   `docs/frontend-qa/chat-inbox-attachments-desktop.png`
+-   `docs/frontend-qa/chat-inbox-attachments-tablet.png`
+-   `docs/frontend-qa/chat-inbox-attachments-mobile.png`
 
 Browser QA status:
 
-- Checked `http://localhost:3324/ui` after restarting the local server.
-- Opened the Tân Long DM containing the provided `photo-stal-29.zdn.vn` image and the received PDF.
-- Verified one inline image preview, one file card with open/download link, no raw image URL text, and a composer file input with preview.
-- Verified file input preview with a local test file without sending a live Zalo message.
-- Viewports checked with Playwright: 1440x900, 768x1024, 390x844.
-- No page-level horizontal overflow was detected. Playwright reported no console errors; the existing Tailwind CDN warning remains pre-existing.
+-   Checked `http://localhost:3324/ui` after restarting the local server.
+-   Opened the Tân Long DM containing the provided `photo-stal-29.zdn.vn` image and the received PDF.
+-   Verified one inline image preview, one file card with open/download link, no raw image URL text, and a composer file input with preview.
+-   Verified file input preview with a local test file without sending a live Zalo message.
+-   Viewports checked with Playwright: 1440x900, 768x1024, 390x844.
+-   No page-level horizontal overflow was detected. Playwright reported no console errors; the existing Tailwind CDN warning remains pre-existing.
 
 Commands run and results:
 
-- `npx eslint server/src/routes/messages.ts server/src/messages.ts server/src/store.ts server/src/ui.ts`: passed.
-- `node --experimental-strip-types --check server/src/routes/messages.ts`: passed.
-- `node --experimental-strip-types --check server/src/ui.ts`: passed.
-- `node --experimental-strip-types --check server/src/messages.ts`: passed.
-- `node --experimental-strip-types --check server/src/store.ts`: passed.
-- `bun run lint`: passed.
-- `bun run build:esm`: passed.
-- `bun run build`: passed.
+-   `npx eslint server/src/routes/messages.ts server/src/messages.ts server/src/store.ts server/src/ui.ts`: passed.
+-   `node --experimental-strip-types --check server/src/routes/messages.ts`: passed.
+-   `node --experimental-strip-types --check server/src/ui.ts`: passed.
+-   `node --experimental-strip-types --check server/src/messages.ts`: passed.
+-   `node --experimental-strip-types --check server/src/store.ts`: passed.
+-   `bun run lint`: passed.
+-   `bun run build:esm`: passed.
+-   `bun run build`: passed.
 
 Known limitations:
 
-- The upload/send path was wired and UI-previewed, but a live file send was not executed during QA to avoid sending test files to a real Zalo recipient.
-- Local copies of files sent from the UI are retained under server data media storage so the local inbox can preview them immediately.
+-   The upload/send path was wired and UI-previewed, but a live file send was not executed during QA to avoid sending test files to a real Zalo recipient.
+-   Local copies of files sent from the UI are retained under server data media storage so the local inbox can preview them immediately.
 
 ## AI Provider Configuration Pass
 
@@ -9817,89 +10321,89 @@ Date: 2026-05-28
 
 Request summary:
 
-- Make the bot use OpenRouter by default with model `openai/gpt-oss-120b:free`.
-- Add provider selection, key management, usage, cost, and token tracking.
+-   Make the bot use OpenRouter by default with model `openai/gpt-oss-120b:free`.
+-   Add provider selection, key management, usage, cost, and token tracking.
 
 Implementation summary:
 
-- Added shared LLM configuration and usage tracking in `server/src/llm.ts`.
-- Set the default provider to OpenRouter and the default model to `openai/gpt-oss-120b:free`.
-- Added provider support for OpenRouter, OpenAI, and Ollama, including local key storage with masked key display.
-- Added local request usage ledger with prompt/completion/total tokens, reasoning/cached tokens, cost credits, upstream cost, request status, source, model, provider, and routed provider.
-- Updated dashboard chat and the Zalo bot runtime to use the shared LLM client instead of hard-coded model credentials.
-- Added AI configuration and usage API routes under `/ui/llm/*` and matching standalone UI routes under `/api/llm/*`.
-- Added an `AI` dashboard tab with provider/model/key controls, OpenRouter routing options, usage cards, OpenRouter key usage, provider-route breakdown, and recent usage table.
+-   Added shared LLM configuration and usage tracking in `server/src/llm.ts`.
+-   Set the default provider to OpenRouter and the default model to `openai/gpt-oss-120b:free`.
+-   Added provider support for OpenRouter, OpenAI, and Ollama, including local key storage with masked key display.
+-   Added local request usage ledger with prompt/completion/total tokens, reasoning/cached tokens, cost credits, upstream cost, request status, source, model, provider, and routed provider.
+-   Updated dashboard chat and the Zalo bot runtime to use the shared LLM client instead of hard-coded model credentials.
+-   Added AI configuration and usage API routes under `/ui/llm/*` and matching standalone UI routes under `/api/llm/*`.
+-   Added an `AI` dashboard tab with provider/model/key controls, OpenRouter routing options, usage cards, OpenRouter key usage, provider-route breakdown, and recent usage table.
 
 Files changed:
 
-- `server/src/llm.ts`
-- `server/src/chat.ts`
-- `server/src/index.ts`
-- `server/src/ui.ts`
-- `server/src/zalo-bot.ts`
-- `ui/server.ts`
-- `ui/server.js`
-- `ui/public/index.html`
-- `docs/FRONTEND_AUDIT.md`
-- `docs/FRONTEND_FINAL_REPORT.md`
-- `docs/frontend-qa/ai-provider-desktop.png`
-- `docs/frontend-qa/ai-provider-tablet.png`
-- `docs/frontend-qa/ai-provider-mobile.png`
+-   `server/src/llm.ts`
+-   `server/src/chat.ts`
+-   `server/src/index.ts`
+-   `server/src/ui.ts`
+-   `server/src/zalo-bot.ts`
+-   `ui/server.ts`
+-   `ui/server.js`
+-   `ui/public/index.html`
+-   `docs/FRONTEND_AUDIT.md`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+-   `docs/frontend-qa/ai-provider-desktop.png`
+-   `docs/frontend-qa/ai-provider-tablet.png`
+-   `docs/frontend-qa/ai-provider-mobile.png`
 
 Routes, screens, and states checked:
 
-- `http://localhost:3325/ui`
-- Main dashboard `AI` tab.
-- Provider config form.
-- OpenRouter key status panel.
-- Usage summary cards.
-- Provider-route breakdown.
-- Recent usage table.
-- Server chat smoke path through `/ui/chat`.
+-   `http://localhost:3325/ui`
+-   Main dashboard `AI` tab.
+-   Provider config form.
+-   OpenRouter key status panel.
+-   Usage summary cards.
+-   Provider-route breakdown.
+-   Recent usage table.
+-   Server chat smoke path through `/ui/chat`.
 
 Viewport coverage:
 
-- Desktop: 1440x900.
-- Tablet: 768x1024.
-- Mobile: 390x844.
+-   Desktop: 1440x900.
+-   Tablet: 768x1024.
+-   Mobile: 390x844.
 
 Playwright/browser QA status:
 
-- Playwright MCP visual QA passed for the `AI` tab at all required viewports.
-- Confirmed no page-level horizontal overflow at 390x844, 768x1024, and 1440x900.
-- Fixed a mobile header/action wrapping issue found during QA.
-- Console result: 0 errors; one existing Tailwind CDN production warning remains.
-- Screenshots captured:
-  - `docs/frontend-qa/ai-provider-desktop.png`
-  - `docs/frontend-qa/ai-provider-tablet.png`
-  - `docs/frontend-qa/ai-provider-mobile.png`
+-   Playwright MCP visual QA passed for the `AI` tab at all required viewports.
+-   Confirmed no page-level horizontal overflow at 390x844, 768x1024, and 1440x900.
+-   Fixed a mobile header/action wrapping issue found during QA.
+-   Console result: 0 errors; one existing Tailwind CDN production warning remains.
+-   Screenshots captured:
+    -   `docs/frontend-qa/ai-provider-desktop.png`
+    -   `docs/frontend-qa/ai-provider-tablet.png`
+    -   `docs/frontend-qa/ai-provider-mobile.png`
 
 Commands run and results:
 
-- `bun run lint`: passed.
-- `bun run build:esm`: passed.
-- `bun run build`: passed.
-- `node --experimental-strip-types --check server/src/llm.ts`: passed.
-- `node --experimental-strip-types --check server/src/chat.ts`: passed.
-- `node --experimental-strip-types --check server/src/zalo-bot.ts`: passed.
-- `node --experimental-strip-types --check ui/server.ts`: passed.
-- `npx tsc -p server/tsconfig.json --noEmit`: failed on existing server TypeScript configuration and typing issues, including `.ts` extension imports without `allowImportingTsExtensions`, missing `qrcode` types, and pre-existing route typing errors.
-- `GET /ui/llm/config`: passed; returned OpenRouter config with masked stored key.
-- `GET /ui/llm/openrouter/key`: passed; returned OpenRouter key usage metadata.
-- `POST /ui/chat`: passed; returned `OK` through OpenRouter with token and provider-route metadata.
+-   `bun run lint`: passed.
+-   `bun run build:esm`: passed.
+-   `bun run build`: passed.
+-   `node --experimental-strip-types --check server/src/llm.ts`: passed.
+-   `node --experimental-strip-types --check server/src/chat.ts`: passed.
+-   `node --experimental-strip-types --check server/src/zalo-bot.ts`: passed.
+-   `node --experimental-strip-types --check ui/server.ts`: passed.
+-   `npx tsc -p server/tsconfig.json --noEmit`: failed on existing server TypeScript configuration and typing issues, including `.ts` extension imports without `allowImportingTsExtensions`, missing `qrcode` types, and pre-existing route typing errors.
+-   `GET /ui/llm/config`: passed; returned OpenRouter config with masked stored key.
+-   `GET /ui/llm/openrouter/key`: passed; returned OpenRouter key usage metadata.
+-   `POST /ui/chat`: passed; returned `OK` through OpenRouter with token and provider-route metadata.
 
 Accessibility checks performed:
 
-- Verified the AI tab uses semantic buttons, inputs, selects, and labeled fields.
-- Checked the provider/key form remains usable at mobile width.
-- Checked focusable controls remain reachable in the AI panel.
-- Confirmed status text, empty/loading/error surfaces are present for config and usage panels.
+-   Verified the AI tab uses semantic buttons, inputs, selects, and labeled fields.
+-   Checked the provider/key form remains usable at mobile width.
+-   Checked focusable controls remain reachable in the AI panel.
+-   Confirmed status text, empty/loading/error surfaces are present for config and usage panels.
 
 Known limitations:
 
-- Real Zalo bot message sending was not exercised; credentialed integration flows remain out of scope.
-- The existing Tailwind CDN production warning remains until the UI gets a build-time CSS pipeline.
-- LLM key material is stored only in ignored local runtime data and is masked in API/UI responses; rotate any key pasted into chat history.
+-   Real Zalo bot message sending was not exercised; credentialed integration flows remain out of scope.
+-   The existing Tailwind CDN production warning remains until the UI gets a build-time CSS pipeline.
+-   LLM key material is stored only in ignored local runtime data and is masked in API/UI responses; rotate any key pasted into chat history.
 
 ## Chat Inbox Handling And Sync Pass
 
@@ -9907,77 +10411,77 @@ Date: 2026-05-28
 
 Request summary:
 
-- Marking a conversation handled should not make it disappear from the default inbox.
-- Unhandled conversations should look like a familiar unread inbox row: bold content plus a red notification count.
-- Recent conversation sync should progress through all available preload batches instead of sending an empty local
-  message map on every scan.
+-   Marking a conversation handled should not make it disappear from the default inbox.
+-   Unhandled conversations should look like a familiar unread inbox row: bold content plus a red notification count.
+-   Recent conversation sync should progress through all available preload batches instead of sending an empty local
+    message map on every scan.
 
 Implementation summary:
 
-- Changed Chat inbox default status filter from `Chưa xử lý` to `Tất cả`.
-- Added unread row styling: bold title/preview, red timestamp emphasis, and red unread-count pill.
-- If an operator marks a conversation handled while explicitly viewing `Chưa xử lý`, the UI switches back to `Tất cả`
-  so the selected conversation remains visible.
-- Updated recent sync to seed `threadIdLocalMsgId` from stored latest per-thread message IDs, merge returned
-  `clearUnreads`, and loop while Zalo reports `more`.
-- Updated QR relogin to reuse the stored IMEI/User-Agent for that account instead of always generating a new IMEI.
-- Fixed mobile Chat inbox layout so filters, search, sync controls, and conversation list stack without overlap.
+-   Changed Chat inbox default status filter from `Chưa xử lý` to `Tất cả`.
+-   Added unread row styling: bold title/preview, red timestamp emphasis, and red unread-count pill.
+-   If an operator marks a conversation handled while explicitly viewing `Chưa xử lý`, the UI switches back to `Tất cả`
+    so the selected conversation remains visible.
+-   Updated recent sync to seed `threadIdLocalMsgId` from stored latest per-thread message IDs, merge returned
+    `clearUnreads`, and loop while Zalo reports `more`.
+-   Updated QR relogin to reuse the stored IMEI/User-Agent for that account instead of always generating a new IMEI.
+-   Fixed mobile Chat inbox layout so filters, search, sync controls, and conversation list stack without overlap.
 
 Files changed:
 
-- `server/src/ui.ts`
-- `server/src/routes/messages.ts`
-- `server/src/routes/accounts.ts`
-- `server/src/store.ts`
-- `src/zalo.ts`
-- `scripts/check-chat-inbox-store.ts`
-- `scripts/check-chat-inbox-routes.ts`
-- `docs/FRONTEND_AUDIT.md`
-- `docs/FRONTEND_FINAL_REPORT.md`
-- `docs/frontend-qa/chat-inbox-unread-desktop.png`
-- `docs/frontend-qa/chat-inbox-unread-tablet.png`
-- `docs/frontend-qa/chat-inbox-unread-mobile.png`
+-   `server/src/ui.ts`
+-   `server/src/routes/messages.ts`
+-   `server/src/routes/accounts.ts`
+-   `server/src/store.ts`
+-   `src/zalo.ts`
+-   `scripts/check-chat-inbox-store.ts`
+-   `scripts/check-chat-inbox-routes.ts`
+-   `docs/FRONTEND_AUDIT.md`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+-   `docs/frontend-qa/chat-inbox-unread-desktop.png`
+-   `docs/frontend-qa/chat-inbox-unread-tablet.png`
+-   `docs/frontend-qa/chat-inbox-unread-mobile.png`
 
 Routes, screens, and states checked:
 
-- `http://localhost:3337/ui`
-- Chat/Tin nhắn inbox default `Tất cả` state.
-- Unhandled conversation row with red unread badge and bold preview.
-- Mobile stacked filter/search/sync layout.
+-   `http://localhost:3337/ui`
+-   Chat/Tin nhắn inbox default `Tất cả` state.
+-   Unhandled conversation row with red unread badge and bold preview.
+-   Mobile stacked filter/search/sync layout.
 
 Viewport coverage:
 
-- Desktop: 1440x900.
-- Tablet: 768x1024.
-- Mobile: 390x844.
+-   Desktop: 1440x900.
+-   Tablet: 768x1024.
+-   Mobile: 390x844.
 
 Playwright/browser QA status:
 
-- Playwright MCP was unavailable because its Chrome profile was already in use.
-- Browser QA was completed with Playwright 1.60.0 installed temporarily under `/tmp/zca-playwright`.
-- Confirmed no page-level horizontal overflow at 390x844, 768x1024, and 1440x900.
-- Confirmed default `Tất cả` tab is active, unread row class is present, red unread badge renders, title weight is
-  `800`, preview weight is `700`, and no browser console errors were emitted during the checked state.
+-   Playwright MCP was unavailable because its Chrome profile was already in use.
+-   Browser QA was completed with Playwright 1.60.0 installed temporarily under `/tmp/zca-playwright`.
+-   Confirmed no page-level horizontal overflow at 390x844, 768x1024, and 1440x900.
+-   Confirmed default `Tất cả` tab is active, unread row class is present, red unread badge renders, title weight is
+    `800`, preview weight is `700`, and no browser console errors were emitted during the checked state.
 
 Commands run and results:
 
-- `bun run scripts/check-chat-inbox-store.ts`: passed.
-- `bun run scripts/check-chat-inbox-routes.ts`: passed.
-- `node --experimental-strip-types --check server/src/routes/messages.ts`: passed.
-- `node --experimental-strip-types --check server/src/routes/accounts.ts`: passed.
-- `node --experimental-strip-types --check server/src/store.ts`: passed.
-- `node --experimental-strip-types --check server/src/ui.ts`: passed.
-- `node --experimental-strip-types --check src/zalo.ts`: passed.
-- `bun run lint`: passed.
-- `bun run build:esm`: passed.
-- `bun run build`: passed.
+-   `bun run scripts/check-chat-inbox-store.ts`: passed.
+-   `bun run scripts/check-chat-inbox-routes.ts`: passed.
+-   `node --experimental-strip-types --check server/src/routes/messages.ts`: passed.
+-   `node --experimental-strip-types --check server/src/routes/accounts.ts`: passed.
+-   `node --experimental-strip-types --check server/src/store.ts`: passed.
+-   `node --experimental-strip-types --check server/src/ui.ts`: passed.
+-   `node --experimental-strip-types --check src/zalo.ts`: passed.
+-   `bun run lint`: passed.
+-   `bun run build:esm`: passed.
+-   `bun run build`: passed.
 
 Known limitations:
 
-- Live Zalo credentialed sync was not executed. The route-level check verifies multi-batch recent sync behavior with a
-  stubbed API, and browser QA verifies the stored inbox display.
-- QR relogin still depends on Zalo's web-session behavior. The app keeps the same local account ID and UID guard, but
-  Zalo may still register a refreshed QR cookie/IMEI pair as a new web device.
+-   Live Zalo credentialed sync was not executed. The route-level check verifies multi-batch recent sync behavior with a
+    stubbed API, and browser QA verifies the stored inbox display.
+-   QR relogin still depends on Zalo's web-session behavior. The app keeps the same local account ID and UID guard, but
+    Zalo may still register a refreshed QR cookie/IMEI pair as a new web device.
 
 ## Stored Account QR Relogin Pass
 
@@ -9985,77 +10489,77 @@ Date: 2026-05-28
 
 Request summary:
 
-- Add a visible QR relogin path for accounts that are saved locally but no longer active.
-- Keep IMEI and client/User-Agent saved per account so switching back can reuse the same identity.
+-   Add a visible QR relogin path for accounts that are saved locally but no longer active.
+-   Keep IMEI and client/User-Agent saved per account so switching back can reuse the same identity.
 
 Implementation summary:
 
-- `/accounts` now returns both active sessions and stored-only offline accounts with `active` and
-  `hasStoredCredentials` state.
-- Account Manager overview/detail can render offline saved accounts, including saved IMEI, User-Agent, cookie, proxy,
-  and an offline status banner.
-- Added prominent QR relogin controls in the sidebar, Account Manager toolbar, account cards, and credentials panel.
-- QR relogin for an existing account reuses stored IMEI/User-Agent/language and stored proxy by default, with UID guard.
-- Live-only actions such as sync, proxy apply, bot, listener, and recent-message sync are blocked or skipped while an
-  account is offline.
-- QR polling now filters out inactive stored records so an offline saved account cannot be mistaken for a successful
-  relogin.
+-   `/accounts` now returns both active sessions and stored-only offline accounts with `active` and
+    `hasStoredCredentials` state.
+-   Account Manager overview/detail can render offline saved accounts, including saved IMEI, User-Agent, cookie, proxy,
+    and an offline status banner.
+-   Added prominent QR relogin controls in the sidebar, Account Manager toolbar, account cards, and credentials panel.
+-   QR relogin for an existing account reuses stored IMEI/User-Agent/language and stored proxy by default, with UID guard.
+-   Live-only actions such as sync, proxy apply, bot, listener, and recent-message sync are blocked or skipped while an
+    account is offline.
+-   QR polling now filters out inactive stored records so an offline saved account cannot be mistaken for a successful
+    relogin.
 
 Files changed:
 
-- `server/src/routes/accounts.ts`
-- `server/src/routes/account-manager.ts`
-- `server/src/ui.ts`
-- `scripts/check-account-offline-routes.ts`
-- `docs/FRONTEND_AUDIT.md`
-- `docs/FRONTEND_FINAL_REPORT.md`
+-   `server/src/routes/accounts.ts`
+-   `server/src/routes/account-manager.ts`
+-   `server/src/ui.ts`
+-   `scripts/check-account-offline-routes.ts`
+-   `docs/FRONTEND_AUDIT.md`
+-   `docs/FRONTEND_FINAL_REPORT.md`
 
 Routes, screens, and states checked:
 
-- `http://127.0.0.1:3338/ui` with temporary offline stored account data.
-- Sidebar account card for a stored-only account.
-- Account Manager overview offline account card.
-- Account Manager offline detail with credential fields.
-- QR relogin modal launched from the credentials panel.
+-   `http://127.0.0.1:3338/ui` with temporary offline stored account data.
+-   Sidebar account card for a stored-only account.
+-   Account Manager overview offline account card.
+-   Account Manager offline detail with credential fields.
+-   QR relogin modal launched from the credentials panel.
 
 Viewport coverage:
 
-- Desktop: 1440x900.
-- Tablet: 768x1024.
-- Mobile: 390x844.
+-   Desktop: 1440x900.
+-   Tablet: 768x1024.
+-   Mobile: 390x844.
 
 Playwright/browser QA status:
 
-- Browser QA was completed with Playwright 1.60.0 installed temporarily under `/tmp/zca-playwright`.
-- Confirmed no page-level horizontal overflow at 390x844, 768x1024, and 1440x900.
-- Confirmed no browser console errors in the checked state.
-- Confirmed the sidebar and Account Manager show offline state plus QR relogin controls.
-- Confirmed the offline account detail reads saved IMEI and User-Agent values.
-- Confirmed the QR relogin modal explains it is reusing stored IMEI/client.
-- Screenshots captured:
-  - `docs/frontend-qa/account-qr-relogin-desktop.png`
-  - `docs/frontend-qa/account-qr-relogin-tablet.png`
-  - `docs/frontend-qa/account-qr-relogin-mobile.png`
+-   Browser QA was completed with Playwright 1.60.0 installed temporarily under `/tmp/zca-playwright`.
+-   Confirmed no page-level horizontal overflow at 390x844, 768x1024, and 1440x900.
+-   Confirmed no browser console errors in the checked state.
+-   Confirmed the sidebar and Account Manager show offline state plus QR relogin controls.
+-   Confirmed the offline account detail reads saved IMEI and User-Agent values.
+-   Confirmed the QR relogin modal explains it is reusing stored IMEI/client.
+-   Screenshots captured:
+    -   `docs/frontend-qa/account-qr-relogin-desktop.png`
+    -   `docs/frontend-qa/account-qr-relogin-tablet.png`
+    -   `docs/frontend-qa/account-qr-relogin-mobile.png`
 
 Commands run and results:
 
-- `node --experimental-strip-types --check server/src/routes/accounts.ts`: passed.
-- `node --experimental-strip-types --check server/src/routes/account-manager.ts`: passed.
-- `node --experimental-strip-types --check server/src/ui.ts`: passed.
-- `node --experimental-strip-types --check scripts/check-account-offline-routes.ts`: passed.
-- `bun run scripts/check-account-offline-routes.ts`: passed.
-- `bun run scripts/check-chat-inbox-store.ts`: passed.
-- `bun run scripts/check-chat-inbox-routes.ts`: passed.
-- `bun run lint`: passed.
-- `bun run build:esm`: passed.
-- `bun run build`: passed.
+-   `node --experimental-strip-types --check server/src/routes/accounts.ts`: passed.
+-   `node --experimental-strip-types --check server/src/routes/account-manager.ts`: passed.
+-   `node --experimental-strip-types --check server/src/ui.ts`: passed.
+-   `node --experimental-strip-types --check scripts/check-account-offline-routes.ts`: passed.
+-   `bun run scripts/check-account-offline-routes.ts`: passed.
+-   `bun run scripts/check-chat-inbox-store.ts`: passed.
+-   `bun run scripts/check-chat-inbox-routes.ts`: passed.
+-   `bun run lint`: passed.
+-   `bun run build:esm`: passed.
+-   `bun run build`: passed.
 
 Known limitations:
 
-- Real Zalo QR confirmation was not executed without credentials. The route check verifies stored-only account behavior,
-  and browser QA verifies the relogin UI path.
-- Zalo can still decide how it classifies refreshed web sessions, but this app now reuses the saved local IMEI/client
-  and protects relogin with the stored UID when available.
+-   Real Zalo QR confirmation was not executed without credentials. The route check verifies stored-only account behavior,
+    and browser QA verifies the relogin UI path.
+-   Zalo can still decide how it classifies refreshed web sessions, but this app now reuses the saved local IMEI/client
+    and protects relogin with the stored UID when available.
 
 ## Unified Dark Operations Redesign Pass
 
@@ -10063,86 +10567,86 @@ Date: 2026-06-01
 
 Request summary:
 
-- Audit and redesign the frontend UI.
-- Keep dark theme while making the interface more professional, consistent, and production-oriented.
-- Remove or replace unrelated/random imagery with abstract gradient, technical pattern, icon illustration, and visuals related to teamwork, coding, learning, and analytics.
-- Standardize cards, buttons, filters, badges, icons, spacing, typography, empty/loading/error states, and responsive behavior.
-- Preserve business logic.
+-   Audit and redesign the frontend UI.
+-   Keep dark theme while making the interface more professional, consistent, and production-oriented.
+-   Remove or replace unrelated/random imagery with abstract gradient, technical pattern, icon illustration, and visuals related to teamwork, coding, learning, and analytics.
+-   Standardize cards, buttons, filters, badges, icons, spacing, typography, empty/loading/error states, and responsive behavior.
+-   Preserve business logic.
 
 Implementation summary:
 
-- Added an audit addendum to `docs/FRONTEND_AUDIT.md`.
-- Updated `docs/DESIGN_SYSTEM_NOTES.md` with the unified dark operations design system.
-- Added a final CSS design-system layer to `server/src/ui.ts` for the main `/ui` app.
-- Added a matching compact override layer to `ui/public/index.html`.
-- Kept all existing DOM IDs, routes, inline handlers, request bodies, and backend behavior intact.
-- Kept functional media such as QR codes, account/contact avatars, and message attachments. No unrelated/random decorative photos or landscape imagery were introduced.
-- Fixed mobile page-level horizontal overflow caused by closed offscreen drawers and tool panels.
-- Prevented the AI tab from calling OpenRouter key usage when no OpenRouter key is configured, replacing the network error with a normal empty state.
+-   Added an audit addendum to `docs/FRONTEND_AUDIT.md`.
+-   Updated `docs/DESIGN_SYSTEM_NOTES.md` with the unified dark operations design system.
+-   Added a final CSS design-system layer to `server/src/ui.ts` for the main `/ui` app.
+-   Added a matching compact override layer to `ui/public/index.html`.
+-   Kept all existing DOM IDs, routes, inline handlers, request bodies, and backend behavior intact.
+-   Kept functional media such as QR codes, account/contact avatars, and message attachments. No unrelated/random decorative photos or landscape imagery were introduced.
+-   Fixed mobile page-level horizontal overflow caused by closed offscreen drawers and tool panels.
+-   Prevented the AI tab from calling OpenRouter key usage when no OpenRouter key is configured, replacing the network error with a normal empty state.
 
 Files changed:
 
-- `server/src/ui.ts`
-- `ui/public/index.html`
-- `docs/FRONTEND_AUDIT.md`
-- `docs/DESIGN_SYSTEM_NOTES.md`
-- `docs/FRONTEND_FINAL_REPORT.md`
-- `docs/frontend-qa/ui-redesign-final-*.png`
-- `docs/frontend-qa/ui-redesign-*.md`
-- `docs/frontend-qa/ui-redesign-*.json`
+-   `server/src/ui.ts`
+-   `ui/public/index.html`
+-   `docs/FRONTEND_AUDIT.md`
+-   `docs/DESIGN_SYSTEM_NOTES.md`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+-   `docs/frontend-qa/ui-redesign-final-*.png`
+-   `docs/frontend-qa/ui-redesign-*.md`
+-   `docs/frontend-qa/ui-redesign-*.json`
 
 Routes and states checked:
 
-- `http://localhost:3324/ui`
-- Main tabs: `Tài khoản`, `AI`, `Tin nhắn`, `Chiến dịch`, `Sự kiện`.
-- Static compact UI via temporary static server at `http://localhost:3331/`.
+-   `http://localhost:3324/ui`
+-   Main tabs: `Tài khoản`, `AI`, `Tin nhắn`, `Chiến dịch`, `Sự kiện`.
+-   Static compact UI via temporary static server at `http://localhost:3331/`.
 
 Viewport coverage:
 
-- Desktop: 1440x900.
-- Tablet: 768x1024.
-- Mobile: 390x844.
+-   Desktop: 1440x900.
+-   Tablet: 768x1024.
+-   Mobile: 390x844.
 
 Playwright/browser QA status:
 
-- Main `/ui`: passed visual QA on desktop, tablet, and mobile.
-- Main `/ui`: mobile overflow checks passed across `manage`, `ai`, `messages`, `phase1`, and `listener`; document/body scroll width matched viewport width.
-- Compact UI: visually checked through a temporary static server on desktop and mobile; mobile overflow passed.
-- Console: main `/ui` had 0 errors and 1 known Tailwind CDN production warning.
-- Compact static server showed an expected `/api/qr` 404 because only static files were served, not the Bun QR backend.
-- Screenshots captured:
-  - `docs/frontend-qa/ui-redesign-final-manage-desktop.png`
-  - `docs/frontend-qa/ui-redesign-final-ai-desktop.png`
-  - `docs/frontend-qa/ui-redesign-final-messages-desktop.png`
-  - `docs/frontend-qa/ui-redesign-final-campaign-desktop.png`
-  - `docs/frontend-qa/ui-redesign-final-campaign-tablet.png`
-  - `docs/frontend-qa/ui-redesign-final-campaign-mobile.png`
-  - `docs/frontend-qa/ui-redesign-final-compact-desktop.png`
-  - `docs/frontend-qa/ui-redesign-final-compact-mobile.png`
+-   Main `/ui`: passed visual QA on desktop, tablet, and mobile.
+-   Main `/ui`: mobile overflow checks passed across `manage`, `ai`, `messages`, `phase1`, and `listener`; document/body scroll width matched viewport width.
+-   Compact UI: visually checked through a temporary static server on desktop and mobile; mobile overflow passed.
+-   Console: main `/ui` had 0 errors and 1 known Tailwind CDN production warning.
+-   Compact static server showed an expected `/api/qr` 404 because only static files were served, not the Bun QR backend.
+-   Screenshots captured:
+    -   `docs/frontend-qa/ui-redesign-final-manage-desktop.png`
+    -   `docs/frontend-qa/ui-redesign-final-ai-desktop.png`
+    -   `docs/frontend-qa/ui-redesign-final-messages-desktop.png`
+    -   `docs/frontend-qa/ui-redesign-final-campaign-desktop.png`
+    -   `docs/frontend-qa/ui-redesign-final-campaign-tablet.png`
+    -   `docs/frontend-qa/ui-redesign-final-campaign-mobile.png`
+    -   `docs/frontend-qa/ui-redesign-final-compact-desktop.png`
+    -   `docs/frontend-qa/ui-redesign-final-compact-mobile.png`
 
 Commands run and results:
 
-- `node --experimental-strip-types --check server/src/ui.ts`: passed.
-- `npx eslint server/src/ui.ts`: passed.
-- `npm run lint`: passed.
-- `npm run build:esm`: passed.
-- `git diff --check -- server/src/ui.ts ui/public/index.html docs/FRONTEND_AUDIT.md docs/DESIGN_SYSTEM_NOTES.md`: passed.
-- `npm run build`: blocked because `bun` is not installed and the root prebuild calls `bun run scripts/buildAPI.js`.
-- `npx tsc -p server/tsconfig.json --noEmit`: fails on pre-existing server TypeScript configuration and legacy typing issues, mainly `.ts` import extension handling.
+-   `node --experimental-strip-types --check server/src/ui.ts`: passed.
+-   `npx eslint server/src/ui.ts`: passed.
+-   `npm run lint`: passed.
+-   `npm run build:esm`: passed.
+-   `git diff --check -- server/src/ui.ts ui/public/index.html docs/FRONTEND_AUDIT.md docs/DESIGN_SYSTEM_NOTES.md`: passed.
+-   `npm run build`: blocked because `bun` is not installed and the root prebuild calls `bun run scripts/buildAPI.js`.
+-   `npx tsc -p server/tsconfig.json --noEmit`: fails on pre-existing server TypeScript configuration and legacy typing issues, mainly `.ts` import extension handling.
 
 Accessibility and production checks:
 
-- Buttons, tabs, form inputs, selects, drawers, and modal surfaces retain visible focus states.
-- Functional images retain alt handling where meaningful; decorative visuals are CSS-only.
-- Empty states now use a consistent technical pattern treatment.
-- Error and loading states use shared status color and panel styling.
-- Mobile primary navigation and primary workflow controls remain reachable without page-level horizontal overflow.
+-   Buttons, tabs, form inputs, selects, drawers, and modal surfaces retain visible focus states.
+-   Functional images retain alt handling where meaningful; decorative visuals are CSS-only.
+-   Empty states now use a consistent technical pattern treatment.
+-   Error and loading states use shared status color and panel styling.
+-   Mobile primary navigation and primary workflow controls remain reachable without page-level horizontal overflow.
 
 Known limitations:
 
-- The Tailwind CDN production warning remains until the frontend gets a build-time CSS pipeline.
-- The standalone compact UI backend requires Bun; only static rendering was checked in this environment.
-- Real Zalo login, listener streaming, campaign mutations, message sending, and QR flows require credentials and were not exercised.
+-   The Tailwind CDN production warning remains until the frontend gets a build-time CSS pipeline.
+-   The standalone compact UI backend requires Bun; only static rendering was checked in this environment.
+-   Real Zalo login, listener streaming, campaign mutations, message sending, and QR flows require credentials and were not exercised.
 
 ## Campaign Friendly Redesign Pass
 
@@ -10150,73 +10654,73 @@ Date: 2026-06-01
 
 Request summary:
 
-- Run `$meta-harness`.
-- Redesign the `Chiến dịch` area to be friendlier and easier to use.
-- Keep dark theme and preserve business logic.
+-   Run `$meta-harness`.
+-   Redesign the `Chiến dịch` area to be friendlier and easier to use.
+-   Keep dark theme and preserve business logic.
 
 Implementation summary:
 
-- Added meta-harness artifacts now archived under
-  `docs/archive/meta-harness-runs/campaign-friendly-redesign-2026-06-01/`.
-- Added a Campaign audit addendum to `docs/FRONTEND_AUDIT.md`.
-- Updated `docs/DESIGN_SYSTEM_NOTES.md` with Campaign workbench patterns.
-- Redesigned Campaign in `server/src/ui.ts` with a clearer header flow, dashboard workflow guide, numbered action tiles, Leads intro, Queue intro, queue sequence strip, better result placeholder state, and responsive refinements.
-- Preserved existing DOM IDs, inline handlers, API calls, request bodies, and backend behavior.
+-   Added meta-harness artifacts now archived under
+    `docs/archive/meta-harness-runs/campaign-friendly-redesign-2026-06-01/`.
+-   Added a Campaign audit addendum to `docs/FRONTEND_AUDIT.md`.
+-   Updated `docs/DESIGN_SYSTEM_NOTES.md` with Campaign workbench patterns.
+-   Redesigned Campaign in `server/src/ui.ts` with a clearer header flow, dashboard workflow guide, numbered action tiles, Leads intro, Queue intro, queue sequence strip, better result placeholder state, and responsive refinements.
+-   Preserved existing DOM IDs, inline handlers, API calls, request bodies, and backend behavior.
 
 Files changed:
 
-- `server/src/ui.ts`
-- `docs/FRONTEND_AUDIT.md`
-- `docs/DESIGN_SYSTEM_NOTES.md`
-- `docs/FRONTEND_FINAL_REPORT.md`
-- `docs/archive/meta-harness-runs/campaign-friendly-redesign-2026-06-01/`
-- `docs/frontend-qa/campaign-friendly-*.png`
-- `docs/frontend-qa/campaign-friendly-*.md`
-- `docs/frontend-qa/campaign-friendly-*.json`
+-   `server/src/ui.ts`
+-   `docs/FRONTEND_AUDIT.md`
+-   `docs/DESIGN_SYSTEM_NOTES.md`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+-   `docs/archive/meta-harness-runs/campaign-friendly-redesign-2026-06-01/`
+-   `docs/frontend-qa/campaign-friendly-*.png`
+-   `docs/frontend-qa/campaign-friendly-*.md`
+-   `docs/frontend-qa/campaign-friendly-*.json`
 
 Routes and states checked:
 
-- `http://localhost:3324/ui`
-- Campaign subtabs: `Tổng quan`, `Khách tiềm năng`, `Nhóm`, `Hàng đợi`.
+-   `http://localhost:3324/ui`
+-   Campaign subtabs: `Tổng quan`, `Khách tiềm năng`, `Nhóm`, `Hàng đợi`.
 
 Viewport coverage:
 
-- Desktop: 1440x900.
-- Tablet: 768x1024.
-- Mobile: 390x844.
+-   Desktop: 1440x900.
+-   Tablet: 768x1024.
+-   Mobile: 390x844.
 
 Playwright/browser QA status:
 
-- Campaign desktop screenshots captured for Dashboard, Leads, Groups, and Queue.
-- Campaign tablet screenshot captured for Dashboard.
-- Campaign mobile screenshots captured for Dashboard and Queue.
-- Mobile overflow check passed across Dashboard, Leads, Groups, and Queue; page-level overflow was false.
-- Console: 0 errors, 1 known Tailwind CDN production warning.
-- Screenshots and QA files:
-  - `docs/frontend-qa/campaign-friendly-dashboard-desktop.png`
-  - `docs/frontend-qa/campaign-friendly-leads-desktop.png`
-  - `docs/frontend-qa/campaign-friendly-groups-desktop.png`
-  - `docs/frontend-qa/campaign-friendly-queue-desktop.png`
-  - `docs/frontend-qa/campaign-friendly-dashboard-tablet.png`
-  - `docs/frontend-qa/campaign-friendly-dashboard-mobile.png`
-  - `docs/frontend-qa/campaign-friendly-queue-mobile.png`
-  - `docs/frontend-qa/campaign-friendly-console.md`
-  - `docs/frontend-qa/campaign-friendly-mobile-overflow.json`
-  - `docs/frontend-qa/campaign-friendly-snapshot.md`
+-   Campaign desktop screenshots captured for Dashboard, Leads, Groups, and Queue.
+-   Campaign tablet screenshot captured for Dashboard.
+-   Campaign mobile screenshots captured for Dashboard and Queue.
+-   Mobile overflow check passed across Dashboard, Leads, Groups, and Queue; page-level overflow was false.
+-   Console: 0 errors, 1 known Tailwind CDN production warning.
+-   Screenshots and QA files:
+    -   `docs/frontend-qa/campaign-friendly-dashboard-desktop.png`
+    -   `docs/frontend-qa/campaign-friendly-leads-desktop.png`
+    -   `docs/frontend-qa/campaign-friendly-groups-desktop.png`
+    -   `docs/frontend-qa/campaign-friendly-queue-desktop.png`
+    -   `docs/frontend-qa/campaign-friendly-dashboard-tablet.png`
+    -   `docs/frontend-qa/campaign-friendly-dashboard-mobile.png`
+    -   `docs/frontend-qa/campaign-friendly-queue-mobile.png`
+    -   `docs/frontend-qa/campaign-friendly-console.md`
+    -   `docs/frontend-qa/campaign-friendly-mobile-overflow.json`
+    -   `docs/frontend-qa/campaign-friendly-snapshot.md`
 
 Commands run and results:
 
-- `node --experimental-strip-types --check server/src/ui.ts`: passed.
-- `npx eslint server/src/ui.ts`: passed.
-- `npm run lint`: passed.
-- `npm run build:esm`: passed.
-- `git diff --check -- server/src/ui.ts docs/FRONTEND_AUDIT.md docs/DESIGN_SYSTEM_NOTES.md docs/FRONTEND_FINAL_REPORT.md docs/archive/meta-harness-runs/campaign-friendly-redesign-2026-06-01`: passed with line-ending warnings only.
-- `npm run build`: blocked because `bun` is not installed and the root prebuild calls `bun run scripts/buildAPI.js`.
+-   `node --experimental-strip-types --check server/src/ui.ts`: passed.
+-   `npx eslint server/src/ui.ts`: passed.
+-   `npm run lint`: passed.
+-   `npm run build:esm`: passed.
+-   `git diff --check -- server/src/ui.ts docs/FRONTEND_AUDIT.md docs/DESIGN_SYSTEM_NOTES.md docs/FRONTEND_FINAL_REPORT.md docs/archive/meta-harness-runs/campaign-friendly-redesign-2026-06-01`: passed with line-ending warnings only.
+-   `npm run build`: blocked because `bun` is not installed and the root prebuild calls `bun run scripts/buildAPI.js`.
 
 Known limitations:
 
-- Tailwind CDN production warning remains from the existing frontend setup.
-- Real Zalo campaign mutations and message sending require credentials and were not exercised.
+-   Tailwind CDN production warning remains from the existing frontend setup.
+-   Real Zalo campaign mutations and message sending require credentials and were not exercised.
 
 ## Operator UI Completion Pass
 
@@ -10224,99 +10728,99 @@ Date: 2026-06-06
 
 Request summary:
 
-- Execute the approved UI/UX improvement order for the main operations console.
-- Use `http://localhost:3324/ui` as the app, not the standalone QR console.
-- Standardize the operator UI first, optimize `Tin nhắn` and `Chiến dịch`, then tune desktop/tablet workflow.
-- Since mobile is not the primary operating surface yet, keep it usable and non-overflowing instead of doing a full
-  mobile-first redesign.
+-   Execute the approved UI/UX improvement order for the main operations console.
+-   Use `http://localhost:3324/ui` as the app, not the standalone QR console.
+-   Standardize the operator UI first, optimize `Tin nhắn` and `Chiến dịch`, then tune desktop/tablet workflow.
+-   Since mobile is not the primary operating surface yet, keep it usable and non-overflowing instead of doing a full
+    mobile-first redesign.
 
 Implementation summary:
 
-- Added an Operator UI Completion audit addendum to `docs/FRONTEND_AUDIT.md`.
-- Updated `docs/DESIGN_SYSTEM_NOTES.md` with the command-bar, inbox, Campaign, and mobile fallback contract.
-- Added `docs/superpowers/plans/2026-06-06-operator-ui-completion.md`.
-- Added `scripts/qa-operator-ui-readiness.js` for repeatable route, tab, console, overflow, screenshot, and mobile
-  message compactness checks.
-- Added a final CSS completion layer to `server/src/ui.ts`:
-  - normalized Account Manager command toolbar density
-  - tightened primary/secondary action hierarchy
-  - refined `Tin nhắn` desktop grid, segmented controls, listener cards, and active conversation states
-  - compacted mobile `Tin nhắn` by hiding heavy sync/listener controls from the first viewport
-  - clarified `Chiến dịch` header/nav/control layout on desktop/tablet/mobile
-  - preserved DOM IDs, inline handlers, routes, request payloads, and backend logic
+-   Added an Operator UI Completion audit addendum to `docs/FRONTEND_AUDIT.md`.
+-   Updated `docs/DESIGN_SYSTEM_NOTES.md` with the command-bar, inbox, Campaign, and mobile fallback contract.
+-   Added `docs/superpowers/plans/2026-06-06-operator-ui-completion.md`.
+-   Added `scripts/qa-operator-ui-readiness.js` for repeatable route, tab, console, overflow, screenshot, and mobile
+    message compactness checks.
+-   Added a final CSS completion layer to `server/src/ui.ts`:
+    -   normalized Account Manager command toolbar density
+    -   tightened primary/secondary action hierarchy
+    -   refined `Tin nhắn` desktop grid, segmented controls, listener cards, and active conversation states
+    -   compacted mobile `Tin nhắn` by hiding heavy sync/listener controls from the first viewport
+    -   clarified `Chiến dịch` header/nav/control layout on desktop/tablet/mobile
+    -   preserved DOM IDs, inline handlers, routes, request payloads, and backend logic
 
 Files changed:
 
-- `server/src/ui.ts`
-- `scripts/qa-operator-ui-readiness.js`
-- `docs/FRONTEND_AUDIT.md`
-- `docs/DESIGN_SYSTEM_NOTES.md`
-- `docs/FRONTEND_FINAL_REPORT.md`
-- `docs/superpowers/plans/2026-06-06-operator-ui-completion.md`
-- `docs/frontend-qa/operator-ui-readiness-report.json`
-- `docs/frontend-qa/operator-ui-completion-desktop-manage.png`
-- `docs/frontend-qa/operator-ui-completion-desktop-messages.png`
-- `docs/frontend-qa/operator-ui-completion-desktop-phase1.png`
-- `docs/frontend-qa/operator-ui-completion-tablet-phase1.png`
-- `docs/frontend-qa/operator-ui-completion-mobile-messages.png`
-- `docs/frontend-qa/operator-ui-completion-mobile-phase1.png`
+-   `server/src/ui.ts`
+-   `scripts/qa-operator-ui-readiness.js`
+-   `docs/FRONTEND_AUDIT.md`
+-   `docs/DESIGN_SYSTEM_NOTES.md`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+-   `docs/superpowers/plans/2026-06-06-operator-ui-completion.md`
+-   `docs/frontend-qa/operator-ui-readiness-report.json`
+-   `docs/frontend-qa/operator-ui-completion-desktop-manage.png`
+-   `docs/frontend-qa/operator-ui-completion-desktop-messages.png`
+-   `docs/frontend-qa/operator-ui-completion-desktop-phase1.png`
+-   `docs/frontend-qa/operator-ui-completion-tablet-phase1.png`
+-   `docs/frontend-qa/operator-ui-completion-mobile-messages.png`
+-   `docs/frontend-qa/operator-ui-completion-mobile-phase1.png`
 
 Routes and states checked:
 
-- `GET http://127.0.0.1:3324/`: 200.
-- `GET http://127.0.0.1:3324/ui`: 200.
-- `GET http://127.0.0.1:3324/accounts`: 200.
-- Main tabs checked by QA script: `Tài khoản`, `AI`, `Tin nhắn`, `Chiến dịch`, `Sự kiện`.
+-   `GET http://127.0.0.1:3324/`: 200.
+-   `GET http://127.0.0.1:3324/ui`: 200.
+-   `GET http://127.0.0.1:3324/accounts`: 200.
+-   Main tabs checked by QA script: `Tài khoản`, `AI`, `Tin nhắn`, `Chiến dịch`, `Sự kiện`.
 
 Viewport coverage:
 
-- Desktop: 1440x900.
-- Tablet: 768x1024.
-- Mobile: 390x844.
+-   Desktop: 1440x900.
+-   Tablet: 768x1024.
+-   Mobile: 390x844.
 
 Browser QA status:
 
-- Initial readiness run failed as expected on mobile `Tin nhắn`: filter rail 492px, conversation list top 801px, first
-  row top 862px.
-- Final readiness run passed with 0 failures and 0 console errors.
-- Final mobile `Tin nhắn`: filter rail 233px, conversation list top 542px, first row top 593px.
-- Page-level horizontal overflow passed across checked tabs and viewports.
-- Screenshots were captured under `docs/frontend-qa/operator-ui-completion-*.png`.
-- The Codex in-app Browser surface was unavailable in this session (`iab` unavailable), so visual QA used equivalent
-  headless Chrome/CDP automation plus saved screenshots.
+-   Initial readiness run failed as expected on mobile `Tin nhắn`: filter rail 492px, conversation list top 801px, first
+    row top 862px.
+-   Final readiness run passed with 0 failures and 0 console errors.
+-   Final mobile `Tin nhắn`: filter rail 233px, conversation list top 542px, first row top 593px.
+-   Page-level horizontal overflow passed across checked tabs and viewports.
+-   Screenshots were captured under `docs/frontend-qa/operator-ui-completion-*.png`.
+-   The Codex in-app Browser surface was unavailable in this session (`iab` unavailable), so visual QA used equivalent
+    headless Chrome/CDP automation plus saved screenshots.
 
 Commands run and results:
 
-- `node --experimental-strip-types --check server/src/ui.ts`: passed.
-- `node --check scripts/qa-operator-ui-readiness.js`: passed.
-- `node scripts/qa-operator-ui-readiness.js`: failed before the fix on the intended mobile message compactness checks,
-  then passed after the fix.
-- `npx eslint server/src/ui.ts scripts/qa-operator-ui-readiness.js`: passed.
-- `bun run lint`: passed.
-- `bun run build:esm`: passed.
-- `bun run build`: passed.
-- `git diff --check -- server/src/ui.ts scripts/qa-operator-ui-readiness.js docs/FRONTEND_AUDIT.md docs/DESIGN_SYSTEM_NOTES.md docs/FRONTEND_FINAL_REPORT.md docs/superpowers/plans/2026-06-06-operator-ui-completion.md docs/frontend-qa/operator-ui-readiness-report.json docs/frontend-qa/operator-ui-completion-*.png`: passed with line-ending warnings only.
+-   `node --experimental-strip-types --check server/src/ui.ts`: passed.
+-   `node --check scripts/qa-operator-ui-readiness.js`: passed.
+-   `node scripts/qa-operator-ui-readiness.js`: failed before the fix on the intended mobile message compactness checks,
+    then passed after the fix.
+-   `npx eslint server/src/ui.ts scripts/qa-operator-ui-readiness.js`: passed.
+-   `bun run lint`: passed.
+-   `bun run build:esm`: passed.
+-   `bun run build`: passed.
+-   `git diff --check -- server/src/ui.ts scripts/qa-operator-ui-readiness.js docs/FRONTEND_AUDIT.md docs/DESIGN_SYSTEM_NOTES.md docs/FRONTEND_FINAL_REPORT.md docs/superpowers/plans/2026-06-06-operator-ui-completion.md docs/frontend-qa/operator-ui-readiness-report.json docs/frontend-qa/operator-ui-completion-*.png`: passed with line-ending warnings only.
 
 Accessibility and production checks:
 
-- Buttons, selects, segmented filters, details menus, tabs, and modal/drawer surfaces retain visible focus treatment
-  through the existing design-system tokens.
-- Mobile tap targets remain at practical control heights for tabs, filters, and command buttons.
-- Text uses fixed responsive constraints and normal wrapping; no viewport-scaled font sizing was introduced.
-- Meaningful business images such as avatars and QR content remain functional content; no decorative image assets were
-  added.
-- Empty, loading, and error states continue using the shared operations-panel treatments from the prior design-system
-  pass.
+-   Buttons, selects, segmented filters, details menus, tabs, and modal/drawer surfaces retain visible focus treatment
+    through the existing design-system tokens.
+-   Mobile tap targets remain at practical control heights for tabs, filters, and command buttons.
+-   Text uses fixed responsive constraints and normal wrapping; no viewport-scaled font sizing was introduced.
+-   Meaningful business images such as avatars and QR content remain functional content; no decorative image assets were
+    added.
+-   Empty, loading, and error states continue using the shared operations-panel treatments from the prior design-system
+    pass.
 
 Known limitations:
 
-- The existing Tailwind CDN production warning remains until the app adopts a build-time CSS pipeline.
-- On mobile, heavy `Tin nhắn` sync and listener controls are intentionally hidden from the first viewport. Operators
-  should use desktop/tablet for full message sync and realtime listener management.
-- Real Zalo QR login, message sending, listener streaming effects, and Campaign mutations require credentials and were
-  not exercised.
-- `server/src/ui.ts` is still a large inline HTML/CSS/JS file; future maintainability work should split static assets
-  or component templates.
+-   The existing Tailwind CDN production warning remains until the app adopts a build-time CSS pipeline.
+-   On mobile, heavy `Tin nhắn` sync and listener controls are intentionally hidden from the first viewport. Operators
+    should use desktop/tablet for full message sync and realtime listener management.
+-   Real Zalo QR login, message sending, listener streaming effects, and Campaign mutations require credentials and were
+    not exercised.
+-   `server/src/ui.ts` is still a large inline HTML/CSS/JS file; future maintainability work should split static assets
+    or component templates.
 
 ## UI-Next Queue Manual Action Composer
 
@@ -10441,7 +10945,6 @@ Known limitations:
 
 -   Backend route behavior was verified by build and UI request assertions; no credentialed Zalo send was executed.
 -   Legacy callers that omit `auto_approve` still get approved actions by design.
-
 
 ## UI-Next MKT Saved Content Review Status
 
@@ -10847,1166 +11350,117 @@ Known limitations:
 
 -   Native `datalist` option rendering varies by browser, but both fields remain labelled and accept manual account IDs.
 
-## UI-Next Phone/Group Account Suggestions
+## UI-Next Tools Method Status Filter
 
 Date: 2026-06-25
 
 Summary of changes:
 
--   Added Phase 1 account suggestions to Campaign > `Khách SĐT`.
--   Added the same account suggestions to Campaign > `Nhóm`.
--   Kept both account fields as free-text inputs so operators can still use an ad hoc account ID when needed.
--   Verified opening the setup screens stays read-only and does not start phone resolving, group inspection, scanning,
-    gender enrichment, or queue execution.
+-   Restored the legacy API method status filter in UI-next Tools.
+-   Added client-side filters for `All`, `OK`, `Errors`, and `Needs probe`.
+-   Added an empty state when the current method filters have no matches.
+-   Kept status filter changes read-only; changing filters does not call probe, save, MCP, or write endpoints.
 
 Files changed:
 
--   `ui-next/src/features/campaigns/CampaignPage.test.tsx`
--   `ui-next/src/features/campaigns/workbenches/PhoneLeadsWorkbench.tsx`
--   `ui-next/src/features/campaigns/workbenches/GroupsWorkbench.tsx`
--   `docs/FRONTEND_FINAL_REPORT.md`
-
-Routes and states checked:
-
--   `GET http://localhost:3324/ui-next`: 200.
--   Active server after QA: port `3324`, PID `20468`.
--   Browser QA route-mocked `/phase1/dashboard`, `/phase1/accounts`, `/phase1/phone-leads`,
-    `/phase1/group-candidates`, and `/phase1/group-candidates/progress`.
-
-Browser QA status:
-
--   Opened Campaign > `Khách SĐT` and verified `Tài khoản dò Zalo` references `campaign-account-options`.
--   Opened Campaign > `Nhóm` and verified `Tài khoản kiểm tra` references `campaign-account-options`.
--   Verified the datalist contained `bot_1` / `bot_2` with display name, role, and status labels in both screens.
--   Verified opening these screens sent 0 write requests.
--   Console errors: 0.
--   Viewport overflow checks:
-    -   Desktop 1440x900: document scroll width `1425`, client width `1425`.
-    -   Tablet 768x1024: document scroll width `753`, client width `753`.
-    -   Mobile 390x844: document scroll width `375`, client width `375`.
--   Screenshots:
-    -   `docs/frontend-qa/ui-next-phone-leads-account-suggestions-desktop-1440.png`
-    -   `docs/frontend-qa/ui-next-phone-leads-account-suggestions-tablet-768.png`
-    -   `docs/frontend-qa/ui-next-phone-leads-account-suggestions-mobile-390.png`
-    -   `docs/frontend-qa/ui-next-groups-account-suggestions-desktop-1440.png`
-    -   `docs/frontend-qa/ui-next-groups-account-suggestions-tablet-768.png`
-    -   `docs/frontend-qa/ui-next-groups-account-suggestions-mobile-390.png`
-
-Commands run and results:
-
--   `npm --prefix ui-next test -- CampaignPage.test.tsx -t "loads account suggestions for phone lead and group setup"`:
-    failed first for missing account loading/datalist, then passed after implementation.
--   `npm --prefix ui-next test -- CampaignPage.test.tsx`: passed, 21 tests.
--   `npm --prefix ui-next test`: passed, 32 files / 282 tests.
--   `npm --prefix ui-next run build`: passed; existing Vite chunk-size warning remains.
--   `bun run build`: passed.
--   `bun run lint`: passed.
-
-Known limitations:
-
--   Native `datalist` option rendering varies by browser, but both fields remain labelled and accept manual account IDs.
-
-## UI-Next Message Account Suggestions
-
-Date: 2026-06-25
-
-Summary of changes:
-
--   Added Phase 1 account suggestions to Campaign > `Nhắn tin`.
--   `Quick batch account` and `Campaign run account` now use the shared account datalist.
--   Added a visible account availability badge near `Account IDs`.
--   Kept `Account IDs` as a free-text textarea for multi-account entry because native datalist does not apply to
-    textareas.
--   Verified opening the screen and refreshing campaign stats stays read-only and does not create, approve, or run
-    send_message actions.
-
-Files changed:
-
--   `ui-next/src/features/campaigns/workbenches/MessageWorkbench.tsx`
--   `ui-next/src/features/campaigns/workbenches/MessageWorkbench.test.tsx`
--   `docs/FRONTEND_FINAL_REPORT.md`
-
-Routes and states checked:
-
--   `GET http://localhost:3324/ui-next`: 200.
--   Active server after QA: port `3324`, PID `20468`.
--   Browser QA route-mocked `/phase1/dashboard`, `/phase1/accounts`, and
-    `/phase1/message-campaigns/msg_june`.
--   Opened Campaign > `Nhắn tin`, waited for account suggestions, entered `msg_june`, and refreshed message campaign
-    stats to reveal `Campaign run account`.
-
-Browser QA status:
-
--   Verified `Quick batch account` and `Campaign run account` both reference `campaign-account-options`.
--   Verified the datalist contained `bot_1` / `bot_2` with display name, role, and status labels.
--   Verified 0 write requests during open and stats refresh.
--   Console errors: 0.
--   Viewport overflow checks:
-    -   Desktop 1440x900: document scroll width `1425`, viewport width `1440`.
-    -   Tablet 768x1024: document scroll width `753`, viewport width `768`.
-    -   Mobile 390x844: document scroll width `375`, viewport width `390`; the account stats table remains wider
-        inside its intended `TableWrap` horizontal scroller.
--   Screenshots:
-    -   `docs/frontend-qa/ui-next-message-account-suggestions-desktop-1440.png`
-    -   `docs/frontend-qa/ui-next-message-account-suggestions-tablet-768.png`
-    -   `docs/frontend-qa/ui-next-message-account-suggestions-mobile-390.png`
-
-Commands run and results:
-
--   `npm --prefix ui-next test -- MessageWorkbench.test.tsx -t "loads account suggestions for quick batch and campaign run controls without sending"`:
-    failed first for missing account loading/datalist, then passed after implementation.
--   `npm --prefix ui-next test -- MessageWorkbench.test.tsx`: passed, 9 tests.
--   `npm --prefix ui-next test -- CampaignPage.test.tsx`: passed, 21 tests.
--   `npm --prefix ui-next test`: passed, 32 files / 283 tests.
--   `npm --prefix ui-next run build`: passed; existing Vite chunk-size warning remains.
--   `bun run build`: passed.
--   `bun run lint`: passed.
-
-Known limitations:
-
--   Native `datalist` option rendering varies by browser, but the fields remain labelled and accept manual account IDs.
--   Multi-account textarea suggestions are not implemented yet; this slice covers the single-account message controls.
-
-## UI-Next Post Account Suggestions
-
-Date: 2026-06-25
-
-Summary of changes:
-
--   Added Phase 1 account suggestions to Campaign > `Đăng bài`.
--   `Tài khoản đăng` now uses the shared `campaign-account-options` datalist.
--   Added a visible account availability badge inside the post queue composer.
--   Verified opening the screen stays read-only and does not create `post_group` actions.
-
-Files changed:
-
--   `ui-next/src/features/campaigns/workbenches/PostWorkbench.tsx`
--   `ui-next/src/features/campaigns/workbenches/PostWorkbench.test.tsx`
--   `docs/FRONTEND_FINAL_REPORT.md`
-
-Routes and states checked:
-
--   `GET http://localhost:3324/ui-next`: 200.
--   Active server after QA: port `3324`, PID `20468`.
--   Browser QA route-mocked `/phase1/dashboard`, `/phase1/accounts`, and `/phase1/invite-source-groups`.
--   Opened Campaign > `Đăng bài` and waited for the post queue account suggestions.
-
-Browser QA status:
-
--   Verified `Tài khoản đăng` references `campaign-account-options`.
--   Verified the datalist contained `bot_1` / `bot_2` with display name, role, and status labels.
--   Verified 0 write requests during screen open.
--   Console errors: 0.
--   Viewport overflow checks:
-    -   Desktop 1440x900: document scroll width `1425`, viewport width `1440`.
-    -   Tablet 768x1024: document scroll width `753`, viewport width `768`.
-    -   Mobile 390x844: document scroll width `375`, viewport width `390`.
--   Screenshots:
-    -   `docs/frontend-qa/ui-next-post-account-suggestions-desktop-1440.png`
-    -   `docs/frontend-qa/ui-next-post-account-suggestions-tablet-768.png`
-    -   `docs/frontend-qa/ui-next-post-account-suggestions-mobile-390.png`
-
-Commands run and results:
-
--   `npm --prefix ui-next test -- PostWorkbench.test.tsx -t "loads account suggestions for the post queue account without queueing"`:
-    failed first for missing account loading/datalist, then passed after implementation.
--   `npm --prefix ui-next test -- PostWorkbench.test.tsx`: passed, 19 tests.
--   `npm --prefix ui-next test -- CampaignPage.test.tsx`: passed, 21 tests.
--   `npm --prefix ui-next test`: passed, 32 files / 284 tests.
--   `npm --prefix ui-next run build`: passed; existing Vite chunk-size warning remains.
--   `bun run build`: passed.
--   `bun run lint`: passed.
-
-Known limitations:
-
--   Native `datalist` option rendering varies by browser, but the field remains labelled and accepts manual account IDs.
-
-## UI-Next Invite Enqueue Account Suggestions
-
-Date: 2026-06-25
-
-Summary of changes:
-
--   Added Phase 1 account suggestions to Campaign > `Kéo thành viên`.
--   `Tài khoản enqueue` now uses the shared `campaign-account-options` datalist.
--   Added a visible account availability badge near the invite enqueue controls.
--   Kept `Account IDs` as a free-text textarea for multi-account candidate generation.
--   Verified opening the screen stays read-only and does not enqueue or run invite workflow actions.
-
-Files changed:
-
--   `ui-next/src/features/campaigns/workbenches/InviteWorkbench.tsx`
--   `ui-next/src/features/campaigns/workbenches/InviteWorkbench.test.tsx`
--   `docs/FRONTEND_FINAL_REPORT.md`
-
-Routes and states checked:
-
--   `GET http://localhost:3324/ui-next`: 200.
--   Active server after QA: port `3324`, PID `20468`.
--   Browser QA route-mocked `/phase1/dashboard`, `/phase1/accounts`, `/phase1/invite-candidates`,
-    `/phase1/invite-candidates/stats`, `/phase1/invite-events`, `/phase1/invite-source-groups`, and
-    `/phase1/invite-target-groups`.
--   Opened Campaign > `Kéo thành viên` and waited for invite enqueue account suggestions.
-
-Browser QA status:
-
--   Verified `Tài khoản enqueue` references `campaign-account-options`.
--   Verified the datalist contained `bot_1` / `bot_2` with display name, role, and status labels.
--   Verified 0 write requests during screen open.
--   Console errors: 0.
--   Viewport overflow checks:
-    -   Desktop 1440x900: document scroll width `1425`, viewport width `1440`; the invite candidate table remains wider inside its intended table scroller.
-    -   Tablet 768x1024: document scroll width `753`, viewport width `768`; the invite candidate table remains wider inside its intended table scroller.
-    -   Mobile 390x844: document scroll width `375`, viewport width `390`; the invite candidate table remains wider inside its intended table scroller.
--   Screenshots:
-    -   `docs/frontend-qa/ui-next-invite-enqueue-account-suggestions-desktop-1440.png`
-    -   `docs/frontend-qa/ui-next-invite-enqueue-account-suggestions-tablet-768.png`
-    -   `docs/frontend-qa/ui-next-invite-enqueue-account-suggestions-mobile-390.png`
-
-Commands run and results:
-
--   `npm --prefix ui-next test -- InviteWorkbench.test.tsx -t "loads account suggestions for invite enqueue without queueing"`: failed first for missing account loading/datalist, then passed after implementation.
--   `npm --prefix ui-next test -- InviteWorkbench.test.tsx`: passed, 6 tests.
--   `npm --prefix ui-next test -- CampaignPage.test.tsx`: passed, 21 tests.
--   `npm --prefix ui-next test`: passed, 32 files / 285 tests.
--   `npm --prefix ui-next run build`: passed; existing Vite chunk-size warning remains.
--   `bun run build`: passed.
--   `bun run lint`: passed.
-
-Known limitations:
-
--   Native `datalist` option rendering varies by browser, but the field remains labelled and accepts manual account IDs.
--   Multi-account candidate generation remains textarea-based in this slice.
-
-## UI-Next Agent Jobs Account Suggestions
-
-Date: 2026-06-25
-
-Summary of changes:
-
--   Added Phase 1 account suggestions to Campaign > `Agent jobs`.
--   `Agent job account` now uses the shared `campaign-account-options` datalist.
--   Added a visible account availability badge in the create-job form.
--   Opening the screen still only loads jobs/accounts and does not claim, complete, block, requeue, or create jobs.
-
-Files changed:
-
--   `ui-next/src/features/campaigns/workbenches/AgentJobsWorkbench.tsx`
--   `ui-next/src/features/campaigns/workbenches/AgentJobsWorkbench.test.tsx`
--   `docs/FRONTEND_FINAL_REPORT.md`
-
-Routes and states checked:
-
--   `GET http://localhost:3324/ui-next`: 200.
--   Active server after QA: port `3324`, PID `20468`.
--   Browser QA used live read-only `GET` data for `/phase1/accounts` and `/phase1/agent-jobs`; no lifecycle action buttons were clicked.
--   Opened Campaign > `Agent jobs` and waited for account suggestions in the create-job form.
-
-Browser QA status:
-
--   Verified `Agent job account` references `campaign-account-options`.
--   Verified the datalist contained 8 real account options with display name, account ID, role, and status labels.
--   Verified the account availability badge showed `8 account sẵn sàng chọn`.
--   Console warnings/errors: 0.
--   Viewport overflow checks:
-    -   Desktop 1440x900: document scroll width `1425`, viewport width `1440`; no clipped form controls.
-    -   Tablet 768x1024: document scroll width `753`, viewport width `768`; no clipped form controls.
-    -   Mobile 390x844: document scroll width `375`, viewport width `390`; the job table remains wider inside its intended table scroller.
--   Screenshots:
-    -   `docs/frontend-qa/ui-next-agent-jobs-account-suggestions-desktop-1440.png`
-    -   `docs/frontend-qa/ui-next-agent-jobs-account-suggestions-tablet-768.png`
-    -   `docs/frontend-qa/ui-next-agent-jobs-account-suggestions-mobile-390.png`
-
-Commands run and results:
-
--   `npm --prefix ui-next test -- AgentJobsWorkbench.test.tsx -t "loads account suggestions for creating agent jobs without running lifecycle actions"`: failed first for missing account loading/datalist, then passed after implementation.
--   `npm --prefix ui-next test -- AgentJobsWorkbench.test.tsx`: passed, 1 test.
--   `npm --prefix ui-next test -- CampaignPage.test.tsx`: passed, 21 tests.
--   `npm --prefix ui-next test`: passed, 33 files / 286 tests.
--   `npm --prefix ui-next run build`: passed; existing Vite chunk-size warning remains.
--   `bun run build`: passed.
--   `bun run lint`: passed.
-
-Known limitations:
-
--   Browser MCP did not expose request route mocking, so visual QA used live read-only GET responses and avoided all write/lifecycle buttons.
--   Native `datalist` option rendering varies by browser, but the field remains labelled and accepts manual account IDs.
-
-## UI-Next Group Invite Group Suggestions
-
-Date: 2026-06-25
-
-Summary of changes:
-
--   Added target-group and source-group suggestions to Campaign > `Mời nhóm`.
--   `ID nhóm đích` now uses `campaign-target-group-options` from `/phase1/invite-target-groups`.
--   `Source group đã quét` now uses `campaign-source-group-options` from `/phase1/invite-source-groups`.
--   Added a visible group suggestion badge beside the existing account suggestion badge.
--   Opening the screen remains read-only; it loads stats/accounts/groups and does not create invite actions.
-
-Files changed:
-
--   `ui-next/src/features/campaigns/workbenches/GroupInviteWorkbench.tsx`
--   `ui-next/src/features/campaigns/workbenches/GroupInviteWorkbench.test.tsx`
--   `docs/FRONTEND_FINAL_REPORT.md`
-
-Routes and states checked:
-
--   `GET http://localhost:3324/ui-next`: 200.
--   Active server after QA: port `3324`, PID `20468`.
--   Browser QA used live read-only `GET` data for `/phase1/group-invites/stats`, `/phase1/accounts`, `/phase1/invite-target-groups`, and `/phase1/invite-source-groups`; no batch queue buttons were clicked.
--   Opened Campaign > `Mời nhóm` and waited for target/source group suggestions in the setup form.
-
-Browser QA status:
-
--   Verified `ID nhóm đích` references `campaign-target-group-options`.
--   Verified `Source group đã quét` references `campaign-source-group-options`.
--   Verified live datalists contained 14 target groups and 52 source groups with name, ID, cluster, and status labels.
--   Verified the group suggestion badge showed `14 nhóm đích / 52 nguồn gợi ý`.
--   Console warnings/errors: 0.
--   Viewport overflow checks:
-    -   Desktop 1440x900: document scroll width `1425`, viewport width `1440`; no clipped form controls.
-    -   Tablet 768x1024: document scroll width `753`, viewport width `768`; no clipped form controls.
-    -   Mobile 390x844: document scroll width `375`, viewport width `390`; the recent invite table remains wider inside its intended table scroller.
--   Screenshots:
-    -   `docs/frontend-qa/ui-next-group-invite-group-suggestions-desktop-1440.png`
-    -   `docs/frontend-qa/ui-next-group-invite-group-suggestions-tablet-768.png`
-    -   `docs/frontend-qa/ui-next-group-invite-group-suggestions-mobile-390.png`
-
-Commands run and results:
-
--   `npm --prefix ui-next test -- GroupInviteWorkbench.test.tsx`: failed first for missing target/source group loading and datalists, then passed after implementation.
--   `npm --prefix ui-next test -- GroupInviteWorkbench.test.tsx`: passed, 1 test.
--   `npm --prefix ui-next test -- CampaignPage.test.tsx`: passed, 21 tests.
--   `npm --prefix ui-next test`: passed, 34 files / 287 tests.
--   `npm --prefix ui-next run build`: passed; existing Vite chunk-size warning remains.
--   `bun run build`: passed.
--   `bun run lint`: passed.
-
-Known limitations:
-
--   Browser MCP did not expose request route mocking, so visual QA used live read-only GET responses and avoided all write/batch buttons.
--   Native `datalist` option rendering varies by browser, but both fields remain labelled and accept manual group IDs.
-
-## UI-Next Friend Request Group Suggestions
-
-Date: 2026-06-25
-
-Summary of changes:
-
--   Added scanned-group suggestions to Campaign > `Kết bạn`.
--   `Nhóm đã quét` now uses `friend-request-group-options` loaded from `/phase1/group-candidates`.
--   Option values use `group_id` when available and fall back to the group link, with labels showing name, ID/link,
-    status, and source.
--   Added a visible group suggestion badge under the group field.
--   Opening the screen remains read-only; it loads stats/accounts/groups and does not create friend-request actions.
-
-Files changed:
-
--   `ui-next/src/features/campaigns/workbenches/FriendRequestWorkbench.tsx`
--   `ui-next/src/features/campaigns/workbenches/FriendRequestWorkbench.test.tsx`
--   `docs/FRONTEND_FINAL_REPORT.md`
-
-Routes and states checked:
-
--   `GET http://localhost:3324/ui-next`: 200.
--   Active server after QA: port `3324`, PID `20468`.
--   Browser QA used live read-only `GET` data for `/phase1/dashboard`, `/phase1/accounts`,
-    `/phase1/friend-requests/stats`, and `/phase1/group-candidates`.
--   Opened Campaign > `Kết bạn` and waited for scanned-group suggestions in the setup form.
-
-Browser QA status:
-
--   Verified `Nhóm đã quét` references `friend-request-group-options`.
--   Verified the live datalist contained 388 scanned groups with name, ID/link, status, and source labels when present.
--   Verified the group suggestion badge showed `388 nhóm đã quét gợi ý`.
--   Network phase1 calls during QA were GET-only; no `/phase1/friend-requests/batch` POST was sent.
--   Console warnings/errors: 0.
--   Viewport overflow checks:
-    -   Desktop 1440x900: document scroll width `1425`, client width `1425`; no clipped form controls.
-    -   Tablet 768x1024: document scroll width `753`, client width `753`; no clipped form controls.
-    -   Mobile 390x844: document scroll width `375`, client width `375`; no clipped form controls.
--   Screenshots:
-    -   `docs/frontend-qa/ui-next-friend-request-group-suggestions-desktop-1440.png`
-    -   `docs/frontend-qa/ui-next-friend-request-group-suggestions-tablet-768.png`
-    -   `docs/frontend-qa/ui-next-friend-request-group-suggestions-mobile-390.png`
-
-Commands run and results:
-
--   `npm --prefix ui-next test -- FriendRequestWorkbench.test.tsx`: failed first for missing scanned-group loading,
-    badge, and datalist, then passed after implementation.
--   `npm --prefix ui-next test -- FriendRequestWorkbench.test.tsx`: passed, 1 test.
--   `npm --prefix ui-next test -- CampaignPage.test.tsx`: passed, 21 tests.
--   `npm --prefix ui-next test`: passed, 35 files / 288 tests.
--   `npm --prefix ui-next run build`: passed; existing Vite chunk-size warning remains.
--   `bun run build`: passed.
--   `bun run lint`: passed.
-
-Known limitations:
-
--   Browser QA used live read-only GET responses and avoided all write/batch buttons.
--   Native `datalist` option rendering varies by browser, but the field remains labelled and accepts manual group IDs.
-
-## UI-Next Group To Friend Handoff
-
-Date: 2026-06-25
-
-Summary of changes:
-
--   Restored the legacy shortcut from Campaign > `Nhóm` scanned candidates into Campaign > `Kết bạn`.
--   Added a per-row `Kết bạn` action for group candidates that have a `group_id`.
--   Clicking the action opens the `Kết bạn` workbench and pre-fills `Nhóm đã quét` with the selected `group_id`.
--   Manual entry still works: opening the `Kết bạn` goal directly clears the handoff prefill.
--   The handoff is read-only; it does not create friend-request batches or run queue actions.
-
-Files changed:
-
--   `ui-next/src/features/campaigns/CampaignPage.tsx`
--   `ui-next/src/features/campaigns/CampaignPage.test.tsx`
--   `ui-next/src/features/campaigns/workbenches/GroupsWorkbench.tsx`
--   `ui-next/src/features/campaigns/workbenches/FriendRequestWorkbench.tsx`
--   `docs/FRONTEND_FINAL_REPORT.md`
-
-Routes and states checked:
-
--   `GET http://localhost:3324/ui-next`: 200.
--   Active server after QA: port `3324`, PID `20468`.
--   Browser QA used live read-only `GET` data for `/phase1/dashboard`, `/phase1/invite-source-groups`,
-    `/phase1/invite-target-groups`, `/phase1/group-candidates`, `/phase1/group-candidates/progress`,
-    `/phase1/accounts`, and `/phase1/friend-requests/stats`.
--   Opened Campaign > `Nhóm`, clicked `Kết bạn từ nhóm 2698441238118406729`, and verified Campaign > `Kết bạn`
-    opened with `Nhóm đã quét` prefilled.
-
-Browser QA status:
-
--   Verified `Nhóm đã quét` value was `2698441238118406729`.
--   Verified the prefilled field still references `friend-request-group-options`.
--   Network phase1 calls during QA were GET-only; no `/phase1/friend-requests/batch` POST was sent.
--   Console warnings/errors: 0.
--   Viewport overflow checks:
-    -   Desktop 1440x900: document scroll width `1425`, client width `1425`; no clipped form controls.
-    -   Tablet 768x1024: document scroll width `753`, client width `753`; no clipped form controls.
-    -   Mobile 390x844: document scroll width `375`, client width `375`; no clipped form controls.
--   Screenshots:
-    -   `docs/frontend-qa/ui-next-group-to-friend-handoff-desktop-1440.png`
-    -   `docs/frontend-qa/ui-next-group-to-friend-handoff-tablet-768.png`
-    -   `docs/frontend-qa/ui-next-group-to-friend-handoff-mobile-390.png`
-
-Commands run and results:
-
--   `npm --prefix ui-next test -- CampaignPage.test.tsx -t "opens friend request setup from a scanned group candidate without queueing"`:
-    failed first because the group candidate table had no friend-request handoff action, then passed after implementation.
--   `npm --prefix ui-next test -- CampaignPage.test.tsx`: passed, 22 tests.
--   `npm --prefix ui-next test`: passed, 35 files / 289 tests.
--   `npm --prefix ui-next run build`: passed; existing Vite chunk-size warning remains.
--   `bun run build`: passed.
--   `bun run lint`: passed.
-
-Known limitations:
-
--   This slice restores the `Kết bạn` group handoff only; `Nguồn mời` and `Nhắn tin` group handoffs remain follow-up
-    legacy shortcuts.
--   Browser QA used live read-only GET responses and avoided all write/batch buttons.
-
-## UI-Next Group Candidate Invite/Message Handoffs
-
-Date: 2026-06-25
-
-Summary of changes:
-
--   Added Campaign > `Nhóm` row shortcuts for `Nguồn mời` and `Nhắn tin`.
--   `Nguồn mời` opens Campaign > `Mời nhóm` and prefills `Source group đã quét`.
--   `Nhắn tin` opens Campaign > `Nhắn tin` and prefills `Quick batch group ID`.
--   Both shortcuts are read-only handoffs; they do not create queue items or send batch requests.
-
-Files changed:
-
--   `ui-next/src/features/campaigns/CampaignPage.test.tsx`
--   `ui-next/src/features/campaigns/CampaignPage.tsx`
--   `ui-next/src/features/campaigns/workbenches/GroupsWorkbench.tsx`
--   `ui-next/src/features/campaigns/workbenches/GroupInviteWorkbench.tsx`
--   `ui-next/src/features/campaigns/workbenches/MessageWorkbench.tsx`
--   `docs/FRONTEND_FINAL_REPORT.md`
-
-Routes and states checked:
-
--   `GET http://localhost:3324/ui-next`: 200.
--   Active server during QA: port `3324`, PID `20468`.
--   Live data used `GET /phase1/group-candidates`, first group ID `2698441238118406729`.
--   Checked Campaign > `Nhóm` -> row `Nguồn mời` -> `Mời nhóm`.
--   Checked Campaign > `Nhóm` -> row `Nhắn tin` -> `Nhắn tin`.
-
-Browser QA status:
-
--   Verified `Source group đã quét` prefilled `2698441238118406729`.
--   Verified `Quick batch group ID` prefilled `2698441238118406729`.
--   Verified no request matched `/phase1/group-invites/batch`, `/phase1/messages/batch`, or `/phase1/message-campaigns`.
--   Console errors: 0.
--   Viewport overflow checks:
-    -   Desktop 1440x900: no horizontal overflow.
-    -   Tablet 768x1024: no horizontal overflow.
-    -   Mobile 390x844: no horizontal overflow.
--   Screenshots:
-    -   `docs/frontend-qa/ui-next-group-to-invite-handoff-desktop-1440.png`
-    -   `docs/frontend-qa/ui-next-group-to-invite-handoff-tablet-768.png`
-    -   `docs/frontend-qa/ui-next-group-to-invite-handoff-mobile-390.png`
-    -   `docs/frontend-qa/ui-next-group-to-message-handoff-desktop-1440.png`
-    -   `docs/frontend-qa/ui-next-group-to-message-handoff-tablet-768.png`
-    -   `docs/frontend-qa/ui-next-group-to-message-handoff-mobile-390.png`
-
-Commands run and results:
-
--   `npm --prefix ui-next test -- CampaignPage.test.tsx -t "opens group invite setup from a scanned group candidate without queueing"`:
-    failed first for missing shortcut button, then passed after implementation.
--   `npm --prefix ui-next test -- CampaignPage.test.tsx -t "opens message quick batch setup from a scanned group candidate without queueing"`:
-    failed first for missing shortcut button, then passed after implementation.
--   `npm --prefix ui-next test -- CampaignPage.test.tsx`: passed, 24 tests.
--   `npm --prefix ui-next test`: passed, 35 files / 291 tests.
--   `npm --prefix ui-next run build`: passed; existing Vite chunk-size warning remains.
--   `bun run build`: passed.
--   `bun run lint`: passed.
-
-Known limitations:
-
--   The shortcuts only prefill the setup forms. Operators still need to review and manually run dry-run/queue actions.
-
-## UI-Next Group Row Score/Scan Handoffs
-
-Date: 2026-06-25
-
-Summary of changes:
-
--   Added Campaign > `Nhóm` row shortcuts for `Chấm điểm` and `Quét thành viên`.
--   `Chấm điểm` prefills `Nhóm cần chấm điểm` from the selected row.
--   `Quét thành viên` prefills `Nhóm cần quét` from the selected row and keeps `Nhóm đã quét` aligned when a group ID exists.
--   Both shortcuts stay read-only; operators still choose whether to submit score updates or queue scan actions.
-
-Files changed:
-
--   `ui-next/src/features/campaigns/workbenches/GroupsWorkbench.test.tsx`
--   `ui-next/src/features/campaigns/workbenches/GroupsWorkbench.tsx`
--   `docs/FRONTEND_FINAL_REPORT.md`
-
-Routes and states checked:
-
--   `GET http://localhost:3324/ui-next`: 200.
--   Active server during QA: port `3324`, PID `20468`.
--   Live data used Campaign > `Nhóm`, first group ID `2698441238118406729`.
--   Checked row `Chấm điểm` -> `Nhóm cần chấm điểm`.
--   Checked row `Quét thành viên` -> `Nhóm cần quét`.
-
-Browser QA status:
-
--   Verified `Nhóm cần chấm điểm` prefilled `2698441238118406729`.
--   Verified `Nhóm cần quét` prefilled `2698441238118406729`.
--   Verified the handoff clicks produced no write requests to `/phase1/group-candidates/*`, `/phase1/action-queue/*`, or related scan/score endpoints.
--   Console errors: 0.
--   Viewport overflow checks:
-    -   Desktop 1440x900: no horizontal page overflow; row actions remain inside the table scroller.
-    -   Tablet 768x1024: no horizontal page overflow.
-    -   Mobile 390x844: no horizontal page overflow; prefilled fields are visible and readable.
--   Screenshots:
-    -   `docs/frontend-qa/ui-next-group-row-score-scan-handoff-desktop-1440.png`
-    -   `docs/frontend-qa/ui-next-group-row-score-scan-handoff-tablet-768.png`
-    -   `docs/frontend-qa/ui-next-group-row-score-scan-handoff-mobile-390.png`
-
-Commands run and results:
-
--   `npm --prefix ui-next test -- GroupsWorkbench.test.tsx -t "prefills group scoring from a candidate row without queueing actions"`:
-    failed first for missing shortcut button, then passed after implementation.
--   `npm --prefix ui-next test -- GroupsWorkbench.test.tsx -t "prefills member scanning from a candidate row without queueing actions"`:
-    failed first for missing shortcut button, then passed after implementation.
--   `npm --prefix ui-next test -- GroupsWorkbench.test.tsx`: passed, 2 files / 8 tests.
--   `npm --prefix ui-next test`: passed, 35 files / 293 tests.
--   `npm --prefix ui-next run build`: passed; existing Vite chunk-size warning remains.
--   `bun run build`: passed.
--   `bun run lint`: passed.
-
-Known limitations:
-
--   `Quét thành viên` only prepares the scan form in UI-next. It does not auto-run the immediate scan behavior from the old inline UI.
-
-## UI-Next Group Member UID Handoffs
-
-Date: 2026-06-25
-
-Summary of changes:
-
--   Added Campaign > `Nhóm` scanned-member row shortcuts for `Nhắn UID`, `Kết bạn UID`, and `Mời nhóm`.
--   `Nhắn UID` opens `Nhắn tin` and prefills the quick batch UID list.
--   `Kết bạn UID` opens `Kết bạn` and prefills the friend request UID list.
--   `Mời nhóm` opens `Mời nhóm` and prefills the group invite UID list.
--   Handoff clicks stay read-only and do not create message, friend, invite, or action queue writes.
-
-Files changed:
-
--   `ui-next/src/features/campaigns/CampaignPage.test.tsx`
--   `ui-next/src/features/campaigns/CampaignPage.tsx`
--   `ui-next/src/features/campaigns/workbenches/GroupsWorkbench.tsx`
--   `ui-next/src/features/campaigns/workbenches/FriendRequestWorkbench.tsx`
--   `ui-next/src/features/campaigns/workbenches/GroupInviteWorkbench.tsx`
--   `ui-next/src/features/campaigns/workbenches/MessageWorkbench.tsx`
--   `docs/FRONTEND_FINAL_REPORT.md`
-
-Routes and states checked:
-
--   `GET http://localhost:3324/ui-next`: 200.
--   Active server during QA: port `3324`, PID `20468`.
--   Live data used Campaign > `Nhóm`, scanned group ID `2698441238118406729`, member UID
-    `6739510659866761148`.
--   Checked scanned member row `Nhắn UID` -> `Quick batch UID list`.
--   Checked scanned member row `Kết bạn UID` -> `UID kết bạn`.
--   Checked scanned member row `Mời nhóm` -> `UID cần mời`.
-
-Browser QA status:
-
--   Verified all three UID handoffs prefilled `6739510659866761148`.
--   Verified the handoff clicks produced no write requests to message batch/campaign, friend batch, group invite batch,
-    action queue, or related action endpoints.
--   Console errors: 0.
--   Viewport overflow checks:
-    -   Desktop 1440x900: no horizontal page overflow.
-    -   Tablet 768x1024: no horizontal page overflow.
-    -   Mobile 390x844: document scroll width `375`, client width `375`.
--   Screenshots:
-    -   `docs/frontend-qa/ui-next-member-uid-handoffs-desktop-1440.png`
-    -   `docs/frontend-qa/ui-next-member-uid-handoffs-tablet-768.png`
-    -   `docs/frontend-qa/ui-next-member-uid-handoffs-mobile-390.png`
-
-Commands run and results:
-
--   `npm --prefix ui-next test -- CampaignPage.test.tsx -t "opens message quick batch setup from a scanned member UID without queueing"`:
-    failed first for missing `Nhắn UID` action, then passed after implementation.
--   `npm --prefix ui-next test -- CampaignPage.test.tsx -t "opens friend request setup from a scanned member UID without queueing"`:
-    failed first for missing `Kết bạn UID` action, then passed after implementation.
--   `npm --prefix ui-next test -- CampaignPage.test.tsx -t "opens group invite setup from a scanned member UID without queueing"`:
-    failed first for missing `Mời nhóm UID` action, then passed after implementation.
--   `npm --prefix ui-next test -- CampaignPage.test.tsx`: passed, 27 tests.
--   `npm --prefix ui-next test`: passed, 35 files / 296 tests.
--   `npm --prefix ui-next run build`: passed; existing Vite chunk-size warning remains.
--   `bun run build`: passed.
--   `bun run lint`: passed.
-
-Known limitations:
-
--   These shortcuts only prepare the setup forms. Operators still need to review and manually run dry-run, create queue,
-    or send actions.
-
-## UI-Next Phone And Group CSV Exports
-
-Date: 2026-06-25
-
-Summary of changes:
-
--   Added a shared client-side CSV serializer for already-loaded workbench rows.
--   Added `Tải CSV khách SĐT` in Campaign > `Khách SĐT`.
--   Added `Tải CSV nhóm ứng viên` in Campaign > `Nhóm`.
--   Export links use `data:text/csv` downloads and do not fetch CSV routes or mutate Phase 1 data.
-
-Files changed:
-
--   `ui-next/src/features/campaigns/workbenches/PhoneLeadsWorkbench.test.tsx`
--   `ui-next/src/features/campaigns/workbenches/GroupsWorkbench.test.tsx`
--   `ui-next/src/features/campaigns/workbenches/PhoneLeadsWorkbench.tsx`
--   `ui-next/src/features/campaigns/workbenches/GroupsWorkbench.tsx`
--   `ui-next/src/features/campaigns/workbenches/workbenchUtils.ts`
--   `docs/FRONTEND_FINAL_REPORT.md`
-
-Routes and states checked:
-
--   `GET http://localhost:3324/ui-next`: 200.
--   Active server during QA: port `3324`, PID `20468`.
--   Checked Campaign > `Khách SĐT` export link.
--   Checked Campaign > `Nhóm` export link.
-
-Browser QA status:
-
--   Verified `Tải CSV khách SĐT` has `download="phase1-phone-leads.csv"` and a `data:text/csv` href.
--   Verified `Tải CSV nhóm ứng viên` has `download="phase1-group-candidates.csv"` and a `data:text/csv` href.
--   Verified opening both workbenches sent 0 write requests.
--   Console errors: 0.
--   Viewport overflow checks:
-    -   Desktop 1440x900: document scroll width `1425`, client width `1425`.
-    -   Tablet 768x1024: document scroll width `753`, client width `753`.
-    -   Mobile 390x844: document scroll width `375`, client width `375`.
--   Screenshots:
-    -   `docs/frontend-qa/ui-next-csv-export-desktop-1440.png`
-    -   `docs/frontend-qa/ui-next-csv-export-tablet-768.png`
-    -   `docs/frontend-qa/ui-next-csv-export-mobile-390.png`
-
-Commands run and results:
-
--   `npm --prefix ui-next test -- PhoneLeadsWorkbench.test.tsx -t "offers a CSV export link for loaded phone leads without fetching CSV"`:
-    failed first for missing `Tải CSV khách SĐT`, then passed after implementation.
--   `npm --prefix ui-next test -- GroupsWorkbench.test.tsx -t "offers a CSV export link for loaded group candidates without fetching CSV"`:
-    failed first for missing `Tải CSV nhóm ứng viên`, then passed after implementation.
--   `npm --prefix ui-next test`: passed, 36 files / 298 tests.
--   `npm --prefix ui-next run build`: passed; existing Vite chunk-size warning remains.
--   `bun run build`: passed.
--   `bun run lint`: passed.
-
-Known limitations:
-
--   These exports use the rows currently loaded in UI-next. The scanned group-member CSV still uses the existing
-    `/phase1/group-members.csv` server export route.
-
-## UI-Next CRM Stage Handoffs
-
-Date: 2026-06-25
-
-Summary of changes:
-
--   Added UI-next API types and wrapper for `PATCH /phase1/customers/:customerId/stage`.
--   Added stage update controls to Campaign > `Khách SĐT`.
--   Added stage update controls to Campaign > `Nhóm` scanned-member review.
--   Added row actions that prefill UID/SĐT and current stage before an operator explicitly clicks `Lưu giai đoạn`.
-
-Files changed:
-
--   `ui-next/src/features/campaigns/campaignApi.ts`
--   `ui-next/src/features/campaigns/campaignTypes.ts`
--   `ui-next/src/features/campaigns/workbenches/PhoneLeadsWorkbench.test.tsx`
--   `ui-next/src/features/campaigns/workbenches/GroupsWorkbench.test.tsx`
--   `ui-next/src/features/campaigns/workbenches/PhoneLeadsWorkbench.tsx`
--   `ui-next/src/features/campaigns/workbenches/GroupsWorkbench.tsx`
--   `ui-next/src/features/campaigns/workbenches/workbenchUtils.ts`
--   `docs/FRONTEND_FINAL_REPORT.md`
-
-Routes and states checked:
-
--   `GET http://localhost:3324/ui-next`: 200.
--   Active server during QA: port `3324`, PID `20468`.
--   Checked Campaign > `Khách SĐT` stage prefill for UID `3317745067671906609`.
--   Checked Campaign > `Nhóm` scanned member stage prefill for group `2698441238118406729`, UID
-    `6739510659866761148`.
-
-Browser QA status:
-
--   Verified phone lead row `Stage` prefills `UID/SĐT cần cập nhật giai đoạn` and `Giai đoạn mới`.
--   Verified scanned group member row `Stage` prefills `UID/SĐT cần cập nhật giai đoạn` and `Giai đoạn mới`.
--   Verified prefill clicks sent 0 write requests because `Lưu giai đoạn` was not clicked in live QA.
--   Console errors: 0.
--   Viewport overflow checks:
-    -   Desktop 1440x900: document scroll width `1425`, client width `1425`.
-    -   Tablet 768x1024: document scroll width `753`, client width `753`.
-    -   Mobile 390x844: document scroll width `375`, client width `375`.
--   Screenshots:
-    -   `docs/frontend-qa/ui-next-crm-stage-handoff-desktop-1440.png`
-    -   `docs/frontend-qa/ui-next-crm-stage-handoff-tablet-768.png`
-    -   `docs/frontend-qa/ui-next-crm-stage-handoff-mobile-390.png`
-
-Commands run and results:
-
--   `npm --prefix ui-next test -- PhoneLeadsWorkbench.test.tsx -t "prefills and submits a customer stage update from a phone lead row"`:
-    failed first for missing row stage action, then passed after implementation.
--   `npm --prefix ui-next test -- GroupsWorkbench.test.tsx -t "prefills and submits a customer stage update from a scanned group member row"`:
-    failed first for missing member stage action, then passed after implementation.
--   `npm --prefix ui-next test`: passed, 36 files / 300 tests.
--   `npm --prefix ui-next run build`: passed; existing Vite chunk-size warning remains.
--   `bun run build`: passed.
--   `bun run lint`: passed.
-
-Known limitations:
-
--   Browser QA intentionally did not click `Lưu giai đoạn` to avoid mutating live CRM data. Submit/PATCH behavior is
-    covered by component tests with mocked backend responses.
-
-## UI-Next CRM Notifications And Sync
-
-Date: 2026-06-25
-
-Summary of changes:
-
--   Added Campaign goal `CRM/Thông báo`.
--   Added CRM config and notification loading through UI-next API wrappers.
--   Added notification table with per-row `Đồng bộ` action that only prefills Event ID and Account ID.
--   Added explicit `Đồng bộ ZaloCRM` submit action for `/phase1/zalo-crm/sync-conversation`.
-
-Files changed:
-
--   `ui-next/src/features/campaigns/CampaignPage.test.tsx`
--   `ui-next/src/features/campaigns/CampaignPage.tsx`
--   `ui-next/src/features/campaigns/GoalCards.tsx`
--   `ui-next/src/features/campaigns/campaignApi.test.ts`
--   `ui-next/src/features/campaigns/campaignApi.ts`
--   `ui-next/src/features/campaigns/campaignTypes.ts`
--   `ui-next/src/features/campaigns/workbenches/CrmNotificationsWorkbench.tsx`
--   `docs/FRONTEND_FINAL_REPORT.md`
-
-Routes and states checked:
-
--   `GET http://localhost:3324/ui-next`: 200.
--   Active server during QA: port `3324`, PID `20468`.
--   Checked Campaign > `CRM/Thông báo`.
--   Live notification used in browser QA: `noti_1779852013211_15ee3r`, event
-    `evt_1779852013204_bzhcwp`, account `618357667163361711`.
-
-Browser QA status:
-
--   Playwright MCP transport closed during QA, so browser verification used Chrome headless via DevTools Protocol.
--   Verified `CRM/Thông báo` loads config summary, sync form, and notification table.
--   Verified row `Đồng bộ` prefills Event ID and Account ID.
--   Verified prefill created 0 write requests.
--   Verified explicit submit created exactly one `/phase1/zalo-crm/sync-conversation` POST, mocked in-browser to avoid
-    mutating live CRM state.
--   Console errors: 0.
--   Viewport overflow checks:
-    -   Desktop 1440x900: document scroll width `1425`, client width `1425`.
-    -   Tablet 768x1024: document scroll width `753`, client width `753`.
-    -   Mobile 390x844: document scroll width `390`, client width `390`.
--   Screenshots:
-    -   `docs/frontend-qa/ui-next-crm-notifications-desktop-1440.png`
-    -   `docs/frontend-qa/ui-next-crm-notifications-tablet-768.png`
-    -   `docs/frontend-qa/ui-next-crm-notifications-mobile-390.png`
-
-Commands run and results:
-
--   `npm --prefix ui-next test -- campaignApi.test.ts -t "loads CRM config and notifications and syncs a conversation event explicitly"`:
-    failed first for missing API methods, then passed after implementation.
--   `npm --prefix ui-next test -- CampaignPage.test.tsx -t "opens CRM notifications, prefills sync from a notification, and syncs only on explicit submit"`:
-    failed first for missing `CRM/Thông báo` goal, then passed after implementation.
--   `npm --prefix ui-next test`: passed, 36 files / 302 tests.
--   `npm --prefix ui-next run build`: passed; existing Vite chunk-size warning remains.
--   `bun run build`: passed.
--   `bun run lint`: passed.
-
-Known limitations:
-
--   Browser QA mocked the sync POST to avoid external CRM side effects. Backend route coverage remains in API and
-    component tests; live external CRM sync still depends on environment configuration.
-
-## UI-Next CRM Webhook And Test Notifications
-
-Date: 2026-06-25
-
-Summary of changes:
-
--   Extended Campaign > `CRM/Thông báo` with the remaining legacy CRM operations:
-    `Lưu / đồng bộ vào chiến dịch` for `/phase1/webhooks/zalo-event` and `Gửi thông báo thử` for
-    `/phase1/notifications/test`.
--   Webhook save now prefills `Event ID đồng bộ`, `Account ID đồng bộ`, and `Thread ID thông báo thử` from the saved
-    event response.
--   Added typed campaign API wrappers and explicit UI tests to verify the screen remains read-only until an operator
-    clicks a write action.
-
-Files changed:
-
--   `ui-next/src/features/campaigns/CampaignPage.test.tsx`
--   `ui-next/src/features/campaigns/campaignApi.test.ts`
--   `ui-next/src/features/campaigns/campaignApi.ts`
--   `ui-next/src/features/campaigns/campaignTypes.ts`
--   `ui-next/src/features/campaigns/workbenches/CrmNotificationsWorkbench.tsx`
--   `docs/FRONTEND_FINAL_REPORT.md`
-
-Routes and states checked:
-
--   `GET http://localhost:3324/ui-next`: 200.
--   Active server after QA: port `3324`, PID `20468`.
--   Opened Campaign > `CRM/Thông báo`, saved webhook JSON, verified saved notification row, verified event/account/thread
-    prefill, then sent a test notification.
-
-Browser QA status:
-
--   Playwright MCP was unavailable with `Transport closed`; Chrome headless/CDP fallback was used.
--   Browser QA mocked only the write endpoints to avoid side effects:
-    `/phase1/webhooks/zalo-event`, `/phase1/notifications/test`, and `/phase1/zalo-crm/sync-conversation`.
--   Verified initial write count was 0 after opening the workbench.
--   Verified exactly 2 explicit writes after the two clicks: webhook save and test notification.
--   Console errors: 0.
--   Viewport overflow checks:
-    -   Desktop 1440x900: document scroll width `1425`, client width `1425`.
-    -   Tablet 768x1024: document scroll width `753`, client width `753`.
-    -   Mobile 390x844: document scroll width `390`, client width `390`.
--   Screenshots:
-    -   `docs/frontend-qa/ui-next-crm-webhook-desktop-1440.png`
-    -   `docs/frontend-qa/ui-next-crm-webhook-tablet-768.png`
-    -   `docs/frontend-qa/ui-next-crm-webhook-mobile-390.png`
-
-Commands run and results:
-
--   `npm --prefix ui-next test -- campaignApi.test.ts -t "saves Zalo webhook events and creates explicit test notifications"`:
-    failed first for missing API methods, then passed after implementation.
--   `npm --prefix ui-next test -- CampaignPage.test.tsx -t "saves webhook events and sends test notifications"`:
-    failed first for missing webhook controls, then passed after implementation.
--   `npm --prefix ui-next test -- AccountsPage.test.tsx -t "manages proxies without applying one until the operator clicks"`:
-    passed when rerun alone after an earlier concurrent full-test/build timeout.
--   `npm --prefix ui-next test`: passed, 36 files / 304 tests.
--   `npm --prefix ui-next run build`: passed; existing Vite chunk-size warning remains.
--   `bun run build`: passed.
--   `bun run lint`: passed.
-
-Known limitations:
-
--   Browser QA mocked the CRM write calls to avoid mutating local campaign data or external CRM state. Live external
-    ZaloCRM sync still depends on the server environment variables documented by `/phase1/zalo-crm/config`.
-
-
-## UI-Next PayOS MCP Tools
-
-Date: 2026-06-25
-
-Summary of changes:
-
--   Added PayOS MCP status, tools, connect, and disconnect API helpers to the UI-next Tools module.
--   Added a global PayOS MCP control card to the API/Tools screen beside the account-scoped Zalo MCP controls.
--   Kept PayOS side-effect safe: opening the page only reads PayOS status/tools; connect and disconnect happen only after
-    explicit operator clicks.
--   Kept Zalo MCP and PayOS MCP actions isolated so PayOS clicks do not call account-scoped Zalo MCP endpoints.
-
-Files changed:
-
--   `ui-next/src/features/tools/toolsTypes.ts`
--   `ui-next/src/features/tools/toolsApi.ts`
--   `ui-next/src/features/tools/toolsApi.test.ts`
--   `ui-next/src/features/tools/ToolsPage.tsx`
--   `ui-next/src/features/tools/ToolsPage.test.tsx`
--   `ui-next/src/features/accounts/AccountsPage.test.tsx`
--   `docs/FRONTEND_FINAL_REPORT.md`
--   `docs/frontend-qa/ui-next-payos-mcp-desktop-1440.png`
--   `docs/frontend-qa/ui-next-payos-mcp-tablet-768.png`
--   `docs/frontend-qa/ui-next-payos-mcp-mobile-390.png`
-
-Routes and states checked:
-
--   `GET http://localhost:3324/ui-next`: 200.
--   Active server after QA: port `3324`, PID `20468`.
--   Browser QA route-mocked `/accounts`, `/openapi.json`, `/method-status`, `/ui/mcp/status`,
-    `/ui/mcp/tools?accountId=bot1`, `/ui/mcp/payos/status`, `/ui/mcp/payos/tools`,
-    `/ui/mcp/payos/connect`, and `/ui/mcp/payos/disconnect`.
-
-Browser QA status:
-
--   Playwright MCP was unavailable with `Transport closed`; Chrome DevTools Protocol fallback was used.
--   Desktop 1440x900, tablet 768x1024, and mobile 390x844 rendered the API/Tools screen without console errors or
-    page-level horizontal overflow.
--   Verified initial PayOS page load made 0 POST/DELETE side effects and only read PayOS status.
--   Verified clicking `Connect PayOS MCP` showed `payos_create_payment_link`.
--   Verified clicking `Disconnect PayOS MCP` returned the PayOS card to the disconnected state.
--   Verified exactly 2 PayOS side effects after the explicit connect/disconnect clicks.
--   Screenshots:
-    -   `docs/frontend-qa/ui-next-payos-mcp-desktop-1440.png`
-    -   `docs/frontend-qa/ui-next-payos-mcp-tablet-768.png`
-    -   `docs/frontend-qa/ui-next-payos-mcp-mobile-390.png`
-
-Commands run and results:
-
--   `npm --prefix ui-next test -- --run src/features/tools/toolsApi.test.ts -t "PayOS MCP"`: failed first because
-    `toolsApi.payosMcpStatus` did not exist, then passed after implementation.
--   `npm --prefix ui-next test -- --run src/features/tools/ToolsPage.test.tsx -t "PayOS MCP"`: failed first because
-    `PayOS MCP` was not rendered, then passed after implementation.
--   `npm --prefix ui-next test -- --run src/features/tools/toolsApi.test.ts src/features/tools/ToolsPage.test.tsx`:
-    passed, 27 tests.
--   `node .codex-run/qa-ui-next-payos-mcp.mjs`: passed, saved 3 screenshots.
--   `npm --prefix ui-next run build`: passed; existing Vite chunk-size warning remains.
--   `bun run build`: passed.
--   `npm --prefix ui-next test`: initially exposed an unrelated full-suite timeout in
-    `AccountsPage.test.tsx`; after increasing only that test timeout, passed, 36 files / 306 tests.
--   `bun run lint`: passed.
-
-Known limitations:
-
--   Browser QA route-mocked PayOS MCP responses and did not connect to a real PayOS MCP server.
--   PayOS tools are listed and connectable from Tools, but this slice does not add a PayOS tool invocation form.
-
-## UI-Next Read-Only Method Probe
-
-Date: 2026-06-25
-
-Summary of changes:
-
--   Added a `Probe read-only methods` bulk action to the API/Tools method catalog.
--   Limited bulk probing to the legacy zero-argument read-only method allowlist so write methods such as `sendMessage`
-    are not executed.
--   Saved the refreshed method status catalog back to `/method-status` after probing.
--   Kept the existing single-method runner and guarded write-method flow unchanged.
-
-Files changed:
-
--   `ui-next/src/features/tools/toolsApi.ts`
--   `ui-next/src/features/tools/toolsApi.test.ts`
--   `ui-next/src/features/tools/ToolsPage.tsx`
--   `ui-next/src/features/tools/ToolsPage.test.tsx`
--   `docs/FRONTEND_FINAL_REPORT.md`
--   `docs/frontend-qa/ui-next-method-probe-desktop-1440.png`
--   `docs/frontend-qa/ui-next-method-probe-tablet-768.png`
--   `docs/frontend-qa/ui-next-method-probe-mobile-390.png`
-
-Routes and states checked:
-
--   `GET http://localhost:3324/ui-next`: 200.
--   Active server after QA: port `3324`, PID `20468`.
--   Browser QA route-mocked `/accounts`, `/openapi.json`, `/method-status`, `/ui/mcp/status`,
-    `/ui/mcp/tools?accountId=bot1`, `/ui/mcp/payos/status`, `/ui/tools/datasets`, `/api/bot1/getOwnId`,
-    `/api/bot1/getAllGroups`, and `/api/bot1/sendMessage`.
-
-Browser QA status:
-
--   Desktop 1440x900, tablet 768x1024, and mobile 390x844 rendered the API/Tools screen without page-level horizontal
-    overflow.
--   Verified opening the page made 0 write-method side effects.
--   Verified clicking `Probe read-only methods` probed `getOwnId` and `getAllGroups`, saved their resulting status map,
-    and did not call `sendMessage`.
--   Verified the saved status kept `sendMessage` at `unknown`.
--   Screenshots:
-    -   `docs/frontend-qa/ui-next-method-probe-desktop-1440.png`
-    -   `docs/frontend-qa/ui-next-method-probe-tablet-768.png`
-    -   `docs/frontend-qa/ui-next-method-probe-mobile-390.png`
-
-Commands run and results:
-
--   `npm --prefix ui-next test -- --run src/features/tools/toolsApi.test.ts -t "saves method status"`: failed first
-    because `toolsApi.saveMethodStatus` did not exist, then passed after implementation.
--   `npm --prefix ui-next test -- --run src/features/tools/ToolsPage.test.tsx -t "bulk probes read-only"`: failed first
-    because the bulk probe action was not rendered, then passed after implementation.
--   `npm --prefix ui-next test -- --run src/features/tools/toolsApi.test.ts src/features/tools/ToolsPage.test.tsx`:
-    passed, 29 tests.
--   Playwright browser QA: passed, saved 3 screenshots.
--   `npm --prefix ui-next test`: passed, 36 files / 308 tests.
--   `npm --prefix ui-next run build`: passed; existing Vite chunk-size warning remains.
--   `bun run build`: passed.
--   `bun run lint`: passed.
-
-Known limitations:
-
--   Bulk probing intentionally excludes methods that need arguments, even if they are read-only, until each method has a
-    reviewed safe sample payload.
-
-## UI-Next Group Members CSV Dataset
-
-Date: 2026-06-25
-
-Summary of changes:
-
--   Added a Tools API helper for the legacy `/phase1/group-members.csv` export route.
--   Added a CSV group ID filter and explicit `Load CSV export` action to API/Tools > Local datasets.
--   Parsed the CSV export into a local review dataset, including quoted CSV cells such as names containing commas.
--   Kept page open read-only: the CSV route is not fetched until the operator clicks the export action.
-
-Files changed:
-
--   `ui-next/src/features/tools/toolsApi.ts`
--   `ui-next/src/features/tools/toolsApi.test.ts`
 -   `ui-next/src/features/tools/ToolsPage.tsx`
 -   `ui-next/src/features/tools/ToolsPage.test.tsx`
 -   `ui-next/src/styles.css`
 -   `docs/FRONTEND_FINAL_REPORT.md`
--   `docs/frontend-qa/ui-next-group-members-csv-desktop-1440.png`
--   `docs/frontend-qa/ui-next-group-members-csv-tablet-768.png`
--   `docs/frontend-qa/ui-next-group-members-csv-mobile-390.png`
 
 Routes and states checked:
 
 -   `GET http://localhost:3324/ui-next`: 200.
 -   Active server after QA: port `3324`, PID `20468`.
--   Browser QA route-mocked `/accounts`, `/openapi.json`, `/method-status`, `/ui/mcp/status`,
-    `/ui/mcp/tools?accountId=bot1`, `/ui/mcp/payos/status`, `/ui/mcp/payos/tools`, `/ui/tools/datasets`, and
-    `/phase1/group-members.csv?group_id=group_1`.
+-   Opened API/Công cụ and exercised `All`, `Errors`, `Needs probe`, and `OK` filters.
+-   Empty state was verified in browser with an unmatched method search; mocked tests cover status-filter no-match cases.
 
 Browser QA status:
 
--   Desktop 1440x900, tablet 768x1024, and mobile 390x844 rendered the API/Tools screen without page-level horizontal
-    overflow.
--   Verified opening API/Tools made 0 calls to `/phase1/group-members.csv`.
--   Verified clicking `Load CSV export` made exactly 1 GET to `/phase1/group-members.csv?group_id=group_1`.
--   Verified the CSV row was parsed into the local dataset preview and preserved the quoted value `Member, One`.
--   Verified 0 write requests during the flow.
+-   Desktop 1440x900: no console errors, no write requests, no horizontal overflow; empty state rendered.
+-   Tablet 768x1024: no console errors, no write requests, no horizontal overflow.
+-   Mobile 390x844: no console errors, no write requests, no horizontal overflow.
 -   Screenshots:
-    -   `docs/frontend-qa/ui-next-group-members-csv-desktop-1440.png`
-    -   `docs/frontend-qa/ui-next-group-members-csv-tablet-768.png`
-    -   `docs/frontend-qa/ui-next-group-members-csv-mobile-390.png`
+    -   `docs/frontend-qa/ui-next-tools-method-status-filter-desktop-1440.png`
+    -   `docs/frontend-qa/ui-next-tools-method-status-filter-tablet-768.png`
+    -   `docs/frontend-qa/ui-next-tools-method-status-filter-mobile-390.png`
 
 Commands run and results:
 
--   `npm --prefix ui-next test -- --run src/features/tools/toolsApi.test.ts -t "group-member CSV"`: failed first
-    because `toolsApi.groupMembersCsv` did not exist, then passed after implementation.
--   `npm --prefix ui-next test -- --run src/features/tools/ToolsPage.test.tsx -t "server group-member CSV"`: failed
-    first because the CSV filter/action was not rendered, then passed after implementation.
--   `npm --prefix ui-next test -- --run src/features/tools/toolsApi.test.ts src/features/tools/ToolsPage.test.tsx`:
-    passed, 31 tests.
--   Playwright browser QA: passed, saved 3 screenshots.
--   `npm --prefix ui-next test`: passed, 36 files / 310 tests.
+-   `npm --prefix ui-next test -- --run src/features/tools/ToolsPage.test.tsx -t "filters API methods"`: failed first for
+    missing filter buttons, then passed after implementation.
+-   `npm --prefix ui-next test -- --run src/features/tools/ToolsPage.test.tsx -t "empty state"`: failed first for
+    missing empty state, then passed after implementation.
+-   `npm --prefix ui-next test -- --run src/features/tools/ToolsPage.test.tsx src/features/tools/toolsApi.test.ts`:
+    passed, 43 tests.
+-   `npm --prefix ui-next test`: passed, 36 files / 322 tests.
 -   `npm --prefix ui-next run build`: passed; existing Vite chunk-size warning remains.
--   `bun run build`: passed.
 -   `bun run lint`: passed.
+-   `bun run build`: passed.
 
 Known limitations:
 
--   The imported local review dataset uses the existing Tools table limit of 500 rows to keep the UI responsive. Larger
-    exports should still be handled through the backend CSV route or a shared dataset workflow.
+-   The filter uses the saved `/method-status` values. It does not probe methods by itself.
 
-## UI-Next PayOS Payments Monitor
+## UI-Next Tools Method Status Filter
 
 Date: 2026-06-25
 
 Summary of changes:
 
--   Added Tools API helpers for read-only PayOS config and managed payment records.
--   Added a PayOS payments monitor to API/Tools showing configuration readiness and locally tracked payments.
--   Added a refresh action that only reloads `/payos/config` and `/payos/payments`.
--   Deliberately did not add cancel, webhook-register, or payment mutation actions in this slice.
+-   Restored the legacy API method status filter in UI-next Tools.
+-   Added client-side filters for `All`, `OK`, `Errors`, and `Needs probe`.
+-   Kept status filter changes read-only; changing filters does not call probe, save, MCP, or write endpoints.
 
 Files changed:
 
--   `ui-next/src/features/tools/toolsTypes.ts`
--   `ui-next/src/features/tools/toolsApi.ts`
--   `ui-next/src/features/tools/toolsApi.test.ts`
 -   `ui-next/src/features/tools/ToolsPage.tsx`
 -   `ui-next/src/features/tools/ToolsPage.test.tsx`
 -   `ui-next/src/styles.css`
 -   `docs/FRONTEND_FINAL_REPORT.md`
--   `docs/frontend-qa/ui-next-payos-payments-desktop-1440.png`
--   `docs/frontend-qa/ui-next-payos-payments-tablet-768.png`
--   `docs/frontend-qa/ui-next-payos-payments-mobile-390.png`
 
 Routes and states checked:
 
 -   `GET http://localhost:3324/ui-next`: 200.
 -   Active server after QA: port `3324`, PID `20468`.
--   Browser QA route-mocked `/accounts`, `/openapi.json`, `/method-status`, `/ui/mcp/status`,
-    `/ui/mcp/tools?accountId=bot1`, `/ui/mcp/payos/status`, `/ui/mcp/payos/tools`, `/ui/tools/datasets`,
-    `/payos/config`, and `/payos/payments`.
+-   Opened API/Công cụ and exercised `All`, `Errors`, `Needs probe`, and `OK` filters.
+-   Live server had no error-status method at QA time, so `Errors` rendered an empty method list; mocked tests cover the
+    error method state.
 
 Browser QA status:
 
--   Desktop 1440x900, tablet 768x1024, and mobile 390x844 rendered the API/Tools screen without page-level horizontal
-    overflow.
--   Verified opening API/Tools loaded PayOS config/payments via GET only.
--   Verified clicking `Refresh PayOS payments` called `/payos/config` and `/payos/payments` again via GET only.
--   Verified there were 0 POST requests to `/payos/*`, including refresh/cancel/webhook-register routes.
+-   Desktop 1440x900: no console errors, no request failures, no write requests, no horizontal overflow.
+-   Tablet 768x1024: no console errors, no request failures, no write requests, no horizontal overflow.
+-   Mobile 390x844: no console errors, no request failures, no write requests, no horizontal overflow.
 -   Screenshots:
-    -   `docs/frontend-qa/ui-next-payos-payments-desktop-1440.png`
-    -   `docs/frontend-qa/ui-next-payos-payments-tablet-768.png`
-    -   `docs/frontend-qa/ui-next-payos-payments-mobile-390.png`
+    -   `docs/frontend-qa/ui-next-tools-method-status-filter-desktop-1440.png`
+    -   `docs/frontend-qa/ui-next-tools-method-status-filter-tablet-768.png`
+    -   `docs/frontend-qa/ui-next-tools-method-status-filter-mobile-390.png`
 
 Commands run and results:
 
--   `npm --prefix ui-next test -- --run src/features/tools/toolsApi.test.ts -t "PayOS config"`: failed first because
-    `toolsApi.payosConfig` did not exist, then passed after implementation.
--   `npm --prefix ui-next test -- --run src/features/tools/ToolsPage.test.tsx -t "PayOS payment monitor"`: failed
-    first because the PayOS monitor was not rendered, then passed after implementation.
--   `npm --prefix ui-next test -- --run src/features/tools/toolsApi.test.ts src/features/tools/ToolsPage.test.tsx`:
-    passed, 33 tests.
--   Playwright browser QA: passed, saved 3 screenshots.
+-   `npm --prefix ui-next test -- --run src/features/tools/ToolsPage.test.tsx -t "filters API methods"`: failed first for
+    missing filter buttons, then passed after implementation.
+-   `npm --prefix ui-next test -- --run src/features/tools/ToolsPage.test.tsx src/features/tools/toolsApi.test.ts`:
+    passed, 42 tests.
+-   `npm --prefix ui-next test`: passed, 36 files / 321 tests.
 -   `npm --prefix ui-next run build`: passed; existing Vite chunk-size warning remains.
--   `npm --prefix ui-next test`: passed, 36 files / 312 tests.
--   `bun run build`: passed.
 -   `bun run lint`: passed.
+-   `bun run build`: passed.
 
 Known limitations:
 
--   This slice is read-only for PayOS payments. Cancel payment, register webhook, and live payment refresh/cancel actions
-    still need separate guarded UX before they should be exposed.
+-   The filter uses the saved `/method-status` values. It does not probe methods by itself.
 
-## UI-Next PayOS Payment Refresh
+## UI-Next Server Readiness
 
 Date: 2026-06-25
 
 Summary of changes:
 
--   Added a guarded PayOS payment refresh action to the Tools > PayOS payments panel.
--   Added `toolsApi.refreshPayosPayment(identifier)` for `POST /payos/payments/:identifier/refresh`.
--   Merged the refreshed record back into the current payment list without auto-running PayOS mutations on page load.
--   Kept cancel and webhook registration out of this slice.
+-   Added read-only `/healthz` and `/readyz` visibility to API/Công cụ.
+-   Preserved readiness JSON even when `/readyz` returns HTTP 503 so operators can see the failing check.
+-   Added compact server check rows for runtime, HTTP status, and individual health/readiness checks.
 
 Files changed:
 
@@ -12022,42 +11476,35 @@ Routes and states checked:
 
 -   `GET http://localhost:3324/ui-next`: 200.
 -   Active server after QA: port `3324`, PID `20468`.
--   Browser QA route-mocked `/accounts`, `/openapi.json`, `/method-status`, `/ui/mcp/*`, `/payos/config`,
-    `/payos/payments`, and `/payos/payments/123/refresh`.
+-   Opened API/Công cụ and verified the `Server health and readiness` status card.
+-   Live readiness state: `Ready`, `runtime local`, `HTTP 200`, `dataDirWritable OK`, `auditLogWritable OK`.
 
 Browser QA status:
 
--   Opened API/Cong cu > PayOS payments with a mocked pending payment.
--   Verified opening the screen sent 0 PayOS POST requests.
--   Clicked `Refresh PayOS payment 123`; verified exactly 1 `POST /payos/payments/123/refresh`.
--   Verified status changed from `PENDING` to `PAID`, remaining amount changed to `0 VND`, and no webhook/cancel POST was sent.
--   Console errors: 0.
--   Viewports checked with no horizontal overflow:
-    -   Desktop 1440x900.
-    -   Tablet 768x1024.
-    -   Mobile 390x844.
+-   Desktop 1440x900: no console errors, no request failures, no write requests, no horizontal overflow.
+-   Tablet 768x1024: no console errors, no request failures, no write requests, no horizontal overflow.
+-   Mobile 390x844: no console errors, no request failures, no write requests, no horizontal overflow.
 -   Screenshots:
-    -   `docs/frontend-qa/ui-next-payos-refresh-desktop-1440.png`
-    -   `docs/frontend-qa/ui-next-payos-refresh-tablet-768.png`
-    -   `docs/frontend-qa/ui-next-payos-refresh-mobile-390.png`
+    -   `docs/frontend-qa/ui-next-server-readiness-desktop-1440.png`
+    -   `docs/frontend-qa/ui-next-server-readiness-tablet-768.png`
+    -   `docs/frontend-qa/ui-next-server-readiness-mobile-390.png`
 
 Commands run and results:
 
--   `npm --prefix ui-next test -- --run src/features/tools/toolsApi.test.ts -t "refreshes one managed PayOS payment"`:
-    failed first because `toolsApi.refreshPayosPayment` was missing, then passed after implementation.
--   `npm --prefix ui-next test -- --run src/features/tools/ToolsPage.test.tsx -t "refreshes a PayOS payment"`:
-    failed first because the refresh button was missing, then passed after implementation.
+-   `npm --prefix ui-next test -- --run src/features/tools/toolsApi.test.ts -t "loads server health"`: failed first for
+    missing API methods, then passed after implementation.
+-   `npm --prefix ui-next test -- --run src/features/tools/ToolsPage.test.tsx -t "shows server health"`: failed first for
+    missing readiness card, then passed after implementation.
 -   `npm --prefix ui-next test -- --run src/features/tools/toolsApi.test.ts src/features/tools/ToolsPage.test.tsx`:
-    passed, 35 tests.
+    passed, 41 tests.
+-   `npm --prefix ui-next test`: passed, 36 files / 320 tests.
 -   `npm --prefix ui-next run build`: passed; existing Vite chunk-size warning remains.
--   `npm --prefix ui-next test`: passed, 36 files / 314 tests.
--   `bun run build`: passed.
 -   `bun run lint`: passed.
+-   `bun run build`: passed.
 
 Known limitations:
 
--   This slice refreshes PayOS payment status only. Cancel payment and webhook registration remain intentionally unexposed.
--   Browser QA used mocked PayOS endpoints to avoid mutating real payment data.
+-   This card is observational only. It does not attempt recovery when a readiness check fails.
 
 ## UI-Next PayOS Webhook Registration
 
@@ -12187,15 +11634,16 @@ Known limitations:
 -   Browser QA used mocked PayOS endpoints to avoid cancelling a real payment during validation.
 -   The cancel flow is intentionally manual and per-payment; bulk cancellation is not exposed.
 
-## UI-Next Server Readiness
+## UI-Next PayOS Payment Refresh
 
 Date: 2026-06-25
 
 Summary of changes:
 
--   Added read-only `/healthz` and `/readyz` visibility to API/Công cụ.
--   Preserved readiness JSON even when `/readyz` returns HTTP 503 so operators can see the failing check.
--   Added compact server check rows for runtime, HTTP status, and individual health/readiness checks.
+-   Added a guarded PayOS payment refresh action to the Tools > PayOS payments panel.
+-   Added `toolsApi.refreshPayosPayment(identifier)` for `POST /payos/payments/:identifier/refresh`.
+-   Merged the refreshed record back into the current payment list without auto-running PayOS mutations on page load.
+-   Kept cancel and webhook registration out of this slice.
 
 Files changed:
 
@@ -12211,101 +11659,861 @@ Routes and states checked:
 
 -   `GET http://localhost:3324/ui-next`: 200.
 -   Active server after QA: port `3324`, PID `20468`.
--   Opened API/Công cụ and verified the `Server health and readiness` status card.
--   Live readiness state: `Ready`, `runtime local`, `HTTP 200`, `dataDirWritable OK`, `auditLogWritable OK`.
+-   Browser QA route-mocked `/accounts`, `/openapi.json`, `/method-status`, `/ui/mcp/*`, `/payos/config`,
+    `/payos/payments`, and `/payos/payments/123/refresh`.
 
 Browser QA status:
 
--   Desktop 1440x900: no console errors, no request failures, no write requests, no horizontal overflow.
--   Tablet 768x1024: no console errors, no request failures, no write requests, no horizontal overflow.
--   Mobile 390x844: no console errors, no request failures, no write requests, no horizontal overflow.
+-   Opened API/Cong cu > PayOS payments with a mocked pending payment.
+-   Verified opening the screen sent 0 PayOS POST requests.
+-   Clicked `Refresh PayOS payment 123`; verified exactly 1 `POST /payos/payments/123/refresh`.
+-   Verified status changed from `PENDING` to `PAID`, remaining amount changed to `0 VND`, and no webhook/cancel POST was sent.
+-   Console errors: 0.
+-   Viewports checked with no horizontal overflow:
+    -   Desktop 1440x900.
+    -   Tablet 768x1024.
+    -   Mobile 390x844.
 -   Screenshots:
-    -   `docs/frontend-qa/ui-next-server-readiness-desktop-1440.png`
-    -   `docs/frontend-qa/ui-next-server-readiness-tablet-768.png`
-    -   `docs/frontend-qa/ui-next-server-readiness-mobile-390.png`
+    -   `docs/frontend-qa/ui-next-payos-refresh-desktop-1440.png`
+    -   `docs/frontend-qa/ui-next-payos-refresh-tablet-768.png`
+    -   `docs/frontend-qa/ui-next-payos-refresh-mobile-390.png`
 
 Commands run and results:
 
--   `npm --prefix ui-next test -- --run src/features/tools/toolsApi.test.ts -t "loads server health"`: failed first for
-    missing API methods, then passed after implementation.
--   `npm --prefix ui-next test -- --run src/features/tools/ToolsPage.test.tsx -t "shows server health"`: failed first for
-    missing readiness card, then passed after implementation.
+-   `npm --prefix ui-next test -- --run src/features/tools/toolsApi.test.ts -t "refreshes one managed PayOS payment"`:
+    failed first because `toolsApi.refreshPayosPayment` was missing, then passed after implementation.
+-   `npm --prefix ui-next test -- --run src/features/tools/ToolsPage.test.tsx -t "refreshes a PayOS payment"`:
+    failed first because the refresh button was missing, then passed after implementation.
 -   `npm --prefix ui-next test -- --run src/features/tools/toolsApi.test.ts src/features/tools/ToolsPage.test.tsx`:
-    passed, 41 tests.
--   `npm --prefix ui-next test`: passed, 36 files / 320 tests.
+    passed, 35 tests.
 -   `npm --prefix ui-next run build`: passed; existing Vite chunk-size warning remains.
--   `bun run lint`: passed.
+-   `npm --prefix ui-next test`: passed, 36 files / 314 tests.
 -   `bun run build`: passed.
+-   `bun run lint`: passed.
 
 Known limitations:
 
--   This card is observational only. It does not attempt recovery when a readiness check fails.
+-   This slice refreshes PayOS payment status only. Cancel payment and webhook registration remain intentionally unexposed.
+-   Browser QA used mocked PayOS endpoints to avoid mutating real payment data.
 
-## UI-Next Tools Method Status Filter
+## UI-Next Group Members CSV Dataset
 
 Date: 2026-06-25
 
 Summary of changes:
 
--   Restored the legacy API method status filter in UI-next Tools.
--   Added client-side filters for `All`, `OK`, `Errors`, and `Needs probe`.
--   Added an empty state when the current method filters have no matches.
--   Kept status filter changes read-only; changing filters does not call probe, save, MCP, or write endpoints.
+-   Added a Tools API helper for the legacy `/phase1/group-members.csv` export route.
+-   Added a CSV group ID filter and explicit `Load CSV export` action to API/Tools > Local datasets.
+-   Parsed the CSV export into a local review dataset, including quoted CSV cells such as names containing commas.
+-   Kept page open read-only: the CSV route is not fetched until the operator clicks the export action.
 
 Files changed:
 
+-   `ui-next/src/features/tools/toolsApi.ts`
+-   `ui-next/src/features/tools/toolsApi.test.ts`
 -   `ui-next/src/features/tools/ToolsPage.tsx`
 -   `ui-next/src/features/tools/ToolsPage.test.tsx`
 -   `ui-next/src/styles.css`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+-   `docs/frontend-qa/ui-next-group-members-csv-desktop-1440.png`
+-   `docs/frontend-qa/ui-next-group-members-csv-tablet-768.png`
+-   `docs/frontend-qa/ui-next-group-members-csv-mobile-390.png`
+
+Routes and states checked:
+
+-   `GET http://localhost:3324/ui-next`: 200.
+-   Active server after QA: port `3324`, PID `20468`.
+-   Browser QA route-mocked `/accounts`, `/openapi.json`, `/method-status`, `/ui/mcp/status`,
+    `/ui/mcp/tools?accountId=bot1`, `/ui/mcp/payos/status`, `/ui/mcp/payos/tools`, `/ui/tools/datasets`, and
+    `/phase1/group-members.csv?group_id=group_1`.
+
+Browser QA status:
+
+-   Desktop 1440x900, tablet 768x1024, and mobile 390x844 rendered the API/Tools screen without page-level horizontal
+    overflow.
+-   Verified opening API/Tools made 0 calls to `/phase1/group-members.csv`.
+-   Verified clicking `Load CSV export` made exactly 1 GET to `/phase1/group-members.csv?group_id=group_1`.
+-   Verified the CSV row was parsed into the local dataset preview and preserved the quoted value `Member, One`.
+-   Verified 0 write requests during the flow.
+-   Screenshots:
+    -   `docs/frontend-qa/ui-next-group-members-csv-desktop-1440.png`
+    -   `docs/frontend-qa/ui-next-group-members-csv-tablet-768.png`
+    -   `docs/frontend-qa/ui-next-group-members-csv-mobile-390.png`
+
+Commands run and results:
+
+-   `npm --prefix ui-next test -- --run src/features/tools/toolsApi.test.ts -t "group-member CSV"`: failed first
+    because `toolsApi.groupMembersCsv` did not exist, then passed after implementation.
+-   `npm --prefix ui-next test -- --run src/features/tools/ToolsPage.test.tsx -t "server group-member CSV"`: failed
+    first because the CSV filter/action was not rendered, then passed after implementation.
+-   `npm --prefix ui-next test -- --run src/features/tools/toolsApi.test.ts src/features/tools/ToolsPage.test.tsx`:
+    passed, 31 tests.
+-   Playwright browser QA: passed, saved 3 screenshots.
+-   `npm --prefix ui-next test`: passed, 36 files / 310 tests.
+-   `npm --prefix ui-next run build`: passed; existing Vite chunk-size warning remains.
+-   `bun run build`: passed.
+-   `bun run lint`: passed.
+
+Known limitations:
+
+-   The imported local review dataset uses the existing Tools table limit of 500 rows to keep the UI responsive. Larger
+    exports should still be handled through the backend CSV route or a shared dataset workflow.
+
+## UI-Next PayOS Payments Monitor
+
+Date: 2026-06-25
+
+Summary of changes:
+
+-   Added Tools API helpers for read-only PayOS config and managed payment records.
+-   Added a PayOS payments monitor to API/Tools showing configuration readiness and locally tracked payments.
+-   Added a refresh action that only reloads `/payos/config` and `/payos/payments`.
+-   Deliberately did not add cancel, webhook-register, or payment mutation actions in this slice.
+
+Files changed:
+
+-   `ui-next/src/features/tools/toolsTypes.ts`
+-   `ui-next/src/features/tools/toolsApi.ts`
+-   `ui-next/src/features/tools/toolsApi.test.ts`
+-   `ui-next/src/features/tools/ToolsPage.tsx`
+-   `ui-next/src/features/tools/ToolsPage.test.tsx`
+-   `ui-next/src/styles.css`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+-   `docs/frontend-qa/ui-next-payos-payments-desktop-1440.png`
+-   `docs/frontend-qa/ui-next-payos-payments-tablet-768.png`
+-   `docs/frontend-qa/ui-next-payos-payments-mobile-390.png`
+
+Routes and states checked:
+
+-   `GET http://localhost:3324/ui-next`: 200.
+-   Active server after QA: port `3324`, PID `20468`.
+-   Browser QA route-mocked `/accounts`, `/openapi.json`, `/method-status`, `/ui/mcp/status`,
+    `/ui/mcp/tools?accountId=bot1`, `/ui/mcp/payos/status`, `/ui/mcp/payos/tools`, `/ui/tools/datasets`,
+    `/payos/config`, and `/payos/payments`.
+
+Browser QA status:
+
+-   Desktop 1440x900, tablet 768x1024, and mobile 390x844 rendered the API/Tools screen without page-level horizontal
+    overflow.
+-   Verified opening API/Tools loaded PayOS config/payments via GET only.
+-   Verified clicking `Refresh PayOS payments` called `/payos/config` and `/payos/payments` again via GET only.
+-   Verified there were 0 POST requests to `/payos/*`, including refresh/cancel/webhook-register routes.
+-   Screenshots:
+    -   `docs/frontend-qa/ui-next-payos-payments-desktop-1440.png`
+    -   `docs/frontend-qa/ui-next-payos-payments-tablet-768.png`
+    -   `docs/frontend-qa/ui-next-payos-payments-mobile-390.png`
+
+Commands run and results:
+
+-   `npm --prefix ui-next test -- --run src/features/tools/toolsApi.test.ts -t "PayOS config"`: failed first because
+    `toolsApi.payosConfig` did not exist, then passed after implementation.
+-   `npm --prefix ui-next test -- --run src/features/tools/ToolsPage.test.tsx -t "PayOS payment monitor"`: failed
+    first because the PayOS monitor was not rendered, then passed after implementation.
+-   `npm --prefix ui-next test -- --run src/features/tools/toolsApi.test.ts src/features/tools/ToolsPage.test.tsx`:
+    passed, 33 tests.
+-   Playwright browser QA: passed, saved 3 screenshots.
+-   `npm --prefix ui-next run build`: passed; existing Vite chunk-size warning remains.
+-   `npm --prefix ui-next test`: passed, 36 files / 312 tests.
+-   `bun run build`: passed.
+-   `bun run lint`: passed.
+
+Known limitations:
+
+-   This slice is read-only for PayOS payments. Cancel payment, register webhook, and live payment refresh/cancel actions
+    still need separate guarded UX before they should be exposed.
+
+## UI-Next Read-Only Method Probe
+
+Date: 2026-06-25
+
+Summary of changes:
+
+-   Added a `Probe read-only methods` bulk action to the API/Tools method catalog.
+-   Limited bulk probing to the legacy zero-argument read-only method allowlist so write methods such as `sendMessage`
+    are not executed.
+-   Saved the refreshed method status catalog back to `/method-status` after probing.
+-   Kept the existing single-method runner and guarded write-method flow unchanged.
+
+Files changed:
+
+-   `ui-next/src/features/tools/toolsApi.ts`
+-   `ui-next/src/features/tools/toolsApi.test.ts`
+-   `ui-next/src/features/tools/ToolsPage.tsx`
+-   `ui-next/src/features/tools/ToolsPage.test.tsx`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+-   `docs/frontend-qa/ui-next-method-probe-desktop-1440.png`
+-   `docs/frontend-qa/ui-next-method-probe-tablet-768.png`
+-   `docs/frontend-qa/ui-next-method-probe-mobile-390.png`
+
+Routes and states checked:
+
+-   `GET http://localhost:3324/ui-next`: 200.
+-   Active server after QA: port `3324`, PID `20468`.
+-   Browser QA route-mocked `/accounts`, `/openapi.json`, `/method-status`, `/ui/mcp/status`,
+    `/ui/mcp/tools?accountId=bot1`, `/ui/mcp/payos/status`, `/ui/tools/datasets`, `/api/bot1/getOwnId`,
+    `/api/bot1/getAllGroups`, and `/api/bot1/sendMessage`.
+
+Browser QA status:
+
+-   Desktop 1440x900, tablet 768x1024, and mobile 390x844 rendered the API/Tools screen without page-level horizontal
+    overflow.
+-   Verified opening the page made 0 write-method side effects.
+-   Verified clicking `Probe read-only methods` probed `getOwnId` and `getAllGroups`, saved their resulting status map,
+    and did not call `sendMessage`.
+-   Verified the saved status kept `sendMessage` at `unknown`.
+-   Screenshots:
+    -   `docs/frontend-qa/ui-next-method-probe-desktop-1440.png`
+    -   `docs/frontend-qa/ui-next-method-probe-tablet-768.png`
+    -   `docs/frontend-qa/ui-next-method-probe-mobile-390.png`
+
+Commands run and results:
+
+-   `npm --prefix ui-next test -- --run src/features/tools/toolsApi.test.ts -t "saves method status"`: failed first
+    because `toolsApi.saveMethodStatus` did not exist, then passed after implementation.
+-   `npm --prefix ui-next test -- --run src/features/tools/ToolsPage.test.tsx -t "bulk probes read-only"`: failed first
+    because the bulk probe action was not rendered, then passed after implementation.
+-   `npm --prefix ui-next test -- --run src/features/tools/toolsApi.test.ts src/features/tools/ToolsPage.test.tsx`:
+    passed, 29 tests.
+-   Playwright browser QA: passed, saved 3 screenshots.
+-   `npm --prefix ui-next test`: passed, 36 files / 308 tests.
+-   `npm --prefix ui-next run build`: passed; existing Vite chunk-size warning remains.
+-   `bun run build`: passed.
+-   `bun run lint`: passed.
+
+Known limitations:
+
+-   Bulk probing intentionally excludes methods that need arguments, even if they are read-only, until each method has a
+    reviewed safe sample payload.
+
+## UI-Next PayOS MCP Tools
+
+Date: 2026-06-25
+
+Summary of changes:
+
+-   Added PayOS MCP status, tools, connect, and disconnect API helpers to the UI-next Tools module.
+-   Added a global PayOS MCP control card to `API/Công cụ` beside the account-scoped Zalo MCP controls.
+-   Kept PayOS side-effect safe: opening the page only reads PayOS status/tools; connect and disconnect happen only after
+    explicit operator clicks.
+-   Kept Zalo MCP and PayOS MCP actions isolated so PayOS clicks do not call account-scoped Zalo MCP endpoints.
+
+Files changed:
+
+-   `ui-next/src/features/tools/toolsTypes.ts`
+-   `ui-next/src/features/tools/toolsApi.ts`
+-   `ui-next/src/features/tools/toolsApi.test.ts`
+-   `ui-next/src/features/tools/ToolsPage.tsx`
+-   `ui-next/src/features/tools/ToolsPage.test.tsx`
+-   `ui-next/src/features/accounts/AccountsPage.test.tsx`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+-   `docs/frontend-qa/ui-next-payos-mcp-desktop-1440.png`
+-   `docs/frontend-qa/ui-next-payos-mcp-tablet-768.png`
+-   `docs/frontend-qa/ui-next-payos-mcp-mobile-390.png`
+
+Routes and states checked:
+
+-   `GET http://localhost:3324/ui-next`: 200.
+-   Active server after QA: port `3324`, PID `20468`.
+-   Browser QA route-mocked `/accounts`, `/openapi.json`, `/method-status`, `/ui/mcp/status`,
+    `/ui/mcp/tools?accountId=bot1`, `/ui/mcp/payos/status`, `/ui/mcp/payos/tools`,
+    `/ui/mcp/payos/connect`, and `/ui/mcp/payos/disconnect`.
+
+Browser QA status:
+
+-   Playwright MCP was unavailable with `Transport closed`; Chrome DevTools Protocol fallback was used.
+-   Desktop 1440x900, tablet 768x1024, and mobile 390x844 rendered `API/Công cụ` without console errors or page-level
+    horizontal overflow.
+-   Verified initial PayOS page load made 0 POST/DELETE side effects and only read PayOS status.
+-   Verified clicking `Connect PayOS MCP` showed `payos_create_payment_link`.
+-   Verified clicking `Disconnect PayOS MCP` returned the PayOS card to the disconnected state.
+-   Verified exactly 2 PayOS side effects after the explicit connect/disconnect clicks.
+-   Screenshots:
+    -   `docs/frontend-qa/ui-next-payos-mcp-desktop-1440.png`
+    -   `docs/frontend-qa/ui-next-payos-mcp-tablet-768.png`
+    -   `docs/frontend-qa/ui-next-payos-mcp-mobile-390.png`
+
+Commands run and results:
+
+-   `npm --prefix ui-next test -- --run src/features/tools/toolsApi.test.ts -t "PayOS MCP"`: failed first because
+    `toolsApi.payosMcpStatus` did not exist, then passed after implementation.
+-   `npm --prefix ui-next test -- --run src/features/tools/ToolsPage.test.tsx -t "PayOS MCP"`: failed first because
+    `PayOS MCP` was not rendered, then passed after implementation.
+-   `npm --prefix ui-next test -- --run src/features/tools/toolsApi.test.ts src/features/tools/ToolsPage.test.tsx`:
+    passed, 27 tests.
+-   `node .codex-run/qa-ui-next-payos-mcp.mjs`: passed, saved 3 screenshots.
+-   `npm --prefix ui-next run build`: passed; existing Vite chunk-size warning remains.
+-   `bun run build`: passed.
+-   `npm --prefix ui-next test`: initially exposed an unrelated full-suite timeout in
+    `AccountsPage.test.tsx`; after increasing only that test timeout, passed, 36 files / 306 tests.
+-   `bun run lint`: passed.
+
+Known limitations:
+
+-   Browser QA route-mocked PayOS MCP responses and did not connect to a real PayOS MCP server.
+-   PayOS tools are listed and connectable from Tools, but this slice does not add a PayOS tool invocation form.
+
+## UI-Next CRM Webhook And Test Notifications
+
+Date: 2026-06-25
+
+Summary of changes:
+
+-   Extended Campaign > `CRM/Thông báo` with the remaining legacy CRM operations:
+    `Lưu / đồng bộ vào chiến dịch` for `/phase1/webhooks/zalo-event` and `Gửi thông báo thử` for
+    `/phase1/notifications/test`.
+-   Webhook save now prefills `Event ID đồng bộ`, `Account ID đồng bộ`, and `Thread ID thông báo thử` from the saved
+    event response.
+-   Added typed campaign API wrappers and explicit UI tests to verify the screen remains read-only until an operator
+    clicks a write action.
+
+Files changed:
+
+-   `ui-next/src/features/campaigns/CampaignPage.test.tsx`
+-   `ui-next/src/features/campaigns/campaignApi.test.ts`
+-   `ui-next/src/features/campaigns/campaignApi.ts`
+-   `ui-next/src/features/campaigns/campaignTypes.ts`
+-   `ui-next/src/features/campaigns/workbenches/CrmNotificationsWorkbench.tsx`
 -   `docs/FRONTEND_FINAL_REPORT.md`
 
 Routes and states checked:
 
 -   `GET http://localhost:3324/ui-next`: 200.
 -   Active server after QA: port `3324`, PID `20468`.
--   Opened API/Công cụ and exercised `All`, `Errors`, `Needs probe`, and `OK` filters.
--   Empty state was verified in browser with an unmatched method search; mocked tests cover status-filter no-match cases.
+-   Opened Campaign > `CRM/Thông báo`, saved webhook JSON, verified saved notification row, verified event/account/thread
+    prefill, then sent a test notification.
 
 Browser QA status:
 
--   Desktop 1440x900: no console errors, no write requests, no horizontal overflow; empty state rendered.
--   Tablet 768x1024: no console errors, no write requests, no horizontal overflow.
--   Mobile 390x844: no console errors, no write requests, no horizontal overflow.
+-   Playwright MCP was unavailable with `Transport closed`; Chrome headless/CDP fallback was used.
+-   Browser QA mocked only the write endpoints to avoid side effects:
+    `/phase1/webhooks/zalo-event`, `/phase1/notifications/test`, and `/phase1/zalo-crm/sync-conversation`.
+-   Verified initial write count was 0 after opening the workbench.
+-   Verified exactly 2 explicit writes after the two clicks: webhook save and test notification.
+-   Console errors: 0.
+-   Viewport overflow checks:
+    -   Desktop 1440x900: document scroll width `1425`, client width `1425`.
+    -   Tablet 768x1024: document scroll width `753`, client width `753`.
+    -   Mobile 390x844: document scroll width `390`, client width `390`.
 -   Screenshots:
-    -   `docs/frontend-qa/ui-next-tools-method-status-filter-desktop-1440.png`
-    -   `docs/frontend-qa/ui-next-tools-method-status-filter-tablet-768.png`
-    -   `docs/frontend-qa/ui-next-tools-method-status-filter-mobile-390.png`
+    -   `docs/frontend-qa/ui-next-crm-webhook-desktop-1440.png`
+    -   `docs/frontend-qa/ui-next-crm-webhook-tablet-768.png`
+    -   `docs/frontend-qa/ui-next-crm-webhook-mobile-390.png`
 
 Commands run and results:
 
--   `npm --prefix ui-next test -- --run src/features/tools/ToolsPage.test.tsx -t "filters API methods"`: failed first for
-    missing filter buttons, then passed after implementation.
--   `npm --prefix ui-next test -- --run src/features/tools/ToolsPage.test.tsx -t "empty state"`: failed first for
-    missing empty state, then passed after implementation.
--   `npm --prefix ui-next test -- --run src/features/tools/ToolsPage.test.tsx src/features/tools/toolsApi.test.ts`:
-    passed, 43 tests.
--   `npm --prefix ui-next test`: passed, 36 files / 322 tests.
+-   `npm --prefix ui-next test -- campaignApi.test.ts -t "saves Zalo webhook events and creates explicit test notifications"`:
+    failed first for missing API methods, then passed after implementation.
+-   `npm --prefix ui-next test -- CampaignPage.test.tsx -t "saves webhook events and sends test notifications"`:
+    failed first for missing webhook controls, then passed after implementation.
+-   `npm --prefix ui-next test -- AccountsPage.test.tsx -t "manages proxies without applying one until the operator clicks"`:
+    passed when rerun alone after an earlier concurrent full-test/build timeout.
+-   `npm --prefix ui-next test`: passed, 36 files / 304 tests.
 -   `npm --prefix ui-next run build`: passed; existing Vite chunk-size warning remains.
--   `bun run lint`: passed.
 -   `bun run build`: passed.
+-   `bun run lint`: passed.
 
 Known limitations:
 
--   The filter uses the saved `/method-status` values. It does not probe methods by itself.
+-   Browser QA mocked the CRM write calls to avoid mutating local campaign data or external CRM state. Live external
+    ZaloCRM sync still depends on the server environment variables documented by `/phase1/zalo-crm/config`.
 
-## UI-Next Post Auto-Loads Saved Content
+## UI-Next CRM Stage Handoffs
 
 Date: 2026-06-25
 
 Summary of changes:
 
--   Auto-loaded the saved MKT content review library when `Chiến dịch -> Đăng bài` opens.
--   Kept the load read-only: opening the workbench calls `GET /content-review/library` and does not create queue actions,
-    approve content, finalize rows, or post to Zalo.
--   Normalized unexpected non-array library responses to an empty list so the schedule review does not crash on malformed
-    or legacy responses.
--   Updated the loaded-empty state to `No saved content is saved yet.` so operators can distinguish an empty library from
-    a library that has not been requested.
+-   Added UI-next API types and wrapper for `PATCH /phase1/customers/:customerId/stage`.
+-   Added stage update controls to Campaign > `Khách SĐT`.
+-   Added stage update controls to Campaign > `Nhóm` scanned-member review.
+-   Added row actions that prefill UID/SĐT and current stage before an operator explicitly clicks `Lưu giai đoạn`.
+
+Files changed:
+
+-   `ui-next/src/features/campaigns/campaignApi.ts`
+-   `ui-next/src/features/campaigns/campaignTypes.ts`
+-   `ui-next/src/features/campaigns/workbenches/PhoneLeadsWorkbench.test.tsx`
+-   `ui-next/src/features/campaigns/workbenches/GroupsWorkbench.test.tsx`
+-   `ui-next/src/features/campaigns/workbenches/PhoneLeadsWorkbench.tsx`
+-   `ui-next/src/features/campaigns/workbenches/GroupsWorkbench.tsx`
+-   `ui-next/src/features/campaigns/workbenches/workbenchUtils.ts`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+
+Routes and states checked:
+
+-   `GET http://localhost:3324/ui-next`: 200.
+-   Active server during QA: port `3324`, PID `20468`.
+-   Checked Campaign > `Khách SĐT` stage prefill for UID `3317745067671906609`.
+-   Checked Campaign > `Nhóm` scanned member stage prefill for group `2698441238118406729`, UID
+    `6739510659866761148`.
+
+Browser QA status:
+
+-   Verified phone lead row `Stage` prefills `UID/SĐT cần cập nhật giai đoạn` and `Giai đoạn mới`.
+-   Verified scanned group member row `Stage` prefills `UID/SĐT cần cập nhật giai đoạn` and `Giai đoạn mới`.
+-   Verified prefill clicks sent 0 write requests because `Lưu giai đoạn` was not clicked in live QA.
+-   Console errors: 0.
+-   Viewport overflow checks:
+    -   Desktop 1440x900: document scroll width `1425`, client width `1425`.
+    -   Tablet 768x1024: document scroll width `753`, client width `753`.
+    -   Mobile 390x844: document scroll width `375`, client width `375`.
+-   Screenshots:
+    -   `docs/frontend-qa/ui-next-crm-stage-handoff-desktop-1440.png`
+    -   `docs/frontend-qa/ui-next-crm-stage-handoff-tablet-768.png`
+    -   `docs/frontend-qa/ui-next-crm-stage-handoff-mobile-390.png`
+
+Commands run and results:
+
+-   `npm --prefix ui-next test -- PhoneLeadsWorkbench.test.tsx -t "prefills and submits a customer stage update from a phone lead row"`:
+    failed first for missing row stage action, then passed after implementation.
+-   `npm --prefix ui-next test -- GroupsWorkbench.test.tsx -t "prefills and submits a customer stage update from a scanned group member row"`:
+    failed first for missing member stage action, then passed after implementation.
+-   `npm --prefix ui-next test`: passed, 36 files / 300 tests.
+-   `npm --prefix ui-next run build`: passed; existing Vite chunk-size warning remains.
+-   `bun run build`: passed.
+-   `bun run lint`: passed.
+
+Known limitations:
+
+-   Browser QA intentionally did not click `Lưu giai đoạn` to avoid mutating live CRM data. Submit/PATCH behavior is
+    covered by component tests with mocked backend responses.
+
+## UI-Next CRM Notifications And Sync
+
+Date: 2026-06-25
+
+Summary of changes:
+
+-   Added Campaign goal `CRM/Thông báo`.
+-   Added CRM config and notification loading through UI-next API wrappers.
+-   Added notification table with per-row `Đồng bộ` action that only prefills Event ID and Account ID.
+-   Added explicit `Đồng bộ ZaloCRM` submit action for `/phase1/zalo-crm/sync-conversation`.
+
+Files changed:
+
+-   `ui-next/src/features/campaigns/CampaignPage.test.tsx`
+-   `ui-next/src/features/campaigns/CampaignPage.tsx`
+-   `ui-next/src/features/campaigns/GoalCards.tsx`
+-   `ui-next/src/features/campaigns/campaignApi.test.ts`
+-   `ui-next/src/features/campaigns/campaignApi.ts`
+-   `ui-next/src/features/campaigns/campaignTypes.ts`
+-   `ui-next/src/features/campaigns/workbenches/CrmNotificationsWorkbench.tsx`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+
+Routes and states checked:
+
+-   `GET http://localhost:3324/ui-next`: 200.
+-   Active server during QA: port `3324`, PID `20468`.
+-   Checked Campaign > `CRM/Thông báo`.
+-   Live notification used in browser QA: `noti_1779852013211_15ee3r`, event
+    `evt_1779852013204_bzhcwp`, account `618357667163361711`.
+
+Browser QA status:
+
+-   Playwright MCP transport closed during QA, so browser verification used Chrome headless via DevTools Protocol.
+-   Verified `CRM/Thông báo` loads config summary, sync form, and notification table.
+-   Verified row `Đồng bộ` prefills Event ID and Account ID.
+-   Verified prefill created 0 write requests.
+-   Verified explicit submit created exactly one `/phase1/zalo-crm/sync-conversation` POST, mocked in-browser to avoid
+    mutating live CRM state.
+-   Console errors: 0.
+-   Viewport overflow checks:
+    -   Desktop 1440x900: document scroll width `1425`, client width `1425`.
+    -   Tablet 768x1024: document scroll width `753`, client width `753`.
+    -   Mobile 390x844: document scroll width `390`, client width `390`.
+-   Screenshots:
+    -   `docs/frontend-qa/ui-next-crm-notifications-desktop-1440.png`
+    -   `docs/frontend-qa/ui-next-crm-notifications-tablet-768.png`
+    -   `docs/frontend-qa/ui-next-crm-notifications-mobile-390.png`
+
+Commands run and results:
+
+-   `npm --prefix ui-next test -- campaignApi.test.ts -t "loads CRM config and notifications and syncs a conversation event explicitly"`:
+    failed first for missing API methods, then passed after implementation.
+-   `npm --prefix ui-next test -- CampaignPage.test.tsx -t "opens CRM notifications, prefills sync from a notification, and syncs only on explicit submit"`:
+    failed first for missing `CRM/Thông báo` goal, then passed after implementation.
+-   `npm --prefix ui-next test`: passed, 36 files / 302 tests.
+-   `npm --prefix ui-next run build`: passed; existing Vite chunk-size warning remains.
+-   `bun run build`: passed.
+-   `bun run lint`: passed.
+
+Known limitations:
+
+-   Browser QA mocked the sync POST to avoid external CRM side effects. Backend route coverage remains in API and
+    component tests; live external CRM sync still depends on environment configuration.
+
+## UI-Next Phone And Group CSV Exports
+
+Date: 2026-06-25
+
+Summary of changes:
+
+-   Added a shared client-side CSV serializer for already-loaded workbench rows.
+-   Added `Tải CSV khách SĐT` in Campaign > `Khách SĐT`.
+-   Added `Tải CSV nhóm ứng viên` in Campaign > `Nhóm`.
+-   Export links use `data:text/csv` downloads and do not fetch CSV routes or mutate Phase 1 data.
+
+Files changed:
+
+-   `ui-next/src/features/campaigns/workbenches/PhoneLeadsWorkbench.test.tsx`
+-   `ui-next/src/features/campaigns/workbenches/GroupsWorkbench.test.tsx`
+-   `ui-next/src/features/campaigns/workbenches/PhoneLeadsWorkbench.tsx`
+-   `ui-next/src/features/campaigns/workbenches/GroupsWorkbench.tsx`
+-   `ui-next/src/features/campaigns/workbenches/workbenchUtils.ts`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+
+Routes and states checked:
+
+-   `GET http://localhost:3324/ui-next`: 200.
+-   Active server during QA: port `3324`, PID `20468`.
+-   Checked Campaign > `Khách SĐT` export link.
+-   Checked Campaign > `Nhóm` export link.
+
+Browser QA status:
+
+-   Verified `Tải CSV khách SĐT` has `download="phase1-phone-leads.csv"` and a `data:text/csv` href.
+-   Verified `Tải CSV nhóm ứng viên` has `download="phase1-group-candidates.csv"` and a `data:text/csv` href.
+-   Verified opening both workbenches sent 0 write requests.
+-   Console errors: 0.
+-   Viewport overflow checks:
+    -   Desktop 1440x900: document scroll width `1425`, client width `1425`.
+    -   Tablet 768x1024: document scroll width `753`, client width `753`.
+    -   Mobile 390x844: document scroll width `375`, client width `375`.
+-   Screenshots:
+    -   `docs/frontend-qa/ui-next-csv-export-desktop-1440.png`
+    -   `docs/frontend-qa/ui-next-csv-export-tablet-768.png`
+    -   `docs/frontend-qa/ui-next-csv-export-mobile-390.png`
+
+Commands run and results:
+
+-   `npm --prefix ui-next test -- PhoneLeadsWorkbench.test.tsx -t "offers a CSV export link for loaded phone leads without fetching CSV"`:
+    failed first for missing `Tải CSV khách SĐT`, then passed after implementation.
+-   `npm --prefix ui-next test -- GroupsWorkbench.test.tsx -t "offers a CSV export link for loaded group candidates without fetching CSV"`:
+    failed first for missing `Tải CSV nhóm ứng viên`, then passed after implementation.
+-   `npm --prefix ui-next test`: passed, 36 files / 298 tests.
+-   `npm --prefix ui-next run build`: passed; existing Vite chunk-size warning remains.
+-   `bun run build`: passed.
+-   `bun run lint`: passed.
+
+Known limitations:
+
+-   These exports use the rows currently loaded in UI-next. The scanned group-member CSV still uses the existing
+    `/phase1/group-members.csv` server export route.
+
+## UI-Next Group Member UID Handoffs
+
+Date: 2026-06-25
+
+Summary of changes:
+
+-   Added Campaign > `Nhóm` scanned-member row shortcuts for `Nhắn UID`, `Kết bạn UID`, and `Mời nhóm`.
+-   `Nhắn UID` opens `Nhắn tin` and prefills the quick batch UID list.
+-   `Kết bạn UID` opens `Kết bạn` and prefills the friend request UID list.
+-   `Mời nhóm` opens `Mời nhóm` and prefills the group invite UID list.
+-   Handoff clicks stay read-only and do not create message, friend, invite, or action queue writes.
+
+Files changed:
+
+-   `ui-next/src/features/campaigns/CampaignPage.test.tsx`
+-   `ui-next/src/features/campaigns/CampaignPage.tsx`
+-   `ui-next/src/features/campaigns/workbenches/GroupsWorkbench.tsx`
+-   `ui-next/src/features/campaigns/workbenches/FriendRequestWorkbench.tsx`
+-   `ui-next/src/features/campaigns/workbenches/GroupInviteWorkbench.tsx`
+-   `ui-next/src/features/campaigns/workbenches/MessageWorkbench.tsx`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+
+Routes and states checked:
+
+-   `GET http://localhost:3324/ui-next`: 200.
+-   Active server during QA: port `3324`, PID `20468`.
+-   Live data used Campaign > `Nhóm`, scanned group ID `2698441238118406729`, member UID
+    `6739510659866761148`.
+-   Checked scanned member row `Nhắn UID` -> `Quick batch UID list`.
+-   Checked scanned member row `Kết bạn UID` -> `UID kết bạn`.
+-   Checked scanned member row `Mời nhóm` -> `UID cần mời`.
+
+Browser QA status:
+
+-   Verified all three UID handoffs prefilled `6739510659866761148`.
+-   Verified the handoff clicks produced no write requests to message batch/campaign, friend batch, group invite batch,
+    action queue, or related action endpoints.
+-   Console errors: 0.
+-   Viewport overflow checks:
+    -   Desktop 1440x900: no horizontal page overflow.
+    -   Tablet 768x1024: no horizontal page overflow.
+    -   Mobile 390x844: document scroll width `375`, client width `375`.
+-   Screenshots:
+    -   `docs/frontend-qa/ui-next-member-uid-handoffs-desktop-1440.png`
+    -   `docs/frontend-qa/ui-next-member-uid-handoffs-tablet-768.png`
+    -   `docs/frontend-qa/ui-next-member-uid-handoffs-mobile-390.png`
+
+Commands run and results:
+
+-   `npm --prefix ui-next test -- CampaignPage.test.tsx -t "opens message quick batch setup from a scanned member UID without queueing"`:
+    failed first for missing `Nhắn UID` action, then passed after implementation.
+-   `npm --prefix ui-next test -- CampaignPage.test.tsx -t "opens friend request setup from a scanned member UID without queueing"`:
+    failed first for missing `Kết bạn UID` action, then passed after implementation.
+-   `npm --prefix ui-next test -- CampaignPage.test.tsx -t "opens group invite setup from a scanned member UID without queueing"`:
+    failed first for missing `Mời nhóm UID` action, then passed after implementation.
+-   `npm --prefix ui-next test -- CampaignPage.test.tsx`: passed, 27 tests.
+-   `npm --prefix ui-next test`: passed, 35 files / 296 tests.
+-   `npm --prefix ui-next run build`: passed; existing Vite chunk-size warning remains.
+-   `bun run build`: passed.
+-   `bun run lint`: passed.
+
+Known limitations:
+
+-   These shortcuts only prepare the setup forms. Operators still need to review and manually run dry-run, create queue,
+    or send actions.
+
+## UI-Next Group Candidate Invite/Message Handoffs
+
+Date: 2026-06-25
+
+Summary of changes:
+
+-   Added Campaign > `Nhóm` row shortcuts for `Nguồn mời` and `Nhắn tin`.
+-   `Nguồn mời` opens Campaign > `Mời nhóm` and prefills `Source group đã quét`.
+-   `Nhắn tin` opens Campaign > `Nhắn tin` and prefills `Quick batch group ID`.
+-   Both shortcuts are read-only handoffs; they do not create queue items or send batch requests.
+
+Files changed:
+
+-   `ui-next/src/features/campaigns/CampaignPage.test.tsx`
+-   `ui-next/src/features/campaigns/CampaignPage.tsx`
+-   `ui-next/src/features/campaigns/workbenches/GroupsWorkbench.tsx`
+-   `ui-next/src/features/campaigns/workbenches/GroupInviteWorkbench.tsx`
+-   `ui-next/src/features/campaigns/workbenches/MessageWorkbench.tsx`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+
+Routes and states checked:
+
+-   `GET http://localhost:3324/ui-next`: 200.
+-   Active server during QA: port `3324`, PID `20468`.
+-   Live data used `GET /phase1/group-candidates`, first group ID `2698441238118406729`.
+-   Checked Campaign > `Nhóm` -> row `Nguồn mời` -> `Mời nhóm`.
+-   Checked Campaign > `Nhóm` -> row `Nhắn tin` -> `Nhắn tin`.
+
+Browser QA status:
+
+-   Verified `Source group đã quét` prefilled `2698441238118406729`.
+-   Verified `Quick batch group ID` prefilled `2698441238118406729`.
+-   Verified no request matched `/phase1/group-invites/batch`, `/phase1/messages/batch`, or `/phase1/message-campaigns`.
+-   Console errors: 0.
+-   Viewport overflow checks:
+    -   Desktop 1440x900: no horizontal overflow.
+    -   Tablet 768x1024: no horizontal overflow.
+    -   Mobile 390x844: no horizontal overflow.
+-   Screenshots:
+    -   `docs/frontend-qa/ui-next-group-to-invite-handoff-desktop-1440.png`
+    -   `docs/frontend-qa/ui-next-group-to-invite-handoff-tablet-768.png`
+    -   `docs/frontend-qa/ui-next-group-to-invite-handoff-mobile-390.png`
+    -   `docs/frontend-qa/ui-next-group-to-message-handoff-desktop-1440.png`
+    -   `docs/frontend-qa/ui-next-group-to-message-handoff-tablet-768.png`
+    -   `docs/frontend-qa/ui-next-group-to-message-handoff-mobile-390.png`
+
+Commands run and results:
+
+-   `npm --prefix ui-next test -- CampaignPage.test.tsx -t "opens group invite setup from a scanned group candidate without queueing"`:
+    failed first for missing shortcut button, then passed after implementation.
+-   `npm --prefix ui-next test -- CampaignPage.test.tsx -t "opens message quick batch setup from a scanned group candidate without queueing"`:
+    failed first for missing shortcut button, then passed after implementation.
+-   `npm --prefix ui-next test -- CampaignPage.test.tsx`: passed, 24 tests.
+-   `npm --prefix ui-next test`: passed, 35 files / 291 tests.
+-   `npm --prefix ui-next run build`: passed; existing Vite chunk-size warning remains.
+-   `bun run build`: passed.
+-   `bun run lint`: passed.
+
+Known limitations:
+
+-   The shortcuts only prefill the setup forms. Operators still need to review and manually run dry-run/queue actions.
+
+## UI-Next Group Row Score/Scan Handoffs
+
+Date: 2026-06-25
+
+Summary of changes:
+
+-   Added Campaign > `Nhóm` row shortcuts for `Chấm điểm` and `Quét thành viên`.
+-   `Chấm điểm` prefills `Nhóm cần chấm điểm` from the selected row.
+-   `Quét thành viên` prefills `Nhóm cần quét` from the selected row and keeps `Nhóm đã quét` aligned when a group ID exists.
+-   Both shortcuts stay read-only; operators still choose whether to submit score updates or queue scan actions.
+
+Files changed:
+
+-   `ui-next/src/features/campaigns/workbenches/GroupsWorkbench.test.tsx`
+-   `ui-next/src/features/campaigns/workbenches/GroupsWorkbench.tsx`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+
+Routes and states checked:
+
+-   `GET http://localhost:3324/ui-next`: 200.
+-   Active server during QA: port `3324`, PID `20468`.
+-   Live data used Campaign > `Nhóm`, first group ID `2698441238118406729`.
+-   Checked row `Chấm điểm` -> `Nhóm cần chấm điểm`.
+-   Checked row `Quét thành viên` -> `Nhóm cần quét`.
+
+Browser QA status:
+
+-   Verified `Nhóm cần chấm điểm` prefilled `2698441238118406729`.
+-   Verified `Nhóm cần quét` prefilled `2698441238118406729`.
+-   Verified the handoff clicks produced no write requests to `/phase1/group-candidates/*`, `/phase1/action-queue/*`, or related scan/score endpoints.
+-   Console errors: 0.
+-   Viewport overflow checks:
+    -   Desktop 1440x900: no horizontal page overflow; row actions remain inside the table scroller.
+    -   Tablet 768x1024: no horizontal page overflow.
+    -   Mobile 390x844: no horizontal page overflow; prefilled fields are visible and readable.
+-   Screenshots:
+    -   `docs/frontend-qa/ui-next-group-row-score-scan-handoff-desktop-1440.png`
+    -   `docs/frontend-qa/ui-next-group-row-score-scan-handoff-tablet-768.png`
+    -   `docs/frontend-qa/ui-next-group-row-score-scan-handoff-mobile-390.png`
+
+Commands run and results:
+
+-   `npm --prefix ui-next test -- GroupsWorkbench.test.tsx -t "prefills group scoring from a candidate row without queueing actions"`:
+    failed first for missing shortcut button, then passed after implementation.
+-   `npm --prefix ui-next test -- GroupsWorkbench.test.tsx -t "prefills member scanning from a candidate row without queueing actions"`:
+    failed first for missing shortcut button, then passed after implementation.
+-   `npm --prefix ui-next test -- GroupsWorkbench.test.tsx`: passed, 2 files / 8 tests.
+-   `npm --prefix ui-next test`: passed, 35 files / 293 tests.
+-   `npm --prefix ui-next run build`: passed; existing Vite chunk-size warning remains.
+-   `bun run build`: passed.
+-   `bun run lint`: passed.
+
+Known limitations:
+
+-   `Quét thành viên` only prepares the scan form in UI-next. It does not auto-run the immediate scan behavior from the old inline UI.
+
+## UI-Next Friend Request Group Suggestions
+
+Date: 2026-06-25
+
+Summary of changes:
+
+-   Added scanned-group suggestions to Campaign > `Kết bạn`.
+-   `Nhóm đã quét` now uses `friend-request-group-options` loaded from `/phase1/group-candidates`.
+-   Option values use `group_id` when available and fall back to the group link, with labels showing name, ID/link,
+    status, and source.
+-   Added a visible group suggestion badge under the group field.
+-   Opening the screen remains read-only; it loads stats/accounts/groups and does not create friend-request actions.
+
+Files changed:
+
+-   `ui-next/src/features/campaigns/workbenches/FriendRequestWorkbench.tsx`
+-   `ui-next/src/features/campaigns/workbenches/FriendRequestWorkbench.test.tsx`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+
+Routes and states checked:
+
+-   `GET http://localhost:3324/ui-next`: 200.
+-   Active server after QA: port `3324`, PID `20468`.
+-   Browser QA used live read-only `GET` data for `/phase1/dashboard`, `/phase1/accounts`,
+    `/phase1/friend-requests/stats`, and `/phase1/group-candidates`.
+-   Opened Campaign > `Kết bạn` and waited for scanned-group suggestions in the setup form.
+
+Browser QA status:
+
+-   Verified `Nhóm đã quét` references `friend-request-group-options`.
+-   Verified the live datalist contained 388 scanned groups with name, ID/link, status, and source labels when present.
+-   Verified the group suggestion badge showed `388 nhóm đã quét gợi ý`.
+-   Network phase1 calls during QA were GET-only; no `/phase1/friend-requests/batch` POST was sent.
+-   Console warnings/errors: 0.
+-   Viewport overflow checks:
+    -   Desktop 1440x900: document scroll width `1425`, client width `1425`; no clipped form controls.
+    -   Tablet 768x1024: document scroll width `753`, client width `753`; no clipped form controls.
+    -   Mobile 390x844: document scroll width `375`, client width `375`; no clipped form controls.
+-   Screenshots:
+    -   `docs/frontend-qa/ui-next-friend-request-group-suggestions-desktop-1440.png`
+    -   `docs/frontend-qa/ui-next-friend-request-group-suggestions-tablet-768.png`
+    -   `docs/frontend-qa/ui-next-friend-request-group-suggestions-mobile-390.png`
+
+Commands run and results:
+
+-   `npm --prefix ui-next test -- FriendRequestWorkbench.test.tsx`: failed first for missing scanned-group loading,
+    badge, and datalist, then passed after implementation.
+-   `npm --prefix ui-next test -- FriendRequestWorkbench.test.tsx`: passed, 1 test.
+-   `npm --prefix ui-next test -- CampaignPage.test.tsx`: passed, 21 tests.
+-   `npm --prefix ui-next test`: passed, 35 files / 288 tests.
+-   `npm --prefix ui-next run build`: passed; existing Vite chunk-size warning remains.
+-   `bun run build`: passed.
+-   `bun run lint`: passed.
+
+Known limitations:
+
+-   Browser QA used live read-only GET responses and avoided all write/batch buttons.
+-   Native `datalist` option rendering varies by browser, but the field remains labelled and accepts manual group IDs.
+
+## UI-Next Group To Friend Handoff
+
+Date: 2026-06-25
+
+Summary of changes:
+
+-   Restored the legacy shortcut from Campaign > `Nhóm` scanned candidates into Campaign > `Kết bạn`.
+-   Added a per-row `Kết bạn` action for group candidates that have a `group_id`.
+-   Clicking the action opens the `Kết bạn` workbench and pre-fills `Nhóm đã quét` with the selected `group_id`.
+-   Manual entry still works: opening the `Kết bạn` goal directly clears the handoff prefill.
+-   The handoff is read-only; it does not create friend-request batches or run queue actions.
+
+Files changed:
+
+-   `ui-next/src/features/campaigns/CampaignPage.tsx`
+-   `ui-next/src/features/campaigns/CampaignPage.test.tsx`
+-   `ui-next/src/features/campaigns/workbenches/GroupsWorkbench.tsx`
+-   `ui-next/src/features/campaigns/workbenches/FriendRequestWorkbench.tsx`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+
+Routes and states checked:
+
+-   `GET http://localhost:3324/ui-next`: 200.
+-   Active server after QA: port `3324`, PID `20468`.
+-   Browser QA used live read-only `GET` data for `/phase1/dashboard`, `/phase1/invite-source-groups`,
+    `/phase1/invite-target-groups`, `/phase1/group-candidates`, `/phase1/group-candidates/progress`,
+    `/phase1/accounts`, and `/phase1/friend-requests/stats`.
+-   Opened Campaign > `Nhóm`, clicked `Kết bạn từ nhóm 2698441238118406729`, and verified Campaign > `Kết bạn`
+    opened with `Nhóm đã quét` prefilled.
+
+Browser QA status:
+
+-   Verified `Nhóm đã quét` value was `2698441238118406729`.
+-   Verified the prefilled field still references `friend-request-group-options`.
+-   Network phase1 calls during QA were GET-only; no `/phase1/friend-requests/batch` POST was sent.
+-   Console warnings/errors: 0.
+-   Viewport overflow checks:
+    -   Desktop 1440x900: document scroll width `1425`, client width `1425`; no clipped form controls.
+    -   Tablet 768x1024: document scroll width `753`, client width `753`; no clipped form controls.
+    -   Mobile 390x844: document scroll width `375`, client width `375`; no clipped form controls.
+-   Screenshots:
+    -   `docs/frontend-qa/ui-next-group-to-friend-handoff-desktop-1440.png`
+    -   `docs/frontend-qa/ui-next-group-to-friend-handoff-tablet-768.png`
+    -   `docs/frontend-qa/ui-next-group-to-friend-handoff-mobile-390.png`
+
+Commands run and results:
+
+-   `npm --prefix ui-next test -- CampaignPage.test.tsx -t "opens friend request setup from a scanned group candidate without queueing"`:
+    failed first because the group candidate table had no friend-request handoff action, then passed after implementation.
+-   `npm --prefix ui-next test -- CampaignPage.test.tsx`: passed, 22 tests.
+-   `npm --prefix ui-next test`: passed, 35 files / 289 tests.
+-   `npm --prefix ui-next run build`: passed; existing Vite chunk-size warning remains.
+-   `bun run build`: passed.
+-   `bun run lint`: passed.
+
+Known limitations:
+
+-   This slice restores the `Kết bạn` group handoff only; `Nguồn mời` and `Nhắn tin` group handoffs remain follow-up
+    legacy shortcuts.
+-   Browser QA used live read-only GET responses and avoided all write/batch buttons.
+
+## UI-Next Post Account Suggestions
+
+Date: 2026-06-25
+
+Summary of changes:
+
+-   Added Phase 1 account suggestions to Campaign > `Đăng bài`.
+-   `Tài khoản đăng` now uses the shared `campaign-account-options` datalist.
+-   Added a visible account availability badge inside the post queue composer.
+-   Verified opening the screen stays read-only and does not create `post_group` actions.
 
 Files changed:
 
@@ -12316,139 +12524,209 @@ Files changed:
 Routes and states checked:
 
 -   `GET http://localhost:3324/ui-next`: 200.
--   `GET http://localhost:3324/content-review/library`: returned `[]` during live QA.
 -   Active server after QA: port `3324`, PID `20468`.
--   Opened `Chiến dịch -> Đăng bài` and verified the saved-content library was loaded automatically.
--   Verified the live empty library state rendered `No saved content is saved yet.`.
+-   Browser QA route-mocked `/phase1/dashboard`, `/phase1/accounts`, and `/phase1/invite-source-groups`.
+-   Opened Campaign > `Đăng bài` and waited for the post queue account suggestions.
 
 Browser QA status:
 
--   Desktop 1440x900: one `GET /content-review/library`, no write requests, no console errors, no horizontal overflow.
--   Tablet 768x1024: same loaded-empty state, no write requests, no console errors, no horizontal overflow.
--   Mobile 390x844: same loaded-empty state, no write requests, no console errors, no horizontal overflow.
+-   Verified `Tài khoản đăng` references `campaign-account-options`.
+-   Verified the datalist contained `bot_1` / `bot_2` with display name, role, and status labels.
+-   Verified 0 write requests during screen open.
+-   Console errors: 0.
+-   Viewport overflow checks:
+    -   Desktop 1440x900: document scroll width `1425`, viewport width `1440`.
+    -   Tablet 768x1024: document scroll width `753`, viewport width `768`.
+    -   Mobile 390x844: document scroll width `375`, viewport width `390`.
 -   Screenshots:
-    -   `docs/frontend-qa/ui-next-post-auto-library-desktop-1440.png`
-    -   `docs/frontend-qa/ui-next-post-auto-library-tablet-768.png`
-    -   `docs/frontend-qa/ui-next-post-auto-library-mobile-390.png`
+    -   `docs/frontend-qa/ui-next-post-account-suggestions-desktop-1440.png`
+    -   `docs/frontend-qa/ui-next-post-account-suggestions-tablet-768.png`
+    -   `docs/frontend-qa/ui-next-post-account-suggestions-mobile-390.png`
 
 Commands run and results:
 
--   `npm --prefix ui-next test -- --run src/features/campaigns/workbenches/PostWorkbench.test.tsx -t "auto-loads saved content schedule|empty saved-content"`:
-    failed first because the library did not auto-load and the loaded-empty state did not exist, then passed after
-    implementation.
--   `npm --prefix ui-next test -- --run src/features/campaigns/workbenches/PostWorkbench.test.tsx`: passed, 21 tests.
--   `npm --prefix ui-next test`: passed, 36 files / 324 tests.
+-   `npm --prefix ui-next test -- PostWorkbench.test.tsx -t "loads account suggestions for the post queue account without queueing"`:
+    failed first for missing account loading/datalist, then passed after implementation.
+-   `npm --prefix ui-next test -- PostWorkbench.test.tsx`: passed, 19 tests.
+-   `npm --prefix ui-next test -- CampaignPage.test.tsx`: passed, 21 tests.
+-   `npm --prefix ui-next test`: passed, 32 files / 284 tests.
 -   `npm --prefix ui-next run build`: passed; existing Vite chunk-size warning remains.
--   `bun run lint`: passed.
 -   `bun run build`: passed.
+-   `bun run lint`: passed.
 
 Known limitations:
 
--   Auto-load only reads the current saved-content library. Generating drafts, finalizing rows, approving content, and
-    queueing group posts remain explicit operator actions.
+-   Native `datalist` option rendering varies by browser, but the field remains labelled and accepts manual account IDs.
 
-## UI-Next Group Members Shared Dataset Publish
+## UI-Next Message Account Suggestions
 
 Date: 2026-06-25
 
 Summary of changes:
 
--   Added an explicit `Lưu dataset thành viên` action in `Chiến dịch -> Nhóm` after scanned members are loaded.
--   Published only the currently visible/filtered group-member rows to `/ui/tools/datasets` for team review in Tools.
--   Used stable review columns: `group_id`, `zalo_uid`, `name`, `gender`, `source_id`, `stage`, `tags`, `created_at`, and
-    `updated_at`.
--   Kept the action isolated from Zalo execution: publishing does not scan groups, join groups, enqueue actions, send
-    messages, invite users, or run queue work.
+-   Added Phase 1 account suggestions to Campaign > `Nhắn tin`.
+-   `Quick batch account` and `Campaign run account` now use the shared account datalist.
+-   Added a visible account availability badge near `Account IDs`.
+-   Kept `Account IDs` as a free-text textarea for multi-account entry because native datalist does not apply to
+    textareas.
+-   Verified opening the screen and refreshing campaign stats stays read-only and does not create, approve, or run
+    send_message actions.
 
 Files changed:
 
+-   `ui-next/src/features/campaigns/workbenches/MessageWorkbench.tsx`
+-   `ui-next/src/features/campaigns/workbenches/MessageWorkbench.test.tsx`
+-   `docs/FRONTEND_FINAL_REPORT.md`
+
+Routes and states checked:
+
+-   `GET http://localhost:3324/ui-next`: 200.
+-   Active server after QA: port `3324`, PID `20468`.
+-   Browser QA route-mocked `/phase1/dashboard`, `/phase1/accounts`, and
+    `/phase1/message-campaigns/msg_june`.
+-   Opened Campaign > `Nhắn tin`, waited for account suggestions, entered `msg_june`, and refreshed message campaign
+    stats to reveal `Campaign run account`.
+
+Browser QA status:
+
+-   Verified `Quick batch account` and `Campaign run account` both reference `campaign-account-options`.
+-   Verified the datalist contained `bot_1` / `bot_2` with display name, role, and status labels.
+-   Verified 0 write requests during open and stats refresh.
+-   Console errors: 0.
+-   Viewport overflow checks:
+    -   Desktop 1440x900: document scroll width `1425`, viewport width `1440`.
+    -   Tablet 768x1024: document scroll width `753`, viewport width `768`.
+    -   Mobile 390x844: document scroll width `375`, viewport width `390`; the account stats table remains wider
+        inside its intended `TableWrap` horizontal scroller.
+-   Screenshots:
+    -   `docs/frontend-qa/ui-next-message-account-suggestions-desktop-1440.png`
+    -   `docs/frontend-qa/ui-next-message-account-suggestions-tablet-768.png`
+    -   `docs/frontend-qa/ui-next-message-account-suggestions-mobile-390.png`
+
+Commands run and results:
+
+-   `npm --prefix ui-next test -- MessageWorkbench.test.tsx -t "loads account suggestions for quick batch and campaign run controls without sending"`:
+    failed first for missing account loading/datalist, then passed after implementation.
+-   `npm --prefix ui-next test -- MessageWorkbench.test.tsx`: passed, 9 tests.
+-   `npm --prefix ui-next test -- CampaignPage.test.tsx`: passed, 21 tests.
+-   `npm --prefix ui-next test`: passed, 32 files / 283 tests.
+-   `npm --prefix ui-next run build`: passed; existing Vite chunk-size warning remains.
+-   `bun run build`: passed.
+-   `bun run lint`: passed.
+
+Known limitations:
+
+-   Native `datalist` option rendering varies by browser, but the fields remain labelled and accept manual account IDs.
+-   Multi-account textarea suggestions are not implemented yet; this slice covers the single-account message controls.
+
+## UI-Next Phone/Group Account Suggestions
+
+Date: 2026-06-25
+
+Summary of changes:
+
+-   Added Phase 1 account suggestions to Campaign > `Khách SĐT`.
+-   Added the same account suggestions to Campaign > `Nhóm`.
+-   Kept both account fields as free-text inputs so operators can still use an ad hoc account ID when needed.
+-   Verified opening the setup screens stays read-only and does not start phone resolving, group inspection, scanning,
+    gender enrichment, or queue execution.
+
+Files changed:
+
+-   `ui-next/src/features/campaigns/CampaignPage.test.tsx`
+-   `ui-next/src/features/campaigns/workbenches/PhoneLeadsWorkbench.tsx`
 -   `ui-next/src/features/campaigns/workbenches/GroupsWorkbench.tsx`
--   `ui-next/src/features/campaigns/workbenches/GroupsWorkbench.test.tsx`
--   `docs/FRONTEND_AUDIT.md`
 -   `docs/FRONTEND_FINAL_REPORT.md`
 
 Routes and states checked:
 
--   `GET http://localhost:3324/ui-next`: loaded the Campaign workspace.
--   Route-mocked `Chiến dịch -> Nhóm` with one scanned group and two scanned members.
--   Loaded group members, filtered the member list to `Lan`, and published a shared review dataset.
--   Verified the dataset POST body contained one filtered row and did not include the hidden `uid_minh` row.
+-   `GET http://localhost:3324/ui-next`: 200.
+-   Active server after QA: port `3324`, PID `20468`.
+-   Browser QA route-mocked `/phase1/dashboard`, `/phase1/accounts`, `/phase1/phone-leads`,
+    `/phase1/group-candidates`, and `/phase1/group-candidates/progress`.
 
 Browser QA status:
 
--   Desktop 1440x900: one `POST /ui/tools/datasets`, no Phase 1 scan/queue/send writes, no console errors, no horizontal
-    overflow.
--   Tablet 768x1024: same workflow and request audit, no console errors, no horizontal overflow.
--   Mobile 390x844: same workflow and request audit, no console errors, no horizontal overflow.
+-   Opened Campaign > `Khách SĐT` and verified `Tài khoản dò Zalo` references `campaign-account-options`.
+-   Opened Campaign > `Nhóm` and verified `Tài khoản kiểm tra` references `campaign-account-options`.
+-   Verified the datalist contained `bot_1` / `bot_2` with display name, role, and status labels in both screens.
+-   Verified opening these screens sent 0 write requests.
+-   Console errors: 0.
+-   Viewport overflow checks:
+    -   Desktop 1440x900: document scroll width `1425`, client width `1425`.
+    -   Tablet 768x1024: document scroll width `753`, client width `753`.
+    -   Mobile 390x844: document scroll width `375`, client width `375`.
 -   Screenshots:
-    -   `docs/frontend-qa/ui-next-group-members-dataset-desktop-1440.png`
-    -   `docs/frontend-qa/ui-next-group-members-dataset-tablet-768.png`
-    -   `docs/frontend-qa/ui-next-group-members-dataset-mobile-390.png`
+    -   `docs/frontend-qa/ui-next-phone-leads-account-suggestions-desktop-1440.png`
+    -   `docs/frontend-qa/ui-next-phone-leads-account-suggestions-tablet-768.png`
+    -   `docs/frontend-qa/ui-next-phone-leads-account-suggestions-mobile-390.png`
+    -   `docs/frontend-qa/ui-next-groups-account-suggestions-desktop-1440.png`
+    -   `docs/frontend-qa/ui-next-groups-account-suggestions-tablet-768.png`
+    -   `docs/frontend-qa/ui-next-groups-account-suggestions-mobile-390.png`
 
 Commands run and results:
 
--   `npm --prefix ui-next test -- --run src/features/campaigns/workbenches/GroupsWorkbench.test.tsx -t "publishes the filtered scanned members"`:
-    failed first because the publish button did not exist, then passed after implementation.
--   `npm --prefix ui-next test -- --run src/features/campaigns/workbenches/GroupsWorkbench.test.tsx`: passed, 6 tests.
--   `npm --prefix ui-next test`: passed, 36 files / 325 tests.
+-   `npm --prefix ui-next test -- CampaignPage.test.tsx -t "loads account suggestions for phone lead and group setup"`:
+    failed first for missing account loading/datalist, then passed after implementation.
+-   `npm --prefix ui-next test -- CampaignPage.test.tsx`: passed, 21 tests.
+-   `npm --prefix ui-next test`: passed, 32 files / 282 tests.
 -   `npm --prefix ui-next run build`: passed; existing Vite chunk-size warning remains.
--   `bun run lint`: passed.
 -   `bun run build`: passed.
--   `git diff --check`: passed; Git reported existing CRLF normalization warnings only.
+-   `bun run lint`: passed.
 
 Known limitations:
 
--   The button publishes the currently loaded client-side member rows. Operators still need to load members first, and
-    large server saves are subject to the existing `/ui/tools/datasets` row limit.
+-   Native `datalist` option rendering varies by browser, but both fields remain labelled and accept manual account IDs.
 
-## UI-Next Shared Review Datasets Auto-Load
+## Web App Production Readiness Reassessment
 
-Date: 2026-06-25
+Date: 2026-06-28
 
-Summary of changes:
+Summary:
 
--   Auto-loaded shared review datasets when operators open `API/Công cụ`.
--   Kept the load read-only: opening Tools calls `GET /ui/tools/datasets` and does not publish, patch, delete, probe write
-    methods, or run Phase 1 actions.
--   Preserved the manual `Refresh shared datasets` action for explicit reloads.
--   Normalized unexpected non-array shared dataset responses to the existing empty shared-dataset state.
+-   Reassessed the currently running main web app on `http://localhost:3324/ui` and UI Next on
+    `http://localhost:3324/ui-next`.
+-   No frontend source changes were made in this assessment.
+-   Conclusion: not ready to tag as a production release yet because the release gate `bun run production:check` fails
+    under Bun on `node:sqlite`, legacy `/ui` still loads Tailwind from CDN at runtime, and UI Next still ships as one
+    large JS chunk with a Vite production warning.
 
-Files changed:
+Routes checked:
 
--   `ui-next/src/features/tools/ToolsPage.tsx`
--   `ui-next/src/features/tools/ToolsPage.test.tsx`
--   `docs/FRONTEND_AUDIT.md`
--   `docs/FRONTEND_FINAL_REPORT.md`
+-   `GET http://localhost:3324/ui`: 200.
+-   `GET http://localhost:3324/ui-next`: 200.
+-   `GET http://localhost:3324/accounts`: 200.
+-   `GET http://localhost:3324/healthz`: 200.
+-   `GET http://localhost:3324/readyz`: 200.
 
-Routes and states checked:
+Browser QA:
 
--   `GET http://localhost:3324/ui-next`: loaded the app shell.
--   Route-mocked `API/Công cụ` with one shared dataset from `/ui/tools/datasets`.
--   Verified the shared dataset title and editable row inputs appeared without clicking `Refresh shared datasets`.
--   Verified the request audit had one `GET /ui/tools/datasets` and no write calls.
-
-Browser QA status:
-
--   Desktop 1440x900: shared dataset auto-loaded, no write requests, no console errors, no horizontal overflow.
--   Tablet 768x1024: shared dataset auto-loaded, no write requests, no console errors, no horizontal overflow.
--   Mobile 390x844: shared dataset auto-loaded, no write requests, no console errors, no horizontal overflow.
--   Screenshots:
-    -   `docs/frontend-qa/ui-next-shared-datasets-autoload-desktop-1440.png`
-    -   `docs/frontend-qa/ui-next-shared-datasets-autoload-tablet-768.png`
-    -   `docs/frontend-qa/ui-next-shared-datasets-autoload-mobile-390.png`
+-   Playwright opened `/ui` and `/ui-next` at 390x844, 768x1024, and 1440x900.
+-   Console errors: 0 on both routes across all checked viewports.
+-   Page errors: 0 on both routes across all checked viewports.
+-   Document-level horizontal overflow: none detected on both routes across all checked viewports.
+-   Legacy `/ui` emitted the Tailwind CDN production warning at every checked viewport.
+-   UI Next displayed wide campaign/source tables inside the page without document-level overflow; they still need
+    workflow-level review for production polish and mobile ergonomics.
 
 Commands run and results:
 
--   `npm --prefix ui-next test -- --run src/features/tools/ToolsPage.test.tsx -t "auto-loads shared review datasets"`:
-    failed first because shared datasets did not auto-load, then passed after implementation.
--   `npm --prefix ui-next test -- --run src/features/tools/ToolsPage.test.tsx`: passed, 27 tests.
--   `npm --prefix ui-next test`: passed, 36 files / 326 tests.
--   `npm --prefix ui-next run build`: passed; existing Vite chunk-size warning remains.
 -   `bun run lint`: passed.
+-   `npm --prefix ui-next run typecheck`: passed.
+-   `npm --prefix ui-next run test`: passed, 36 files / 339 tests.
 -   `bun run build`: passed.
--   `git diff --check`: passed; Git reported existing CRLF normalization warnings only.
+-   `npm --prefix ui-next run build`: passed, with Vite warning for a minified chunk over 500 kB
+    (`dist/assets/index-AHmi4O8M.js`, 597.18 kB / gzip 155.22 kB).
+-   `bun run production:check`: failed because Bun could not load `node:sqlite` while importing production
+    observability / Supabase readiness checks.
+-   `bun run scripts/check-production-runtime-config.ts`: passed.
+-   `bun run scripts/check-staging-integrations.ts`: skipped as expected because `RUN_STAGING_INTEGRATION=1` was not set.
 
-Known limitations:
+Known limitations before production:
 
--   Auto-load is a read-only snapshot. Operators still use the existing refresh button when they need to pull newer shared
-    datasets after the Tools page is already open.
+-   The production check script must pass in the configured release runtime, or the check scripts need a Node-based runner
+    for modules that use `node:sqlite`.
+-   Legacy `/ui` should stop using `cdn.tailwindcss.com` before being treated as production UI.
+-   UI Next should add route-level code splitting or an explicit chunk-size budget decision.
+-   The current local storage model remains single-process oriented; this is acceptable for local-only use but is not a
+    production multi-worker architecture.

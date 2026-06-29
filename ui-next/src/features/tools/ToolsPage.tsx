@@ -175,14 +175,14 @@ function normalizePayosMcpStatus(value: unknown): PayosMcpStatus {
 }
 
 function serverReadinessLabel(readiness?: ServerStatusResponse, health?: ServerStatusResponse) {
-    if (readiness) return readiness.data.ready ? "Ready" : "Not ready";
-    if (health) return health.data.ok ? "Healthy" : "Unhealthy";
-    return "Unknown";
+    if (readiness) return readiness.data.ready ? "Sẵn sàng" : "Chưa sẵn sàng";
+    if (health) return health.data.ok ? "Ổn định" : "Có lỗi";
+    return "Chưa rõ";
 }
 
 function serverRuntimeLabel(health?: ServerStatusResponse, readiness?: ServerStatusResponse) {
     const runtimeMode = readiness?.data.runtimeMode ?? health?.data.runtimeMode;
-    return runtimeMode ? `runtime ${runtimeMode}` : "runtime unknown";
+    return runtimeMode ? `chế độ ${runtimeMode}` : "chưa rõ chế độ";
 }
 
 function serverCheckRows(health?: ServerStatusResponse, readiness?: ServerStatusResponse) {
@@ -1513,35 +1513,35 @@ export function ToolsPage() {
     return (
         <div className="tools-page">
             <header className="campaign-hero tools-hero">
-                <p className="eyebrow">API operations</p>
-                <h1>API & Tools Hub</h1>
-                <p>Browse backend methods, inspect MCP tools, and run guarded probes for the selected account.</p>
+                <p className="eyebrow">Khu vực nâng cao</p>
+                <h1>Công cụ kỹ thuật</h1>
+                <p>Kiểm tra API, MCP, dữ liệu nội bộ và trạng thái máy chủ khi cần debug.</p>
             </header>
 
             <section className="tools-status-grid" aria-label="API and tool status summary">
                 <div className="metric-card">
-                    <span>API catalog</span>
-                    <strong>{methods.length} methods</strong>
+                    <span>Danh sách API</span>
+                    <strong>{methods.length} hàm</strong>
                     <small>
-                        {statusCounts.ok} ok · {statusCounts.error} error · {statusCounts.unknown} unknown
+                        {statusCounts.ok} ổn · {statusCounts.error} lỗi · {statusCounts.unknown} chưa kiểm tra
                     </small>
                 </div>
                 <div className="metric-card">
-                    <span>MCP readiness</span>
-                    <strong>{mcpToolCount} tools</strong>
+                    <span>Kết nối công cụ</span>
+                    <strong>{mcpToolCount} công cụ</strong>
                     <Badge tone={selectedMcpConnected || payosMcpConnected ? "success" : "neutral"}>
-                        {selectedMcpConnected || payosMcpConnected ? "Connected" : "Not connected"}
+                        {selectedMcpConnected || payosMcpConnected ? "Đã kết nối" : "Chưa kết nối"}
                     </Badge>
                 </div>
                 <div className="metric-card">
-                    <span>Selected method</span>
-                    <strong>{selectedMethod || "No method"}</strong>
+                    <span>Hàm đang chọn</span>
+                    <strong>{selectedMethod || "Chưa chọn"}</strong>
                     <Badge tone={methodIsReadOnly ? "success" : "warning"}>
-                        {methodIsReadOnly ? "Read-only probe" : "Write confirmation"}
+                        {methodIsReadOnly ? "Chỉ đọc" : "Cần xác nhận ghi"}
                     </Badge>
                 </div>
                 <div className="metric-card tools-server-status-card" aria-label="Server health and readiness">
-                    <span>Server readiness</span>
+                    <span>Máy chủ</span>
                     <strong>{serverReadinessLabel(serverReadiness, serverHealth)}</strong>
                     <small>{serverRuntimeLabel(serverHealth, serverReadiness)}</small>
                     <Badge tone={serverReady ? "success" : serverStatusError ? "warning" : "danger"}>

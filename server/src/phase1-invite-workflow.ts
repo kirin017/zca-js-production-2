@@ -15,6 +15,7 @@ export const INVITE_CLUSTERS: Phase1InviteCluster[] = [
 
 export type InviteMessageInput = {
     recipientName?: string;
+    recipientGender?: StoredGroupMember["gender"];
     targetGroupName: string;
     targetLink: string;
     cluster: Phase1InviteCluster | string;
@@ -27,6 +28,7 @@ export type InviteCandidateBuildInput = {
     groupMembers: StoredGroupMember[];
     existingCandidates: StoredInviteCandidate[];
     accountIds: string[];
+    sourceAccountIdsBySourceId?: Map<string, string[]>;
     perSourceLimit: number;
     nowIso: string;
     makeId: (prefix: string) => string;
@@ -68,6 +70,19 @@ export function normalizeInviteName(value: string | undefined): string {
         .replace(/\s+/g, " ");
 }
 
+export function isInternalInviteGroupValue(value: string | undefined): boolean {
+    return normalizeInviteName(value).includes("cdtet");
+}
+
+export function isInternalInviteTarget(target: StoredInviteTargetGroup): boolean {
+    return [
+        target.target_group_id,
+        target.target_group_name,
+        target.target_link,
+        target.owner_account,
+    ].some((value) => isInternalInviteGroupValue(value));
+}
+
 export function isSafeZaloGroupLink(targetLink: string | undefined): boolean {
     const value = targetLink?.trim();
     if (!value) return false;
@@ -104,11 +119,19 @@ export function normalizeInviteCluster(input: string | undefined): Phase1InviteC
     return directCluster ?? classifyInviteCluster(input);
 }
 
+function renderInviteGreeting(input: Pick<InviteMessageInput, "recipientGender" | "recipientName">): string {
+    const recipientName = input.recipientName?.trim();
+    if (!recipientName) return "Em chào anh/chị,";
+    if (input.recipientGender === "male") return `Em chào anh ${recipientName},`;
+    if (input.recipientGender === "female") return `Em chào chị ${recipientName},`;
+    return "Em chào anh/chị,";
+}
+
 export function renderInviteMessage(input: InviteMessageInput): string {
     const cluster = normalizeInviteCluster(input.cluster);
     const targetGroupName = input.targetGroupName.trim() || "nhóm cộng đồng";
     const targetLink = input.targetLink.trim();
-    const greeting = input.recipientName?.trim() ? `Em chào ${input.recipientName.trim()},` : "Em chào anh/chị,";
+    const greeting = renderInviteGreeting(input);
 
     if (cluster === "GR SĂN SALE") {
         return `${greeting} em đang kết nối các anh/chị quan tâm deal tốt và kinh nghiệm mua sắm chọn lọc. Em mời anh/chị vào xem nhóm ${targetGroupName}: ${targetLink}. Nếu chưa phù hợp em xin phép không làm phiền thêm ạ.`;
@@ -129,20 +152,21 @@ export function mapSourceToTarget(
     source: StoredInviteSourceGroup,
     targets: StoredInviteTargetGroup[],
 ): { target?: StoredInviteTargetGroup; needsReview: boolean; reason: string } {
+    const publicTargets = targets.filter((target) => !isInternalInviteTarget(target));
     const matchedTargetGroupId = source.matched_target_group_id?.trim();
     if (matchedTargetGroupId) {
-        const target = targets.find((item) => item.target_group_id === matchedTargetGroupId);
+        const target = publicTargets.find((item) => item.target_group_id === matchedTargetGroupId);
         if (target) return { target, needsReview: false, reason: "matched_target_group_id_match" };
     }
 
     const recommendedName = normalizeInviteName(source.recommended_target_group);
 
     if (recommendedName) {
-        const target = targets.find((item) => normalizeInviteName(item.target_group_name) === recommendedName);
+        const target = publicTargets.find((item) => normalizeInviteName(item.target_group_name) === recommendedName);
         if (target) return { target, needsReview: false, reason: "recommended_target_group_match" };
     }
 
-    const clusterTarget = targets.find((item) => item.canonical_cluster === source.canonical_cluster);
+    const clusterTarget = publicTargets.find((item) => item.canonical_cluster === source.canonical_cluster);
     if (clusterTarget) return { target: clusterTarget, needsReview: false, reason: "canonical_cluster_match" };
 
     return { needsReview: true, reason: "no_target_for_cluster" };
@@ -189,6 +213,7 @@ export function buildInviteCandidates(input: InviteCandidateBuildInput): {
     const candidates: StoredInviteCandidate[] = [];
     const skipped: Record<string, number> = {};
     let nextAccountIndex = 0;
+    const nextSourceAccountIndex = new Map<string, number>();
 
     for (const member of input.groupMembers) {
         const recipientId = member.zalo_uid.trim();
@@ -235,10 +260,18 @@ export function buildInviteCandidates(input: InviteCandidateBuildInput): {
 
         const riskFlags: StoredInviteCandidate["risk_flags"] =
             source.status === "needs_review" || mapping.needsReview ? ["mapping_needs_review"] : [];
-        const sendingAccountId = accountIds.length
-            ? accountIds[nextAccountIndex % accountIds.length]
-            : undefined;
-        nextAccountIndex += 1;
+        const sourceAccountIds = input.sourceAccountIdsBySourceId?.get(source.source_group_id)
+            ?.map((item) => item.trim())
+            .filter(Boolean) ?? [];
+        let sendingAccountId: string | undefined;
+        if (sourceAccountIds.length) {
+            const sourceAccountIndex = nextSourceAccountIndex.get(source.source_group_id) ?? 0;
+            sendingAccountId = sourceAccountIds[sourceAccountIndex % sourceAccountIds.length];
+            nextSourceAccountIndex.set(source.source_group_id, sourceAccountIndex + 1);
+        } else if (accountIds.length) {
+            sendingAccountId = accountIds[nextAccountIndex % accountIds.length];
+            nextAccountIndex += 1;
+        }
 
         const candidate: StoredInviteCandidate = {
             candidate_id: input.makeId("inv"),
@@ -254,6 +287,7 @@ export function buildInviteCandidates(input: InviteCandidateBuildInput): {
             template_key: mapping.target.canonical_cluster,
             message_text: renderInviteMessage({
                 recipientName: member.name,
+                recipientGender: member.gender,
                 targetGroupName: mapping.target.target_group_name,
                 targetLink: mapping.target.target_link,
                 cluster: mapping.target.canonical_cluster,

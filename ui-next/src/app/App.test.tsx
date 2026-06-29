@@ -39,11 +39,11 @@ describe("App account shell", () => {
         render(<App />);
 
         await waitFor(() => expect(screen.getByText("Bot One")).toBeInTheDocument());
-        expect(screen.getByText(/Đang chọn Bot One/i)).toBeInTheDocument();
+        expect(screen.getByText(/Đang dùng Bot One/i)).toBeInTheDocument();
 
         await user.click(screen.getByRole("button", { name: /Bot Two/i }));
 
-        expect(screen.getByText(/Đang chọn Bot Two/i)).toBeInTheDocument();
+        expect(screen.getByText(/Đang dùng Bot Two/i)).toBeInTheDocument();
     });
 
     it("directs empty-account startup to the QR login panel in ui-next", async () => {
@@ -87,9 +87,10 @@ describe("App account shell", () => {
         const user = userEvent.setup();
         render(<App />);
 
-        await user.click(screen.getByRole("button", { name: "API/Công cụ" }));
+        await user.click(screen.getByText("Nâng cao"));
+        await user.click(await screen.findByRole("button", { name: "Công cụ kỹ thuật" }));
 
-        expect(await screen.findByRole("heading", { name: "API & Tools Hub" })).toBeInTheDocument();
+        expect(await screen.findByRole("heading", { name: "Công cụ kỹ thuật" })).toBeInTheDocument();
         expect(screen.queryByRole("heading", { name: "Module đang được chuẩn bị" })).not.toBeInTheDocument();
     });
 
@@ -132,7 +133,7 @@ describe("App account shell", () => {
 
         await user.click(screen.getByRole("button", { name: "Tài khoản" }));
 
-        expect(await screen.findByRole("heading", { name: "Account Operations Hub" })).toBeInTheDocument();
+        expect(await screen.findByRole("heading", { name: "Quản lý tài khoản" })).toBeInTheDocument();
         expect(screen.queryByRole("heading", { name: "Module đang được chuẩn bị" })).not.toBeInTheDocument();
     });
 
@@ -154,9 +155,9 @@ describe("App account shell", () => {
         const user = userEvent.setup();
         render(<App />);
 
-        await user.click(screen.getByRole("button", { name: "Proxy & thiết lập" }));
+        await user.click(screen.getByRole("button", { name: "Cài đặt tài khoản" }));
 
-        expect(await screen.findByRole("heading", { name: "Account Operations Hub" })).toBeInTheDocument();
+        expect(await screen.findByRole("heading", { name: "Quản lý tài khoản" })).toBeInTheDocument();
         expect(screen.getByRole("heading", { name: "Proxy tài khoản" })).toBeInTheDocument();
         await waitFor(() => expect(scrollIntoView).toHaveBeenCalled());
         expect(screen.queryByRole("link", { name: /Mở trong UI cũ/i })).not.toBeInTheDocument();

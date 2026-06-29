@@ -1,0 +1,52 @@
+<!DOCTYPE html><html lang="vi"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Redesign Step 5 — Kéo nhóm import form (preview)</title><style>
+  :root{color-scheme:dark;--app-bg:#09090b;--app-bg-soft:#0d1117;--surface:#121418;--surface-raised:#181b21;--border-soft:rgba(255,255,255,.08);--border-strong:rgba(255,255,255,.14);--text-strong:#f8fafc;--text:#d6dee8;--text-muted:#9aa6b5;--text-subtle:#697586;--primary:#3b82f6;--radius-sm:8px;--radius-md:12px;}
+  body{font-family:Inter,"Segoe UI",system-ui,sans-serif;background:var(--app-bg);color:var(--text);margin:0;padding:24px;}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+  .phase1-card{background:var(--surface);border:1px solid var(--border-soft);border-radius:var(--radius-md);padding:16px;}
+  .phase1-card h3{margin:0 0 3px;font-size:14px;font-weight:600;color:var(--text-strong);}
+  .sub{margin:0 0 12px;font-size:12px;color:var(--text-muted);}
+  .campaign-form-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px;}
+  .phase1-label{display:block;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.03em;color:var(--text-muted);margin-bottom:4px;}
+  .phase1-field{width:100%;box-sizing:border-box;background:var(--surface-raised);border:1px solid var(--border-soft);color:var(--text);border-radius:var(--radius-sm);padding:7px 9px;font-size:13px;}
+  .mono{font-family:Consolas,monospace;}
+  .row{display:flex;align-items:center;gap:8px;margin-top:6px;}
+  .btn{padding:6px 12px;border-radius:7px;border:1px solid var(--border-strong);background:transparent;color:var(--text);font-size:12px;cursor:pointer;}
+  .btn--p{background:var(--primary);border-color:var(--primary);color:#fff;}
+  .cnt{font-size:12px;color:var(--text-subtle);margin-left:4px;}
+  .chk{font-size:12px;color:var(--text-muted);display:flex;align-items:center;gap:6px;margin:8px 0;}
+  details{margin-top:10px;border:1px solid var(--border-soft);border-radius:var(--radius-sm);padding:8px 10px;background:var(--app-bg-soft);}
+  summary{font-size:12px;color:var(--text-muted);cursor:pointer;}
+  textarea.phase1-field{margin-top:8px;font-family:Consolas,monospace;resize:vertical;}
+</style></head><body>
+<div class="grid2">
+  <div class="phase1-card">
+    <h3>Import nhóm đích</h3><p class="sub">Điền form từng nhóm — không cần gõ JSON. JSON hàng loạt vẫn có ở mục nâng cao.</p>
+    <div class="campaign-form-grid">
+      <div><span class="phase1-label">ID nhóm đích</span><input class="phase1-field mono" value="tg_healthy"/></div>
+      <div><span class="phase1-label">Tên nhóm đích</span><input class="phase1-field" value="Ăn lành mỗi ngày"/></div>
+      <div><span class="phase1-label">Cụm</span><select class="phase1-field"><option>GR ĂN LÀNH - SỐNG KHỎE</option></select></div>
+      <div><span class="phase1-label">Link nhóm (tùy chọn)</span><input class="phase1-field mono" placeholder="https://zalo.me/g/xxxx"/></div>
+    </div>
+    <label class="chk"><input type="checkbox" checked/> Cho phép dùng link mời</label>
+    <div class="row"><button class="btn">+ Thêm vào danh sách</button><button class="btn btn--p">Import nhóm đích</button><span class="cnt">2 dòng chờ import</span></div>
+    <details><summary>JSON nâng cao (nhập hàng loạt)</summary><textarea class="phase1-field" rows="4">{
+  "rows": [
+    { "target_group_id": "tg_healthy", "target_group_name": "Ăn lành mỗi ngày", "is_link_enabled": true }
+  ]
+}</textarea></details>
+  </div>
+  <div class="phase1-card">
+    <h3>Import nhóm nguồn</h3><p class="sub">Nguồn đã quét thành viên, gắn cụm và nhóm đích khuyến nghị.</p>
+    <div class="campaign-form-grid">
+      <div><span class="phase1-label">ID nhóm nguồn</span><input class="phase1-field mono" value="4213078906177653637"/></div>
+      <div><span class="phase1-label">Tên nhóm nguồn</span><input class="phase1-field" value="Healthy moms"/></div>
+      <div><span class="phase1-label">Cụm</span><select class="phase1-field"><option>GR ĂN LÀNH - SỐNG KHỎE</option></select></div>
+      <div><span class="phase1-label">Map nhóm đích (tùy chọn)</span><input class="phase1-field mono" value="tg_healthy"/></div>
+      <div><span class="phase1-label">Trạng thái</span><select class="phase1-field"><option>Hoạt động</option></select></div>
+    </div>
+    <div class="row"><button class="btn">+ Thêm vào danh sách</button><button class="btn btn--p">Import nhóm nguồn</button><span class="cnt">5 dòng chờ import</span></div>
+    <details><summary>JSON nâng cao (nhập hàng loạt)</summary><textarea class="phase1-field" rows="4">{ "rows": [ ... ] }</textarea></details>
+  </div>
+</div>
+</body></html>

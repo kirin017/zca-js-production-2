@@ -45,6 +45,7 @@ jspm_packages/
 ui-next/node_modules/
 ui-next/dist/
 ui-next/coverage/
+external/
 
 # Snowpack dependency directory (https://snowpack.dev/)
 web_modules/
@@ -140,7 +141,6 @@ credentials.json
 test/**/*.test.*
 data/store.json
 server/data/*
-!server/data/method-status.json
 server/bun.lock
 server/build/
 
@@ -148,6 +148,9 @@ server/build/
 artifacts/local/
 .playwright-mcp/
 .vercel/
+.claude/
+.codex-run/
+.superpowers/
 .codex/skills/brand-content-recreator/
 .codex/skills/meta-harness/
 /plans/

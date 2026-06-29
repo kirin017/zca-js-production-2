@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Activity, RefreshCcw, Settings } from "lucide-react";
+import { Activity, ChevronDown, RefreshCcw, Settings } from "lucide-react";
 import { APP_ROUTES, type AppRouteId } from "../routes";
 import { StatusStrip } from "../../shared/ui";
 import { useAccountContext, type AccountLoadStatus } from "../../features/accounts/AccountContext";
@@ -18,7 +18,7 @@ function accountLabel(account?: AccountSummary) {
 }
 
 function accountMeta(account: AccountSummary) {
-    return [account.accountId, account.ownId ? `UID ${account.ownId}` : undefined].filter(Boolean).join(" · ");
+    return [account.accountId, account.ownId ? `Mã Zalo ${account.ownId}` : undefined].filter(Boolean).join(" · ");
 }
 
 function accountStatusTone(status: AccountLoadStatus, accounts: AccountSummary[]) {
@@ -50,9 +50,9 @@ function accountStatusMessage(
         return "Chưa có tài khoản. Dùng QR đăng nhập trong tab Tài khoản để thêm tài khoản mới.";
     }
     if (selectedAccount) {
-        return `Đang chọn ${accountLabel(selectedAccount)} (${selectedAccount.accountId})`;
+        return `Đang dùng ${accountLabel(selectedAccount)} (${selectedAccount.accountId})`;
     }
-    return "Chọn một tài khoản để chạy thao tác.";
+    return "Chọn tài khoản để làm việc.";
 }
 
 function focusProxyPanel() {
@@ -68,6 +68,9 @@ export function AppShell({ activeRoute, onRouteChange, children }: AppShellProps
         useAccountContext();
     const statusTone = accountStatusTone(status, accounts);
     const statusMessage = accountStatusMessage(status, accounts, selectedAccount, error);
+    const salesRoutes = APP_ROUTES.filter((route) => route.group === "sales");
+    const advancedRoutes = APP_ROUTES.filter((route) => route.group === "advanced");
+    const activeAdvancedRoute = advancedRoutes.some((route) => route.id === activeRoute);
 
     function openProxySettings() {
         onRouteChange("accounts");
@@ -80,8 +83,8 @@ export function AppShell({ activeRoute, onRouteChange, children }: AppShellProps
                 <div className="brand-block">
                     <div className="brand-mark">Z</div>
                     <div>
-                        <strong>Bảng điều khiển ZCA</strong>
-                        <span>UI Next</span>
+                        <strong>Zalo Sales Console</strong>
+                        <span>Bảng làm việc Sales/Marketing</span>
                     </div>
                 </div>
                 <div className="account-rail-card">
@@ -94,8 +97,8 @@ export function AppShell({ activeRoute, onRouteChange, children }: AppShellProps
                     </span>
                     {selectedAccount ? (
                         <div className="account-selected-meta">
-                            <span>{selectedAccount.active ? "Đang hoạt động" : "Offline"}</span>
-                            {selectedAccount.ownId ? <span>UID {selectedAccount.ownId}</span> : null}
+                            <span>{selectedAccount.active ? "Sẵn sàng" : "Cần đăng nhập lại"}</span>
+                            {selectedAccount.ownId ? <span>Mã Zalo {selectedAccount.ownId}</span> : null}
                             {selectedAccount.ip ? <span>IP {selectedAccount.ip}</span> : null}
                         </div>
                     ) : null}
@@ -145,13 +148,13 @@ export function AppShell({ activeRoute, onRouteChange, children }: AppShellProps
                 </div>
                 <button className="rail-action" type="button" onClick={openProxySettings}>
                     <Settings size={16} aria-hidden="true" />
-                    Proxy & thiết lập
+                    Cài đặt tài khoản
                 </button>
             </aside>
             <div className="app-main">
                 <header className="topbar">
                     <nav className="topnav" aria-label="Điều hướng chính">
-                        {APP_ROUTES.map((route) => (
+                        {salesRoutes.map((route) => (
                             <button
                                 key={route.id}
                                 type="button"
@@ -162,10 +165,36 @@ export function AppShell({ activeRoute, onRouteChange, children }: AppShellProps
                                 {route.label}
                             </button>
                         ))}
+                        <details className={activeAdvancedRoute ? "advanced-nav-menu active" : "advanced-nav-menu"}>
+                            <summary title="Mở công cụ nâng cao">
+                                <Settings size={16} aria-hidden="true" />
+                                Nâng cao
+                                <ChevronDown size={16} aria-hidden="true" className="advanced-nav-chevron" />
+                            </summary>
+                            <div className="advanced-nav-panel">
+                                {advancedRoutes.map((route) => (
+                                    <button
+                                        key={route.id}
+                                        type="button"
+                                        className={
+                                            route.id === activeRoute
+                                                ? "advanced-nav-item active"
+                                                : "advanced-nav-item"
+                                        }
+                                        onClick={() => onRouteChange(route.id)}
+                                        title={route.description}
+                                        aria-label={route.label}
+                                    >
+                                        <span>{route.label}</span>
+                                        <small>{route.description}</small>
+                                    </button>
+                                ))}
+                            </div>
+                        </details>
                     </nav>
                     <div className="runtime-pill">
                         <Activity size={16} aria-hidden="true" />
-                        {accounts.filter((account) => account.active).length}/{accounts.length} online
+                        {accounts.filter((account) => account.active).length}/{accounts.length} tài khoản sẵn sàng
                     </div>
                 </header>
                 <StatusStrip tone={statusTone} message={statusMessage} />
